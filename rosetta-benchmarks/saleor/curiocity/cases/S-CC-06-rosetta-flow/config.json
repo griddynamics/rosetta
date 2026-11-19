@@ -1,0 +1,57 @@
+{
+  "agents": [
+    "claude-code"
+  ],
+  "repeats": 1,
+  "workspace": {
+    "path": "~/saleor-benchmark"
+  },
+  "timeoutSec": 172800,
+  "teardownGraceSec": 600,
+  "maxTurns": 300,
+  "controller": {
+    "command": "node",
+    "args": [
+      "../../controller.mjs"
+    ],
+    "timeoutSec": 28800
+  },
+  "setup": [],
+  "teardown": [
+    "../../evaluators/teardown-fallback.mjs"
+  ],
+  "evaluators": [
+    {
+      "use": "external",
+      "command": "node",
+      "args": [
+        "../../evaluators/save.mjs"
+      ],
+      "timeoutSec": 900
+    },
+    {
+      "use": "external",
+      "command": "node",
+      "args": [
+        "../../evaluators/report.mjs"
+      ],
+      "timeoutSec": 600
+    },
+    {
+      "use": "external",
+      "command": "node",
+      "args": [
+        "../../evaluators/after-run.mjs"
+      ],
+      "timeoutSec": 14400
+    },
+    {
+      "use": "external",
+      "command": "node",
+      "args": [
+        "../../evaluators/finalize.mjs"
+      ],
+      "timeoutSec": 600
+    }
+  ]
+}

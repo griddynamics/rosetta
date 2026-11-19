@@ -1,0 +1,33 @@
+{
+  "_comment": "Top-level Curiocity config for S-CC-06 (rosetta-flow, Claude Code, small). Invoke from this directory: `node \"$CURIOCITY_CLI\" run --config curiocity.json --source cases` (relative `out` resolves against that cwd). See ../checks/execute/small-task-execute.md, ../../BENCHMARKS.md section 5 and docs/architecture.md §9 for the fields below.",
+  "codingagents": {
+    "claude-code": {
+      "command": "~/saleor-benchmark/envs/rosetta/cli/node_modules/.bin/claude",
+      "args": [
+        "{prompt}",
+        "--dangerously-skip-permissions",
+        "--model",
+        "claude-sonnet-5-5",
+        "--session-id",
+        "{sessionId}",
+        "--settings",
+        "{ctrlDir}/settings.json"
+      ],
+      "envSet": {
+        "CLAUDE_CONFIG_DIR": "~/saleor-benchmark/envs/rosetta/claude"
+      },
+      "strategy": "json-only",
+      "stall": { "quietMs": 2000 },
+      "freeze": { "windowMs": 1800000 },
+      "captureStatusLine": true
+    }
+  },
+  "models": {
+    "fast": "claude-cli/claude-opus-5-5",
+    "workhorse": "claude-cli/claude-opus-5-5",
+    "judge": "claude-cli/claude-opus-5-5"
+  },
+  "gate": { "minScore": 0, "minPassRate": 0, "maxStddev": 100 },
+  "concurrency": 1,
+  "out": "../runs/small-storage-conditions/claude-code/rosetta-flow/session/curiocity"
+}
