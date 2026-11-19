@@ -1,0 +1,159 @@
+#!/usr/bin/env node
+// `external` evaluator: the diff judge (BENCHMARKS.md section 6), automated end to end
+// (plan S8, D16-D23). Fifth and last evaluator for S-CC-06, after `finalize` (D18).
+//
+// Plan rule (D23): the judge is NOT part of the benchmark. Its own cost and time are never
+// measured or added to the run's data block or helper-cost note; only a §8 note records
+// where its JSON and transcript are. Plan rule (hard limits / "Evaluators: side effects by
+// design"): on ANY judge failure this evaluator exits 0 with an informational value and a
+// §8 note — the run's report.md must still be valid even if the judge never ran at all.
+//
+// stdin contract (src/evaluators/external.ts): {workspacePath, workspaceDiffPath,
+// trajectoryPath, rawTranscriptPath, qnaLogPath, caseDir, agentId, agentModel, sessionId}.
+//
+// No dependencies (D6).
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import * as bs from '../lib/bench-source.mjs';
+import * as J from '../lib/judge.mjs';
+import * as H from '../lib/claude-helper.mjs';
+import * as R from '../lib/report.mjs';
+import { baseEnv } from '../lib/shell.mjs';
+import { RUN, REPORT } from '../lib/finish-report.mjs';
+
+const METHOD = 'rosetta-flow'; // this run's method-folder name (D16's rated method)
+const RUNNER = 'claude-code';
+const TASK = 'small';
+const DONE_MARKER = join(RUN, 'session', '.judge-done');
+
+/** The nested `curiocity run` invocation for the `judge` case (D21). Overridable in full
+ *  via `BENCH_JUDGE_CURIOCITY_CMD` (JSON array `[command, ...args]`) so the offline test can
+ *  point it at a fake/stub runner instead of a real `curiocity` binary (plan hard limits:
+ *  never run `curiocity run` for either case from a test). */
+function runNestedJudgeSession(judgeCaseDir, env) {
+  const override = process.env.BENCH_JUDGE_CURIOCITY_CMD;
+  const [cmd, ...args] = override
+    ? JSON.parse(override)
+    : ['node', process.env.CURIOCITY_CLI || 'npx', 'run', '--config', 'judge.json', '--source', 'cases'];
+  // S6 fix round's isolation rule, same as helperEnv (plan: "Run the nested Curiocity with
+  // env WITHOUT CLAUDE_CONFIG_DIR, CLAUDECODE, CLAUDE_CODE*, ANTHROPIC_API_KEY").
+  const cleanEnv = H.helperEnv(env);
+  return spawnSync(cmd, args, { cwd: judgeCaseDir, env: cleanEnv, encoding: 'utf8', timeout: 8 * 3600_000, maxBuffer: 64 * 1024 * 1024 });
+}
+
+/** §6 step 10: run `score-diffs.py` on the judge's JSON and parse the printed data-block
+ *  fields for the rated run (lib/finish-report.mjs's own `runReportFinish` field style). */
+function parseTotalsOutput(stdout, reportPath) {
+  const marker = `${reportPath}\n`;
+  const idx = stdout.indexOf(marker);
+  if (idx === -1) throw new Error(`score-diffs.py output did not mention ${reportPath}`);
+  const block = stdout.slice(idx + marker.length, stdout.indexOf('\n\n', idx) === -1 ? undefined : stdout.indexOf('\n\n', idx));
+  const fields = {};
+  for (const line of block.split('\n')) {
+    const m = /^(judge_\w+):\s*(.*)$/.exec(line.trim());
+    if (m) fields[m[1]] = m[2];
+  }
+  if (!Object.keys(fields).length) throw new Error('score-diffs.py output had no judge_* fields for this run');
+  return fields;
+}
+
+async function main() {
+  let raw = '';
+  for await (const chunk of process.stdin) raw += chunk;
+  JSON.parse(raw || '{}'); // contract validation only; this case's paths are hardcoded
+
+  if (existsSync(DONE_MARKER)) {
+    process.stdout.write(JSON.stringify({ values: [{ name: 'judge_skipped', value: 100 }] }));
+    return;
+  }
+
+  try {
+    const env = H.helperEnv(baseEnv());
+    const { runId } = bs.runSection(METHOD, RUNNER, TASK);
+    const dir = J.judgeDir();
+
+    // §6 step 0.3: verification subagent (unchanged prompt), before the judge (D20).
+    let verified = '';
+    try {
+      const target = J.prepVerificationFolder(dir, runId, RUN);
+      const prompt = J.step03Prompt(dir, runId, RUN, TASK);
+      const { result } = H.session(prompt, [], [target, RUN], env, { effort: 'high', timeoutMs: 2 * 3600_000 });
+      verified = J.summarizeVerification(result);
+      if (verified) R.setFields(REPORT, { verified_in_code: verified });
+      R.addNote(REPORT, `Step 0.3 verification subagent ran; folder ${target}.`);
+    } catch (err) {
+      R.addNote(REPORT, `Step 0.3 verification subagent could not run: ${err && err.message ? err.message : err}.`);
+    }
+
+    // §6 step 1: idempotent judge-folder prep (D22: isolated launch flags replace the
+    // separate config dir; no login step here).
+    J.prepJudgeFolder(dir, TASK);
+
+    // §6 step 2: the first message, for the ONE rated run (D16).
+    const baselineDir = join(bs.SB, 'runs', 'small-storage-conditions', RUNNER, J.BASELINE_METHOD);
+    const jsonPath = J.judgeJsonPath(runId);
+    mkdirSync(join(bs.SB, 'judge'), { recursive: true });
+    const message = J.buildFirstMessage({
+      task: 'small-storage-conditions',
+      runner: RUNNER,
+      method: METHOD,
+      runDir: RUN,
+      baselineDir,
+      baseReposDir: dir,
+      taskMdPath: join(dir, `task-${TASK}.md`),
+      jsonPath,
+      totalsScriptPath: join(bs.SB, 'scripts', 'score-diffs.py'),
+      scoreDiffsPath: join(bs.REPO, 'rosetta-benchmarks', 'SCORE-DIFFS.md'),
+      env,
+    });
+    const judgeCaseDir = join(bs.SB, 'curiocity', 'judge');
+    writeFileSync(join(judgeCaseDir, 'cases', 'judge', 'prompt.md'), message);
+
+    // §6 steps 3-9: the nested Curiocity case drives the judge session end to end (D21);
+    // `judge-controller.mjs` gates every transition on `jsonPath` deterministically.
+    const nestedEnv = {
+      ...env,
+      BENCH_JUDGE_JSON_PATH: jsonPath,
+      BENCH_JUDGE_METHOD: METHOD,
+    };
+    const run = runNestedJudgeSession(judgeCaseDir, nestedEnv);
+    if (run.status !== 0) {
+      R.addNote(
+        REPORT,
+        `Judge session (nested Curiocity case) exited ${run.status}: ${(run.stderr || run.stdout || '').trim().slice(0, 300)}. ` +
+          `Judge JSON (if any): ${jsonPath}; transcript: the judge run's own ${join(judgeCaseDir, 'judge-session')} (D23: not part of this run's cost/time).`,
+      );
+      process.stdout.write(JSON.stringify({ values: [{ name: 'judge_ran', value: 0 }] }));
+      return;
+    }
+
+    // §6 step 10: copy the judge's `judge_*` fields into this run's report.md.
+    if (!existsSync(jsonPath)) throw new Error(`judge session ended but ${jsonPath} does not exist`);
+    const totalsScript = join(bs.SB, 'scripts', 'score-diffs.py');
+    const totals = spawnSync('python3', [totalsScript, jsonPath], { encoding: 'utf8', timeout: 120_000 });
+    if (totals.status !== 0) throw new Error(`score-diffs.py exited ${totals.status}: ${(totals.stderr || totals.stdout || '').trim().slice(0, 500)}`);
+    const fields = parseTotalsOutput(totals.stdout, join('saleor', 'runs', 'small-storage-conditions', RUNNER, METHOD, 'report.md'));
+    R.setFields(REPORT, fields);
+    R.addNote(
+      REPORT,
+      `Diff judge (BENCHMARKS.md section 6, automated per plan S8): JSON at ${jsonPath}; judge transcript under ` +
+        `${join(judgeCaseDir, 'judge-session')} (D23: judge cost/time not part of this run's own numbers). ` +
+        'D17: the self-challenge’s "Approved, continue." was sent automatically by judge-controller.mjs, no human approval.',
+    );
+
+    mkdirSync(join(RUN, 'session'), { recursive: true });
+    writeFileSync(DONE_MARKER, new Date().toISOString() + '\n');
+    process.stdout.write(JSON.stringify({ values: [{ name: 'judge_ran', value: 100 }] }));
+  } catch (err) {
+    process.stderr.write(`judge evaluator warning: ${err && err.stack ? err.stack : err}\n`);
+    try {
+      R.addNote(REPORT, `Diff judge could not complete: ${err && err.message ? err.message : err} (D23: never fatal to this run's report).`);
+    } catch {
+      /* report.md itself unreadable: nothing left to note, but this evaluator still must not fail the trial */
+    }
+    process.stdout.write(JSON.stringify({ values: [{ name: 'judge_ran', value: 0 }] }));
+  }
+}
+
+main();

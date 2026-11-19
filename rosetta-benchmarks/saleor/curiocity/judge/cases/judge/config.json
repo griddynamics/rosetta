@@ -1,0 +1,16 @@
+{
+  "agents": ["claude-code"],
+  "repeats": 1,
+  "workspace": { "path": "~/saleor-judge" },
+  "timeoutSec": 28800,
+  "teardownGraceSec": 300,
+  "maxTurns": 50,
+  "controller": {
+    "command": "node",
+    "args": ["../../judge-controller.mjs"],
+    "timeoutSec": 28800
+  },
+  "setup": [],
+  "teardown": [],
+  "evaluators": []
+}

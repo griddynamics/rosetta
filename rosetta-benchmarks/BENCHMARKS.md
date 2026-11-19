@@ -806,6 +806,50 @@ For the assistant's understanding only; the judge prompt SCORE-DIFFS.md already 
 | 9 | B | Judge | Has the validator check the leaderboard, decides each objection, updates the JSON and runs the totals script. |
 | 10 | A | Assistant | Reads the run report template (`templates/run-report-small.md` or `templates/run-report-large.md`) and brings the data block of each run report to it: old judge fields are replaced by the template's fields. Writes the judge's results into them. |
 
+#### Automated sequence (Curiocity)
+
+S-CC-06 only (plan S8, D16-D23): a fifth `external` evaluator `judge`, run after `finalize`
+in the same S-CC-06 case (`rosetta-benchmarks/saleor/curiocity/evaluators/judge.mjs`),
+automates steps 1-3, 5-6, 8 and 10 of the Sequence table above for the run it just produced.
+Unchanged: SCORE-DIFFS.md, the self-challenge prompt, the step 0.3 prompt and
+`score-diffs.py` (step 4, 7, 9 themselves — the judge's own rating, fix and validation — are
+still done by the judge session; only the operator's and assistant's parts around them are
+automated).
+
+- **Step 0.3** (verification subagent) runs first, in the same evaluator, on
+  `~/saleor-judge/<run_id>/` (the run's diffs + `agent-report.md`), with the unchanged step
+  0.3 prompt; its result is written to the run's `verified_in_code` field.
+- **Step 1** (judge-folder prep) is idempotent: the three repos are reset to `baseline-v1`
+  from `test-library/saleor-not-initialized-repos.zip` only if they are not already there,
+  and `task-<task>.md` is regenerated word for word from this file's section 4 every time.
+  D22: no separate `~/saleor-judge/claude` config dir and no `/login` step — the judge
+  session instead runs on the operator's own Claude Code login, isolated by launch flags
+  (`--setting-sources ""`, `--strict-mcp-config`, `--disable-slash-commands`, a `--settings`
+  layer with every built-in plugin disabled, `effortLevel: "xhigh"`,
+  `skipDangerousModePermissionPrompt: true`).
+- **Step 2** (first message) rates ONLY the run that was started; the `baseline` run's
+  diffs go in as the DELTA reference only (D16) — never rated, never a key in the judge's
+  JSON. The per-run "Already checked" and "Agent was directed with" lists are written by a
+  helper `claude -p` (Opus) that reads the run's own `report.md`.
+- **Step 3** is an interactive judge session (Opus, `xhigh`), started as a second, nested
+  Curiocity case (`saleor/curiocity/judge/`, D21) instead of by a human operator.
+- **Steps 5-6 and 8** are replaced by `judge-controller.mjs`, the nested case's controller:
+  it sends the fixed self-challenge text and, after the judge's fix, `Approved, continue.`
+  itself (D17) — no human approval. Every transition is gated deterministically on the
+  judge's own output JSON (it exists, parses, has `totals` for the rated run, and its mtime
+  is newer than the controller's last message), never on an LLM classification.
+- **Step 10** is the `judge` evaluator running `score-diffs.py` on the JSON and copying its
+  printed `judge_*` fields into the run's `report.md` data block.
+
+Known differences from a manual run: the judge rates the run alone, with the `baseline` run
+only as the DELTA reference, not together with the other methods of the same task × runner
+(decision-log D1) — its score is absolute by the rules but may not be directly comparable
+with a group session's scores; and the judge session uses the operator's own login with
+isolation flags instead of a separate `~/saleor-judge/claude` config directory (D22). D23:
+the judge is not part of the benchmark — its own cost and time are never added to the run's
+usage, the helper-cost note, or any data-block field; only a §8 note records the JSON path
+and the judge transcript's location.
+
 #### Self-challenge prompt
 
 ```text
