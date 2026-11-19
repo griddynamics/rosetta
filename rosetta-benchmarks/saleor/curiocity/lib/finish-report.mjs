@@ -84,8 +84,7 @@ export function runSave() {
   return { skipped: false, t1 };
 }
 
-function isoNowMin() {
-  const d = new Date();
+function isoNowMin(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
@@ -158,6 +157,12 @@ export function runReportFinish(status, extCtx = {}) {
   const count = (mark) => Object.values(marks).filter((g) => g.mark === mark).length;
   const entry = t0Text.startsWith('/') ? t0Text.split(/\s/)[0] : 'none; the prompt names its skills';
 
+  // S6 fix round item 3: gap-free agent time. `agentPureMsT2` is set once the operator
+  // check concludes; a run that never reached T2 (ended early) still has whatever the
+  // controller last saw in `agentPureMsLatest`.
+  const agentPureMsForTotal = state.agentPureMsT2 ?? state.agentPureMsLatest;
+  const totalMin = typeof agentPureMsForTotal === 'number' ? Math.round((agentPureMsForTotal / 60000) * 10) / 10 : '';
+
   const fields = {
     method_version: pluginVersionFromIsolation(),
     flow: METHODS[METHOD] || METHOD,
@@ -165,8 +170,11 @@ export function runReportFinish(status, extCtx = {}) {
     runner_version: agentClaudeVersion(),
     operator: 'curiocity controller.mjs (automated, no human)',
     status,
+    // S6 fix round item 2: t0 is the controller's own first-call-derived spawn time.
+    t0: typeof state.t0Ms === 'number' ? isoNowMin(new Date(state.t0Ms)) : '',
     t1: R.getField(REPORT, 't1') || '',
     t2: R.getField(REPORT, 't2') || '',
+    total_min: totalMin,
     t1_input_tokens: u1.input,
     t1_output_tokens: u1.output,
     t1_cache_read_tokens: u1.cache_read,
@@ -177,12 +185,18 @@ export function runReportFinish(status, extCtx = {}) {
     t2_cache_read_tokens: u2.cache_read,
     t2_cache_write_tokens: u2.cache_write,
     t2_cost_usd: u2.cost,
+    // S6 fix round item 3: read at T2 from <ctrlDir>/statusline.json by the controller
+    // itself (readContextEndPct); this script only relays whatever it stored.
+    context_end_pct: typeof state.contextEndPct === 'number' ? state.contextEndPct : '',
     subagents: countSubagentCalls(extCtx.trajectoryPath),
     method_steps: state.methodSteps || 0,
     questions_total: (state.questions || []).length,
     questions_hidden: (state.questions || []).filter((q) => q.source === 'hidden').length,
     questions_extra: (state.questions || []).filter((q) => q.source !== 'hidden').length,
-    followups: state.followupsSent || 0,
+    // S6 fix round item 6: the hidden-check fix and the operator-check retries are counted
+    // separately in state (independent caps); the report field is their total, as
+    // bench-run.py's single `run.followups` counter always was.
+    followups: (state.hiddenFixFollowups || 0) + (state.operatorFollowups || 0),
     retries: 0,
     hidden_asked: count('asked'),
     hidden_covered: count('covered'),
@@ -199,9 +213,9 @@ export function runReportFinish(status, extCtx = {}) {
     'Automated run (Curiocity S-CC-06, not bench-run.py): PTY session via the `claude-cli` controller ' +
       '(`controller.mjs`), not a headless `claude -p` stream-json session. Usage at T1/T2 is the typed ' +
       '`/usage` screen (D12), parsed from its rounded values (e.g. "287.0k"); see the rounding note below. ' +
-      "Gap-free time and `context_end_pct` are Curiocity trial-result fields (`stats/time-rollup`, the " +
-      'normalized trajectory) that the `external` evaluator contract does not expose to this script ' +
-      "(only file paths); left empty here, to be filled from this trial's `trial.json` after the run.",
+      '`t0`/`total_min` follow the protocol\'s gap-free-time rule exactly ("Time without the operator\'s ' +
+      'gaps": a wait for the agent\'s own background subagents counts as agent time, never removed) — ' +
+      `agentPureMs at T1 was ${typeof state.agentPureMsT1 === 'number' ? Math.round((state.agentPureMsT1 / 60000) * 10) / 10 + ' min' : 'not recorded'}.`,
   );
   R.addNote(
     REPORT,

@@ -30,39 +30,62 @@ function runNode(script, env, input = '{}') {
   return r;
 }
 
+const CONTROLLER = join(ROOT, 'controller.mjs');
 const run = mkdtempSync(join(tmpdir(), 'bench-eval-test-'));
 mkdirSync(join(run, 'session'), { recursive: true });
 copyFileSync(TEMPLATE, join(run, 'report.md'));
-writeFileSync(
-  join(run, 'session', 'controller-state.json'),
-  JSON.stringify(
-    {
-      stage: 'done',
-      replies: 2,
-      idleContinues: 0,
-      followupsSent: 0,
-      questions: [{ question: 'q1', source: 'hidden', rows: [1] }],
-      methodSteps: 1,
-      helperCostUsd: 0.42,
-      marks: { 1: { row: 1, mark: 'asked', matches: 'yes', evidence: 'asked' } },
-      usageT1: { total_cost_usd: 0.1, modelUsage: { 'claude-sonnet-5-5': { inputTokens: 100, outputTokens: 50, cacheReadInputTokens: 0, cacheCreationInputTokens: 0, costUSD: 0.1 } } },
-      usageT2: { total_cost_usd: 0.2, modelUsage: { 'claude-sonnet-5-5': { inputTokens: 200, outputTokens: 100, cacheReadInputTokens: 0, cacheCreationInputTokens: 0, costUSD: 0.2 } } },
-      operatorVerdict: 'pass',
-      operatorCheckRounds: 1,
-    },
-    null,
-    1,
-  ),
-);
-// report.mjs reads the T1/T2 fields from report.md via R.getField; set them as the
-// controller would have (R.setFields) before report.mjs runs.
-{
-  const text = readFileSync(join(run, 'report.md'), 'utf8');
-  writeFileSync(join(run, 'report.md'), text.replace(/^t1:.*$/m, 't1: 2026-11-19T10:00').replace(/^t2:.*$/m, 't2: 2026-11-19T11:00'));
-}
 
 const fakeBenchDir = mkdtempSync(join(tmpdir(), 'bench-eval-test-benchdir-'));
 const baseEnv = { ...process.env, BENCH_RUN_DIR: run, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_DIR_OVERRIDE: fakeBenchDir };
+delete baseEnv.ANTHROPIC_API_KEY;
+delete baseEnv.ANTHROPIC_AUTH_TOKEN;
+
+/** Drive the REAL controller.mjs (not a hand-written state file) through one call, exactly
+ *  like test/run-controller-test.mjs's `call()` — so the evaluators below run against a
+ *  controller-state.json the controller itself produced (coordinator fix-round ask: "take
+ *  at least one state file produced by a real controller test run, not a hand-written
+ *  one"). */
+function runController(input, extraEnv = {}) {
+  const r = spawnSync('node', [CONTROLLER], {
+    cwd: ROOT,
+    env: { ...baseEnv, ...extraEnv },
+    input: JSON.stringify(input),
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  if (r.status !== 0) throw new Error(`controller.mjs exited ${r.status}: ${r.stderr}`);
+  return JSON.parse(r.stdout);
+}
+
+const baseInput = {
+  turn: 1,
+  sessionId: 'eval-test-session',
+  transcriptPath: '/tmp/does-not-exist.jsonl',
+  workspacePath: '/tmp',
+  ctrlDir: '/tmp',
+  caseDir: join(ROOT, 'cases', 'S-CC-06-rosetta-flow'),
+  qna: [],
+  timing: { agentPureMs: 123456, harnessReactMs: 100, elapsedMs: 124000 },
+  harnessCostUsd: 0,
+  backgroundTasks: [],
+};
+
+// Real happy-path sequence (same shape as run-controller-test.mjs's block 7): first done ->
+// T1 usage -> hidden-check answered with no missed rows -> (operator-check result
+// pre-seeded PASS) -> T2 usage -> post prompt -> final done -> end{status:"done"}.
+runController({ ...baseInput, event: 'stop', lastMessage: 'All done, implementation complete.' }, { FAKE_CLASSIFY_KIND: 'done' });
+runController({ ...baseInput, event: 'usage', usageScreen: 'sonnet 1.6k in, 755 out, 287.0k cache read, 41.0k cache write\nTotal cost: $0.16' });
+{
+  const opDir = join(run, 'operator-check', '20261119-000000');
+  mkdirSync(opDir, { recursive: true });
+  writeFileSync(join(opDir, 'result.md'), 'TC-001 | PASS\nTC-002 | PASS\n');
+}
+const hiddenRows = JSON.stringify(Array.from({ length: 7 }, (_, i) => ({ row: i + 1, mark: 'covered', matches: 'yes', evidence: 'ok' })));
+runController({ ...baseInput, event: 'stop', lastMessage: '1..7 answered' }, { FAKE_HIDDEN_ROWS: hiddenRows });
+runController({ ...baseInput, event: 'usage', usageScreen: 'sonnet 2k in, 2k out\nTotal cost: $0.30' });
+runController({ ...baseInput, event: 'stop', lastMessage: 'Diffs saved, agent-report.md written.' }, { FAKE_CLASSIFY_KIND: 'done' });
+
+check('setup: the real controller run produced a done state', JSON.parse(readFileSync(join(run, 'session', 'controller-state.json'), 'utf8')).endStatus === 'done');
 
 // 1. save.mjs: step 10 bash will fail gracefully (no real $BENCH_DIR), but save.mjs must
 //    still exit 0 (step 10 is informational; only an unwritable report is fatal).
@@ -91,9 +114,14 @@ const baseEnv = { ...process.env, BENCH_RUN_DIR: run, BENCH_CLAUDE_BIN: FAKE_CLA
   check('report.mjs exits 0', r.status === 0, `stderr=${(r.stderr || '').slice(0, 300)}`);
   const report = readFileSync(join(run, 'report.md'), 'utf8');
   check('report.mjs set status', /^status: done$/m.test(report), report.match(/^status:.*$/m)?.[0]);
-  check('report.mjs set t1_cost_usd', /^t1_cost_usd: 0\.1$/m.test(report));
+  check('report.mjs set t1_cost_usd from the real controller-written usage-t1.json', /^t1_cost_usd: 0\.16$/m.test(report), report.match(/^t1_cost_usd:.*$/m)?.[0]);
   check('report.mjs added a note about Curiocity + /usage rounding', report.includes('Automated run (Curiocity S-CC-06'));
-  check('report.mjs wrote the usage table row', report.includes('| claude-sonnet-5-5 | main |'));
+  check('report.mjs wrote the usage table row', /\|\s*sonnet\s*\|/.test(report), report.match(/^\|.*sonnet.*$/m)?.[0]);
+  // S6 fix round items 1-3: fields sourced from the real controller-produced state.
+  check('report.mjs set t0 from state.t0Ms', /^t0: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/m.test(report), report.match(/^t0:.*$/m)?.[0]);
+  check('report.mjs set total_min from agentPureMs', /^total_min: \d+(\.\d+)?$/m.test(report), report.match(/^total_min:.*$/m)?.[0]);
+  check('report.mjs set followups as the sum of both counters (none sent here)', /^followups: 0$/m.test(report), report.match(/^followups:.*$/m)?.[0]);
+  check('report.mjs noted context_end_pct is missing (no real statusline.json at /tmp)', report.includes('context_end_pct:') && report.includes('statusline.json was missing'));
 }
 
 // 4. after-run.mjs: status is "done" (report.mjs just set it) -> it will try a real helper

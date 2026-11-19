@@ -18,10 +18,13 @@ function hhmm(d = new Date()) {
 }
 
 /** Port of bench-run.py's `Run.row` + `flush_rows`: append one timeline row, then
- *  renumber the whole table (the operator check adds its own rows out of band). */
-export function addRow(reportPath, { kind, what, text = '', tag = '' }) {
+ *  renumber the whole table (the operator check adds its own rows out of band). `at`
+ *  (S6 fix round item 2): an explicit Date/epoch-ms for the row's time, for a row written
+ *  well after the moment it describes (the T0 row, built from `elapsedMs` on the
+ *  controller's first call) — defaults to now. */
+export function addRow(reportPath, { kind, what, text = '', tag = '', at }) {
   const code = text ? (text.includes('`') ? `\`\` ${esc(text)} \`\`` : `\`${esc(text)}\``) : '';
-  const row = `| 0 | ${hhmm()} | ${kind} | ${esc(what)} | ${code} | ${esc(tag)} |`;
+  const row = `| 0 | ${hhmm(at !== undefined ? new Date(at) : undefined)} | ${kind} | ${esc(what)} | ${code} | ${esc(tag)} |`;
   flushRows(reportPath, [row]);
 }
 

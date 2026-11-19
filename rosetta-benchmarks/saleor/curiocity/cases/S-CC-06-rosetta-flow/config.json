@@ -43,7 +43,7 @@
       "args": [
         "../../evaluators/after-run.mjs"
       ],
-      "timeoutSec": 14400
+      "timeoutSec": 28800
     },
     {
       "use": "external",

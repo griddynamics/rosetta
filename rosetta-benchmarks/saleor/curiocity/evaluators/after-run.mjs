@@ -34,7 +34,10 @@ async function main() {
     `Workspace (three repos): ${v.BENCH_DIR}\nMethod file: ${join(bs.SB, 'methods', 'rosetta-flow.md')}\n` +
     `BENCHMARKS.md: ${bs.BENCHMARKS_MD}\nStart tag: rosetta-v1\n`;
   try {
-    const { result: reply, costUsd } = H.session(prompt, [], [bs.SB, v.BENCH_DIR], env, { effort: 'high' });
+    // S6 fix round item 5: explicit margin under the evaluator's own `timeoutSec` (28800s
+    // / 8h in config.json) — the last real Python run's after-run phase took ~4h (F8); 6h
+    // leaves headroom for this call while still being comfortably under the outer cap.
+    const { result: reply, costUsd } = H.session(prompt, [], [bs.SB, v.BENCH_DIR], env, { effort: 'high', timeoutMs: 6 * 3600_000 });
     const ok = /after-run: done/.test(reply);
     R.addNote(REPORT, `After-run checks (helper session): ${reply.trim().split('\n').pop() || '(no reply)'}`);
     process.stdout.write(JSON.stringify({ values: [{ name: 'after_run_ran', value: 100 }, { name: 'after_run_ok', value: ok ? 100 : 0 }], costUsd }));

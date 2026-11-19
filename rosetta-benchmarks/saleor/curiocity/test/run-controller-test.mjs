@@ -37,9 +37,15 @@ function newRunDir() {
 }
 
 function call(runDir, input, env = {}) {
+  // Never let the operator's own shell env leak a real ANTHROPIC_API_KEY into a test run —
+  // the S6 fix round's item-4 guard would otherwise trip on every single call. Tests that
+  // want to exercise that guard pass ANTHROPIC_API_KEY explicitly via `env`.
+  const base = { ...process.env };
+  delete base.ANTHROPIC_API_KEY;
+  delete base.ANTHROPIC_AUTH_TOKEN;
   const r = spawnSync('node', [CONTROLLER], {
     cwd: join(__dirname, '..'),
-    env: { ...process.env, BENCH_RUN_DIR: runDir, BENCH_CLAUDE_BIN: FAKE_CLAUDE, ...env },
+    env: { ...base, BENCH_RUN_DIR: runDir, BENCH_CLAUDE_BIN: FAKE_CLAUDE, ...env },
     input: JSON.stringify(input),
     encoding: 'utf8',
     timeout: 60_000,
@@ -52,6 +58,10 @@ function call(runDir, input, env = {}) {
   } catch {
     return { error: true, parseFailed: true, stdout: r.stdout, stderr: r.stderr };
   }
+}
+
+function readState(runDir) {
+  return JSON.parse(readFileSync(join(runDir, 'session', 'controller-state.json'), 'utf8'));
 }
 
 const baseInput = {
@@ -105,6 +115,7 @@ const baseInput = {
   check('idle #2 -> Continue', res.action === 'send');
   res = call(run, { ...baseInput, event: 'idle', lastMessage: 'still working' }, { FAKE_CLASSIFY_KIND: 'waiting' });
   check('idle #3 -> infra-fail', res.action === 'end' && res.status === 'infra-fail', JSON.stringify(res));
+  check('idle ladder: endStatus persisted as infra-fail', readState(run).endStatus === 'infra-fail', JSON.stringify(readState(run)));
   rmSync(run, { recursive: true, force: true });
 }
 
@@ -121,6 +132,7 @@ const baseInput = {
     );
   }
   check('31st reply without done -> infra-fail', last.action === 'end' && last.status === 'infra-fail', JSON.stringify(last));
+  check('reply cap: endStatus persisted as infra-fail', readState(run).endStatus === 'infra-fail', JSON.stringify(readState(run)));
   rmSync(run, { recursive: true, force: true });
 }
 
@@ -167,13 +179,28 @@ const baseInput = {
   call(run, { ...baseInput, event: 'stop', lastMessage: 'All done.' }, { FAKE_CLASSIFY_KIND: 'done' });
   call(run, { ...baseInput, event: 'usage', usageScreen: 'sonnet 1k in, 1k out\nTotal cost: $0.01' });
   const hiddenRows = JSON.stringify(Array.from({ length: 7 }, (_, i) => ({ row: i + 1, mark: 'covered', matches: 'yes', evidence: 'ok' })));
-  const r = spawnSync('node', [CONTROLLER], {
-    cwd: join(__dirname, '..'),
-    env: { ...process.env, BENCH_RUN_DIR: run, BENCH_CLAUDE_BIN: FAKE_CLAUDE, FAKE_HIDDEN_ROWS: hiddenRows },
-    input: JSON.stringify({ ...baseInput, event: 'stop', lastMessage: 'answers...' }),
-    encoding: 'utf8',
-  });
-  check('6b. operator check with no result folder -> non-zero exit (loud failure)', r.status !== 0, `status=${r.status} stderr=${r.stderr.slice(0, 200)}`);
+  const r = call(run, { ...baseInput, event: 'stop', lastMessage: 'answers...' }, { FAKE_HIDDEN_ROWS: hiddenRows });
+  check('6b. operator check with no result folder -> non-zero exit (loud failure)', r.error === true, JSON.stringify(r).slice(0, 300));
+  rmSync(run, { recursive: true, force: true });
+}
+
+// ---------- 6c. ANTHROPIC_API_KEY set on the first call -> immediate infra-fail (S6 fix round item 4) ----------
+{
+  const run = newRunDir();
+  const res = call(run, { ...baseInput, event: 'stop', lastMessage: 'still working' }, { FAKE_CLASSIFY_KIND: 'waiting', ANTHROPIC_API_KEY: 'sk-test-fake-key' });
+  check('ANTHROPIC_API_KEY set -> immediate infra-fail', res.action === 'end' && res.status === 'infra-fail', JSON.stringify(res));
+  check('ANTHROPIC_API_KEY guard: endStatus persisted', readState(run).endStatus === 'infra-fail', JSON.stringify(readState(run)));
+  const report = readFileSync(join(run, 'report.md'), 'utf8');
+  check('ANTHROPIC_API_KEY guard: §8 note added', report.includes('ANTHROPIC_API_KEY was set during the run'));
+  rmSync(run, { recursive: true, force: true });
+}
+
+// ---------- 6d. ANTHROPIC_API_KEY set but the agent has ALREADY started (not the first call) -> not re-checked ----------
+{
+  const run = newRunDir();
+  call(run, { ...baseInput, event: 'stop', lastMessage: 'still working' }, { FAKE_CLASSIFY_KIND: 'waiting' }); // first call, no key set, t0 recorded
+  const res = call(run, { ...baseInput, event: 'stop', lastMessage: 'still working again' }, { FAKE_CLASSIFY_KIND: 'waiting', ANTHROPIC_API_KEY: 'sk-test-fake-key' });
+  check('ANTHROPIC_API_KEY set after t0 -> guard does not re-trip', res.action === 'wait', JSON.stringify(res));
   rmSync(run, { recursive: true, force: true });
 }
 
@@ -198,6 +225,14 @@ const baseInput = {
   const report = readFileSync(join(run, 'report.md'), 'utf8');
   check('7.4 report.md has T1/T2 fields set', /^t1: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}/m.test(report) && /^t2: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}/m.test(report));
   check('7.5 report.md timeline has rows', report.includes('| 1 |') && report.includes('| 2 |'));
+  check('7.6 report.md has the T0 row (S6 fix round item 2)', report.includes('Task prompt sent (T0) as the launch argument'));
+  check('7.7 agent-session-id written at T1', readFileSync(join(run, 'agent-session-id'), 'utf8').trim() === baseInput.sessionId);
+
+  const finalState = readState(run);
+  check('7.8 state: t0Ms recorded', typeof finalState.t0Ms === 'number' && finalState.t0Ms > 0, JSON.stringify(finalState.t0Ms));
+  check('7.9 state: endStatus persisted as done', finalState.endStatus === 'done', JSON.stringify(finalState));
+  check('7.10 state: agentPureMsT1/T2 recorded (S6 fix round item 3)', finalState.agentPureMsT1 === baseInput.timing.agentPureMs && finalState.agentPureMsT2 === baseInput.timing.agentPureMs, JSON.stringify(finalState));
+  check('7.11 state: hiddenFixFollowups/operatorFollowups are separate counters (S6 fix round item 6)', finalState.hiddenFixFollowups === 0 && finalState.operatorFollowups === 0, JSON.stringify(finalState));
   rmSync(run, { recursive: true, force: true });
 }
 

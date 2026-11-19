@@ -31,7 +31,7 @@ const RUNNER = 'claude-code';
 const TASK = 'small';
 const MAX_REPLIES = 30; // driver replies before T1 (protocol cap; maxTurns 300 is the backstop)
 const MAX_IDLE_CONTINUES = 2; // idle windows answered with "Continue." before infra-fail
-const MAX_CASE_FOLLOWUPS = 3;
+const MAX_CASE_FOLLOWUPS = 3; // operator-check case follow-ups only (S6 fix round item 6)
 
 // This case's fixed run folder (RUN), the same one setup.mjs and build-case.mjs assume.
 // `BENCH_RUN_DIR` overrides it for the offline test (test/run-controller-test.mjs), which
@@ -39,6 +39,7 @@ const MAX_CASE_FOLLOWUPS = 3;
 export const RUN = process.env.BENCH_RUN_DIR || join(bs.SB, 'runs', 'small-storage-conditions', 'claude-code', 'rosetta-flow');
 const REPORT = join(RUN, 'report.md');
 const STATE_PATH = join(RUN, 'session', 'controller-state.json');
+const AGENT_SESSION_ID_PATH = join(RUN, 'agent-session-id');
 
 function isoMin(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
@@ -51,12 +52,19 @@ export function loadState() {
     stage: 'drive', // drive -> await-t1-usage -> hidden-check-sent -> operator-check -> await-t2-usage -> post-sent -> done
     replies: 0,
     idleContinues: 0,
-    followupsSent: 0,
+    hiddenFixFollowups: 0, // the one hidden-question fix follow-up (0 or 1)
+    operatorFollowups: 0, // operator-check case follow-ups (S6 fix round item 6; capped at MAX_CASE_FOLLOWUPS, independent of the hidden-check fix)
     questions: [], // {question, source, rows}
     methodSteps: 0,
     helperCostUsd: 0,
     taggedQna: 0, // how many qna[] entries this controller has already tagged
     operatorCheckRounds: 0,
+    t0Ms: null, // S6 fix round item 2: spawn time, computed once on the first call
+    endStatus: null, // S6 fix round item 1: persisted before every `end` action
+    agentPureMsLatest: null, // S6 fix round item 3: input.timing.agentPureMs, updated every call
+    agentPureMsT1: null,
+    agentPureMsT2: null,
+    contextEndPct: null, // S6 fix round item 3: from <ctrlDir>/statusline.json at T2
   };
 }
 
@@ -67,6 +75,14 @@ export function saveState(state) {
 
 function emit(action, extra = {}) {
   process.stdout.write(JSON.stringify({ action, ...extra }));
+}
+
+/** Every `end` action goes through here so `state.endStatus` is always persisted before
+ *  the process exits (S6 fix round item 1) — `report.mjs` reads it back instead of
+ *  defaulting to "done" for a run that never actually finished normally. */
+function endRun(state, status) {
+  state.endStatus = status;
+  return emit('end', { status, costUsd: state.helperCostUsd });
 }
 
 function addCost(state, usd) {
@@ -117,6 +133,31 @@ export function parseUsageScreen(screen) {
   return { total_cost_usd, modelUsage, num_turns: null, session_id: null, raw: text };
 }
 
+/** `<ctrlDir>/statusline.json` (profile `captureStatusLine: true`), read at T2 for
+ *  `context_end_pct` (S6 fix round item 3). Tries `context_window.used_percentage` first,
+ *  then falls back to `current_usage tokens / context_window_size × 100`. Returns `null`
+ *  (never throws) when the file is missing or either shape is absent — the caller leaves a
+ *  §8 note in that case instead of guessing. */
+export function readContextEndPct(ctrlDir) {
+  if (!ctrlDir) return null;
+  let data;
+  try {
+    data = JSON.parse(readFileSync(join(ctrlDir, 'statusline.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+  const cw = data.context_window || data.contextWindow;
+  if (!cw) return null;
+  if (typeof cw.used_percentage === 'number') return Math.round(cw.used_percentage * 10) / 10;
+  const size = cw.context_window_size || cw.contextWindowSize;
+  const usage = cw.current_usage ?? cw.currentUsage;
+  if (size && usage !== undefined) {
+    const tokens = typeof usage === 'number' ? usage : Object.values(usage).reduce((a, b) => a + (Number(b) || 0), 0);
+    if (tokens >= 0) return Math.round((tokens / size) * 1000) / 10;
+  }
+  return null;
+}
+
 /** classify-turn.md, once per stop (bench-run.py's single classifier call per turn). D13:
  *  `backgroundTasks` from the Stop payload is folded into the payload text so the model has
  *  the same "still working in the background" signal bench-run.py inferred from prose alone. */
@@ -157,19 +198,22 @@ function composeAnswerReply(answers, state) {
 }
 
 /** hidden-check.md: grade the agent's answer to the T1 read-only check message directly, no
- *  classification (bench-run.py :472-509). */
-function gradeHiddenCheck(answerText, askedRows, env, state) {
+ *  classification (bench-run.py :472-509). `v` (S6 fix round item 7): the method's own
+ *  variables (`methodVars()`), threaded through instead of reading `process.env.BENCH_DIR`
+ *  or a hardcoded `~/saleor-benchmark` literal — `v.BENCH_DIR` is already the expanded,
+ *  authoritative path this run actually uses. */
+function gradeHiddenCheck(answerText, askedRows, env, state, v) {
   const { hidden } = bs.taskTables(TASK);
   const rows = bs.hiddenRows(hidden);
   const payload =
-    `Workspace folder (three repos inside): ${process.env.BENCH_DIR || '~/saleor-benchmark'}\n\n` +
+    `Workspace folder (three repos inside): ${v.BENCH_DIR}\n\n` +
     `Hidden-question table:\n\n${hidden}\n\nRows the agent asked about: ${askedRows.length ? askedRows.join(', ') : 'none'}\n\n` +
     `The agent's answer to the check:\n\n${answerText}`;
   const { structuredOutput, costUsd } = H.ask(join(bs.AUTO, 'hidden-check.md'), payload, H.GRADE_SCHEMA, env, {
     effort: 'high',
     tools: 'Read,Grep,Glob,Bash',
     allowedTools: 'Read Grep Glob Bash(git -C:*)',
-    addDirs: [process.env.BENCH_DIR || '~/saleor-benchmark'],
+    addDirs: [v.BENCH_DIR],
   });
   addCost(state, costUsd);
   const marks = {};
@@ -261,15 +305,51 @@ function tagMenuAnswers(qna, state, env) {
   state.taggedQna = (qna || []).length;
 }
 
+/** S6 fix round item 2: on the controller's very first call ever (any event), derive the
+ *  agent's actual spawn time from this call's own `elapsedMs` (time since the interaction
+ *  started) and record the T0 row at that time — the controller is never called at T0
+ *  itself (T0 is the launch argument, sent before any Stop/idle/usage event exists), so
+ *  this is the first opportunity to record it, computed backward instead of guessed. */
+function recordT0IfFirstCall(input, state) {
+  if (state.t0Ms !== null) return;
+  const elapsed = (input.timing && input.timing.elapsedMs) || 0;
+  state.t0Ms = Date.now() - elapsed;
+  const t0Text = bs.stepBlock(methodSection(), 5, 'text').trim();
+  R.addRow(REPORT, {
+    kind: 'prompt',
+    what: 'Task prompt sent (T0) as the launch argument',
+    text: t0Text,
+    at: state.t0Ms,
+  });
+}
+
+/** S6 fix round item 4: `ANTHROPIC_API_KEY` in the controller's own process env means the
+ *  engine is also forwarding it to the agent PTY (architecture.md §4's exact-match
+ *  allowlist) — the agent could then bill the API instead of using the method's CLI login,
+ *  which breaks the protocol's cost accounting. Checked once, on the very first call. */
+function apiKeyGuard(state) {
+  if (!process.env.ANTHROPIC_API_KEY) return false;
+  R.addNote(
+    REPORT,
+    'ANTHROPIC_API_KEY was set during the run: the agent could bill the API instead of the CLI login.',
+  );
+  endRun(state, 'infra-fail');
+  return true; // caller must stop immediately: `end` is already on stdout
+}
+
 // -------------------- event handlers --------------------
 
 function handleUsage(input, state, v) {
   const parsed = parseUsageScreen(input.usageScreen);
   if (state.stage === 'await-t1-usage') {
     state.usageT1 = parsed;
+    state.agentPureMsT1 = state.agentPureMsLatest;
     R.setFields(REPORT, { t1: isoMin() });
     mkdirSync(join(RUN, 'session'), { recursive: true });
     writeFileSync(join(RUN, 'session', 'usage-t1.json'), JSON.stringify(parsed, null, 1));
+    if (input.sessionId && !existsSync(AGENT_SESSION_ID_PATH)) {
+      writeFileSync(AGENT_SESSION_ID_PATH, input.sessionId + '\n');
+    }
     const step7 = bs.stepBlock(methodSection(), 7, 'text').trim();
     const askedHidden = Array.from(new Set(state.questions.filter((q) => q.source === 'hidden').flatMap((q) => q.rows)));
     state.asked = askedHidden;
@@ -291,6 +371,11 @@ function handleUsage(input, state, v) {
   }
   if (state.stage === 'await-t2-usage') {
     state.usageT2 = parsed;
+    state.agentPureMsT2 = state.agentPureMsLatest;
+    state.contextEndPct = readContextEndPct(input.ctrlDir);
+    if (state.contextEndPct === null) {
+      R.addNote(REPORT, `context_end_pct: <ctrlDir>/statusline.json was missing or had no context-window field at T2 (ctrlDir=${input.ctrlDir}).`);
+    }
     R.setFields(REPORT, { t2: isoMin() });
     mkdirSync(join(RUN, 'session'), { recursive: true });
     writeFileSync(join(RUN, 'session', 'usage-t2.json'), JSON.stringify(parsed, null, 1));
@@ -304,7 +389,7 @@ function handleUsage(input, state, v) {
 
 function gradeAndAdvance(answerText, state, v) {
   const env = H.helperEnv(baseEnv());
-  const marks = gradeHiddenCheck(answerText, state.asked || [], env, state);
+  const marks = gradeHiddenCheck(answerText, state.asked || [], env, state, v);
   R.writeHiddenTable(REPORT, marks);
   const missed = Object.values(marks)
     .filter((g) => g.mark === 'missed')
@@ -316,7 +401,7 @@ function gradeAndAdvance(answerText, state, v) {
     const fix =
       'These points are not handled yet. Fix all of them in this turn:\n' +
       missed.map((r, i) => `${i + 1}. ${rows[r].question} Required decision: ${rows[r].answer}`).join('\n');
-    state.followupsSent = (state.followupsSent || 0) + 1; // the hidden-question fix is one follow-up, however many rows (BENCHMARKS.md §5 step 7)
+    state.hiddenFixFollowups = 1; // the hidden-question fix is one follow-up, however many rows (BENCHMARKS.md §5 step 7)
     state.stage = 'post-fix-drive';
     R.addRow(REPORT, { kind: 'follow-up', what: `Missed hidden questions ${JSON.stringify(missed)}: one follow-up`, text: fix });
     return emit('send', { text: fix, kind: 'follow-up', meta: { missed }, costUsd: state.helperCostUsd });
@@ -328,11 +413,11 @@ function gradeAndAdvance(answerText, state, v) {
 function runOperatorCheckStep(state, v) {
   state.stage = 'operator-check';
   const env = H.helperEnv(baseEnv());
-  const round = operatorCheckRound(v, state.followupsSent, env, state);
+  const round = operatorCheckRound(v, state.operatorFollowups, env, state);
   state.operatorCheckRounds = (state.operatorCheckRounds || 0) + 1;
   if (round.verdict === 'retry') {
-    state.followupsSent += 1;
-    R.addRow(REPORT, { kind: 'follow-up', what: `Operator check ${round.dirName}: case follow-up ${state.followupsSent}`, text: round.followupText });
+    state.operatorFollowups += 1;
+    R.addRow(REPORT, { kind: 'follow-up', what: `Operator check ${round.dirName}: case follow-up ${state.operatorFollowups}`, text: round.followupText });
     return emit('send', { text: round.followupText, kind: 'follow-up', costUsd: state.helperCostUsd });
   }
   // pass | fail | blocked: this operator-check cycle is over. T2 usage snapshot next.
@@ -367,7 +452,7 @@ function handleIdle(input, state, env) {
 function idleContinueOrFail(state) {
   state.idleContinues = (state.idleContinues || 0) + 1;
   if (state.idleContinues > MAX_IDLE_CONTINUES) {
-    return emit('end', { status: 'infra-fail', costUsd: state.helperCostUsd });
+    return endRun(state, 'infra-fail');
   }
   state.methodSteps = (state.methodSteps || 0) + 1;
   R.addRow(REPORT, { kind: 'method-step', what: 'Agent idle for the freeze window; driver reply', text: H.CONTINUE });
@@ -390,7 +475,7 @@ function handleDoneTransition(input, state) {
   }
   if (state.stage === 'post-sent') {
     state.stage = 'done';
-    return emit('end', { status: 'done', costUsd: state.helperCostUsd });
+    return endRun(state, 'done');
   }
   // Any other stage reaching "done" unexpectedly: treat as a method step and carry on,
   // rather than guessing a stage transition that was not reached faithfully (comment,
@@ -423,7 +508,7 @@ function handleStop(input, state, env, v) {
 
   state.replies = (state.replies || 0) + 1;
   if (state.replies > MAX_REPLIES && state.stage === 'drive') {
-    return emit('end', { status: 'infra-fail', costUsd: state.helperCostUsd });
+    return endRun(state, 'infra-fail');
   }
 
   if (c.kind === 'stop') {
@@ -445,10 +530,24 @@ async function main() {
   const input = JSON.parse(raw);
   const state = loadState();
   mkdirSync(join(RUN, 'session'), { recursive: true });
-  const env = H.helperEnv(baseEnv());
-  const v = methodVars();
+
+  // S6 fix round item 3: the latest agent-pure-time reading, kept fresh on every call
+  // regardless of event kind, so T1/T2 can snapshot "the value as of right now".
+  if (input.timing && typeof input.timing.agentPureMs === 'number') {
+    state.agentPureMsLatest = input.timing.agentPureMs;
+  }
+
+  const isFirstCall = state.t0Ms === null;
 
   try {
+    if (isFirstCall) {
+      if (apiKeyGuard(state)) return; // `end` already emitted; nothing else may write to stdout
+      recordT0IfFirstCall(input, state);
+    }
+
+    const env = H.helperEnv(baseEnv());
+    const v = methodVars();
+
     if (input.event === 'usage') return handleUsage(input, state, v);
     if (input.event === 'idle') return handleIdle(input, state, env);
     return handleStop(input, state, env, v);
