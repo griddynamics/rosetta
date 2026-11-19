@@ -38,8 +38,9 @@ if (stdin.includes('Classify one agent turn')) {
   const rows = process.env.FAKE_HIDDEN_ROWS ? JSON.parse(process.env.FAKE_HIDDEN_ROWS) : [];
   reply({ rows });
 } else {
-  // A full "session" call (operator check / after-run), not a --json-schema call: the real
-  // CLI's JSON has `result`, not `structured_output`. Not exercised by the offline test
-  // (see TEST-REPORT note); echo a harmless no-op result if ever invoked.
-  process.stdout.write(JSON.stringify({ total_cost_usd: costUsd, is_error: false, result: 'fake-claude: session call, no-op' }));
+  // A full "session" call (operator check / after-run / judge step 0.3 & §6 step-2 helper),
+  // not a --json-schema call: the real CLI's JSON has `result`, not `structured_output`.
+  // `FAKE_SESSION_RESULT` lets a test control this reply (e.g. a verification table for
+  // judge step 0.3); default is a harmless no-op result.
+  process.stdout.write(JSON.stringify({ total_cost_usd: costUsd, is_error: false, result: process.env.FAKE_SESSION_RESULT || 'fake-claude: session call, no-op' }));
 }

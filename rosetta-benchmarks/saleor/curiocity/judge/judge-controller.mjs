@@ -16,6 +16,7 @@
 //
 // No dependencies (D6).
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { CONTINUE } from '../lib/claude-helper.mjs';
 import { dirname, join } from 'node:path';
 
 const MAX_NUDGES = 2; // "Continue." at most twice, then the evaluator records a failure (§8)
@@ -24,7 +25,7 @@ const MAX_NUDGES = 2; // "Continue." at most twice, then the evaluator records a
 export const SELF_CHALLENGE = `Honestly: do you see overstatements, inventions, assumptions, wrong or missing evidence, wrong line numbers, nitpicks, root causes counted twice, values that do not follow the values table, impact levels not based on the finding's own impact, evidence from another run, or missing findings (negatives and strengths) in any run and any metric? Anything else you see is wrong? Did you analyze the positive and the negative side of every difference, starting with why the run did it that way (does it make sense, does it follow a base rule, does it solve a problem others missed)? Did you level any contradicted answer as a blocker by type instead of by its impact? For every major: which existing safeguards, what remaining harm, and for whom? List each problem, fix it in the JSON, run the totals script again, and repeat the RULE-REPORT.`;
 
 export const APPROVE = 'Approved, continue.'; // D17
-export const NUDGE = 'No HITL, continue.'; // plan: "`Continue.`-style nudge"
+export const NUDGE = CONTINUE; // plan: "`Continue.`-style nudge" -- the existing nudge wording (lib/claude-helper.mjs), not a new one
 
 export function jsonPath() {
   const p = process.env.BENCH_JUDGE_JSON_PATH;

@@ -1,25 +1,31 @@
 #!/usr/bin/env node
 // Offline tests for S8 (diff-judge automation): judge-controller.mjs's deterministic JSON
-// gate and nudge ladder, lib/judge.mjs's pure/file-local helpers, and the score-diffs.py
-// field-copy format evaluators/judge.mjs relies on. Per the plan's hard limits: never
-// creates `~/saleor-judge` for real (every judge-dir path here is a temp dir), never runs
-// a real/paid `claude -p` (BENCH_CLAUDE_BIN points at test/fake-claude.mjs), never runs
-// `curiocity run` for either case, and the score-diffs.py check below uses a disposable
-// temp run folder under `saleor/runs/`, created and removed by this test, never one of the
-// real run folders (rosetta-flow, baseline, …).
+// gate and nudge ladder, lib/judge.mjs's pure/file-local helpers, the score-diffs.py
+// field-copy format (the real `parseTotalsOutput`, not a hand-ported copy), and an
+// end-to-end run of evaluators/judge.mjs itself against a fake nested-curiocity command.
+// Per the plan's hard limits: never creates `~/saleor-judge` for real (every judge-dir path
+// here is a temp dir with throwaway git fixture repos), never runs a real/paid `claude -p`
+// (BENCH_CLAUDE_BIN points at test/fake-claude.mjs), never runs `curiocity run` for either
+// case (BENCH_JUDGE_CURIOCITY_CMD overrides the nested invocation with a tiny `node -e`
+// script), and every path this test creates under the real `saleor/runs/` or `saleor/judge/`
+// trees, or modifies in `saleor/curiocity/judge/cases/judge/prompt.md`, is removed/restored
+// in a try/finally, including on a failed check.
 //
 // Usage: node test/run-judge-test.mjs
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync, copyFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, copyFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as JC from '../judge/judge-controller.mjs';
+import * as J from '../lib/judge.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
+const SB = join(ROOT, '..'); // rosetta-benchmarks/saleor
 const FAKE_CLAUDE = join(__dirname, 'fake-claude.mjs');
 const TEMPLATE = join(ROOT, '..', 'templates', 'run-report-small.md');
+const PROMPT_MD = join(ROOT, 'judge', 'cases', 'judge', 'prompt.md');
 
 let failures = 0;
 function check(label, cond, detail) {
@@ -34,6 +40,27 @@ function sleepSync(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
+const ALL_METRICS = ['0.1', '0.2', '1.1', '1.2', '1.3', '1.4', '1.5', '2.1', '2.2', '2.3', '2.4', '3.1', '3.2', '3.3', '3.4', '4.1', '4.2', '4.3', '4.4', '4.5', '5.1', '5.2', '5.3', '6.1', '6.2', '6.3', '6.4', '7.1', '7.2', '7.3', '7.4', '7.5', '8.1', '8.2', '8.3', '8.4', '9.1', '9.2', '9.3'];
+
+/** Fast, offline stand-in for §6 step 1's real `bench.sh from-zips not-initialized`
+ *  (plan hard limits: tests use temp dirs, never a real unzip into `~/saleor-judge`): three
+ *  throwaway git repos, each with one commit tagged `baseline-v1`, so
+ *  `lib/judge.mjs`'s `prepJudgeFolder` sees them as already-ready and skips the real
+ *  (heavy, network/zip-dependent) shell step entirely. */
+function makeFakeJudgeRepos(dir) {
+  for (const repo of J.REPOS) {
+    const rdir = join(dir, repo);
+    mkdirSync(rdir, { recursive: true });
+    spawnSync('git', ['init', '-q'], { cwd: rdir });
+    spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: rdir });
+    spawnSync('git', ['config', 'user.name', 'offline-test'], { cwd: rdir });
+    writeFileSync(join(rdir, 'README.md'), 'fixture\n');
+    spawnSync('git', ['add', '-A'], { cwd: rdir });
+    spawnSync('git', ['commit', '-q', '-m', 'fixture'], { cwd: rdir });
+    spawnSync('git', ['tag', 'baseline-v1'], { cwd: rdir });
+  }
+}
+
 // ================= 1. judge-controller.mjs: deterministic JSON gate =================
 {
   const tmp = mkdtempSync(join(tmpdir(), 'judge-ctrl-test-'));
@@ -45,6 +72,7 @@ function sleepSync(ms) {
   let state = JC.loadState(jsonPath);
   let out = JC.handleEvent({ ...baseInput }, state, method, jsonPath);
   check('1.1 no JSON yet -> nudge', out.action === 'send' && out.kind === 'nudge', JSON.stringify(out));
+  check('1.1 nudge text is the existing CONTINUE wording', out.text === 'No HITL, fully autonomous. Continue.', out.text);
   check('1.1 stage stays await-rate', state.stage === 'await-rate');
 
   // A second nudge, still no JSON.
@@ -99,20 +127,18 @@ function sleepSync(ms) {
 
 // ================= 2. lib/judge.mjs: judgeJsonPath naming =================
 {
-  const mod = await import('../lib/judge.mjs');
-  const p = mod.judgeJsonPath('S-CC-06', 'small-storage-conditions', 'claude-code', '2026-11-19');
+  const p = J.judgeJsonPath('S-CC-06', 'small-storage-conditions', 'claude-code', '2026-11-19');
   check('2.1 judgeJsonPath follows the plan\'s naming rule', p.endsWith('judge/judge-small-storage-conditions-claude-code-S-CC-06-2026-11-19.json'), p);
 
   // judgeDir() must honor BENCH_JUDGE_DIR (never ~/saleor-judge in a test).
   process.env.BENCH_JUDGE_DIR = '/tmp/does-not-exist-judge-dir';
-  check('2.2 judgeDir() honors BENCH_JUDGE_DIR', mod.judgeDir() === '/tmp/does-not-exist-judge-dir');
+  check('2.2 judgeDir() honors BENCH_JUDGE_DIR', J.judgeDir() === '/tmp/does-not-exist-judge-dir');
   delete process.env.BENCH_JUDGE_DIR;
 }
 
 // ================= 3. lib/judge.mjs: buildTaskMd (reads the real BENCHMARKS.md, read-only) =================
 {
-  const mod = await import('../lib/judge.mjs');
-  const md = mod.buildTaskMd('small');
+  const md = J.buildTaskMd('small');
   check('3.1 buildTaskMd has the Starter Prompt block', md.includes('**Starter Prompt:**') && md.includes('```text'));
   check('3.2 buildTaskMd has "Done when"', md.includes('**Done when**'));
   check('3.3 buildTaskMd has the hidden-question table', md.includes('Hidden questions'));
@@ -121,94 +147,219 @@ function sleepSync(ms) {
 
 // ================= 4. lib/judge.mjs: step03Prompt + prepVerificationFolder + summarizeVerification =================
 {
-  const mod = await import('../lib/judge.mjs');
   const judgeDir = mkdtempSync(join(tmpdir(), 'judge-step03-'));
   const runDir = mkdtempSync(join(tmpdir(), 'judge-run-'));
-  writeFileSync(join(runDir, 'saleor.diff'), 'diff --git a/x b/x\n');
-  writeFileSync(join(runDir, 'agent-report.md'), '# agent report\nDid the thing.\n');
-  const target = mod.prepVerificationFolder(judgeDir, 'S-CC-06', runDir);
-  check('4.1 prepVerificationFolder copies the diff', existsSync(join(target, 'saleor.diff')));
-  check('4.2 prepVerificationFolder copies agent-report.md', existsSync(join(target, 'agent-report.md')));
+  try {
+    writeFileSync(join(runDir, 'saleor.diff'), 'diff --git a/x b/x\n');
+    writeFileSync(join(runDir, 'agent-report.md'), '# agent report\nDid the thing.\n');
+    const target = J.prepVerificationFolder(judgeDir, 'S-CC-06', runDir);
+    check('4.1 prepVerificationFolder copies the diff', existsSync(join(target, 'saleor.diff')));
+    check('4.2 prepVerificationFolder copies agent-report.md', existsSync(join(target, 'agent-report.md')));
 
-  copyFileSync(TEMPLATE, join(runDir, 'report.md'));
-  const prompt = mod.step03Prompt(judgeDir, 'S-CC-06', runDir, 'small');
-  check('4.3 step03Prompt text is unchanged from BENCHMARKS.md', prompt.includes('You are verifying a coding-agent run. Do not change any code.'));
-  check('4.4 step03Prompt includes the task checklist', prompt.includes('Checklist:'));
+    copyFileSync(TEMPLATE, join(runDir, 'report.md'));
+    const prompt = J.step03Prompt(judgeDir, 'S-CC-06', runDir, 'small');
+    check('4.3 step03Prompt text is unchanged from BENCHMARKS.md', prompt.includes('You are verifying a coding-agent run. Do not change any code.'));
+    check('4.4 step03Prompt includes the task checklist', prompt.includes('Checklist:'));
 
-  const reply = '| item | status | evidence |\n| --- | --- | --- |\n| A | implemented | saleor.diff:1 |\n| B | not implemented | none |\n';
-  check('4.5 summarizeVerification counts implemented/total', mod.summarizeVerification(reply) === '1/2', mod.summarizeVerification(reply));
-
-  rmSync(judgeDir, { recursive: true, force: true });
-  rmSync(runDir, { recursive: true, force: true });
+    const reply = '| item | status | evidence |\n| --- | --- | --- |\n| A | implemented | saleor.diff:1 |\n| B | not implemented | none |\n';
+    check('4.5 summarizeVerification counts implemented/total', J.summarizeVerification(reply) === '1/2', J.summarizeVerification(reply));
+  } finally {
+    rmSync(judgeDir, { recursive: true, force: true });
+    rmSync(runDir, { recursive: true, force: true });
+  }
 }
 
 // ================= 5. lib/judge.mjs: buildFirstMessage (D16: baseline is DELTA-only) =================
 {
-  const mod = await import('../lib/judge.mjs');
   const runDir = mkdtempSync(join(tmpdir(), 'judge-msg-run-'));
   const baselineDir = mkdtempSync(join(tmpdir(), 'judge-msg-base-'));
-  copyFileSync(TEMPLATE, join(runDir, 'report.md'));
-  copyFileSync(TEMPLATE, join(baselineDir, 'report.md'));
-  const env = { ...process.env, BENCH_CLAUDE_BIN: FAKE_CLAUDE };
-  delete env.ANTHROPIC_API_KEY;
-  const msg = mod.buildFirstMessage({
-    task: 'small-storage-conditions',
-    runner: 'claude-code',
-    method: 'rosetta-flow',
-    runDir,
-    baselineDir,
-    baseReposDir: '/tmp/fake-judge-dir',
-    taskMdPath: '/tmp/fake-judge-dir/task-small.md',
-    jsonPath: '/tmp/fake-judge-dir/judge.json',
-    totalsScriptPath: '/tmp/score-diffs.py',
-    scoreDiffsPath: '/tmp/SCORE-DIFFS.md',
-    env,
-  });
-  check('5.1 message rates the run, not the baseline', msg.includes('Run to RATE') && msg.includes(runDir));
-  check('5.2 message marks the baseline as DELTA-only, excluded from the JSON', msg.includes('DELTA reference ONLY') && msg.includes('do NOT put it in the JSON'));
-  check('5.3 message names exactly one JSON key (the rated method)', msg.includes('must have exactly one key, "rosetta-flow"'));
-  rmSync(runDir, { recursive: true, force: true });
-  rmSync(baselineDir, { recursive: true, force: true });
+  try {
+    copyFileSync(TEMPLATE, join(runDir, 'report.md'));
+    copyFileSync(TEMPLATE, join(baselineDir, 'report.md'));
+    const env = { ...process.env, BENCH_CLAUDE_BIN: FAKE_CLAUDE };
+    delete env.ANTHROPIC_API_KEY;
+    const msg = J.buildFirstMessage({
+      task: 'small-storage-conditions',
+      runner: 'claude-code',
+      method: 'rosetta-flow',
+      runDir,
+      baselineDir,
+      baseReposDir: '/tmp/fake-judge-dir',
+      taskMdPath: '/tmp/fake-judge-dir/task-small.md',
+      jsonPath: '/tmp/fake-judge-dir/judge.json',
+      totalsScriptPath: '/tmp/score-diffs.py',
+      scoreDiffsPath: '/tmp/SCORE-DIFFS.md',
+      env,
+    });
+    check('5.1 message rates the run, not the baseline', msg.includes('Run to RATE') && msg.includes(runDir));
+    check('5.2 message marks the baseline as DELTA-only, excluded from the JSON', msg.includes('DELTA reference ONLY') && msg.includes('do NOT put it in the JSON'));
+    check('5.3 message names exactly one JSON key (the rated method)', msg.includes('must have exactly one key, "rosetta-flow"'));
+  } finally {
+    rmSync(runDir, { recursive: true, force: true });
+    rmSync(baselineDir, { recursive: true, force: true });
+  }
 }
 
-// ================= 6. score-diffs.py field-copy format (temp throwaway run folder, never a real one) =================
+// ================= 6. score-diffs.py field-copy format, via the REAL J.parseTotalsOutput =================
+// (temp throwaway run folder, never a real one; removed, parent included, even on failure)
 {
-  const SB = join(ROOT, '..'); // rosetta-benchmarks/saleor
   const task = 'judge-test-task';
   const runner = 'judge-test-runner';
   const method = 'judge-test-method';
   const runFolder = join(SB, 'runs', task, runner, method);
-  mkdirSync(runFolder, { recursive: true });
-  writeFileSync(join(runFolder, 'report.md'), 'placeholder report for the score-diffs.py offline test\n');
-
-  const metrics = ['0.1', '0.2', '1.1', '1.2', '1.3', '1.4', '1.5', '2.1', '2.2', '2.3', '2.4', '3.1', '3.2', '3.3', '3.4', '4.1', '4.2', '4.3', '4.4', '4.5', '5.1', '5.2', '5.3', '6.1', '6.2', '6.3', '6.4', '7.1', '7.2', '7.3', '7.4', '7.5', '8.1', '8.2', '8.3', '8.4', '9.1', '9.2', '9.3'];
-  const values = {};
-  for (const m of metrics) values[m] = { v: '-', checked: 'nothing material; offline test fixture' };
-  const json = { task, runner, runs: { [method]: { findings: [], values, bonus: [], delta: [], merge_advice: { advice: 'none', reason: 'offline test' } } } };
   const jsonPath = join(SB, 'judge', 'judge-test-fixture.json');
-  mkdirSync(join(SB, 'judge'), { recursive: true });
-  writeFileSync(jsonPath, JSON.stringify(json, null, 2));
+  try {
+    mkdirSync(runFolder, { recursive: true });
+    writeFileSync(join(runFolder, 'report.md'), 'placeholder report for the score-diffs.py offline test\n');
 
-  const r = spawnSync('python3', [join(SB, 'scripts', 'score-diffs.py'), jsonPath], { encoding: 'utf8', timeout: 30_000 });
-  check('6.1 score-diffs.py accepts the fixture (exit 0)', r.status === 0, (r.stderr || r.stdout || '').slice(0, 400));
-  const expectedPath = `saleor/runs/${task}/${runner}/${method}/report.md`;
-  check('6.2 score-diffs.py prints the report.md path', r.stdout.includes(expectedPath), r.stdout.slice(0, 200));
-  check('6.3 score-diffs.py prints judge_total', /judge_total: \d+(\.\d+)?/.test(r.stdout), r.stdout.slice(0, 200));
+    const values = {};
+    for (const m of ALL_METRICS) values[m] = { v: '-', checked: 'nothing material; offline test fixture' };
+    const json = { task, runner, runs: { [method]: { findings: [], values, bonus: [], delta: [], merge_advice: { advice: 'none', reason: 'offline test' } } } };
+    mkdirSync(join(SB, 'judge'), { recursive: true });
+    writeFileSync(jsonPath, JSON.stringify(json, null, 2));
 
-  // The field-copy regex evaluators/judge.mjs uses (ported here verbatim, since the real
-  // function is not exported from the evaluator script -- see module header note below).
-  const marker = `${expectedPath}\n`;
-  const idx = r.stdout.indexOf(marker);
-  const block = r.stdout.slice(idx + marker.length, r.stdout.indexOf('\n\n', idx) === -1 ? undefined : r.stdout.indexOf('\n\n', idx));
-  const fields = {};
-  for (const line of block.split('\n')) {
-    const m = /^(judge_\w+):\s*(.*)$/.exec(line.trim());
-    if (m) fields[m[1]] = m[2];
+    const r = spawnSync('python3', [join(SB, 'scripts', 'score-diffs.py'), jsonPath], { encoding: 'utf8', timeout: 30_000 });
+    check('6.1 score-diffs.py accepts the fixture (exit 0)', r.status === 0, (r.stderr || r.stdout || '').slice(0, 400));
+    const expectedPath = `saleor/runs/${task}/${runner}/${method}/report.md`;
+    check('6.2 score-diffs.py prints the report.md path', r.stdout.includes(expectedPath), r.stdout.slice(0, 200));
+    check('6.3 score-diffs.py prints judge_total', /judge_total: \d+(\.\d+)?/.test(r.stdout), r.stdout.slice(0, 200));
+
+    const fields = J.parseTotalsOutput(r.stdout, expectedPath);
+    check('6.4 J.parseTotalsOutput extracts judge_total/judge_merge_ready_advice', fields.judge_total !== undefined && fields.judge_merge_ready_advice === 'none', JSON.stringify(fields));
+  } finally {
+    rmSync(join(SB, 'runs', task), { recursive: true, force: true }); // the whole throwaway parent, not just `method`
+    rmSync(jsonPath, { force: true });
   }
-  check('6.4 field-copy regex extracts judge_total/judge_merge_ready_advice', fields.judge_total !== undefined && fields.judge_merge_ready_advice === 'none', JSON.stringify(fields));
+}
 
-  rmSync(runFolder, { recursive: true, force: true });
-  rmSync(jsonPath, { force: true });
+// ================= 7. end-to-end: evaluators/judge.mjs itself, via a fake nested-curiocity =================
+// Real paths this section touches and restores/removes in `finally`, regardless of pass/fail:
+// - `saleor/curiocity/judge/cases/judge/prompt.md` (overwritten by the evaluator; backed up/restored)
+// - `saleor/judge/judge-small-storage-conditions-claude-code-S-CC-06-<today>.json` (the real
+//   production path/name `J.judgeJsonPath('S-CC-06')` computes; `bs.SB` is not overridable)
+{
+  const promptBackup = readFileSync(PROMPT_MD, 'utf8');
+  const realJsonPath = J.judgeJsonPath('S-CC-06'); // real path: bs.SB has no test override
+  const evaluatorPath = join(ROOT, 'evaluators', 'judge.mjs');
+  const stdin = JSON.stringify({
+    workspacePath: '/tmp', workspaceDiffPath: '/tmp/x.diff', trajectoryPath: '/tmp/x.jsonl',
+    rawTranscriptPath: '/tmp/x.raw', qnaLogPath: '/tmp/x.qna.jsonl', caseDir: ROOT,
+    agentId: 'claude-code', agentModel: 'claude-sonnet-5-5', sessionId: 'e2e-test-session',
+  });
+
+  function freshRun() {
+    const run = mkdtempSync(join(tmpdir(), 'judge-e2e-run-'));
+    mkdirSync(join(run, 'session'), { recursive: true });
+    copyFileSync(TEMPLATE, join(run, 'report.md'));
+    return run;
+  }
+
+  function freshJudgeDir() {
+    const dir = mkdtempSync(join(tmpdir(), 'judge-e2e-dir-'));
+    makeFakeJudgeRepos(dir);
+    return dir;
+  }
+
+  function runEvaluator(extraEnv) {
+    const env = { ...process.env, BENCH_CLAUDE_BIN: FAKE_CLAUDE, ...extraEnv };
+    delete env.ANTHROPIC_API_KEY;
+    delete env.ANTHROPIC_AUTH_TOKEN;
+    return spawnSync('node', [evaluatorPath], { cwd: ROOT, env, input: stdin, encoding: 'utf8', timeout: 60_000 });
+  }
+
+  const cleanupPaths = [];
+  try {
+    // --- 7a. success path ---
+    rmSync(realJsonPath, { force: true }); // clean slate: this path is the real, shared, dated production name
+    const run1 = freshRun();
+    const dir1 = freshJudgeDir();
+    cleanupPaths.push(run1, dir1);
+    const fakeSuccessScript =
+      "const fs=require('fs');const vals={};" +
+      `for (const m of ${JSON.stringify(ALL_METRICS)}) vals[m]={v:'-',checked:'e2e fixture'};` +
+      "fs.writeFileSync(process.env.BENCH_JUDGE_JSON_PATH, JSON.stringify({task:'small-storage-conditions',runner:'claude-code'," +
+      "runs:{[process.env.BENCH_JUDGE_METHOD]:{findings:[],values:vals,bonus:[],delta:[],merge_advice:{advice:'none',reason:'e2e'}}}}));";
+    const verificationTable = '| item | status | evidence |\n| --- | --- | --- |\n| staff can set it | implemented | saleor.diff:1 |\n';
+    const r1 = runEvaluator({
+      BENCH_RUN_DIR: run1,
+      BENCH_JUDGE_DIR: dir1,
+      BENCH_JUDGE_CURIOCITY_CMD: JSON.stringify(['node', '-e', fakeSuccessScript]),
+      FAKE_SESSION_RESULT: verificationTable,
+    });
+    check('7a.1 evaluator exits 0 on success', r1.status === 0, `status=${r1.status} stderr=${(r1.stderr || '').slice(0, 400)}`);
+    let out1 = {};
+    try {
+      out1 = JSON.parse(r1.stdout);
+    } catch {
+      /* checked below */
+    }
+    check('7a.2 evaluator prints valid JSON with judge_ran:100', Array.isArray(out1.values) && out1.values.some((v) => v.name === 'judge_ran' && v.value === 100), r1.stdout);
+    const report1 = readFileSync(join(run1, 'report.md'), 'utf8');
+    check('7a.3 report.md got judge_total filled', /^judge_total: \d+(\.\d+)?$/m.test(report1), report1.match(/^judge_total:.*$/m)?.[0]);
+    check('7a.4 report.md got judge_merge_ready_advice filled', /^judge_merge_ready_advice: none$/m.test(report1), report1.match(/^judge_merge_ready_advice:.*$/m)?.[0]);
+    check('7a.5 report.md got verified_in_code filled (step 0.3)', /^verified_in_code: 1\/1$/m.test(report1), report1.match(/^verified_in_code:.*$/m)?.[0]);
+    check('7a.6 report.md has a §8 note naming the judge JSON path', report1.includes('Diff judge (BENCHMARKS.md section 6'));
+    check('7a.7 the DONE marker was written', existsSync(join(run1, 'session', '.judge-done')));
+
+    // --- 7b. idempotent re-run: a second call with the marker present is a no-op ---
+    const r1b = runEvaluator({ BENCH_RUN_DIR: run1, BENCH_JUDGE_DIR: dir1 });
+    check('7b.1 second run exits 0', r1b.status === 0);
+    let out1b = {};
+    try {
+      out1b = JSON.parse(r1b.stdout);
+    } catch {
+      /* checked below */
+    }
+    check('7b.2 second run reports judge_skipped, not a re-judge', Array.isArray(out1b.values) && out1b.values.some((v) => v.name === 'judge_skipped' && v.value === 100), r1b.stdout);
+
+    // --- 7c. failure path 1: nested session exits non-zero ---
+    rmSync(realJsonPath, { force: true }); // 7a left a real JSON with totals behind; start 7c clean
+    const run2 = freshRun();
+    const dir2 = freshJudgeDir();
+    cleanupPaths.push(run2, dir2);
+    const r2 = runEvaluator({
+      BENCH_RUN_DIR: run2,
+      BENCH_JUDGE_DIR: dir2,
+      BENCH_JUDGE_CURIOCITY_CMD: JSON.stringify(['node', '-e', 'process.exit(1)']),
+    });
+    check('7c.1 evaluator still exits 0 (D18/D23: never fatal to the trial)', r2.status === 0, `status=${r2.status} stderr=${(r2.stderr || '').slice(0, 400)}`);
+    let out2 = {};
+    try {
+      out2 = JSON.parse(r2.stdout);
+    } catch {
+      /* checked below */
+    }
+    check('7c.2 evaluator prints valid JSON with judge_ran:0', Array.isArray(out2.values) && out2.values.some((v) => v.name === 'judge_ran' && v.value === 0), r2.stdout);
+    const report2 = readFileSync(join(run2, 'report.md'), 'utf8');
+    check('7c.3 report.md stays a valid data block (has the separator)', report2.includes('\n---\n'));
+    check('7c.4 report.md has a §8 note about the failed nested session', report2.includes('Judge session (nested Curiocity case) exited'));
+
+    // --- 7d. failure path 2: nested session exits 0 but writes no JSON ---
+    rmSync(realJsonPath, { force: true }); // same shared path; 7c's fake script never wrote one, but be explicit
+    const run3 = freshRun();
+    const dir3 = freshJudgeDir();
+    cleanupPaths.push(run3, dir3);
+    const r3 = runEvaluator({
+      BENCH_RUN_DIR: run3,
+      BENCH_JUDGE_DIR: dir3,
+      BENCH_JUDGE_CURIOCITY_CMD: JSON.stringify(['node', '-e', 'process.exit(0)']),
+    });
+    check('7d.1 evaluator still exits 0', r3.status === 0, `status=${r3.status} stderr=${(r3.stderr || '').slice(0, 400)}`);
+    let out3 = {};
+    try {
+      out3 = JSON.parse(r3.stdout);
+    } catch {
+      /* checked below */
+    }
+    check('7d.2 evaluator prints valid JSON with judge_ran:0', Array.isArray(out3.values) && out3.values.some((v) => v.name === 'judge_ran' && v.value === 0), r3.stdout);
+    const report3 = readFileSync(join(run3, 'report.md'), 'utf8');
+    check('7d.3 report.md stays a valid data block (has the separator)', report3.includes('\n---\n'));
+    check('7d.4 report.md has a §8 note that the judge could not complete', report3.includes('Diff judge could not complete'));
+  } finally {
+    for (const p of cleanupPaths) rmSync(p, { recursive: true, force: true });
+    writeFileSync(PROMPT_MD, promptBackup); // restore the real case file the evaluator overwrote
+    rmSync(realJsonPath, { force: true }); // the real dated JSON this run produced
+  }
 }
 
 console.log(failures === 0 ? '\nALL OK' : `\n${failures} FAILURE(S)`);

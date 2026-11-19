@@ -12,7 +12,7 @@
 // trajectoryPath, rawTranscriptPath, qnaLogPath, caseDir, agentId, agentModel, sessionId}.
 //
 // No dependencies (D6).
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import * as bs from '../lib/bench-source.mjs';
@@ -42,22 +42,6 @@ function runNestedJudgeSession(judgeCaseDir, env) {
   return spawnSync(cmd, args, { cwd: judgeCaseDir, env: cleanEnv, encoding: 'utf8', timeout: 8 * 3600_000, maxBuffer: 64 * 1024 * 1024 });
 }
 
-/** §6 step 10: run `score-diffs.py` on the judge's JSON and parse the printed data-block
- *  fields for the rated run (lib/finish-report.mjs's own `runReportFinish` field style). */
-function parseTotalsOutput(stdout, reportPath) {
-  const marker = `${reportPath}\n`;
-  const idx = stdout.indexOf(marker);
-  if (idx === -1) throw new Error(`score-diffs.py output did not mention ${reportPath}`);
-  const block = stdout.slice(idx + marker.length, stdout.indexOf('\n\n', idx) === -1 ? undefined : stdout.indexOf('\n\n', idx));
-  const fields = {};
-  for (const line of block.split('\n')) {
-    const m = /^(judge_\w+):\s*(.*)$/.exec(line.trim());
-    if (m) fields[m[1]] = m[2];
-  }
-  if (!Object.keys(fields).length) throw new Error('score-diffs.py output had no judge_* fields for this run');
-  return fields;
-}
-
 async function main() {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
@@ -73,7 +57,8 @@ async function main() {
     const { runId } = bs.runSection(METHOD, RUNNER, TASK);
     const dir = J.judgeDir();
 
-    // §6 step 0.3: verification subagent (unchanged prompt), before the judge (D20).
+    // §6 step 0.3: verification subagent, the template text unchanged (D20) -- see
+    // lib/judge.mjs's step03Prompt() doc comment for exactly what the automation fills in.
     let verified = '';
     try {
       const target = J.prepVerificationFolder(dir, runId, RUN);
@@ -133,7 +118,7 @@ async function main() {
     const totalsScript = join(bs.SB, 'scripts', 'score-diffs.py');
     const totals = spawnSync('python3', [totalsScript, jsonPath], { encoding: 'utf8', timeout: 120_000 });
     if (totals.status !== 0) throw new Error(`score-diffs.py exited ${totals.status}: ${(totals.stderr || totals.stdout || '').trim().slice(0, 500)}`);
-    const fields = parseTotalsOutput(totals.stdout, join('saleor', 'runs', 'small-storage-conditions', RUNNER, METHOD, 'report.md'));
+    const fields = J.parseTotalsOutput(totals.stdout, join('saleor', 'runs', 'small-storage-conditions', RUNNER, METHOD, 'report.md'));
     R.setFields(REPORT, fields);
     R.addNote(
       REPORT,

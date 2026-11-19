@@ -142,10 +142,12 @@ export function buildFirstMessage({ task, runner, method, runDir, baselineDir, b
   );
 }
 
-/** Prompt — step 0.3, verification subagent (BENCHMARKS.md section 6, text unchanged).
- *  Prepares `<JUDGE_DIR>/<run_id>/` with the run's diffs + agent-report.md, and returns the
- *  prompt text with the task checklist and the Q&A substituted in, ready for
- *  `claude-helper.mjs`'s `session()` (Opus, full tools, so it can spawn the subagent). */
+/** Prompt — step 0.3, verification subagent: the §6 step-0.3 template text unchanged;
+ *  the automation fills `<PASTE THE TASK CHECKLIST>` with the §4 "Done when" items and
+ *  appends the run's Q&A, which the template itself lists as an input ("the Q&A from the
+ *  run protocol") but gives no literal block for. Prepares `<JUDGE_DIR>/<run_id>/` with the
+ *  run's diffs + agent-report.md, ready for `claude-helper.mjs`'s `session()` (Opus, full
+ *  tools, so it can spawn the subagent). */
 export function prepVerificationFolder(dir, runId, runDir) {
   const target = join(dir, runId);
   mkdirSync(target, { recursive: true });
@@ -188,6 +190,22 @@ export function step03Prompt(dir, runId, runDir, task) {
     'Return a table: item | status (implemented / partially / not implemented / not applicable) | evidence (file:line or "none").\n' +
     `Checklist:\n${doneWhenChecklist(task)}\n\nQ&A from the run protocol (${runDir}/report.md, section 2):\n${runQna(join(runDir, 'report.md'))}\n`
   );
+}
+
+/** §6 step 10: run `score-diffs.py` on the judge's JSON and parse the printed data-block
+ *  fields for the rated run (lib/finish-report.mjs's own `runReportFinish` field style). */
+export function parseTotalsOutput(stdout, reportPath) {
+  const marker = `${reportPath}\n`;
+  const idx = stdout.indexOf(marker);
+  if (idx === -1) throw new Error(`score-diffs.py output did not mention ${reportPath}`);
+  const block = stdout.slice(idx + marker.length, stdout.indexOf('\n\n', idx) === -1 ? undefined : stdout.indexOf('\n\n', idx));
+  const fields = {};
+  for (const line of block.split('\n')) {
+    const m = /^(judge_\w+):\s*(.*)$/.exec(line.trim());
+    if (m) fields[m[1]] = m[2];
+  }
+  if (!Object.keys(fields).length) throw new Error('score-diffs.py output had no judge_* fields for this run');
+  return fields;
 }
 
 /** Reduces the verification subagent's table to the `verified_in_code` data-block field

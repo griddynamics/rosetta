@@ -817,8 +817,11 @@ still done by the judge session; only the operator's and assistant's parts aroun
 automated).
 
 - **Step 0.3** (verification subagent) runs first, in the same evaluator, on
-  `~/saleor-judge/<run_id>/` (the run's diffs + `agent-report.md`), with the unchanged step
-  0.3 prompt; its result is written to the run's `verified_in_code` field.
+  `~/saleor-judge/<run_id>/` (the run's diffs + `agent-report.md`), with the §6 step-0.3
+  template text unchanged; the automation fills `<PASTE THE TASK CHECKLIST>` with the
+  section 4 "Done when" items and appends the run's Q&A, which the template lists as an
+  input but gives no literal block for. Its result is written to the run's
+  `verified_in_code` field.
 - **Step 1** (judge-folder prep) is idempotent: the three repos are reset to `baseline-v1`
   from `test-library/saleor-not-initialized-repos.zip` only if they are not already there,
   and `task-<task>.md` is regenerated word for word from this file's section 4 every time.
