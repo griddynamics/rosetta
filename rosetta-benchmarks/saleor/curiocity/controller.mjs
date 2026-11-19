@@ -1,0 +1,467 @@
+#!/usr/bin/env node
+// Case controller for S-CC-06 (rosetta-flow, Claude Code, small). One process per event
+// (spec E, docs/architecture.md §6): reads one ControllerInput object on stdin, prints one
+// ControllerOutput object on stdout, exits 0. It drives the whole protocol bench-run.py drove
+// directly (classify, answer, hidden-check, operator-check, T1/T2 usage, post prompt, end) —
+// but, unlike bench-run.py, it never touches the agent's PTY itself: it only returns one
+// action per call, and the engine performs the actual typing/`/exit`/`/usage`.
+//
+// STATE: a controller is a fresh process every call and gets no state from the engine
+// (spec E). Curiocity's own ctrl dir (`ctrlDir`) is NOT usable here for state that must
+// survive to report-writing time, because the `external` evaluators (save/report/after-run/
+// finalize) do not receive `ctrlDir` in their stdin contract (only workspacePath,
+// workspaceDiffPath, trajectoryPath, rawTranscriptPath, qnaLogPath, caseDir, agentId,
+// agentModel, sessionId — see src/evaluators/external.ts). So the controller keeps its
+// memory in the RUN FOLDER's own git-ignored `session/` directory instead
+// (`$RUN/session/controller-state.json`), which both the controller and the evaluators can
+// reach because both know this case's fixed `$RUN` path (hardcoded below, the same way
+// build-case.mjs and setup.mjs hardcode it: this controller is specific to S-CC-06, not a
+// generic case driver).
+//
+// No dependencies (D6).
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import * as bs from './lib/bench-source.mjs';
+import * as H from './lib/claude-helper.mjs';
+import * as R from './lib/report.mjs';
+import { baseEnv, methodVars as rawMethodVars } from './lib/shell.mjs';
+
+const METHOD = 'rosetta-flow';
+const RUNNER = 'claude-code';
+const TASK = 'small';
+const MAX_REPLIES = 30; // driver replies before T1 (protocol cap; maxTurns 300 is the backstop)
+const MAX_IDLE_CONTINUES = 2; // idle windows answered with "Continue." before infra-fail
+const MAX_CASE_FOLLOWUPS = 3;
+
+// This case's fixed run folder (RUN), the same one setup.mjs and build-case.mjs assume.
+// `BENCH_RUN_DIR` overrides it for the offline test (test/run-controller-test.mjs), which
+// must never touch the real, user-owned run folder (plan hard limits).
+export const RUN = process.env.BENCH_RUN_DIR || join(bs.SB, 'runs', 'small-storage-conditions', 'claude-code', 'rosetta-flow');
+const REPORT = join(RUN, 'report.md');
+const STATE_PATH = join(RUN, 'session', 'controller-state.json');
+
+function isoMin(d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+export function loadState() {
+  if (existsSync(STATE_PATH)) return JSON.parse(readFileSync(STATE_PATH, 'utf8'));
+  return {
+    stage: 'drive', // drive -> await-t1-usage -> hidden-check-sent -> operator-check -> await-t2-usage -> post-sent -> done
+    replies: 0,
+    idleContinues: 0,
+    followupsSent: 0,
+    questions: [], // {question, source, rows}
+    methodSteps: 0,
+    helperCostUsd: 0,
+    taggedQna: 0, // how many qna[] entries this controller has already tagged
+    operatorCheckRounds: 0,
+  };
+}
+
+export function saveState(state) {
+  mkdirSync(join(RUN, 'session'), { recursive: true });
+  writeFileSync(STATE_PATH, JSON.stringify(state, null, 1));
+}
+
+function emit(action, extra = {}) {
+  process.stdout.write(JSON.stringify({ action, ...extra }));
+}
+
+function addCost(state, usd) {
+  state.helperCostUsd = (state.helperCostUsd || 0) + (usd || 0);
+}
+
+function methodSection() {
+  return bs.runSection(METHOD, RUNNER, TASK).section;
+}
+
+export function methodVars() {
+  const step1 = bs.stepBlock(methodSection(), 1, 'bash');
+  return rawMethodVars(step1, baseEnv(), bs.REPO);
+}
+
+/** `/usage` screen parser (D12): Claude Code prints rounded values like "287.0k" — parsed
+ *  back to an approximate integer token count (noted as rounded in report §8, per D12's
+ *  "new known issue"). Returns the same shape as a `result`-event usage snapshot
+ *  ({total_cost_usd, modelUsage, num_turns, session_id}) so lib/report.mjs's writers can
+ *  stay agnostic of the source. */
+export function parseUsageScreen(screen) {
+  const text = screen || '';
+  const num = (s) => {
+    const m = /([\d.]+)\s*([km]?)/i.exec(s.trim());
+    if (!m) return 0;
+    const n = parseFloat(m[1]);
+    const mult = { k: 1e3, m: 1e6, '': 1 }[m[2].toLowerCase()];
+    return Math.round(n * mult);
+  };
+  const costMatch = /\$\s*([\d.]+)/.exec(text);
+  const total_cost_usd = costMatch ? parseFloat(costMatch[1]) : 0;
+  const modelUsage = {};
+  // Claude Code's `/usage` lists one row per model: "<model>  <in> in, <out> out, <cache
+  // read> cache read, <cache write> cache write" (S0(b) observed format: e.g. "sonnet 1.6k
+  // in, 755 out, 287.0k cache read, 41.0k cache write"). Tolerant line-based parse.
+  const lineRe = /^([\w.-]+)\b.*?([\d.]+[km]?)\s*in,\s*([\d.]+[km]?)\s*out(?:,\s*([\d.]+[km]?)\s*cache read)?(?:,\s*([\d.]+[km]?)\s*cache write)?/im;
+  for (const line of text.split('\n')) {
+    const m = lineRe.exec(line.trim());
+    if (!m) continue;
+    modelUsage[m[1]] = {
+      inputTokens: num(m[2]),
+      outputTokens: num(m[3]),
+      cacheReadInputTokens: m[4] ? num(m[4]) : 0,
+      cacheCreationInputTokens: m[5] ? num(m[5]) : 0,
+      costUSD: 0, // `/usage` gives one total cost, not per-model; see report §8 note
+    };
+  }
+  return { total_cost_usd, modelUsage, num_turns: null, session_id: null, raw: text };
+}
+
+/** classify-turn.md, once per stop (bench-run.py's single classifier call per turn). D13:
+ *  `backgroundTasks` from the Stop payload is folded into the payload text so the model has
+ *  the same "still working in the background" signal bench-run.py inferred from prose alone. */
+function classify(input, env, state) {
+  const bg = input.backgroundTasks && input.backgroundTasks.length
+    ? `\n\nRunning background tasks (from the agent's Stop payload): ${JSON.stringify(input.backgroundTasks)}`
+    : '';
+  const payload = `Agent message:\n\n${input.lastMessage}${bg}`;
+  const { structuredOutput, costUsd } = H.ask(join(bs.AUTO, 'classify-turn.md'), payload, H.CLASSIFY_SCHEMA, env);
+  addCost(state, costUsd);
+  return structuredOutput;
+}
+
+/** answer-questions.md: the simulated product owner, one call per batch of questions. */
+function answerQuestions(questions, msg, env, state) {
+  const { rules, hidden, extra } = bs.taskTables(TASK);
+  const payload =
+    `Rules (BENCHMARKS.md section 4):\n\n${rules}\n\nHidden-question table:\n\n${hidden}\n\n` +
+    `Extra-answers table:\n\n${extra}\n\nAgent questions:\n\n` +
+    questions.map((q, i) => `${i + 1}. ${q}`).join('\n') +
+    `\n\nThe agent's whole message, for context:\n\n${msg}`;
+  const { structuredOutput, costUsd } = H.ask(join(bs.AUTO, 'answer-questions.md'), payload, H.ANSWER_SCHEMA, env);
+  addCost(state, costUsd);
+  return structuredOutput.answers;
+}
+
+function composeAnswerReply(answers, state) {
+  const parts = [];
+  for (const [i, a] of answers.entries()) {
+    const text = a.source !== 'none' && a.answer.trim() ? a.answer.trim() : H.NO_INFO;
+    parts.push(answers.length > 1 ? `${i + 1}. ${text}` : text);
+    const tag =
+      a.source === 'hidden' ? 'hidden ' + a.rows.join(',') : a.source === 'extra' ? 'extra ' + a.rows.join(',') : 'extra (no table: NO_INFO)';
+    state.questions.push({ question: a.question, source: a.source, rows: a.rows });
+    R.addRow(REPORT, { kind: 'question', what: `Q: ${a.question.slice(0, 200)}`, text, tag });
+  }
+  return parts.join('\n\n');
+}
+
+/** hidden-check.md: grade the agent's answer to the T1 read-only check message directly, no
+ *  classification (bench-run.py :472-509). */
+function gradeHiddenCheck(answerText, askedRows, env, state) {
+  const { hidden } = bs.taskTables(TASK);
+  const rows = bs.hiddenRows(hidden);
+  const payload =
+    `Workspace folder (three repos inside): ${process.env.BENCH_DIR || '~/saleor-benchmark'}\n\n` +
+    `Hidden-question table:\n\n${hidden}\n\nRows the agent asked about: ${askedRows.length ? askedRows.join(', ') : 'none'}\n\n` +
+    `The agent's answer to the check:\n\n${answerText}`;
+  const { structuredOutput, costUsd } = H.ask(join(bs.AUTO, 'hidden-check.md'), payload, H.GRADE_SCHEMA, env, {
+    effort: 'high',
+    tools: 'Read,Grep,Glob,Bash',
+    allowedTools: 'Read Grep Glob Bash(git -C:*)',
+    addDirs: [process.env.BENCH_DIR || '~/saleor-benchmark'],
+  });
+  addCost(state, costUsd);
+  const marks = {};
+  for (const g of structuredOutput.rows) if (rows[g.row]) marks[g.row] = g;
+  for (const r of askedRows) {
+    marks[r] = marks[r] || { row: r, mark: 'asked', matches: 'yes', evidence: 'asked during the run' };
+    marks[r].mark = 'asked';
+  }
+  const missing = Object.keys(rows)
+    .map(Number)
+    .filter((r) => !marks[r]);
+  if (missing.length) throw new Error(`hidden-question grader skipped rows ${missing.join(',')}`);
+  return marks;
+}
+
+/** One round of the operator check (bench-run.py's `operator_check`, one call to
+ *  small-task-execute.md in driver mode). Returns {verdict: 'pass'|'fail'|'blocked'|'retry', followupText?}. */
+function operatorCheckRound(v, followupsSoFar, env, state) {
+  const mcpConfigPath = join(RUN, 'session', 'playwright-mcp.json');
+  mkdirSync(join(RUN, 'session'), { recursive: true });
+  writeFileSync(mcpConfigPath, JSON.stringify({ mcpServers: { playwright: { command: 'npx', args: ['-y', '@playwright/mcp@0.0.76', '--headless'] } } }));
+  const prompt =
+    `Follow this file exactly: ${bs.EXECUTE}\n\nDriver mode (controller.mjs, no human):\n` +
+    `- RUN=${RUN}\n- BENCH_DIR=${v.BENCH_DIR}\n- bench.sh=${v.B}\n- runner=${RUNNER}, method=${METHOD}\n` +
+    `- BENCHMARKS.md: ${bs.BENCHMARKS_MD} (the dashboard login is under Login in 3.2)\n` +
+    `- Case follow-ups already sent: ${followupsSoFar} of ${MAX_CASE_FOLLOWUPS}.\n` +
+    '- When the file says to send a follow-up, do what its driver-mode line says.\n';
+  const started = Date.now();
+  const { result: reply, costUsd } = H.session(
+    prompt,
+    ['--strict-mcp-config', '--mcp-config', mcpConfigPath, '--plugin-dir', join(bs.REPO, 'plugins', 'core-claude')],
+    [bs.SB, v.BENCH_DIR],
+    env,
+  );
+  addCost(state, costUsd);
+  const opDir = join(RUN, 'operator-check');
+  let dirs = [];
+  try {
+    dirs = readdirSync(opDir)
+      .map((d) => join(opDir, d))
+      .filter((d) => {
+        try {
+          return statSync(d).isDirectory() && statSync(d).mtimeMs >= started - 5000;
+        } catch {
+          return false;
+        }
+      });
+  } catch {
+    dirs = [];
+  }
+  if (!dirs.length) throw new Error(`operator check wrote no result folder: ${reply.slice(0, 300)}`);
+  const d = dirs.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
+  const resultPath = join(d, 'result.md');
+  const res = existsSync(resultPath) ? readFileSync(resultPath, 'utf8') : '';
+  if (res.includes('BLOCKED') || !res) {
+    R.addNote(REPORT, `Operator check BLOCKED: ${res.trim().slice(0, 200) || reply.slice(0, 200)}`);
+    return { verdict: 'blocked' };
+  }
+  const failed = /^TC-00[12] \| FAIL/m.test(res);
+  if (!failed) return { verdict: 'pass' };
+  const fuPath = join(d, 'followup.md');
+  if (followupsSoFar >= MAX_CASE_FOLLOWUPS || !existsSync(fuPath)) return { verdict: 'fail' };
+  return { verdict: 'retry', followupText: readFileSync(fuPath, 'utf8').trim(), dirName: basename(d) };
+}
+
+/** Tag every untagged `qna[]` entry (AskUserQuestion menu answers, D11/Issue 6) with the
+ *  same answer-questions.md policy, so each one's hidden/extra rows are known even though the
+ *  workhorse — not this controller — answered the menu itself. Cost counted (plan row 15). */
+function tagMenuAnswers(qna, state, env) {
+  const untagged = (qna || []).slice(state.taggedQna || 0);
+  if (!untagged.length) return;
+  for (const entry of untagged) {
+    try {
+      const answers = answerQuestions([entry.question], entry.question, env, state);
+      const a = answers[0];
+      const tag = a
+        ? a.source === 'hidden'
+          ? 'hidden ' + a.rows.join(',')
+          : a.source === 'extra'
+            ? 'extra ' + a.rows.join(',')
+            : 'extra (no table: NO_INFO)'
+        : 'extra (no table: NO_INFO)';
+      if (a) state.questions.push({ question: entry.question, source: a.source, rows: a.rows });
+      R.addRow(REPORT, { kind: 'note', what: `AskUserQuestion menu answered by the workhorse, tagged: ${tag}`, text: entry.answer });
+    } catch {
+      // tagging is informational only (plan row 15); never let it fail the trial
+    }
+  }
+  state.taggedQna = (qna || []).length;
+}
+
+// -------------------- event handlers --------------------
+
+function handleUsage(input, state, v) {
+  const parsed = parseUsageScreen(input.usageScreen);
+  if (state.stage === 'await-t1-usage') {
+    state.usageT1 = parsed;
+    R.setFields(REPORT, { t1: isoMin() });
+    mkdirSync(join(RUN, 'session'), { recursive: true });
+    writeFileSync(join(RUN, 'session', 'usage-t1.json'), JSON.stringify(parsed, null, 1));
+    const step7 = bs.stepBlock(methodSection(), 7, 'text').trim();
+    const askedHidden = Array.from(new Set(state.questions.filter((q) => q.source === 'hidden').flatMap((q) => q.rows)));
+    state.asked = askedHidden;
+    const lines = step7.split('\n');
+    const keep = lines.filter((l, idx) => {
+      if (idx === 0) return true;
+      const m = /^(\d+)\./.exec(l);
+      return !m || !askedHidden.includes(Number(m[1]));
+    });
+    state.stage = 'hidden-check-graded-pending';
+    if (keep.length <= 1) {
+      // every hidden row was already asked: bench-run.py sends nothing here (same "(all
+      // hidden questions were asked; no check message sent)" shortcut, :488-489).
+      return gradeAndAdvance('(all hidden questions were asked; no check message sent)', state, v);
+    }
+    const msg = keep.join('\n');
+    R.addRow(REPORT, { kind: 'hidden-check', what: 'Read-only hidden-question check (sent by the controller)', text: msg });
+    return emit('send', { text: msg, kind: 'hidden-check', costUsd: state.helperCostUsd });
+  }
+  if (state.stage === 'await-t2-usage') {
+    state.usageT2 = parsed;
+    R.setFields(REPORT, { t2: isoMin() });
+    mkdirSync(join(RUN, 'session'), { recursive: true });
+    writeFileSync(join(RUN, 'session', 'usage-t2.json'), JSON.stringify(parsed, null, 1));
+    const post = bs.stepBlock(methodSection(), 9, 'text').trim();
+    R.addRow(REPORT, { kind: 'post-prompt', what: 'Post-implementation prompt', text: post });
+    state.stage = 'post-sent';
+    return emit('send', { text: post, kind: 'post-prompt', costUsd: state.helperCostUsd });
+  }
+  throw new Error(`unexpected usage event in stage ${state.stage}`);
+}
+
+function gradeAndAdvance(answerText, state, v) {
+  const env = H.helperEnv(baseEnv());
+  const marks = gradeHiddenCheck(answerText, state.asked || [], env, state);
+  R.writeHiddenTable(REPORT, marks);
+  const missed = Object.values(marks)
+    .filter((g) => g.mark === 'missed')
+    .map((g) => g.row);
+  state.marks = marks;
+  if (missed.length) {
+    const { hidden } = bs.taskTables(TASK);
+    const rows = bs.hiddenRows(hidden);
+    const fix =
+      'These points are not handled yet. Fix all of them in this turn:\n' +
+      missed.map((r, i) => `${i + 1}. ${rows[r].question} Required decision: ${rows[r].answer}`).join('\n');
+    state.followupsSent = (state.followupsSent || 0) + 1; // the hidden-question fix is one follow-up, however many rows (BENCHMARKS.md §5 step 7)
+    state.stage = 'post-fix-drive';
+    R.addRow(REPORT, { kind: 'follow-up', what: `Missed hidden questions ${JSON.stringify(missed)}: one follow-up`, text: fix });
+    return emit('send', { text: fix, kind: 'follow-up', meta: { missed }, costUsd: state.helperCostUsd });
+  }
+  // No missed rows: proceed straight to the operator check (bench-run.py :660-664).
+  return runOperatorCheckStep(state, v);
+}
+
+function runOperatorCheckStep(state, v) {
+  state.stage = 'operator-check';
+  const env = H.helperEnv(baseEnv());
+  const round = operatorCheckRound(v, state.followupsSent, env, state);
+  state.operatorCheckRounds = (state.operatorCheckRounds || 0) + 1;
+  if (round.verdict === 'retry') {
+    state.followupsSent += 1;
+    R.addRow(REPORT, { kind: 'follow-up', what: `Operator check ${round.dirName}: case follow-up ${state.followupsSent}`, text: round.followupText });
+    return emit('send', { text: round.followupText, kind: 'follow-up', costUsd: state.helperCostUsd });
+  }
+  // pass | fail | blocked: this operator-check cycle is over. T2 usage snapshot next.
+  state.operatorVerdict = round.verdict;
+  R.addRow(REPORT, { kind: 'T2', what: `Last follow-up done; operator check: ${round.verdict} (usage snapshot T2)` });
+  state.stage = 'await-t2-usage';
+  return emit('usage', { costUsd: state.helperCostUsd });
+}
+
+function handleIdle(input, state, env) {
+  // The engine already re-classifies the last final message the same way on `idle` (§6).
+  if (!input.lastMessage) {
+    // Nothing to classify: treat as a waiting-continuation, same idle-continue ladder.
+    return idleContinueOrFail(state);
+  }
+  const c = classify(input, env, state);
+  if (c.kind === 'done') {
+    // A real done on an idle window is a stage transition, never "Continue." (S4 scene).
+    return handleDoneTransition(input, state);
+  }
+  if (c.kind === 'waiting') return idleContinueOrFail(state);
+  if (c.kind === 'stop') return idleContinueOrFail(state);
+  if (c.kind === 'question') {
+    const qs = c.questions && c.questions.length ? c.questions : [input.lastMessage.slice(-1500)];
+    const answers = answerQuestions(qs, input.lastMessage, env, state);
+    const reply = composeAnswerReply(answers, state);
+    return emit('send', { text: reply, kind: 'answer', costUsd: state.helperCostUsd });
+  }
+  return idleContinueOrFail(state);
+}
+
+function idleContinueOrFail(state) {
+  state.idleContinues = (state.idleContinues || 0) + 1;
+  if (state.idleContinues > MAX_IDLE_CONTINUES) {
+    return emit('end', { status: 'infra-fail', costUsd: state.helperCostUsd });
+  }
+  state.methodSteps = (state.methodSteps || 0) + 1;
+  R.addRow(REPORT, { kind: 'method-step', what: 'Agent idle for the freeze window; driver reply', text: H.CONTINUE });
+  return emit('send', { text: H.CONTINUE, kind: 'method-step', costUsd: state.helperCostUsd });
+}
+
+function handleDoneTransition(input, state) {
+  if (state.stage === 'drive') {
+    R.addRow(REPORT, { kind: 'T1', what: 'First "done" (usage snapshot T1)' });
+    state.stage = 'await-t1-usage';
+    return emit('usage', { costUsd: state.helperCostUsd });
+  }
+  if (state.stage === 'post-fix-drive') {
+    const v = methodVars();
+    return runOperatorCheckStep(state, v);
+  }
+  if (state.stage === 'operator-check') {
+    const v = methodVars();
+    return runOperatorCheckStep(state, v);
+  }
+  if (state.stage === 'post-sent') {
+    state.stage = 'done';
+    return emit('end', { status: 'done', costUsd: state.helperCostUsd });
+  }
+  // Any other stage reaching "done" unexpectedly: treat as a method step and carry on,
+  // rather than guessing a stage transition that was not reached faithfully (comment,
+  // S6b: mark deviations rather than silently reinterpret).
+  state.methodSteps = (state.methodSteps || 0) + 1;
+  R.addRow(REPORT, { kind: 'note', what: `Unexpected "done" classification in stage ${state.stage}; continuing` });
+  return emit('wait', { costUsd: state.helperCostUsd });
+}
+
+function handleStop(input, state, env, v) {
+  tagMenuAnswers(input.qna, state, env);
+
+  // Grading the stop right after the controller's own hidden-check message is done WITHOUT
+  // classification (bench-run.py :472-487, spec E exception).
+  if (state.stage === 'hidden-check-graded-pending' || state.stage === 'hidden-check-sent') {
+    return gradeAndAdvance(input.lastMessage || '', state, v);
+  }
+
+  const c = classify(input, env, state);
+  if (c.kind === 'done') return handleDoneTransition(input, state);
+
+  if (c.kind === 'waiting') {
+    // "waiting" never counts toward the reply cap (bench-run.py `replies -= 1` on a
+    // pending-turn continuation) and is not answered: the engine's own turn stays open
+    // (it called us only because this Stop carried a non-empty final message; here we
+    // simply `wait`, which keeps the turn open per spec E, so the agent's own background
+    // work is never interrupted).
+    return emit('wait', { costUsd: state.helperCostUsd });
+  }
+
+  state.replies = (state.replies || 0) + 1;
+  if (state.replies > MAX_REPLIES && state.stage === 'drive') {
+    return emit('end', { status: 'infra-fail', costUsd: state.helperCostUsd });
+  }
+
+  if (c.kind === 'stop') {
+    state.methodSteps = (state.methodSteps || 0) + 1;
+    R.addRow(REPORT, { kind: 'method-step', what: 'Agent stopped for approval despite No HITL; driver reply', text: H.CONTINUE });
+    return emit('send', { text: H.CONTINUE, kind: 'method-step', costUsd: state.helperCostUsd });
+  }
+
+  // kind === 'question'
+  const qs = c.questions && c.questions.length ? c.questions : [(input.lastMessage || '').slice(-1500)];
+  const answers = answerQuestions(qs, input.lastMessage || '', env, state);
+  const reply = composeAnswerReply(answers, state);
+  return emit('send', { text: reply, kind: 'answer', costUsd: state.helperCostUsd });
+}
+
+async function main() {
+  let raw = '';
+  for await (const chunk of process.stdin) raw += chunk;
+  const input = JSON.parse(raw);
+  const state = loadState();
+  mkdirSync(join(RUN, 'session'), { recursive: true });
+  const env = H.helperEnv(baseEnv());
+  const v = methodVars();
+
+  try {
+    if (input.event === 'usage') return handleUsage(input, state, v);
+    if (input.event === 'idle') return handleIdle(input, state, env);
+    return handleStop(input, state, env, v);
+  } finally {
+    saveState(state);
+  }
+}
+
+// Only run when invoked as a script (so this module is importable from an offline test,
+// which drives the handlers directly with a fake `BENCH_CLAUDE_BIN`).
+if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((err) => {
+    process.stderr.write(String(err && err.stack ? err.stack : err) + '\n');
+    process.exit(1);
+  });
+}

@@ -619,8 +619,63 @@ python3 rosetta-benchmarks/saleor/scripts/bench-run.py claude-code <rosetta-flow
 - **Questions: a simulated product owner** ([checks/auto/answer-questions.md](./saleor/checks/auto/answer-questions.md)). It holds this task's hidden-question and extra-answers tables and answers only from them, with the rules of section 4 ("Answer the question that was asked, in full", "Answer only what was asked"). A question in no table gets `I don't have that information. Decide yourself.`, and no row is added. A stop with no real choice gets `No HITL, fully autonomous. Continue.`: a method step, noted as a stop despite the opt-out. A short classifier ([checks/auto/classify-turn.md](./saleor/checks/auto/classify-turn.md)) tells a question, a stop, "still working" and "done" apart.
 - **After T1.** The script sends the step 7 message without the rows already asked. A grader ([checks/auto/hidden-check.md](./saleor/checks/auto/hidden-check.md)) reads the answer and the code and writes the marks in report section 3. All `missed` rows go out in one follow-up with their required decisions. Then [small-task-execute.md](./saleor/checks/execute/small-task-execute.md) runs in driver mode: it writes the case follow-up to a file and the script sends it, at most 3 times. T2 is when the agent finishes the last follow-up. Then the post-implementation prompt, step 10, and the after-run checks ([checks/auto/after-run.md](./saleor/checks/auto/after-run.md): tests, cleanup, red flags, the agent's claims, size of the change, dashboard type check).
 - **Helper sessions are fixed and separate.** Every helper (classifier, product owner, grader, operator check, after-run checks) runs `claude-opus-5-5` with a clean config (`--setting-sources ""`, no session saved) in an empty folder; the operator check adds the Rosetta plugin (`testing` skill) and Playwright MCP `@playwright/mcp@0.0.76`, headless. Their cost is written in report section 8 and is never part of the run's usage.
-- **Usage and time come from the runner's `result` events, not from `/usage`.** `total_cost_usd` and `modelUsage` are cumulative for the session and include subagents (`usage` does not; it is never used). The T1 and T2 values are the last `result` event at that time, never a sum; the data block's token fields are the sums over the `modelUsage` models. Gap-free time is the sum of the agent turns' `duration_ms`; no operator wait exists. `t0` is T1 minus that time, as in "Time without the operator's gaps". `context_end_pct` is computed from the last turn's tokens and the model's context window. Appendix A holds the raw `result` values instead of the `/usage` text. `tokens.md` (step 10) stays the cross-check.
+- **Usage and time come from the runner's `result` events, not from `/usage`.** `total_cost_usd` and `modelUsage` are cumulative for the session and include subagents (`usage` does not; it is never used). The T1 and T2 values are the last `result` event at that time, never a sum; the data block's token fields are the sums over the `modelUsage` models. **Gap-free time, fixed (S6b):** `t0`/`t1` are the sum of the agent turns' `duration_ms`. This is NOT the "Time without the operator's gaps" rule above — a wait for the agent's own background subagents is agent time ("it is **not** removed"), and bench-run.py's `duration_ms` sum leaves those waits out, so it under-reports time against the protocol rule (no operator wait exists in an automated run, so the two rules would otherwise agree; they do not, because of this background-subagent gap). The protocol rule (above) is stated once, for every run: bench-run.py's own automated runs (rosetta-light, rosetta-skills) are therefore not comparable on time with the Curiocity-run S-CC-06 numbers below, which measure `agentPureMs` the way the protocol rule actually defines it (D9). `context_end_pct` is computed from the last turn's tokens and the model's context window. Appendix A holds the raw `result` values instead of the `/usage` text. `tokens.md` (step 10) stays the cross-check.
 - **Stops before the diff judge** (section 6): the judge rates all runs of one task and runner together.
+
+### Automated runs (Curiocity)
+
+S-CC-06 only (Rosetta, Claude Code, small task): a Curiocity case
+(`rosetta-benchmarks/saleor/curiocity/`) drives the same protocol as "Automated runs
+(bench-run.py)" above, through Curiocity's own PTY session and case `controller` hook
+(`docs/architecture.md` §6 in `src/curiocity/`) instead of a headless `claude -p`
+stream-json session. One command, after the preflight below; nothing after it needs a
+human:
+
+```bash
+cd rosetta-benchmarks/saleor/curiocity
+node setup.mjs                                              # method steps 1-4, isolation check
+node "$CURIOCITY_CLI" run --config curiocity.json --source cases   # CURIOCITY_CLI defaults to npx -y curiocity@0.2.16
+```
+
+- **The method file and BENCHMARKS.md stay the source**, read by `curiocity/lib/bench-source.mjs`
+  at both build time (`build-case.mjs` generates `prompt.md`/`qna.md`) and run time (the
+  controller reads the method's step 7/9 texts and section 4's tables live). `setup.mjs`
+  covers the method file's steps 1-4 (bench-run.py's role before T0); the case
+  `controller.mjs` covers steps 5-9 (classify, answer, hidden-check, operator check, T2,
+  post prompt); the `save`/`report`/`after-run`/`finalize` evaluators cover step 10 and the
+  after-run checks.
+- **Pre-flight (`setup.mjs`).** Same isolation check as bench-run.py, plus an explicit "no
+  MCP servers" check on `isolation.txt` (Curiocity's PTY session has no headless `init`
+  event to re-verify this from) and a D15 folder-trust check
+  (`hasTrustDialogAccepted:true` for the workspace in the method's own `.claude.json`).
+  Refuses to run with `ANTHROPIC_API_KEY` set (the agent must use the method's own Claude
+  Code login, and the keyless `claude-cli` helper roles must stay keyless). A dirty run
+  folder needs `BENCH_REPLACE=1`, not a CLI flag.
+- **A real PTY session**, not headless (Curiocity's P1: interactive is the code path that
+  actually loads plugins). `--dangerously-skip-permissions --model claude-sonnet-5-5`, the
+  method's `CLAUDE_CONFIG_DIR`, from the fixed workspace `~/saleor-benchmark`.
+- **Questions and classification: the same `checks/auto/*.md` files**, run through the
+  `claude-cli` keyless provider (`claude -p`, the user's own login) instead of API-keyed
+  calls. Every Stop with a final message goes to the case controller, which classifies it
+  with `classify-turn.md` and answers with `answer-questions.md` — one path, like
+  bench-run.py. AskUserQuestion menus (rare in a No-HITL run) go to Curiocity's own
+  `workhorse` role instead, tagged afterwards by the controller with the same
+  `answer-questions.md` policy.
+- **T1/T2 usage is the typed `/usage` screen** (not `result` events — Curiocity's PTY
+  session has no stream-json events to read), parsed from its rounded values (e.g.
+  "287.0k"); the rounding is noted in the report. `context_end_pct` and the gap-free-time
+  fields are filled from the trial's own `trial.json` after the run (the `external`
+  evaluator contract gives the report script file paths, not trial statistics).
+- **The operator check runs the same `checks/execute/small-task-execute.md`** in driver
+  mode, through a separate `claude -p` session with Playwright MCP `@playwright/mcp@0.0.76`
+  and the `plugins/core-claude` plugin — the controller reads `result.md`/`followup.md` the
+  same way bench-run.py did.
+- **Curiocity version.** Until `curiocity@0.2.16` is published to npm (Issue 9 in the
+  migration report), `CURIOCITY_CLI` must point at a local `npm pack` of the engine
+  branch, installed under `~/saleor-benchmark/envs/curiocity/`; the report notes this.
+- **Report rules exist twice** (plan S6b): in bench-run.py (still used by rosetta-light and
+  rosetta-skills) and in `curiocity/lib/` (used by S-CC-06), until bench-run.py retires.
+  The `checks/*.md` prompts stay shared between both paths.
 
 ### Operator check (small task)
 

@@ -1,0 +1,223 @@
+// Core logic shared by the `save`/`report` evaluators and the teardown fallback: a Node
+// port of bench-run.py's step-10 save ( :681-684) and `finish_report` ( :547-583). Kept in
+// `lib/` (not inline in the evaluator scripts) so the teardown fallback — invoked as a
+// case `teardown` shell line, with env vars, not the `external` evaluator's JSON-stdin
+// contract — can call the same functions directly.
+//
+// Known gap (documented, not guessed — template rule: "Leave a value empty if unknown;
+// never guess"): `total_min` (gap-free `agentPureMs`) and `context_end_pct` are Curiocity
+// trial-result fields (`stats/time-rollup`, the normalized trajectory's last-turn context)
+// that the `external` evaluator contract does not hand to a case script (only file PATHS —
+// workspacePath, trajectoryPath, qnaLogPath, … — never trial.json or its stats). They are
+// left empty here with a §8 note saying so; the operator fills them from `trial.json`
+// (S6b report, plan row 22/row 23) after the run, exactly as the template allows.
+//
+// No dependencies (D6).
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import * as bs from './bench-source.mjs';
+import * as R from './report.mjs';
+import { baseEnv, bash, methodVars as rawMethodVars } from './shell.mjs';
+
+const METHOD = 'rosetta-flow';
+const RUNNER = 'claude-code';
+const TASK = 'small';
+export const METHODS = { 'rosetta-flow': 'coding-flow' }; // method file -> data block `flow`
+
+export const RUN = process.env.BENCH_RUN_DIR || join(bs.SB, 'runs', 'small-storage-conditions', 'claude-code', 'rosetta-flow');
+export const REPORT = join(RUN, 'report.md');
+export const STATE_PATH = join(RUN, 'session', 'controller-state.json');
+const SAVE_MARKER = join(RUN, 'session', '.save-done');
+
+export function methodVars() {
+  const { section } = bs.runSection(METHOD, RUNNER, TASK);
+  const step1 = bs.stepBlock(section, 1, 'bash');
+  return rawMethodVars(step1, baseEnv(), bs.REPO);
+}
+
+export function loadControllerState() {
+  if (!existsSync(STATE_PATH)) return null;
+  return JSON.parse(readFileSync(STATE_PATH, 'utf8'));
+}
+
+export function saveAlreadyDone() {
+  return existsSync(SAVE_MARKER);
+}
+
+/** Step 10 (bench-run.py :681-684, rosetta-flow.md step 10): copy `run-output/`, run
+ *  `session-usage.py`, copy workspace-root files. Idempotent (a marker file; a second call
+ *  is a no-op so the teardown fallback never double-runs it). */
+export function runSave() {
+  if (saveAlreadyDone()) return { skipped: true };
+  const v = methodVars();
+  const { section } = bs.runSection(METHOD, RUNNER, TASK);
+  const step10 = bs.stepBlock(section, 10, 'bash');
+  const state = loadControllerState();
+  const t1 = (state && state.usageT1 && R.getField(REPORT, 't1')) || isoNowMin();
+  const patched = step10.replace(/^T1=\S+/m, `T1=${t1}`);
+  // SAFETY: step10 uses $RUN/$BENCH_DIR/$SB/$CLAUDE_CONFIG_DIR as bash variables that the
+  // METHOD FILE's own step 1 normally exports. This function runs step 10 ALONE (never
+  // preceded by step 1), so those variables must be exported explicitly here — an unset
+  // $RUN would silently expand to "", turning `cp -R ".../run-output/." "$RUN/"` into a
+  // write to "/" and `rmdir "$RUN/workspace-root"` into `rmdir "/workspace-root"`. `RUN`
+  // is always this module's own `RUN` constant (which honors `BENCH_RUN_DIR` for tests),
+  // never `v.RUN`, so a test run can NEVER touch the real run folder even if the method
+  // file's hardcoded path and this module's constant ever drifted apart.
+  const env = {
+    ...baseEnv(),
+    SB: v.SB,
+    BENCH_DIR: process.env.BENCH_DIR_OVERRIDE || v.BENCH_DIR, // test override, see test/run-evaluators-test.mjs
+    ENV_DIR: v.ENV_DIR,
+    CLAUDE_CONFIG_DIR: v.CLAUDE_CONFIG_DIR,
+    B: v.B,
+    RUN,
+  };
+  // capture:true — step10's own stdout/stderr must never leak onto THIS process's stdout,
+  // which the `external` evaluator contract requires to carry exactly one JSON object.
+  const stepResult = bash(patched, env, { cwd: bs.REPO, check: false, capture: true });
+  if (stepResult.status !== 0) {
+    process.stderr.write(`runSave: step 10 exited ${stepResult.status}\n${(stepResult.stderr || '').slice(-2000)}\n`);
+  }
+  mkdirSync(join(RUN, 'session'), { recursive: true });
+  writeFileSync(SAVE_MARKER, new Date().toISOString() + '\n');
+  return { skipped: false, t1 };
+}
+
+function isoNowMin() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function usageTotalsOrZero(u) {
+  return u ? R.usageTotals(u) : { input: 0, output: 0, cache_read: 0, cache_write: 0, cost: 0 };
+}
+
+/** Count of `Task`/`Agent` tool_call events in a normalized trajectory.jsonl (the
+ *  `subagents` data-block field; bench-run.py counted the same tool_use names on the
+ *  headless stream, `agent.task_calls`). Best-effort: absent/unreadable -> 0. */
+function countSubagentCalls(trajectoryPath) {
+  if (!trajectoryPath || !existsSync(trajectoryPath)) return 0;
+  let n = 0;
+  for (const line of readFileSync(trajectoryPath, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    try {
+      const ev = JSON.parse(line);
+      if (ev.kind === 'tool_call' && (ev.name === 'Task' || ev.name === 'Agent')) n++;
+    } catch {
+      /* ignore malformed lines */
+    }
+  }
+  return n;
+}
+
+function pluginVersionFromIsolation() {
+  try {
+    const text = readFileSync(join(RUN, 'isolation.txt'), 'utf8');
+    const m = /Installed plugins:[\s\S]*?Version:\s*(\S+)/.exec(text);
+    return m ? m[1] : '';
+  } catch {
+    return '';
+  }
+}
+
+/** `claude --version` of the PINNED agent binary the case profile uses (distinct from the
+ *  helper's PATH `claude`, Issue 13/plan row 28). */
+function agentClaudeVersion() {
+  try {
+    const bin = join(process.env.HOME || '', 'saleor-benchmark', 'envs', 'rosetta', 'cli', 'node_modules', '.bin', 'claude');
+    const r = spawnSync(bin, ['--version'], { encoding: 'utf8', timeout: 10_000 });
+    return (r.stdout || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+function helperClaudeVersion(env) {
+  try {
+    const r = spawnSync(process.env.BENCH_CLAUDE_BIN || 'claude', ['--version'], { encoding: 'utf8', env, timeout: 10_000 });
+    return (r.stdout || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+/** Port of `finish_report` (bench-run.py :547-583): fills the data block from the
+ *  controller's state + the T1/T2 `/usage` snapshots, writes the usage table + Appendix A,
+ *  and adds the §8 notes this plan's S6b bullet asks for. `extCtx` is the `external`
+ *  evaluator's own stdin contract object (trajectoryPath, agentModel, sessionId, …), when
+ *  called from `evaluators/report.mjs`; omit it from the teardown fallback (best-effort:
+ *  none of those paths are guaranteed to still exist after a hard kill). */
+export function runReportFinish(status, extCtx = {}) {
+  const state = loadControllerState() || {};
+  const t0Text = bs.stepBlock(bs.runSection(METHOD, RUNNER, TASK).section, 5, 'text').trim();
+  const u1 = usageTotalsOrZero(state.usageT1);
+  const u2 = usageTotalsOrZero(state.usageT2 || state.usageT1);
+  const marks = state.marks || {};
+  const count = (mark) => Object.values(marks).filter((g) => g.mark === mark).length;
+  const entry = t0Text.startsWith('/') ? t0Text.split(/\s/)[0] : 'none; the prompt names its skills';
+
+  const fields = {
+    method_version: pluginVersionFromIsolation(),
+    flow: METHODS[METHOD] || METHOD,
+    entry_command: entry,
+    runner_version: agentClaudeVersion(),
+    operator: 'curiocity controller.mjs (automated, no human)',
+    status,
+    t1: R.getField(REPORT, 't1') || '',
+    t2: R.getField(REPORT, 't2') || '',
+    t1_input_tokens: u1.input,
+    t1_output_tokens: u1.output,
+    t1_cache_read_tokens: u1.cache_read,
+    t1_cache_write_tokens: u1.cache_write,
+    t1_cost_usd: u1.cost,
+    t2_input_tokens: u2.input,
+    t2_output_tokens: u2.output,
+    t2_cache_read_tokens: u2.cache_read,
+    t2_cache_write_tokens: u2.cache_write,
+    t2_cost_usd: u2.cost,
+    subagents: countSubagentCalls(extCtx.trajectoryPath),
+    method_steps: state.methodSteps || 0,
+    questions_total: (state.questions || []).length,
+    questions_hidden: (state.questions || []).filter((q) => q.source === 'hidden').length,
+    questions_extra: (state.questions || []).filter((q) => q.source !== 'hidden').length,
+    followups: state.followupsSent || 0,
+    retries: 0,
+    hidden_asked: count('asked'),
+    hidden_covered: count('covered'),
+    hidden_missed: count('missed'),
+    hidden_matches_answer: Object.values(marks)
+      .filter((g) => g.mark !== 'missed')
+      .reduce((a, g) => a + ({ yes: 1, partly: 0.5 }[g.matches] || 0), 0),
+  };
+  R.setFields(REPORT, fields);
+  if (state.usageT1) R.writeUsage(REPORT, state.usageT1, state.usageT2 || state.usageT1, extCtx.agentModel || 'claude-sonnet-5-5');
+
+  R.addNote(
+    REPORT,
+    'Automated run (Curiocity S-CC-06, not bench-run.py): PTY session via the `claude-cli` controller ' +
+      '(`controller.mjs`), not a headless `claude -p` stream-json session. Usage at T1/T2 is the typed ' +
+      '`/usage` screen (D12), parsed from its rounded values (e.g. "287.0k"); see the rounding note below. ' +
+      "Gap-free time and `context_end_pct` are Curiocity trial-result fields (`stats/time-rollup`, the " +
+      'normalized trajectory) that the `external` evaluator contract does not expose to this script ' +
+      "(only file paths); left empty here, to be filled from this trial's `trial.json` after the run.",
+  );
+  R.addNote(
+    REPORT,
+    '`/usage` prints rounded values (e.g. "287.0k" = ~287,000, not exact); the token fields above carry ' +
+      'that rounding. The exact per-model totals are also in the session transcript and in the final ' +
+      "`.claude.json` `projects[<workspace>].lastModelUsage`/`lastCost` (written only at a graceful " +
+      '`/exit`) — the `report` evaluator compares the two and notes the % difference.',
+  );
+  R.addNote(
+    REPORT,
+    'Curiocity version: this run used the LOCAL npm-packed build installed in ' +
+      '`~/saleor-benchmark/envs/curiocity/` (Curiocity 0.2.16 not yet published to npm at run time, ' +
+      'Issue 9) — label kept here so a later comparison knows which build ran.',
+  );
+  const helperVer = helperClaudeVersion(baseEnv());
+  if (helperVer) R.addNote(REPORT, `Helper \`claude --version\` (PATH, used by the controller's \`claude -p\` calls): ${helperVer}.`);
+  R.addNote(REPORT, `Controller + helper cost so far (claude-cli, claude-opus-5-5): $${Math.round((state.helperCostUsd || 0) * 100) / 100}.`);
+  if (state.operatorVerdict) R.addNote(REPORT, `Operator check verdict: ${state.operatorVerdict} (${state.operatorCheckRounds || 0} round(s)).`);
+}

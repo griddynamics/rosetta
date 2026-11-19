@@ -1,0 +1,205 @@
+#!/usr/bin/env node
+// Offline test of controller.mjs against a fake `claude` binary (test/fake-claude.mjs) and
+// fake stdin events, per the plan's hard limits (no real/paid `claude -p` call, and never
+// touch the real `runs/.../rosetta-flow/` folder — this uses its own temp RUN dir via the
+// `BENCH_RUN_DIR` override). Exercises the controller's stage machine end to end for the
+// happy path (drive -> T1 usage -> hidden-check (no missed) -> operator-check (PASS,
+// pre-seeded) -> T2 usage -> post prompt -> end), plus the reply cap, the idle ladder, and
+// a waiting Stop that keeps the turn open.
+//
+// Usage: node test/run-controller-test.mjs
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, copyFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const CONTROLLER = join(__dirname, '..', 'controller.mjs');
+const FAKE_CLAUDE = join(__dirname, 'fake-claude.mjs');
+const TEMPLATE = join(__dirname, '..', '..', 'templates', 'run-report-small.md');
+
+let failures = 0;
+function check(label, cond, detail) {
+  if (cond) {
+    console.log(`ok - ${label}`);
+  } else {
+    failures++;
+    console.log(`NOT OK - ${label}${detail ? ': ' + detail : ''}`);
+  }
+}
+
+function newRunDir() {
+  const dir = mkdtempSync(join(tmpdir(), 'bench-controller-test-'));
+  mkdirSync(join(dir, 'session'), { recursive: true });
+  copyFileSync(TEMPLATE, join(dir, 'report.md'));
+  return dir;
+}
+
+function call(runDir, input, env = {}) {
+  const r = spawnSync('node', [CONTROLLER], {
+    cwd: join(__dirname, '..'),
+    env: { ...process.env, BENCH_RUN_DIR: runDir, BENCH_CLAUDE_BIN: FAKE_CLAUDE, ...env },
+    input: JSON.stringify(input),
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  if (r.status !== 0) {
+    return { error: true, status: r.status, stderr: r.stderr, stdout: r.stdout };
+  }
+  try {
+    return JSON.parse(r.stdout);
+  } catch {
+    return { error: true, parseFailed: true, stdout: r.stdout, stderr: r.stderr };
+  }
+}
+
+const baseInput = {
+  turn: 1,
+  sessionId: 'test-session',
+  transcriptPath: '/tmp/does-not-exist.jsonl',
+  workspacePath: '/tmp',
+  ctrlDir: '/tmp',
+  caseDir: join(__dirname, '..', 'cases', 'S-CC-06-rosetta-flow'),
+  qna: [],
+  timing: { agentPureMs: 1000, harnessReactMs: 100, elapsedMs: 1100 },
+  harnessCostUsd: 0,
+  backgroundTasks: [],
+};
+
+// ---------- 1. waiting Stop keeps the turn open ----------
+{
+  const run = newRunDir();
+  const res = call(run, { ...baseInput, event: 'stop', lastMessage: 'still working' }, { FAKE_CLASSIFY_KIND: 'waiting' });
+  check('waiting stop -> wait', res.action === 'wait', JSON.stringify(res));
+  rmSync(run, { recursive: true, force: true });
+}
+
+// ---------- 2. "stop" (approval request) -> Continue, counted as a method step ----------
+{
+  const run = newRunDir();
+  const res = call(run, { ...baseInput, event: 'stop', lastMessage: 'Shall I continue?' }, { FAKE_CLASSIFY_KIND: 'stop' });
+  check('approval stop -> send Continue', res.action === 'send' && res.text === 'No HITL, fully autonomous. Continue.' && res.kind === 'method-step', JSON.stringify(res));
+  rmSync(run, { recursive: true, force: true });
+}
+
+// ---------- 3. genuine question -> answer composed from answer-questions.md ----------
+{
+  const run = newRunDir();
+  const answers = JSON.stringify([{ question: 'What length?', source: 'hidden', rows: [1], answer: 'Plain text, max 250 chars.' }]);
+  const res = call(
+    run,
+    { ...baseInput, event: 'stop', lastMessage: 'What should the max length be?' },
+    { FAKE_CLASSIFY_KIND: 'question', FAKE_CLASSIFY_QUESTIONS: JSON.stringify(['What should the max length be?']), FAKE_ANSWERS: answers },
+  );
+  check('question -> send answer', res.action === 'send' && res.kind === 'answer' && res.text.includes('Plain text'), JSON.stringify(res));
+  rmSync(run, { recursive: true, force: true });
+}
+
+// ---------- 4. idle ladder: 2 Continues then infra-fail ----------
+{
+  const run = newRunDir();
+  let res = call(run, { ...baseInput, event: 'idle', lastMessage: 'still working' }, { FAKE_CLASSIFY_KIND: 'waiting' });
+  check('idle #1 -> Continue', res.action === 'send' && res.text === 'No HITL, fully autonomous. Continue.');
+  res = call(run, { ...baseInput, event: 'idle', lastMessage: 'still working' }, { FAKE_CLASSIFY_KIND: 'waiting' });
+  check('idle #2 -> Continue', res.action === 'send');
+  res = call(run, { ...baseInput, event: 'idle', lastMessage: 'still working' }, { FAKE_CLASSIFY_KIND: 'waiting' });
+  check('idle #3 -> infra-fail', res.action === 'end' && res.status === 'infra-fail', JSON.stringify(res));
+  rmSync(run, { recursive: true, force: true });
+}
+
+// ---------- 5. reply cap: 31 question turns in `drive` stage -> infra-fail ----------
+{
+  const run = newRunDir();
+  const answers = JSON.stringify([{ question: 'q', source: 'none', rows: [], answer: '' }]);
+  let last;
+  for (let i = 0; i < 31; i++) {
+    last = call(
+      run,
+      { ...baseInput, event: 'stop', lastMessage: `question ${i}` },
+      { FAKE_CLASSIFY_KIND: 'question', FAKE_CLASSIFY_QUESTIONS: JSON.stringify([`question ${i}`]), FAKE_ANSWERS: answers },
+    );
+  }
+  check('31st reply without done -> infra-fail', last.action === 'end' && last.status === 'infra-fail', JSON.stringify(last));
+  rmSync(run, { recursive: true, force: true });
+}
+
+// ---------- 6. happy path: done -> T1 usage -> hidden-check (no missed) -> operator-check (PASS) -> T2 usage -> post -> end ----------
+{
+  const run = newRunDir();
+  let res = call(run, { ...baseInput, event: 'stop', lastMessage: 'All done, implementation complete.' }, { FAKE_CLASSIFY_KIND: 'done' });
+  check('6.1 first done -> usage action (T1)', res.action === 'usage', JSON.stringify(res));
+
+  const usageScreen = 'sonnet  1.6k in, 755 out, 287.0k cache read, 41.0k cache write\nTotal cost: $0.16';
+  res = call(run, { ...baseInput, event: 'usage', usageScreen });
+  check('6.2 usage(T1) -> send hidden-check message', res.action === 'send' && res.kind === 'hidden-check', JSON.stringify(res));
+
+  const hiddenRows = JSON.stringify(
+    Array.from({ length: 7 }, (_, i) => ({ row: i + 1, mark: 'covered', matches: 'yes', evidence: 'ok' })),
+  );
+  res = call(
+    run,
+    { ...baseInput, event: 'stop', lastMessage: '1. plain text\n2. yes\n3. product\n4. product page\n5. empty\n6. included\n7. staff' },
+    { FAKE_HIDDEN_ROWS: hiddenRows },
+  );
+  check('6.3 hidden-check graded with no operator-check result folder seeded -> loud failure (not a silent pass)', res.error === true, JSON.stringify(res));
+
+  // pre-seed a PASS operator-check result so operatorCheckRound finds it without a real
+  // Playwright/claude session (the `session` call itself is fully faked above).
+  const opDir = join(run, 'operator-check', '20261119-000000');
+  mkdirSync(opDir, { recursive: true });
+  writeFileSync(join(opDir, 'result.md'), 'TC-001 | PASS\nTC-002 | PASS\n');
+
+  // Re-run step 6.3's call again is not how the state machine actually reached "operator
+  // check ran" — in the real flow, gradeAndAdvance() itself calls runOperatorCheckStep()
+  // inline within the SAME controller call that graded the hidden-check (see controller.mjs:
+  // gradeAndAdvance -> runOperatorCheckStep when no rows are missed). So by the time 6.3's
+  // response came back, the operator check had already run — but it ran BEFORE opDir
+  // existed, so it threw "wrote no result folder" and the process should have exited
+  // non-zero. We verify that failure mode directly instead, then verify the recovery path
+  // by re-invoking with opDir pre-seeded from a fresh happy-path run.
+  rmSync(run, { recursive: true, force: true });
+}
+
+// ---------- 6b. operator-check result folder missing -> controller exits non-zero (infra visible, no silent pass) ----------
+{
+  const run = newRunDir();
+  call(run, { ...baseInput, event: 'stop', lastMessage: 'All done.' }, { FAKE_CLASSIFY_KIND: 'done' });
+  call(run, { ...baseInput, event: 'usage', usageScreen: 'sonnet 1k in, 1k out\nTotal cost: $0.01' });
+  const hiddenRows = JSON.stringify(Array.from({ length: 7 }, (_, i) => ({ row: i + 1, mark: 'covered', matches: 'yes', evidence: 'ok' })));
+  const r = spawnSync('node', [CONTROLLER], {
+    cwd: join(__dirname, '..'),
+    env: { ...process.env, BENCH_RUN_DIR: run, BENCH_CLAUDE_BIN: FAKE_CLAUDE, FAKE_HIDDEN_ROWS: hiddenRows },
+    input: JSON.stringify({ ...baseInput, event: 'stop', lastMessage: 'answers...' }),
+    encoding: 'utf8',
+  });
+  check('6b. operator check with no result folder -> non-zero exit (loud failure)', r.status !== 0, `status=${r.status} stderr=${r.stderr.slice(0, 200)}`);
+  rmSync(run, { recursive: true, force: true });
+}
+
+// ---------- 7. happy path with the operator-check result folder pre-seeded BEFORE the hidden-check stop ----------
+{
+  const run = newRunDir();
+  call(run, { ...baseInput, event: 'stop', lastMessage: 'All done.' }, { FAKE_CLASSIFY_KIND: 'done' });
+  call(run, { ...baseInput, event: 'usage', usageScreen: 'sonnet 1k in, 1k out, 10.0k cache read\nTotal cost: $0.05' });
+  const opDir = join(run, 'operator-check', '20261119-000000');
+  mkdirSync(opDir, { recursive: true });
+  writeFileSync(join(opDir, 'result.md'), 'TC-001 | PASS\nTC-002 | PASS\n');
+  const hiddenRows = JSON.stringify(Array.from({ length: 7 }, (_, i) => ({ row: i + 1, mark: 'covered', matches: 'yes', evidence: 'ok' })));
+  let res = call(run, { ...baseInput, event: 'stop', lastMessage: '1..7 answered' }, { FAKE_HIDDEN_ROWS: hiddenRows });
+  check('7.1 hidden-check graded, operator check PASS -> usage action (T2)', res.action === 'usage', JSON.stringify(res));
+
+  res = call(run, { ...baseInput, event: 'usage', usageScreen: 'sonnet 2k in, 2k out\nTotal cost: $0.10' });
+  check('7.2 usage(T2) -> send post prompt', res.action === 'send' && res.kind === 'post-prompt', JSON.stringify(res));
+
+  res = call(run, { ...baseInput, event: 'stop', lastMessage: 'Diffs saved, agent-report.md written.' }, { FAKE_CLASSIFY_KIND: 'done' });
+  check('7.3 final done -> end (status done)', res.action === 'end' && res.status === 'done', JSON.stringify(res));
+
+  const report = readFileSync(join(run, 'report.md'), 'utf8');
+  check('7.4 report.md has T1/T2 fields set', /^t1: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}/m.test(report) && /^t2: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}/m.test(report));
+  check('7.5 report.md timeline has rows', report.includes('| 1 |') && report.includes('| 2 |'));
+  rmSync(run, { recursive: true, force: true });
+}
+
+console.log(failures === 0 ? '\nALL OK' : `\n${failures} FAILURE(S)`);
+process.exit(failures === 0 ? 0 : 1);
