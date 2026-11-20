@@ -36,7 +36,16 @@ mkdirSync(join(run, 'session'), { recursive: true });
 copyFileSync(TEMPLATE, join(run, 'report.md'));
 
 const fakeBenchDir = mkdtempSync(join(tmpdir(), 'bench-eval-test-benchdir-'));
-const baseEnv = { ...process.env, BENCH_RUN_DIR: run, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_DIR_OVERRIDE: fakeBenchDir };
+// L3: finalize.mjs writes EXPERIMENTS.md's S-CC-06 row once the report is "done" -- this
+// MUST be a throwaway fixture, never the real, tracked rosetta-benchmarks/saleor/EXPERIMENTS.md.
+const fakeExperimentsMd = join(run, 'EXPERIMENTS-fixture.md');
+writeFileSync(
+  fakeExperimentsMd,
+  '| # | Run ID | Task | Runner | Model · effort | Method | Run folder | Status |\n' +
+    '| ---: | --- | --- | --- | --- | --- | --- | --- |\n' +
+    '| 6 | `S-CC-06` | Small — product storage conditions | Claude Code | Sonnet 5.5 · medium | Rosetta Flow | `runs/small-storage-conditions/claude-code/rosetta-flow/` | not started |\n',
+);
+const baseEnv = { ...process.env, BENCH_RUN_DIR: run, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_DIR_OVERRIDE: fakeBenchDir, BENCH_EXPERIMENTS_MD: fakeExperimentsMd };
 delete baseEnv.ANTHROPIC_API_KEY;
 delete baseEnv.ANTHROPIC_AUTH_TOKEN;
 
@@ -201,6 +210,19 @@ check('setup: the real controller run produced a done state', JSON.parse(readFil
     r.stdout,
   );
   check('5a.2 BENCH_COLLECT_RESULTS_OUT/_CSV honored: real saleor/reports/ files untouched', !existsSync(join(SB, 'reports', '.r7-test-should-never-exist')));
+
+  // 5a.3 (L3): the fixture EXPERIMENTS.md's S-CC-06 row was set to "done", every other part
+  // of that same fixture file is untouched, and the evaluator reports it in a §8 note.
+  const experimentsAfter = readFileSync(fakeExperimentsMd, 'utf8');
+  check('5a.3 L3: EXPERIMENTS.md fixture row for S-CC-06 now says done', /\| 6 \|[^\n]*\| done /.test(experimentsAfter), experimentsAfter);
+  check('5a.4 L3: experiments_md_ok:100 reported', Array.isArray(outFinalize.values) && outFinalize.values.some((v) => v.name === 'experiments_md_ok' && v.value === 100), r.stdout);
+  check('5a.5 L3: a §8 note records the EXPERIMENTS.md update', report.includes('EXPERIMENTS.md:') && report.includes('S-CC-06'), report.slice(report.indexOf('## 8. Notes')));
+
+  // 5a.6 (L3 idempotency): running finalize.mjs again must NOT re-touch the already-"done" row.
+  const experimentsBeforeRerun = readFileSync(fakeExperimentsMd, 'utf8');
+  const rRerun = runNode(join(ROOT, 'evaluators', 'finalize.mjs'), { ...baseEnv, BENCH_COLLECT_RESULTS_OUT: collectOut, BENCH_COLLECT_RESULTS_CSV: collectCsv });
+  check('5a.7 L3: second finalize.mjs run exits 0', rRerun.status === 0, `stderr=${(rRerun.stderr || '').slice(0, 300)}`);
+  check('5a.8 L3: the fixture EXPERIMENTS.md is untouched by the second run (already done)', readFileSync(fakeExperimentsMd, 'utf8') === experimentsBeforeRerun);
 
   // 5b. R7 end-to-end: a THROWAWAY real folder under saleor/runs/ (its own unique task name,
   // removed in `finally`, never an existing run) whose report.md is missing a required

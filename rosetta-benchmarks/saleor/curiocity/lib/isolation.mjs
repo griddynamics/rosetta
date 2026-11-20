@@ -65,5 +65,17 @@ export function isolationProblems(text, section, startTag, plugin, allowVersion)
   if (!/No MCP servers/i.test(text)) {
     problems.push("isolation output does not show 'No MCP servers' from `claude mcp list` (unexpected MCP server, or an unrecognized CLI message format)");
   }
+  // L2 (restored operator duty, method file step 2 / isolation gate): "ai-file:" lines must
+  // exist only for CLAUDE.md and .github/copilot-instructions.md, plus the method's own files
+  // at its tag. The Curiocity case only ever runs rosetta-flow (full Rosetta, no extra
+  // method-added rules files), so any other `ai-file:` line is always a leak here.
+  const aiFileRe = /^(\S+): ai-file: (.+)$/gm;
+  let aiFileM;
+  while ((aiFileM = aiFileRe.exec(text))) {
+    const file = aiFileM[2].trim();
+    if (file !== 'CLAUDE.md' && file !== '.github/copilot-instructions.md') {
+      problems.push(`${aiFileM[1]}: unexpected ai-file: ${file}`);
+    }
+  }
   return problems;
 }
