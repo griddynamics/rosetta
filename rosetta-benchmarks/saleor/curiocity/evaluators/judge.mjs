@@ -12,7 +12,7 @@
 // trajectoryPath, rawTranscriptPath, qnaLogPath, caseDir, agentId, agentModel, sessionId}.
 //
 // No dependencies (D6).
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import * as bs from '../lib/bench-source.mjs';
@@ -21,6 +21,40 @@ import * as H from '../lib/claude-helper.mjs';
 import * as R from '../lib/report.mjs';
 import { baseEnv } from '../lib/shell.mjs';
 import { RUN, REPORT } from '../lib/finish-report.mjs';
+import { loadState as loadJudgeControllerState, statePath as judgeControllerStatePath } from '../judge/judge-controller.mjs';
+
+/** R5: `judge_*` may be copied into this run's report ONLY when (a) the nested judge
+ *  controller's own persisted state (judge-controller.mjs's `loadState`/`statePath`, the
+ *  SAME state file it gates "done" on) says `endStatus: 'done'` -- never merely "the nested
+ *  process exited 0" -- AND (b) the judge JSON itself shows the validator step (SCORE-
+ *  DIFFS.md §6 step 5/"Hints" 5) actually happened: the rated run's `objections` array is
+ *  present (score-diffs.py's schema comment: the judge records each conflict's
+ *  accept/reject decision there; present-but-empty still proves the validator ran and found
+ *  nothing). Neither check is guessed from the nested process's exit code alone, which only
+ *  says the `curiocity run` invocation itself did not crash -- not that the judge session
+ *  reached and recorded step 5. */
+function judgeValidatorGate(jsonPath, method) {
+  let controllerState;
+  try {
+    controllerState = loadJudgeControllerState(jsonPath);
+  } catch (err) {
+    return { ok: false, reason: `judge-controller state could not be read (${judgeControllerStatePath(jsonPath)}): ${err && err.message ? err.message : err}` };
+  }
+  if (!controllerState || controllerState.endStatus !== 'done') {
+    return { ok: false, reason: `judge-controller state endStatus is ${JSON.stringify(controllerState && controllerState.endStatus)}, not "done" (${judgeControllerStatePath(jsonPath)})` };
+  }
+  let data;
+  try {
+    data = JSON.parse(readFileSync(jsonPath, 'utf8'));
+  } catch (err) {
+    return { ok: false, reason: `judge JSON could not be read/parsed (${jsonPath}): ${err && err.message ? err.message : err}` };
+  }
+  const run = data && data.runs && data.runs[method];
+  if (!run || !Array.isArray(run.objections)) {
+    return { ok: false, reason: `judge JSON has no "objections" array for "${method}" (SCORE-DIFFS.md §6 step 5: the validator step never recorded a decision)` };
+  }
+  return { ok: true };
+}
 
 const METHOD = 'rosetta-flow'; // this run's method-folder name (D16's rated method)
 const RUNNER = 'claude-code';
@@ -78,7 +112,7 @@ async function main() {
     // §6 step 2: the first message, for the ONE rated run (D16).
     const baselineDir = join(bs.SB, 'runs', 'small-storage-conditions', RUNNER, J.BASELINE_METHOD);
     const jsonPath = J.judgeJsonPath(runId);
-    mkdirSync(join(bs.SB, 'judge'), { recursive: true });
+    mkdirSync(J.judgeJsonDir(), { recursive: true }); // R6: honors BENCH_JUDGE_JSON_DIR, never hardcoded to bs.SB
     const message = J.buildFirstMessage({
       task: 'small-storage-conditions',
       runner: RUNNER,
@@ -113,8 +147,20 @@ async function main() {
       return;
     }
 
-    // §6 step 10: copy the judge's `judge_*` fields into this run's report.md.
+    // §6 step 10: copy the judge's `judge_*` fields into this run's report.md -- R5 gate
+    // first: both the judge controller's own endStatus AND the JSON's recorded validator
+    // step (not just "the nested process exited 0").
     if (!existsSync(jsonPath)) throw new Error(`judge session ended but ${jsonPath} does not exist`);
+    const gate = judgeValidatorGate(jsonPath, METHOD);
+    if (!gate.ok) {
+      R.addNote(
+        REPORT,
+        `Diff judge (BENCHMARKS.md section 6): judge_* fields left EMPTY -- gate failed: ${gate.reason}. ` +
+          `JSON at ${jsonPath}; judge transcript under ${join(judgeCaseDir, 'judge-session')} (D23).`,
+      );
+      process.stdout.write(JSON.stringify({ values: [{ name: 'judge_ran', value: 0 }] }));
+      return;
+    }
     const totalsScript = join(bs.SB, 'scripts', 'score-diffs.py');
     const totals = spawnSync('python3', [totalsScript, jsonPath], { encoding: 'utf8', timeout: 120_000 });
     if (totals.status !== 0) throw new Error(`score-diffs.py exited ${totals.status}: ${(totals.stderr || totals.stdout || '').trim().slice(0, 500)}`);

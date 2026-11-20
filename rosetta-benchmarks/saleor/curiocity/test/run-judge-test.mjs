@@ -233,13 +233,19 @@ function makeFakeJudgeRepos(dir) {
 }
 
 // ================= 7. end-to-end: evaluators/judge.mjs itself, via a fake nested-curiocity =================
-// Real paths this section touches and restores/removes in `finally`, regardless of pass/fail:
-// - `saleor/curiocity/judge/cases/judge/prompt.md` (overwritten by the evaluator; backed up/restored)
-// - `saleor/judge/judge-small-storage-conditions-claude-code-S-CC-06-<today>.json` (the real
-//   production path/name `J.judgeJsonPath('S-CC-06')` computes; `bs.SB` is not overridable)
+// R6: the judge JSON directory is ALWAYS overridden to a throwaway temp dir here
+// (`BENCH_JUDGE_JSON_DIR`) -- this section never reads, writes, or deletes the real,
+// shared, dated production path `saleor/judge/judge-small-storage-conditions-claude-code-
+// S-CC-06-<today>.json` that `J.judgeJsonPath('S-CC-06')` would otherwise compute (that was
+// the R6 bug: a bare `rmSync(realJsonPath, ...)` against that real path, several times,
+// which could delete a real same-day judge run's JSON). The one real path this section
+// still touches is `saleor/curiocity/judge/cases/judge/prompt.md` (overwritten by the
+// evaluator; backed up/restored in `finally`).
 {
   const promptBackup = readFileSync(PROMPT_MD, 'utf8');
-  const realJsonPath = J.judgeJsonPath('S-CC-06'); // real path: bs.SB has no test override
+  const judgeJsonDir = mkdtempSync(join(tmpdir(), 'judge-e2e-json-'));
+  const jsonPath = join(judgeJsonDir, `judge-small-storage-conditions-claude-code-S-CC-06-${new Date().toISOString().slice(0, 10)}.json`);
+  const judgeControllerStatePath = join(judgeJsonDir, '.judge-controller-state.json');
   const evaluatorPath = join(ROOT, 'evaluators', 'judge.mjs');
   const stdin = JSON.stringify({
     workspacePath: '/tmp', workspaceDiffPath: '/tmp/x.diff', trajectoryPath: '/tmp/x.jsonl',
@@ -261,24 +267,34 @@ function makeFakeJudgeRepos(dir) {
   }
 
   function runEvaluator(extraEnv) {
-    const env = { ...process.env, BENCH_CLAUDE_BIN: FAKE_CLAUDE, ...extraEnv };
+    // R6: BENCH_JUDGE_JSON_DIR always set here, never left to the real `bs.SB/judge` default.
+    const env = { ...process.env, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_JUDGE_JSON_DIR: judgeJsonDir, ...extraEnv };
     delete env.ANTHROPIC_API_KEY;
     delete env.ANTHROPIC_AUTH_TOKEN;
     return spawnSync('node', [evaluatorPath], { cwd: ROOT, env, input: stdin, encoding: 'utf8', timeout: 60_000 });
   }
 
-  const cleanupPaths = [];
+  const cleanupPaths = [judgeJsonDir];
   try {
-    // --- 7a. success path ---
-    rmSync(realJsonPath, { force: true }); // clean slate: this path is the real, shared, dated production name
+    // --- 7a. success path (R5: controller state endStatus:"done" + an "objections" array,
+    //     not just "the nested process exited 0") ---
     const run1 = freshRun();
     const dir1 = freshJudgeDir();
     cleanupPaths.push(run1, dir1);
     const fakeSuccessScript =
-      "const fs=require('fs');const vals={};" +
+      "const fs=require('fs');const path=require('path');const vals={};" +
       `for (const m of ${JSON.stringify(ALL_METRICS)}) vals[m]={v:'-',checked:'e2e fixture'};` +
+      // R5: the fixture also records an (empty) "objections" array -- the judge JSON's own
+      // proof that the validator step (SCORE-DIFFS.md §6 step 5) actually happened.
       "fs.writeFileSync(process.env.BENCH_JUDGE_JSON_PATH, JSON.stringify({task:'small-storage-conditions',runner:'claude-code'," +
-      "runs:{[process.env.BENCH_JUDGE_METHOD]:{findings:[],values:vals,bonus:[],delta:[],merge_advice:{advice:'none',reason:'e2e'}}}}));";
+      "runs:{[process.env.BENCH_JUDGE_METHOD]:{findings:[],values:vals,bonus:[],delta:[],merge_advice:{advice:'none',reason:'e2e'},objections:[]}}}));" +
+      // R5: the real judge-controller.mjs persists its own state file (co-located next to
+      // the JSON, judge-controller.mjs's own `statePath` convention) with `endStatus:'done'`
+      // only once the validator round genuinely finished -- the fake nested-curiocity
+      // command here bypasses that real controller, so it must write the same state file
+      // itself for the success path to mean what it claims.
+      "fs.writeFileSync(path.join(path.dirname(process.env.BENCH_JUDGE_JSON_PATH), '.judge-controller-state.json')," +
+      "JSON.stringify({stage:'done',startMs:1,lastSentAt:1,nudges:0,endStatus:'done'}));";
     const verificationTable = '| item | status | evidence |\n| --- | --- | --- |\n| staff can set it | implemented | saleor.diff:1 |\n';
     const r1 = runEvaluator({
       BENCH_RUN_DIR: run1,
@@ -313,7 +329,8 @@ function makeFakeJudgeRepos(dir) {
     check('7b.2 second run reports judge_skipped, not a re-judge', Array.isArray(out1b.values) && out1b.values.some((v) => v.name === 'judge_skipped' && v.value === 100), r1b.stdout);
 
     // --- 7c. failure path 1: nested session exits non-zero ---
-    rmSync(realJsonPath, { force: true }); // 7a left a real JSON with totals behind; start 7c clean
+    rmSync(jsonPath, { force: true }); // 7a left a JSON with totals behind (temp dir only); start 7c clean
+    rmSync(judgeControllerStatePath, { force: true });
     const run2 = freshRun();
     const dir2 = freshJudgeDir();
     cleanupPaths.push(run2, dir2);
@@ -335,7 +352,8 @@ function makeFakeJudgeRepos(dir) {
     check('7c.4 report.md has a §8 note about the failed nested session', report2.includes('Judge session (nested Curiocity case) exited'));
 
     // --- 7d. failure path 2: nested session exits 0 but writes no JSON ---
-    rmSync(realJsonPath, { force: true }); // same shared path; 7c's fake script never wrote one, but be explicit
+    rmSync(jsonPath, { force: true }); // same temp path; 7c's fake script never wrote one, but be explicit
+    rmSync(judgeControllerStatePath, { force: true });
     const run3 = freshRun();
     const dir3 = freshJudgeDir();
     cleanupPaths.push(run3, dir3);
@@ -355,10 +373,53 @@ function makeFakeJudgeRepos(dir) {
     const report3 = readFileSync(join(run3, 'report.md'), 'utf8');
     check('7d.3 report.md stays a valid data block (has the separator)', report3.includes('\n---\n'));
     check('7d.4 report.md has a §8 note that the judge could not complete', report3.includes('Diff judge could not complete'));
+
+    // --- 7e. R5: nested session exits 0 and writes a JSON with totals, but the judge
+    //     controller's OWN state says "infra-fail" (e.g. the nudge cap was hit) -- judge_*
+    //     fields must stay EMPTY, never copied just because the process itself exited 0. ---
+    rmSync(jsonPath, { force: true });
+    rmSync(judgeControllerStatePath, { force: true });
+    const run4 = freshRun();
+    const dir4 = freshJudgeDir();
+    cleanupPaths.push(run4, dir4);
+    const fakeInfraFailScript =
+      "const fs=require('fs');const path=require('path');const vals={};" +
+      `for (const m of ${JSON.stringify(ALL_METRICS)}) vals[m]={v:'-',checked:'e2e fixture'};` +
+      // Totals ARE present (so a naive "did the file get written" check would wrongly pass)
+      // and "objections" is even present -- but the controller's own state says infra-fail,
+      // which alone must be enough to block the copy.
+      "fs.writeFileSync(process.env.BENCH_JUDGE_JSON_PATH, JSON.stringify({task:'small-storage-conditions',runner:'claude-code'," +
+      "runs:{[process.env.BENCH_JUDGE_METHOD]:{findings:[],values:vals,bonus:[],delta:[],merge_advice:{advice:'none',reason:'e2e'},objections:[]}}}));" +
+      "fs.writeFileSync(path.join(path.dirname(process.env.BENCH_JUDGE_JSON_PATH), '.judge-controller-state.json')," +
+      "JSON.stringify({stage:'done',startMs:1,lastSentAt:1,nudges:3,endStatus:'infra-fail'}));";
+    const r4 = runEvaluator({
+      BENCH_RUN_DIR: run4,
+      BENCH_JUDGE_DIR: dir4,
+      BENCH_JUDGE_CURIOCITY_CMD: JSON.stringify(['node', '-e', fakeInfraFailScript]),
+    });
+    check('7e.1 evaluator still exits 0 (gate failure is never fatal to the trial)', r4.status === 0, `status=${r4.status} stderr=${(r4.stderr || '').slice(0, 400)}`);
+    let out4 = {};
+    try {
+      out4 = JSON.parse(r4.stdout);
+    } catch {
+      /* checked below */
+    }
+    check('7e.2 evaluator prints judge_ran:0 (gate blocked the copy)', Array.isArray(out4.values) && out4.values.some((v) => v.name === 'judge_ran' && v.value === 0), r4.stdout);
+    const report4 = readFileSync(join(run4, 'report.md'), 'utf8');
+    // lib/report.mjs's getField semantics: the value up to a trailing "#" comment, trimmed;
+    // an unfilled template field (e.g. "judge_total:               # diff score: ...") has
+    // an EMPTY value, not the literal string after the colon.
+    const fieldValue = (text, key) => {
+      const m = new RegExp(`^${key}:\\s*([^#\\n]*)`, 'm').exec(text);
+      return m ? m[1].trim() : undefined;
+    };
+    check('7e.3 report.md has NO judge_total value (R5: controller endStatus infra-fail -> no fields)', fieldValue(report4, 'judge_total') === '', JSON.stringify(fieldValue(report4, 'judge_total')));
+    check('7e.4 report.md has NO judge_merge_ready_advice value', fieldValue(report4, 'judge_merge_ready_advice') === '', JSON.stringify(fieldValue(report4, 'judge_merge_ready_advice')));
+    check('7e.5 report.md has a §8 note naming the gate failure reason', report4.includes('judge_* fields left EMPTY') && report4.includes('infra-fail'), report4.slice(report4.indexOf('## 8. Notes')));
+    check('7e.6 the DONE marker was NOT written (a later real retry remains possible)', !existsSync(join(run4, 'session', '.judge-done')));
   } finally {
     for (const p of cleanupPaths) rmSync(p, { recursive: true, force: true });
     writeFileSync(PROMPT_MD, promptBackup); // restore the real case file the evaluator overwrote
-    rmSync(realJsonPath, { force: true }); // the real dated JSON this run produced
   }
 }
 

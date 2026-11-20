@@ -163,6 +163,21 @@ export function runReportFinish(status, extCtx = {}) {
   const agentPureMsForTotal = state.agentPureMsT2 ?? state.agentPureMsLatest;
   const totalMin = typeof agentPureMsForTotal === 'number' ? Math.round((agentPureMsForTotal / 60000) * 10) / 10 : '';
 
+  // R4: `t0` in the data block is the protocol's EFFECTIVE start, not the real spawn time.
+  // BENCHMARKS.md's "Time without the operator's gaps" / S6b "Gap-free time, fixed": `t1` is
+  // the real time of the first "done"; the gap-free DURATION used to derive `t0` from it
+  // (`t0 = t1 − that duration`) is `agentPureMsT1` (the controller's own gap-free reading at
+  // T1), never `t1` itself and never the controller's real spawn time. The REAL start stays
+  // only in the timeline's row #1 (written by `recordT0IfFirstCall` from `state.t0Ms`); this
+  // data-block field must not duplicate it. Left empty (never guessed) when either `t1` or
+  // `agentPureMsT1` is unavailable.
+  const t1Real = R.getField(REPORT, 't1') || '';
+  let t0Field = '';
+  if (t1Real && typeof state.agentPureMsT1 === 'number') {
+    const t1Date = new Date(t1Real);
+    if (!Number.isNaN(t1Date.getTime())) t0Field = isoNowMin(new Date(t1Date.getTime() - state.agentPureMsT1));
+  }
+
   const fields = {
     method_version: pluginVersionFromIsolation(),
     flow: METHODS[METHOD] || METHOD,
@@ -170,9 +185,10 @@ export function runReportFinish(status, extCtx = {}) {
     runner_version: agentClaudeVersion(),
     operator: 'curiocity controller.mjs (automated, no human)',
     status,
-    // S6 fix round item 2: t0 is the controller's own first-call-derived spawn time.
-    t0: typeof state.t0Ms === 'number' ? isoNowMin(new Date(state.t0Ms)) : '',
-    t1: R.getField(REPORT, 't1') || '',
+    // R4: effective start (t1 − gap-free time at T1), NOT the real spawn time (that stays
+    // in timeline row #1 only). See the comment above `t0Field`.
+    t0: t0Field,
+    t1: t1Real,
     t2: R.getField(REPORT, 't2') || '',
     total_min: totalMin,
     t1_input_tokens: u1.input,
@@ -213,9 +229,14 @@ export function runReportFinish(status, extCtx = {}) {
     'Automated run (Curiocity S-CC-06, not bench-run.py): PTY session via the `claude-cli` controller ' +
       '(`controller.mjs`), not a headless `claude -p` stream-json session. Usage at T1/T2 is the typed ' +
       '`/usage` screen (D12), parsed from its rounded values (e.g. "287.0k"); see the rounding note below. ' +
-      '`t0`/`total_min` follow the protocol\'s gap-free-time rule exactly ("Time without the operator\'s ' +
+      '`total_min` follows the protocol\'s gap-free-time rule exactly ("Time without the operator\'s ' +
       'gaps": a wait for the agent\'s own background subagents counts as agent time, never removed) — ' +
-      `agentPureMs at T1 was ${typeof state.agentPureMsT1 === 'number' ? Math.round((state.agentPureMsT1 / 60000) * 10) / 10 + ' min' : 'not recorded'}.`,
+      `agentPureMs at T1 was ${typeof state.agentPureMsT1 === 'number' ? Math.round((state.agentPureMsT1 / 60000) * 10) / 10 + ' min' : 'not recorded'}. ` +
+      // R4: explain the t0 arithmetic explicitly (data block t0 is the EFFECTIVE start, not
+      // the real spawn time; the real spawn time is timeline row #1 only).
+      `data-block \`t0\` (${t0Field || '(empty: t1 or agentPureMsT1 unavailable)'}) is the protocol's EFFECTIVE start, computed as ` +
+      `\`t1 − agentPureMs at T1\` (${t1Real || '(no t1)'} − ${typeof state.agentPureMsT1 === 'number' ? Math.round((state.agentPureMsT1 / 60000) * 10) / 10 + ' min' : 'n/a'}), ` +
+      `never the real session-spawn time; the real spawn time (${typeof state.t0Ms === 'number' ? isoNowMin(new Date(state.t0Ms)) : 'not recorded'}) is recorded only in timeline row #1 ("Task prompt sent (T0) as the launch argument").`,
   );
   R.addNote(
     REPORT,

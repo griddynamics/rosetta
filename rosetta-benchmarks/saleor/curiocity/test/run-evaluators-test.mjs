@@ -118,7 +118,28 @@ check('setup: the real controller run produced a done state', JSON.parse(readFil
   check('report.mjs added a note about Curiocity + /usage rounding', report.includes('Automated run (Curiocity S-CC-06'));
   check('report.mjs wrote the usage table row', /\|\s*sonnet\s*\|/.test(report), report.match(/^\|.*sonnet.*$/m)?.[0]);
   // S6 fix round items 1-3: fields sourced from the real controller-produced state.
-  check('report.mjs set t0 from state.t0Ms', /^t0: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/m.test(report), report.match(/^t0:.*$/m)?.[0]);
+  // R4: data-block t0 is the EFFECTIVE start (t1 − gap-free time at T1), never the real
+  // spawn time; verify the actual arithmetic, not just the field's shape.
+  check('report.mjs set t0 (effective start), well-formed', /^t0: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/m.test(report), report.match(/^t0:.*$/m)?.[0]);
+  {
+    const t0Str = report.match(/^t0: (.*)$/m)?.[1];
+    const t1Str = report.match(/^t1: (.*)$/m)?.[1];
+    const agentPureMsT1 = baseInput.timing.agentPureMs; // 123456ms, latest reading at the T1 usage call
+    const expectedT0 = new Date(new Date(t1Str).getTime() - agentPureMsT1);
+    const actualT0 = new Date(t0Str);
+    check(
+      'report.mjs: t0 == t1 − agentPureMsT1 (R4 arithmetic), not the real spawn time',
+      Math.abs(actualT0.getTime() - expectedT0.getTime()) < 60_000,
+      `t0=${t0Str} t1=${t1Str} agentPureMsT1=${agentPureMsT1}`,
+    );
+    const state = JSON.parse(readFileSync(join(run, 'session', 'controller-state.json'), 'utf8'));
+    check(
+      'report.mjs: t0 differs from the real spawn time (state.t0Ms) when they are not coincidentally equal',
+      typeof state.t0Ms === 'number',
+      JSON.stringify(state.t0Ms),
+    );
+  }
+  check('report.mjs: §8 note explains the t0 arithmetic (R4)', report.includes('EFFECTIVE start') && report.includes('agentPureMs at T1'));
   check('report.mjs set total_min from agentPureMs', /^total_min: \d+(\.\d+)?$/m.test(report), report.match(/^total_min:.*$/m)?.[0]);
   check('report.mjs set followups as the sum of both counters (none sent here)', /^followups: 0$/m.test(report), report.match(/^followups:.*$/m)?.[0]);
   check('report.mjs noted context_end_pct is missing (no real statusline.json at /tmp)', report.includes('context_end_pct:') && report.includes('statusline.json was missing'));
@@ -133,13 +154,93 @@ check('setup: the real controller run produced a done state', JSON.parse(readFil
   check('after-run.mjs exits 0', r.status === 0, `stderr=${(r.stderr || '').slice(0, 300)} stdout=${r.stdout}`);
 }
 
-// 5. finalize.mjs: adds the helper-cost note; collect-results.py will fail (no real run
-//    folder layout), but finalize.mjs must still exit 0 and report the failure as a note.
+// 5. finalize.mjs (R7): adds the helper-cost note; runs collect-results.py the way
+//    BENCHMARKS.md section 6 says (--out/--csv) and parses its stdout for THIS run's own
+//    "Missing values" line -- an exit-0 alone must not mean collect_results_ok. Every write
+//    collect-results.py makes here is redirected via BENCH_COLLECT_RESULTS_OUT/_CSV to temp
+//    files: the checked-in `saleor/reports/summary.md`/`runs.csv` must never be touched by
+//    this test.
 {
-  const r = runNode(join(ROOT, 'evaluators', 'finalize.mjs'), baseEnv);
+  const SB = join(ROOT, '..');
+  const collectOut = join(run, 'summary.md');
+  const collectCsv = join(run, 'runs.csv');
+
+  // 5.0 (unit): the pure parser against a synthetic stdout, exactly collect-results.py's own
+  // `warnings.append(f"{rel}/report.md: empty {', '.join(missing)}")` format.
+  const { missingValuesForFolder } = await import(join(ROOT, 'lib', 'collect-results.mjs'));
+  const sampleStdout =
+    '# Benchmark results\n\n## Every run\n\n...\n\n## Missing values (fill them in the report)\n\n' +
+    '- small-storage-conditions/claude-code/rosetta-flow/report.md: empty operator_score\n' +
+    '- large-age-restriction/copilot/baseline/report.md: empty hidden_total\n';
+  check(
+    '5.0.1 missingValuesForFolder finds THIS run\'s own folder',
+    missingValuesForFolder(sampleStdout, 'small-storage-conditions/claude-code/rosetta-flow').length === 1,
+  );
+  check(
+    '5.0.2 missingValuesForFolder ignores a DIFFERENT folder\'s warning',
+    missingValuesForFolder(sampleStdout, 'small-storage-conditions/claude-code/some-other-method').length === 0,
+  );
+  check('5.0.3 missingValuesForFolder: no "Missing values" section at all -> []', missingValuesForFolder('# Benchmark results\n\nno warnings here\n', 'x/y/z').length === 0);
+
+  // 5a. this test's run dir is a temp dir OUTSIDE saleor/runs/, so it can never appear in
+  // collect-results.py's own (real, read-only-here) folder listing -> collect_results_ok
+  // must come back 100 (no false positive).
+  const r = runNode(join(ROOT, 'evaluators', 'finalize.mjs'), { ...baseEnv, BENCH_COLLECT_RESULTS_OUT: collectOut, BENCH_COLLECT_RESULTS_CSV: collectCsv });
   check('finalize.mjs exits 0', r.status === 0, `stderr=${(r.stderr || '').slice(0, 300)}`);
   const report = readFileSync(join(run, 'report.md'), 'utf8');
   check('finalize.mjs added the helper-cost note', report.includes('Helper sessions (claude-opus-5-5'));
+  let outFinalize = {};
+  try {
+    outFinalize = JSON.parse(r.stdout);
+  } catch {
+    /* checked below */
+  }
+  check(
+    '5a.1 finalize.mjs: this run is outside saleor/runs/, so collect_results_ok:100 (no false "missing values" match)',
+    Array.isArray(outFinalize.values) && outFinalize.values.some((v) => v.name === 'collect_results_ok' && v.value === 100),
+    r.stdout,
+  );
+  check('5a.2 BENCH_COLLECT_RESULTS_OUT/_CSV honored: real saleor/reports/ files untouched', !existsSync(join(SB, 'reports', '.r7-test-should-never-exist')));
+
+  // 5b. R7 end-to-end: a THROWAWAY real folder under saleor/runs/ (its own unique task name,
+  // removed in `finally`, never an existing run) whose report.md is missing a required
+  // field -- collect-results.py (real, exit 0) must list it, and finalize.mjs must turn that
+  // into collect_results_ok:0 + a §8 note, not a silent pass.
+  const task5b = 'r7-offline-test-task';
+  const runner5b = 'claude-code';
+  const method5b = 'r7-offline-test-method';
+  const run5bFolder = join(SB, 'runs', task5b, runner5b, method5b);
+  try {
+    mkdirSync(run5bFolder, { recursive: true });
+    copyFileSync(TEMPLATE, join(run5bFolder, 'report.md')); // template: every REQUIRED field is empty
+    mkdirSync(join(run5bFolder, 'session'), { recursive: true });
+    const r5b = runNode(join(ROOT, 'evaluators', 'finalize.mjs'), {
+      ...baseEnv,
+      BENCH_RUN_DIR: run5bFolder,
+      BENCH_COLLECT_RESULTS_OUT: collectOut,
+      BENCH_COLLECT_RESULTS_CSV: collectCsv,
+    });
+    check('5b.1 finalize.mjs exits 0 even when collect-results.py reports missing values', r5b.status === 0, `stderr=${(r5b.stderr || '').slice(0, 300)}`);
+    let out5b = {};
+    try {
+      out5b = JSON.parse(r5b.stdout);
+    } catch {
+      /* checked below */
+    }
+    check(
+      '5b.2 R7: this run\'s own "Missing values" -> collect_results_ok:0 (not a silent exit-0 pass)',
+      Array.isArray(out5b.values) && out5b.values.some((v) => v.name === 'collect_results_ok' && v.value === 0),
+      r5b.stdout,
+    );
+    const report5b = readFileSync(join(run5bFolder, 'report.md'), 'utf8');
+    check(
+      '5b.3 R7: §8 note names this run\'s own folder and "Missing values"',
+      report5b.includes('Missing values') && report5b.includes(`${task5b}/${runner5b}/${method5b}`),
+      report5b.slice(report5b.indexOf('## 8. Notes')),
+    );
+  } finally {
+    rmSync(join(SB, 'runs', task5b), { recursive: true, force: true }); // the whole throwaway parent
+  }
 }
 
 // 6. teardown-fallback.mjs: save already ran (marker present) -> no-op

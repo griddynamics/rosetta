@@ -4,16 +4,34 @@
 // variables out of the environment it sets. Faithful port of bench-run.py's `base_env`,
 // `bash` and `method_vars`. No dependencies (D6).
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 export const REPOS = ['saleor', 'saleor-dashboard', 'react-storefront'];
 const NVM = 'source "$HOME/.nvm/nvm.sh" >/dev/null 2>&1; nvm use 24 >/dev/null 2>&1; ';
 
+// R1: the method file's step 1 pins `ENV_DIR="$HOME/saleor-benchmark/envs/rosetta"`, and
+// curiocity.json's `claude-code` profile launches the agent from
+// `~/saleor-benchmark/envs/rosetta/cli/node_modules/.bin/claude`. The method's own shell
+// steps (step 3's `claude --version`/`plugin list`/`mcp list`, step 4's start) must see that
+// SAME binary first on PATH, not whatever `claude` happens to resolve to on the interactive
+// PATH (e.g. `~/.local/bin/claude`, a different version). ENV_DIR is a fixed path (not yet a
+// variable at this point in the Node port), so it is reproduced here rather than threaded in.
+export function pinnedClaudeBinDir() {
+  return join(homedir(), 'saleor-benchmark', 'envs', 'rosetta', 'cli', 'node_modules', '.bin');
+}
+
 /** bench-run.py's `base_env`: PATH with nvm's node 24 on it; CLAUDE_CONFIG_DIR unset (helpers
- *  use the user's own login; the agent gets the method's dir via its own envSet). */
+ *  use the user's own login; the agent gets the method's dir via its own envSet). The pinned
+ *  `claude` bin dir (see `pinnedClaudeBinDir`) goes first on PATH, when it exists, so every
+ *  shell step that calls plain `claude` resolves to the same binary the agent itself runs. */
 export function baseEnv() {
   const r = spawnSync('bash', ['-c', NVM + 'printf %s "$PATH"'], { encoding: 'utf8' });
   const path = (r.stdout || '').trim() || process.env.PATH;
-  const env = { ...process.env, PATH: path };
+  const binDir = pinnedClaudeBinDir();
+  const fullPath = existsSync(binDir) ? `${binDir}:${path}` : path;
+  const env = { ...process.env, PATH: fullPath };
   delete env.CLAUDE_CONFIG_DIR;
   return env;
 }

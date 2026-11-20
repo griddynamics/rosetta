@@ -13,6 +13,7 @@ import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, copyFileSy
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseUsageScreen } from '../controller.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CONTROLLER = join(__dirname, '..', 'controller.mjs');
@@ -233,6 +234,44 @@ const baseInput = {
   check('7.9 state: endStatus persisted as done', finalState.endStatus === 'done', JSON.stringify(finalState));
   check('7.10 state: agentPureMsT1/T2 recorded (S6 fix round item 3)', finalState.agentPureMsT1 === baseInput.timing.agentPureMs && finalState.agentPureMsT2 === baseInput.timing.agentPureMs, JSON.stringify(finalState));
   check('7.11 state: hiddenFixFollowups/operatorFollowups are separate counters (S6 fix round item 6)', finalState.hiddenFixFollowups === 0 && finalState.operatorFollowups === 0, JSON.stringify(finalState));
+  rmSync(run, { recursive: true, force: true });
+}
+
+// ---------- 8. R2: parseUsageScreen against the real /usage screen format ----------
+{
+  // Real captured screen (S0-SPIKE.md sample, copied verbatim into test/fixtures): CR line
+  // separators, "<model>: ... input, ... output, ... cache read, ... cache write ($cost)".
+  const real = readFileSync(join(__dirname, 'fixtures', 'usage-screen-real.txt'), 'utf8');
+  const r = parseUsageScreen(real);
+  check('8.1 real screen: total cost from "Total cost: $x"', r.total_cost_usd === 0.1624, String(r.total_cost_usd));
+  check('8.2 real screen: both model rows parsed', Object.keys(r.modelUsage).length === 2, JSON.stringify(Object.keys(r.modelUsage)));
+  const sonnet = r.modelUsage['claude-sonnet-5-5'];
+  check(
+    '8.3 real screen: sonnet row tokens',
+    sonnet && sonnet.inputTokens === 1600 && sonnet.outputTokens === 755 && sonnet.cacheReadInputTokens === 287000 && sonnet.cacheCreationInputTokens === 41000,
+    JSON.stringify(sonnet),
+  );
+  check('8.4 real screen: per-model cost from "($x)"', sonnet && sonnet.costUSD === 0.1622, JSON.stringify(sonnet));
+  const haiku = r.modelUsage['claude-haiku-5-5'];
+  check('8.5 real screen: second model row (zero cache)', haiku && haiku.inputTokens === 1300 && haiku.cacheReadInputTokens === 0, JSON.stringify(haiku));
+
+  // Abbreviated format (older captures) must still parse (backward compatible).
+  const abbr = parseUsageScreen('sonnet  1.6k in, 755 out, 287.0k cache read, 41.0k cache write\nTotal cost: $0.16');
+  check('8.6 abbreviated screen still parses', abbr.modelUsage.sonnet && abbr.modelUsage.sonnet.inputTokens === 1600, JSON.stringify(abbr));
+  check('8.7 abbreviated screen: total cost unaffected by per-model cost anchor change', abbr.total_cost_usd === 0.16, String(abbr.total_cost_usd));
+
+  // No model row parses at all: no zeros written; empty map (R2's "leave token fields empty").
+  const empty = parseUsageScreen('nothing recognizable here\nTotal cost: $0.00');
+  check('8.8 unparseable screen: empty modelUsage, not zeroed rows', Object.keys(empty.modelUsage).length === 0, JSON.stringify(empty.modelUsage));
+}
+
+// ---------- 9. R2: controller writes a §8 note instead of silent zeros when no model row parses ----------
+{
+  const run = newRunDir();
+  call(run, { ...baseInput, event: 'stop', lastMessage: 'All done.' }, { FAKE_CLASSIFY_KIND: 'done' });
+  call(run, { ...baseInput, event: 'usage', usageScreen: 'nothing recognizable here\nTotal cost: $0.00' });
+  const report = readFileSync(join(run, 'report.md'), 'utf8');
+  check('9.1 unparseable T1 usage screen -> §8 note, no silent zeros', report.includes('no per-model row parsed'), report.slice(report.indexOf('## 8. Notes')));
   rmSync(run, { recursive: true, force: true });
 }
 

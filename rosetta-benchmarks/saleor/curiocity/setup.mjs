@@ -43,9 +43,25 @@ function plan() {
   const plugin = /Expected: only `([^`@]+)@/.exec(section)[1];
   const env = baseEnv();
   const vars = methodVars(step1, env, bs.REPO);
+  // R1: show which `claude` binary the method's own shell steps (step 3's `--version`/
+  // `plugin list`/`mcp list`, step 4's start) will actually resolve, so a `--plan` dry run
+  // catches a PATH mismatch with the agent binary before any real step runs.
+  const claudeWhich = bash('command -v claude', env, { cwd: bs.REPO, check: false, capture: true }).stdout.trim();
+  const claudeVersion = bash('claude --version', env, { cwd: bs.REPO, check: false, capture: true }).stdout.trim();
   console.log(
     JSON.stringify(
-      { run_id: runId, model, start_tag: startTag, plugin, vars, t0: t0Text, hidden_check: step7, post: post.slice(0, 80) + '…' },
+      {
+        run_id: runId,
+        model,
+        start_tag: startTag,
+        plugin,
+        vars,
+        claude_bin: claudeWhich || '(not found on PATH)',
+        claude_version: claudeVersion || '(error)',
+        t0: t0Text,
+        hidden_check: step7,
+        post: post.slice(0, 80) + '…',
+      },
       null,
       1,
     ),

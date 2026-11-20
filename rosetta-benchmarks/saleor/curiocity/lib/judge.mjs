@@ -87,10 +87,18 @@ export function buildTaskMd(task) {
   );
 }
 
+/** The real judge JSON output directory, `<SB>/judge` by default; `BENCH_JUDGE_JSON_DIR`
+ *  overrides it (R6: so an offline test can keep every judge-JSON write inside its own temp
+ *  dir and NEVER touch, read-for-cleanup, or delete the real dated production file under
+ *  `saleor/judge/`). */
+export function judgeJsonDir() {
+  return process.env.BENCH_JUDGE_JSON_DIR || join(bs.SB, 'judge');
+}
+
 /** JSON path for §6 step 2 / step 10 (plan's naming rule), absolute. `date` defaults to
  *  today (`YYYY-MM-DD`), overridable for a deterministic test. */
 export function judgeJsonPath(runId, task = 'small-storage-conditions', runner = 'claude-code', date = isoDate()) {
-  return join(bs.SB, 'judge', `judge-${task}-${runner}-${runId}-${date}.json`);
+  return join(judgeJsonDir(), `judge-${task}-${runner}-${runId}-${date}.json`);
 }
 
 function isoDate(d = new Date()) {

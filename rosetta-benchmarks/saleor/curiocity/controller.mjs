@@ -104,7 +104,9 @@ export function methodVars() {
  *  ({total_cost_usd, modelUsage, num_turns, session_id}) so lib/report.mjs's writers can
  *  stay agnostic of the source. */
 export function parseUsageScreen(screen) {
-  const text = screen || '';
+  // R2: a real captured `/usage` screen uses `\r` as the line separator (raw PTY capture,
+  // S0-SPIKE.md's usage-screen.txt sample), not `\n`; normalize both to the same split.
+  const text = (screen || '').replace(/\r/g, '\n');
   const num = (s) => {
     const m = /([\d.]+)\s*([km]?)/i.exec(s.trim());
     if (!m) return 0;
@@ -112,13 +114,19 @@ export function parseUsageScreen(screen) {
     const mult = { k: 1e3, m: 1e6, '': 1 }[m[2].toLowerCase()];
     return Math.round(n * mult);
   };
-  const costMatch = /\$\s*([\d.]+)/.exec(text);
-  const total_cost_usd = costMatch ? parseFloat(costMatch[1]) : 0;
+  // R2: the total must come from the "Total cost: $x" line specifically, not the first "$"
+  // anywhere in the screen (a per-model "($x)" cost can appear before it in the real format).
+  const totalMatch = /Total cost:\s*\$\s*([\d.]+)/i.exec(text);
+  const total_cost_usd = totalMatch ? parseFloat(totalMatch[1]) : 0;
   const modelUsage = {};
-  // Claude Code's `/usage` lists one row per model: "<model>  <in> in, <out> out, <cache
-  // read> cache read, <cache write> cache write" (S0(b) observed format: e.g. "sonnet 1.6k
-  // in, 755 out, 287.0k cache read, 41.0k cache write"). Tolerant line-based parse.
-  const lineRe = /^([\w.-]+)\b.*?([\d.]+[km]?)\s*in,\s*([\d.]+[km]?)\s*out(?:,\s*([\d.]+[km]?)\s*cache read)?(?:,\s*([\d.]+[km]?)\s*cache write)?/im;
+  // Claude Code's `/usage` lists one row per model. Two observed shapes (R2):
+  // - real screen (S0-SPIKE.md sample): "<model>:  <in> input, <out> output, <cache read>
+  //   cache read, <cache write> cache write ($<per-model cost>)", e.g.
+  //   "claude-sonnet-5-5:  1.6k input, 755 output, 287.0k cache read, 41.0k cache write ($0.1622)".
+  // - abbreviated (older captures): "<model>  <in> in, <out> out[, ... cache read][, ...
+  //   cache write]" with no colon and no per-model cost.
+  const lineRe =
+    /^\s*([\w.-]+):?\s+([\d.]+[km]?)\s*in(?:put)?,\s*([\d.]+[km]?)\s*out(?:put)?(?:,\s*([\d.]+[km]?)\s*cache read)?(?:,\s*([\d.]+[km]?)\s*cache write)?(?:\s*\(\$\s*([\d.]+)\s*\))?/i;
   for (const line of text.split('\n')) {
     const m = lineRe.exec(line.trim());
     if (!m) continue;
@@ -127,7 +135,7 @@ export function parseUsageScreen(screen) {
       outputTokens: num(m[3]),
       cacheReadInputTokens: m[4] ? num(m[4]) : 0,
       cacheCreationInputTokens: m[5] ? num(m[5]) : 0,
-      costUSD: 0, // `/usage` gives one total cost, not per-model; see report §8 note
+      costUSD: m[6] ? parseFloat(m[6]) : 0, // per-model cost from "($x)" when the screen gives one (R2)
     };
   }
   return { total_cost_usd, modelUsage, num_turns: null, session_id: null, raw: text };
@@ -341,6 +349,16 @@ function apiKeyGuard(state) {
 
 function handleUsage(input, state, v) {
   const parsed = parseUsageScreen(input.usageScreen);
+  // R2: a screen that parsed no per-model row at all is a parser/format mismatch, not a
+  // real zero-usage session — never write silent zeros into the report; leave the token
+  // fields empty (writeUsage emits no model rows for an empty modelUsage map) and say so.
+  if (!Object.keys(parsed.modelUsage).length) {
+    R.addNote(
+      REPORT,
+      `/usage screen at ${state.stage === 'await-t1-usage' ? 'T1' : 'T2'}: no per-model row parsed ` +
+        '(unrecognized /usage format); token fields left empty rather than written as zero.',
+    );
+  }
   if (state.stage === 'await-t1-usage') {
     state.usageT1 = parsed;
     state.agentPureMsT1 = state.agentPureMsLatest;
