@@ -4,6 +4,29 @@
 // PTY-based case has no equivalent of), so setup.mjs checks it directly on isolation.txt.
 import { REPOS } from './shell.mjs';
 
+/** Parses the `claude plugin list` output pasted into isolation.txt under its
+ *  "Installed plugins:" heading (e.g. "  \u276f rosetta@rosetta\n    Version: 3.1.17\n    ...\n
+ *  Status: \u2714 enabled\n") into `{ name, enabled }` entries. Returns `null` when the
+ *  section itself is missing (isolation output from an older/different command shape), so
+ *  callers can tell "no plugins" apart from "could not find the section at all". */
+export function parsePluginList(text) {
+  const start = text.indexOf('Installed plugins:');
+  if (start === -1) return null;
+  const rest = text.slice(start + 'Installed plugins:'.length);
+  const endM = /\n(?:No MCP servers|Connected MCP servers|\(no skills dir\))/.exec(rest);
+  const block = endM ? rest.slice(0, endM.index) : rest;
+  return block
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter(Boolean)
+    .map((b) => {
+      const nameM = /([\w.-]+@[\w.-]+)/.exec(b);
+      const statusM = /Status:\s*(.*)/.exec(b);
+      return { name: nameM ? nameM[1] : null, enabled: statusM ? /enabled/i.test(statusM[1]) : false };
+    })
+    .filter((p) => p.name);
+}
+
 /** @returns {string[]} problems; empty = isolation check passed. */
 export function isolationProblems(text, section, startTag, plugin, allowVersion) {
   const problems = [];
@@ -20,7 +43,21 @@ export function isolationProblems(text, section, startTag, plugin, allowVersion)
     if (!m || !m[1].trim().split(/\s+/).includes(startTag)) problems.push(`${r}: not on ${startTag}`);
   }
   if (/^(?:\?\?|[MADRCU][ MADRCU]|[ MADRCU][MADRCU]) \S/m.test(text)) problems.push('a repo has uncommitted changes');
-  if (!text.includes(`${plugin}@`)) problems.push(`plugin ${plugin} is not installed`);
+  // I2: "only `<plugin>@<plugin>`" (BENCHMARKS.md 3.5 "Expected: only `rosetta@rosetta`") means
+  // both that it IS enabled and that no OTHER plugin is enabled next to it. The plain
+  // substring check only proved the former; parse the `claude plugin list` block itself for
+  // the latter (built-in plugins such as `cc-plugin-*@builtin` never appear in that listing,
+  // so they are not and must not be flagged here -- only entries this section actually lists).
+  const wanted = `${plugin}@${plugin}`;
+  const plugins = parsePluginList(text);
+  if (!plugins) {
+    problems.push(`plugin ${plugin} is not installed`);
+  } else {
+    const enabled = plugins.filter((p) => p.enabled);
+    if (!enabled.some((p) => p.name === wanted)) problems.push(`plugin ${plugin} is not installed`);
+    const extra = enabled.filter((p) => p.name !== wanted);
+    if (extra.length) problems.push(`other plugin(s) enabled besides ${wanted}: ${extra.map((p) => p.name).join(', ')}`);
+  }
   // S6a addition (not in bench-run.py): the method config dir's `claude mcp list` output
   // must show no MCP servers. bench-run.py relied on the headless session's `init` event for
   // this (init_problems); the PTY case has no such event before launch, so it is checked here

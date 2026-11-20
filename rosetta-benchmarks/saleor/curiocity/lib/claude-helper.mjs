@@ -12,7 +12,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const HELPER_MODEL = 'claude-opus-5-5';
-const CLAUDE_BIN = process.env.BENCH_CLAUDE_BIN || 'claude';
+// Read at CALL time, not at module-load time (a module-level `const` computed once at
+// import time would miss an override set after import), AND from the `env` object the
+// caller is already passing to `ask()`/`session()`, not only from the real process's own
+// `process.env` -- an in-process call (e.g. lib/judge.mjs's `runDirectives`, called
+// directly by a test, never through a child `spawnSync`) can only hand this module its
+// override via that local `env` object; `process.env.BENCH_CLAUDE_BIN` itself is never set
+// in the test's own process. Falling back to `process.env` only (as before) silently ran
+// the REAL `claude` on PATH for every such call, breaking the hard "never invoke a
+// real/paid `claude -p` from a test" rule without the test knowing it.
+function claudeBin(env) {
+  return (env && env.BENCH_CLAUDE_BIN) || process.env.BENCH_CLAUDE_BIN || 'claude';
+}
 
 /** Env for an isolated helper call: the method's CLAUDE_CONFIG_DIR, CLAUDECODE and
  *  CLAUDE_CODE* stripped so the helper uses the operator's own PATH-claude login, never the
@@ -58,7 +69,7 @@ export function ask(promptFile, payload, schema, env, { effort = 'medium', tools
   if (allowedTools) args.push('--allowedTools', allowedTools);
   for (const d of addDirs) args.push('--add-dir', String(d));
   const input = `${promptText.trim()}\n\n${payload}`;
-  const r = spawnSync(CLAUDE_BIN, args, { cwd, env, input, encoding: 'utf8', timeout: 3600_000, maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(claudeBin(env), args, { cwd, env, input, encoding: 'utf8', timeout: 3600_000, maxBuffer: 64 * 1024 * 1024 });
   let out;
   try {
     out = JSON.parse(r.stdout || '');
@@ -91,7 +102,7 @@ export function session(promptText, extraArgs, addDirs, env, { effort = 'high', 
     ...extraArgs,
   ];
   for (const d of addDirs) args.push('--add-dir', String(d));
-  const r = spawnSync(CLAUDE_BIN, args, { cwd, env, input: promptText, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(claudeBin(env), args, { cwd, env, input: promptText, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
   let out;
   try {
     out = JSON.parse(r.stdout || '');

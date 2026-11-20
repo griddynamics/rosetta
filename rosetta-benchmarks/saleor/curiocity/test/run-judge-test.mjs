@@ -423,5 +423,125 @@ function makeFakeJudgeRepos(dir) {
   }
 }
 
+
+// ================= 8. I9: summarizeVerification -- valid statuses, "partially" semantics =================
+{
+  // "partially" counts as checked (denominator) but NOT as verified (numerator); "not
+  // applicable" is excluded from both; a malformed/freeform status cell is excluded from both.
+  const reply =
+    '| item | status | evidence |\n| --- | --- | --- |\n' +
+    '| A | implemented | saleor.diff:1 |\n' +
+    '| B | partially | saleor.diff:2 |\n' +
+    '| C | not implemented | none |\n' +
+    '| D | not applicable | none |\n' +
+    '| E | some other text | none |\n';
+  const result = J.summarizeVerification(reply);
+  check('8.1 "partially" counted as checked, not verified; "not applicable" and malformed rows excluded', result === '1/3', result);
+
+  check('8.2 empty table -> empty string', J.summarizeVerification('no table here') === '', J.summarizeVerification('no table here'));
+
+  const allNA = '| item | status | evidence |\n| --- | --- | --- |\n| A | not applicable | none |\n';
+  check('8.3 only "not applicable" rows -> empty string (nothing was actually checked)', J.summarizeVerification(allNA) === '', J.summarizeVerification(allNA));
+}
+
+// ================= 9. I1: checkTypesFailed + withKnownDeficiencyNote =================
+{
+  const passReport = '# report\n\n## 8. Notes\n\n- Dashboard type check (pnpm run check-types): passes\n';
+  const failReport = '# report\n\n## 8. Notes\n\n- Dashboard type check (pnpm run check-types): fails (tsc-strict errors in src/x.ts)\n';
+  check('9.1 checkTypesFailed is false when the note says "passes"', J.checkTypesFailed(passReport) === false);
+  check('9.2 checkTypesFailed is true when the note says "fails"', J.checkTypesFailed(failReport) === true);
+
+  const directivesNoNote = 'Already checked (do not re-check):\n- backend tests: 412 passed\n\nAgent was directed with:\n1. none\n';
+  const withNote = J.withKnownDeficiencyNote(directivesNoNote);
+  check('9.3 withKnownDeficiencyNote inserts the exact section-5 sentence', withNote.includes(J.CHECK_TYPES_KNOWN_DEFICIENCY_NOTE), withNote);
+  check('9.4 inserted right after the "Already checked" heading', withNote.indexOf(J.CHECK_TYPES_KNOWN_DEFICIENCY_NOTE) < withNote.indexOf('backend tests'), withNote);
+  const twice = J.withKnownDeficiencyNote(withNote);
+  const esc = J.CHECK_TYPES_KNOWN_DEFICIENCY_NOTE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  check('9.5 calling it twice does not duplicate the sentence', (twice.match(new RegExp(esc, 'g')) || []).length === 1, twice);
+}
+
+// ================= 10. I1 + I6: runDirectives end to end (via the real H.session, fake claude) =================
+{
+  const runDir = mkdtempSync(join(tmpdir(), 'judge-i1i6-run-'));
+  try {
+    copyFileSync(TEMPLATE, join(runDir, 'report.md'));
+    const reportPath = join(runDir, 'report.md');
+    // Append a failing check-types note the way after-run.mjs's helper session would.
+    let report = readFileSync(reportPath, 'utf8');
+    report = report.replace('## 8. Notes', '## 8. Notes\n\n- Dashboard type check (pnpm run check-types): fails');
+    writeFileSync(reportPath, report);
+
+    const env = {
+      ...process.env,
+      BENCH_CLAUDE_BIN: FAKE_CLAUDE,
+      FAKE_SESSION_RESULT: 'Already checked (do not re-check):\n- backend tests: 412 passed\n\nAgent was directed with:\n1. none\n',
+    };
+    delete env.ANTHROPIC_API_KEY;
+    const directives = J.runDirectives(reportPath, env);
+    check('10.1 runDirectives appends the known-deficiency sentence when check-types fails', directives.includes(J.CHECK_TYPES_KNOWN_DEFICIENCY_NOTE), directives);
+
+    // I6: a missing report.md must THROW, never return a placeholder string.
+    let threw = false;
+    try {
+      J.runDirectives(join(runDir, 'does-not-exist.md'), env);
+    } catch {
+      threw = true;
+    }
+    check('10.2 runDirectives throws (not a placeholder) when report.md is missing', threw);
+
+    // I6: a helper failure (fake claude binary that cannot be spawned) must also throw.
+    let threw2 = false;
+    try {
+      J.runDirectives(reportPath, { ...env, BENCH_CLAUDE_BIN: join(tmpdir(), 'does-not-exist-claude-binary') });
+    } catch {
+      threw2 = true;
+    }
+    check('10.3 runDirectives throws (not a placeholder) when the helper call itself fails', threw2);
+  } finally {
+    rmSync(runDir, { recursive: true, force: true });
+  }
+}
+
+// ================= 11. I7: repoAtBaseline detects a dirty working tree, not only HEAD =================
+{
+  const dir = mkdtempSync(join(tmpdir(), 'judge-i7-'));
+  const repo = 'saleor';
+  try {
+    const rdir = join(dir, repo);
+    mkdirSync(rdir, { recursive: true });
+    spawnSync('git', ['init', '-q'], { cwd: rdir });
+    spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: rdir });
+    spawnSync('git', ['config', 'user.name', 'offline-test'], { cwd: rdir });
+    writeFileSync(join(rdir, 'README.md'), 'fixture\n');
+    spawnSync('git', ['add', '-A'], { cwd: rdir });
+    spawnSync('git', ['commit', '-q', '-m', 'fixture'], { cwd: rdir });
+    spawnSync('git', ['tag', 'baseline-v1'], { cwd: rdir });
+
+    check('11.1 clean tree at baseline-v1 -> true', J.repoAtBaseline(dir, repo) === true);
+
+    // An untracked file: HEAD is unchanged (still baseline-v1), but the tree is dirty.
+    writeFileSync(join(rdir, 'leftover-from-judge-session.txt'), 'oops\n');
+    check('11.2 untracked file present, HEAD unchanged -> false (dirty tree, not only HEAD)', J.repoAtBaseline(dir, repo) === false);
+
+    // Clean it up and confirm it is true again (sanity on the test fixture itself).
+    rmSync(join(rdir, 'leftover-from-judge-session.txt'));
+    check('11.3 clean again -> true', J.repoAtBaseline(dir, repo) === true);
+
+    // A modified tracked file is also dirty.
+    writeFileSync(join(rdir, 'README.md'), 'fixture, modified\n');
+    check('11.4 modified tracked file -> false', J.repoAtBaseline(dir, repo) === false);
+
+    // Unrelated to I7: HEAD moved off baseline-v1 entirely still returns false (pre-existing
+    // behavior, kept working).
+    spawnSync('git', ['checkout', 'README.md'], { cwd: rdir });
+    writeFileSync(join(rdir, 'other.md'), 'x\n');
+    spawnSync('git', ['add', '-A'], { cwd: rdir });
+    spawnSync('git', ['commit', '-q', '-m', 'moved off baseline'], { cwd: rdir });
+    check('11.5 HEAD moved off baseline-v1 -> false', J.repoAtBaseline(dir, repo) === false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 console.log(failures === 0 ? '\nALL OK' : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

@@ -25,12 +25,20 @@ export function judgeDir() {
   return join(homedir(), 'saleor-judge');
 }
 
-function repoAtBaseline(dir, repo) {
+export function repoAtBaseline(dir, repo) {
   const r = spawnSync('git', ['-C', join(dir, repo), 'rev-parse', '--verify', '-q', 'HEAD'], { encoding: 'utf8' });
   if (r.status !== 0) return false;
   const base = spawnSync('git', ['-C', join(dir, repo), 'rev-parse', '--verify', '-q', 'baseline-v1'], { encoding: 'utf8' });
   if (base.status !== 0) return false;
-  return r.stdout.trim() === base.stdout.trim();
+  if (r.stdout.trim() !== base.stdout.trim()) return false;
+  // I7: HEAD alone is not enough -- a prior judge session can leave the working tree dirty
+  // (untracked or modified files) without moving HEAD off baseline-v1 at all. A dirty tree
+  // is not "at baseline" (the judge would then diff a dirty copy against baseline-v1,
+  // corrupting the DELTA reference), so it must also fail here and go through
+  // prepJudgeFolder's existing from-zips reset path below.
+  const status = spawnSync('git', ['-C', join(dir, repo), 'status', '--porcelain'], { encoding: 'utf8' });
+  if (status.status !== 0 || status.stdout.trim() !== '') return false;
+  return true;
 }
 
 /** §6 step 1 (idempotent): the three repos from `test-library/saleor-not-initialized-repos.zip`
@@ -106,12 +114,42 @@ function isoDate(d = new Date()) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+// I1: BENCHMARKS.md section 5 "Known deficiency: dashboard type check" -- the assistant
+// "adds to the 'Already checked' line of each run that fails" this exact sentence, verbatim.
+export const CHECK_TYPES_KNOWN_DEFICIENCY_NOTE =
+  'dashboard check-types: fails; known benchmark deficiency, counted as +1 follow-up; ignore these type errors';
+
+/** I1: true when this run's report.md records the after-run check (checks/auto/after-run.md
+ *  step 5, which writes "passes"/"fails" into section 8 Notes per BENCHMARKS.md section 5)
+ *  as a fail. Scoped to the "## 8. Notes" section so an unrelated "fails" elsewhere in the
+ *  report (e.g. a test-suite note) is never mistaken for the dashboard type-check result. */
+export function checkTypesFailed(report) {
+  const notesIdx = report.indexOf('## 8. Notes');
+  const section = notesIdx === -1 ? report : report.slice(notesIdx);
+  return /check-types[\s\S]{0,60}\bfail/i.test(section);
+}
+
+/** I1: ensures CHECK_TYPES_KNOWN_DEFICIENCY_NOTE is present under the "Already checked"
+ *  heading, inserting it right after that heading when the helper's own text does not
+ *  already include it (never duplicated when it does). */
+export function withKnownDeficiencyNote(directives) {
+  if (directives.includes(CHECK_TYPES_KNOWN_DEFICIENCY_NOTE)) return directives;
+  const headingRe = /(Already checked \(do not re-check\)[^\n]*\n)/i;
+  if (headingRe.test(directives)) {
+    return directives.replace(headingRe, `$1- ${CHECK_TYPES_KNOWN_DEFICIENCY_NOTE}\n`);
+  }
+  return `- ${CHECK_TYPES_KNOWN_DEFICIENCY_NOTE}\n\n${directives}`;
+}
+
 /** §6 step 2's "Already checked" + "Agent was directed with" lists for one run, built by a
  *  helper `claude -p` (Opus) that reads the run's own `report.md` and applies the exact
  *  rules of §6 step 2 (quoted into the helper prompt below, unchanged from BENCHMARKS.md).
  *  Returns the two markdown lists as free text (the judge's first message wants prose, not
- *  a schema), never throws: a helper failure is left as a one-line placeholder so the first
- *  message can still be built (plan: judge failures must never crash the evaluator). */
+ *  a schema). I6: unlike before, this now THROWS on a missing report.md or a helper
+ *  failure -- a placeholder text must never be sent to the judge as if it were real
+ *  "Already checked"/"Agent was directed with" data. The caller (evaluators/judge.mjs's
+ *  top-level try/catch) records the failure in section 8 and skips starting the judge
+ *  entirely, instead of silently rating a run with fabricated directives. */
 export function runDirectives(reportPath, env) {
   const STEP2_RULES = `Before the first message, read this run's report.md fully, then produce two lists:
 
@@ -119,14 +157,19 @@ export function runDirectives(reportPath, env) {
 2. "Agent was directed with": a numbered list of every question the agent asked and every answer/follow-up the operator or controller gave it, as very short answers, content only. No IDs, no hidden/extra labels, no follow-up marks, no timestamps, no other meta information; approvals with no content are left out. If there were no answers, write "none". If the report records no such data, write "not recorded".
 
 Output ONLY the two lists, each under its own heading exactly as named above, nothing else (no preamble, no closing remarks).`;
-  if (!existsSync(reportPath)) return '(report.md not found; "Already checked" and "Agent was directed with" could not be generated)';
+  if (!existsSync(reportPath)) throw new Error(`report.md not found at ${reportPath}; cannot build "Already checked"/"Agent was directed with"`);
   const report = readFileSync(reportPath, 'utf8');
+  let directives;
   try {
     const { result } = H.session(`${STEP2_RULES}\n\n---\nreport.md:\n\n${report}`, [], [], env, { effort: 'high', timeoutMs: 20 * 60_000 });
-    return result.trim();
+    directives = result.trim();
   } catch (err) {
-    return `(§6 step 2 helper failed: ${err && err.message ? err.message : err}; lists could not be generated)`;
+    throw new Error(`§6 step 2 helper failed building "Already checked"/"Agent was directed with" from ${reportPath}: ${err && err.message ? err.message : err}`);
   }
+  // I1: deterministic, not left to the helper's own phrasing -- BENCHMARKS.md section 5
+  // requires this exact sentence whenever the after-run check recorded check-types as a fail.
+  if (checkTypesFailed(report)) directives = withKnownDeficiencyNote(directives);
+  return directives;
 }
 
 /** §6 step 2's first message, for the ONE rated run (D16: the baseline's diffs are the
@@ -216,11 +259,35 @@ export function parseTotalsOutput(stdout, reportPath) {
   return fields;
 }
 
+// I9: the four valid statuses the step-0.3 prompt itself allows (BENCHMARKS.md section 6,
+// "Prompt -- step 0.3, verification subagent": "status (implemented / partially / not
+// implemented / not applicable)"). A row whose status cell is not one of these is not a
+// real checked item (header/separator rows are already filtered out above by `rows`, but a
+// malformed or freeform status cell must not silently count either way).
+const VALID_STATUSES = ['implemented', 'partially', 'not implemented', 'not applicable'];
+
 /** Reduces the verification subagent's table to the `verified_in_code` data-block field
- *  ("items verified in code / items checked", e.g. "6/7") — best-effort, never throws. */
+ *  ("items verified in code / items checked", e.g. "6/7", templates/README.md) --
+ *  best-effort, never throws.
+ *
+ *  I9: counts only rows with one of the four valid statuses the step-0.3 prompt itself
+ *  defines. "not applicable" items were found not to apply at all (nothing to verify
+ *  against the diff), so they are excluded from BOTH the numerator and the denominator --
+ *  they were never "checked" against the diff in the sense templates/README.md means.
+ *  "partially" implemented items ARE checked (they count in the denominator) but are NOT
+ *  "found implemented in the diff" (templates/README.md's own definition of the numerator),
+ *  so they do not count toward verified_in_code's numerator -- a partial implementation is a
+ *  real gap the judge/operator must still see, not silently rounded up to "verified". */
 export function summarizeVerification(reply) {
   const rows = (reply.match(/\|[^\n]*\|[^\n]*\|[^\n]*\|/g) || []).filter((r) => !/^\|\s*item\s*\|/i.test(r) && !/^\|\s*-+\s*\|/.test(r));
-  if (!rows.length) return '';
-  const implemented = rows.filter((r) => /\bimplemented\b/i.test(r) && !/not implemented/i.test(r)).length;
-  return `${implemented}/${rows.length}`;
+  const statuses = rows
+    .map((r) => {
+      const cells = r.split('|').map((c) => c.trim().toLowerCase());
+      return cells[2]; // "| item | status | evidence |" -> index 2
+    })
+    .filter((s) => VALID_STATUSES.includes(s));
+  const checked = statuses.filter((s) => s !== 'not applicable');
+  if (!checked.length) return '';
+  const implemented = checked.filter((s) => s === 'implemented').length;
+  return `${implemented}/${checked.length}`;
 }
