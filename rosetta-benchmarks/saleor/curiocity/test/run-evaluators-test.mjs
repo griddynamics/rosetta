@@ -26,7 +26,11 @@ function check(label, cond, detail) {
 }
 
 function runNode(script, env, input = '{}') {
-  const r = spawnSync('node', [script], { cwd: ROOT, env, input, encoding: 'utf8', timeout: 30_000 });
+  // 120s, not 30s: a correctness-only timeout margin against host CPU contention (observed
+  // on a shared/contended machine: wall-clock minutes of scheduling wait for near-zero
+  // actual CPU work, confirmed via `time`'s user+sys vs real). A genuine hang is still
+  // caught; a merely slow host no longer produces a false "exits 0" failure.
+  const r = spawnSync('node', [script], { cwd: ROOT, env, input, encoding: 'utf8', timeout: 120_000 });
   return r;
 }
 

@@ -19,8 +19,9 @@
 // generic case driver).
 //
 // No dependencies (D6).
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, renameSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { pid } from 'node:process';
 import * as bs from './lib/bench-source.mjs';
 import * as H from './lib/claude-helper.mjs';
 import * as R from './lib/report.mjs';
@@ -70,7 +71,16 @@ export function loadState() {
 
 export function saveState(state) {
   mkdirSync(join(RUN, 'session'), { recursive: true });
-  writeFileSync(STATE_PATH, JSON.stringify(state, null, 1));
+  // Atomic write: a plain `writeFileSync(STATE_PATH, ...)` can be left truncated if this
+  // process is killed mid-write (a `spawnSync` caller's own timeout, or the OS under memory
+  // pressure) -- the NEXT controller call's `loadState()` would then throw
+  // "Unexpected end of JSON input" reading its own half-written state file. Writing to a
+  // throwaway temp file in the SAME directory (same filesystem, so the rename is atomic) and
+  // renaming it over STATE_PATH means readers only ever see the old complete file or the new
+  // complete file, never a partial one.
+  const tmpPath = `${STATE_PATH}.${pid}.tmp`;
+  writeFileSync(tmpPath, JSON.stringify(state, null, 1));
+  renameSync(tmpPath, STATE_PATH);
 }
 
 function emit(action, extra = {}) {
