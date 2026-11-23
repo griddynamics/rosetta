@@ -13,7 +13,7 @@
 //
 // Usage: node test/run-judge-test.mjs
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, copyFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, copyFileSync, existsSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -242,7 +242,11 @@ function makeFakeJudgeRepos(dir) {
 // still touches is `saleor/curiocity/judge/cases/judge/prompt.md` (overwritten by the
 // evaluator; backed up/restored in `finally`).
 {
-  const promptBackup = readFileSync(PROMPT_MD, 'utf8');
+  // The evaluator writes the first message into <case dir>/cases/judge/prompt.md; give it a
+  // temp copy of the judge case folder so the tracked prompt.md is never touched.
+  const promptBefore = readFileSync(PROMPT_MD, 'utf8');
+  const judgeCaseCopy = mkdtempSync(join(tmpdir(), 'judge-e2e-case-'));
+  cpSync(join(ROOT, 'judge'), judgeCaseCopy, { recursive: true });
   const judgeJsonDir = mkdtempSync(join(tmpdir(), 'judge-e2e-json-'));
   const jsonPath = join(judgeJsonDir, `judge-small-storage-conditions-claude-code-S-CC-06-${new Date().toISOString().slice(0, 10)}.json`);
   const judgeControllerStatePath = join(judgeJsonDir, '.judge-controller-state.json');
@@ -268,7 +272,7 @@ function makeFakeJudgeRepos(dir) {
 
   function runEvaluator(extraEnv) {
     // R6: BENCH_JUDGE_JSON_DIR always set here, never left to the real `bs.SB/judge` default.
-    const env = { ...process.env, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_JUDGE_JSON_DIR: judgeJsonDir, ...extraEnv };
+    const env = { ...process.env, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_JUDGE_JSON_DIR: judgeJsonDir, BENCH_JUDGE_CASE_DIR: judgeCaseCopy, ...extraEnv };
     delete env.ANTHROPIC_API_KEY;
     delete env.ANTHROPIC_AUTH_TOKEN;
     return spawnSync('node', [evaluatorPath], { cwd: ROOT, env, input: stdin, encoding: 'utf8', timeout: 60_000 });
@@ -316,8 +320,8 @@ function makeFakeJudgeRepos(dir) {
     check('7a.5 report.md got verified_in_code filled (step 0.3)', /^verified_in_code: 1\/1$/m.test(report1), report1.match(/^verified_in_code:.*$/m)?.[0]);
     check('7a.6 report.md has a §8 note naming the judge JSON path', report1.includes('Diff judge (BENCHMARKS.md section 6'));
     check(
-      '7a.9 I3: the §8 note names the REAL judge-session path (sibling of judge/, never judge/judge-session)',
-      report1.includes(join(ROOT, 'judge-session')) && !report1.includes(join(ROOT, 'judge', 'judge-session')),
+      '7a.9 I3: the §8 note names the judge-session path as a SIBLING of the case folder (never <case>/judge-session)',
+      report1.includes(join(dirname(judgeCaseCopy), 'judge-session')) && !report1.includes(join(judgeCaseCopy, 'judge-session')),
       report1.slice(report1.indexOf('## 8. Notes')),
     );
     check('7a.7 the DONE marker was written', existsSync(join(run1, 'session', '.judge-done')));
@@ -424,7 +428,8 @@ function makeFakeJudgeRepos(dir) {
     check('7e.6 the DONE marker was NOT written (a later real retry remains possible)', !existsSync(join(run4, 'session', '.judge-done')));
   } finally {
     for (const p of cleanupPaths) rmSync(p, { recursive: true, force: true });
-    writeFileSync(PROMPT_MD, promptBackup); // restore the real case file the evaluator overwrote
+    rmSync(judgeCaseCopy, { recursive: true, force: true });
+    check('7.x tracked judge/cases/judge/prompt.md untouched by the evaluator runs', readFileSync(PROMPT_MD, 'utf8') === promptBefore);
   }
 }
 

@@ -126,7 +126,9 @@ async function main() {
       scoreDiffsPath: join(bs.REPO, 'rosetta-benchmarks', 'SCORE-DIFFS.md'),
       env,
     });
-    const judgeCaseDir = join(bs.SB, 'curiocity', 'judge');
+    // BENCH_JUDGE_CASE_DIR: tests point this at a temp copy, so they never write the tracked
+    // judge/cases/judge/prompt.md (the real run always uses the checked-in case folder).
+    const judgeCaseDir = process.env.BENCH_JUDGE_CASE_DIR || join(bs.SB, 'curiocity', 'judge');
     // I3: judge.json's "out": "../judge-session" resolves against the nested `curiocity
     // run`'s cwd (judgeCaseDir below), not against judge.json's own directory -- so the real
     // output is the SIBLING saleor/curiocity/judge-session/, never judgeCaseDir/judge-session
