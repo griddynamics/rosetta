@@ -553,5 +553,18 @@ function makeFakeJudgeRepos(dir) {
   }
 }
 
+// ================= 12. nestedCuriocityCommand: CURIOCITY_CLI first, npx fallback =================
+{
+  const withCli = J.nestedCuriocityCommand({ CURIOCITY_CLI: '/opt/curiocity/dist/cli.js' });
+  check('12.1 CURIOCITY_CLI set -> node <path> run --config judge.json --source cases',
+    JSON.stringify(withCli.cmd) === JSON.stringify(['node', '/opt/curiocity/dist/cli.js', 'run', '--config', 'judge.json', '--source', 'cases']) && withCli.fromEnv === true,
+    JSON.stringify(withCli));
+  const noCli = J.nestedCuriocityCommand({});
+  check('12.2 CURIOCITY_CLI unset -> npx -y curiocity@<version>, never `node npx`',
+    JSON.stringify(noCli.cmd) === JSON.stringify(['npx', '-y', `curiocity@${J.CURIOCITY_VERSION}`, 'run', '--config', 'judge.json', '--source', 'cases']) && noCli.fromEnv === false,
+    JSON.stringify(noCli));
+  check('12.3 blank CURIOCITY_CLI counts as unset', J.nestedCuriocityCommand({ CURIOCITY_CLI: '  ' }).fromEnv === false);
+}
+
 console.log(failures === 0 ? '\nALL OK' : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

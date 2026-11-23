@@ -634,7 +634,7 @@ human:
 ```bash
 cd rosetta-benchmarks/saleor/curiocity
 node setup.mjs                                              # method steps 1-4, isolation check
-node "$CURIOCITY_CLI" run --config curiocity.json --source cases   # CURIOCITY_CLI defaults to npx -y curiocity@0.2.16
+node "$CURIOCITY_CLI" run --config curiocity.json --source cases   # CURIOCITY_CLI = path to Curiocity's dist/cli.js (see "Curiocity version")
 ```
 
 - **The method file and BENCHMARKS.md stay the source**, read by `curiocity/lib/bench-source.mjs`
@@ -674,7 +674,10 @@ node "$CURIOCITY_CLI" run --config curiocity.json --source cases   # CURIOCITY_C
   same way bench-run.py did.
 - **Curiocity version.** Until `curiocity@0.2.16` is published to npm (Issue 9 in the
   migration report), `CURIOCITY_CLI` must point at a local `npm pack` of the engine
-  branch, installed under `~/saleor-benchmark/envs/curiocity/`; the report notes this.
+  branch, installed under `~/saleor-benchmark/envs/curiocity/`
+  (`CURIOCITY_CLI=~/saleor-benchmark/envs/curiocity/node_modules/curiocity/dist/cli.js`);
+  the report notes this. The judge step starts its own nested run with the same variable;
+  without it, the judge falls back to `npx -y curiocity@0.2.16` and says so in report §8.
 - **Report rules exist twice** (plan S6b): in bench-run.py (still used by rosetta-light and
   rosetta-skills) and in `curiocity/lib/` (used by S-CC-06), until bench-run.py retires.
   The `checks/*.md` prompts stay shared between both paths.

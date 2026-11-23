@@ -67,9 +67,17 @@ const DONE_MARKER = join(RUN, 'session', '.judge-done');
  *  never run `curiocity run` for either case from a test). */
 function runNestedJudgeSession(judgeCaseDir, env) {
   const override = process.env.BENCH_JUDGE_CURIOCITY_CMD;
-  const [cmd, ...args] = override
-    ? JSON.parse(override)
-    : ['node', process.env.CURIOCITY_CLI || 'npx', 'run', '--config', 'judge.json', '--source', 'cases'];
+  let command;
+  if (override) {
+    command = JSON.parse(override);
+  } else {
+    const nested = J.nestedCuriocityCommand(process.env);
+    command = nested.cmd;
+    if (!nested.fromEnv) {
+      R.addNote(REPORT, `CURIOCITY_CLI is not set: the judge case was started with \`${command.slice(0, 3).join(' ')}\` (fails while curiocity@${J.CURIOCITY_VERSION} is not on npm).`);
+    }
+  }
+  const [cmd, ...args] = command;
   // S6 fix round's isolation rule, same as helperEnv (plan: "Run the nested Curiocity with
   // env WITHOUT CLAUDE_CONFIG_DIR, CLAUDECODE, CLAUDE_CODE*, ANTHROPIC_API_KEY").
   const cleanEnv = H.helperEnv(env);

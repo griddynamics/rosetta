@@ -17,6 +17,24 @@ import { baseEnv, bash } from './shell.mjs';
 export const REPOS = ['saleor', 'saleor-dashboard', 'react-storefront'];
 export const BASELINE_METHOD = 'baseline'; // SCORE-DIFFS.md constraint 22 / score-diffs.py BASELINE_RUN
 
+/** The Curiocity version the S-CC-06 case is built for (plan D7). */
+export const CURIOCITY_VERSION = '0.2.16';
+
+/**
+ * The command that starts the nested `curiocity run` of the judge case (D21), as
+ * `[command, ...args]`. `CURIOCITY_CLI` is the same variable the operator uses to start the
+ * run itself (BENCHMARKS.md section 5, "Automated runs (Curiocity)"): a path to Curiocity's
+ * `dist/cli.js`, run with `node`. Without it, the published package is used through
+ * `npx -y curiocity@<CURIOCITY_VERSION>`; `fromEnv: false` tells the caller to say so in §8
+ * (that fails while the version is not on npm).
+ */
+export function nestedCuriocityCommand(env = process.env) {
+  const tail = ['run', '--config', 'judge.json', '--source', 'cases'];
+  const cli = env.CURIOCITY_CLI;
+  if (cli && cli.trim() !== '') return { cmd: ['node', cli, ...tail], fromEnv: true };
+  return { cmd: ['npx', '-y', `curiocity@${CURIOCITY_VERSION}`, ...tail], fromEnv: false };
+}
+
 /** `~/saleor-judge` by default; `BENCH_JUDGE_DIR` overrides it for the offline test, which
  *  must never touch the real judge folder (plan hard limits: never create `~/saleor-judge`
  *  for real from a test). */
