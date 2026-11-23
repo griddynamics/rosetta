@@ -16,11 +16,16 @@
 // No dependencies (D6).
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import * as bs from './lib/bench-source.mjs';
 import { baseEnv, bash, methodVars, ShellStepError } from './lib/shell.mjs';
 import { isolationProblems } from './lib/isolation.mjs';
+import { fillPreflight } from './lib/report.mjs';
+import { preflightModelEffortOk, preflightFullAccessOk, preflightSandboxOff } from './lib/preflight.mjs';
+
+const CURIOCITY_DIR = dirname(fileURLToPath(import.meta.url));
 
 const METHOD = 'rosetta-flow';
 const RUNNER = 'claude-code';
@@ -137,7 +142,22 @@ function main() {
   }
   const isolationText = readFileSync(join(v.RUN, 'isolation.txt'), 'utf8');
   const problems = isolationProblems(isolationText, section, startTag, plugin, process.env.ALLOW_VERSION === '1');
-  if (problems.length) throw new Error('isolation check FAIL:\n- ' + problems.join('\n- '));
+  const pass = problems.length === 0;
+
+  // L1 + L4: paste the isolation output into report section 1 and tick the pre-flight boxes
+  // deterministically, BEFORE throwing on a FAIL -- a failed run's report must still show the
+  // isolation output and the cause, not be left with the template's unfilled placeholders.
+  fillPreflight(reportPath, {
+    isolationText,
+    pass,
+    problems,
+    healthOk: healthy,
+    modelEffortOk: preflightModelEffortOk(v.CLAUDE_CONFIG_DIR),
+    fullAccessOk: preflightFullAccessOk(CURIOCITY_DIR),
+    sandboxOff: preflightSandboxOff(v.CLAUDE_CONFIG_DIR),
+  });
+
+  if (!pass) throw new Error('isolation check FAIL:\n- ' + problems.join('\n- '));
 
   // D15: the workspace's folder-trust must already be accepted in the method's config dir
   // (the engine's PTY launch has no dialog-pattern step for a brand-new trust prompt here,

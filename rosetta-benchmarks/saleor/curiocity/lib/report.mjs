@@ -131,6 +131,74 @@ export function writeUsage(reportPath, usageT1, usageT2, mainModel) {
   writeFileSync(reportPath, text);
 }
 
+/** L1 + L4 (restored operator duties): paste the isolation-check output into report
+ *  section 1, tick the pre-flight boxes that are deterministically true, and fill the
+ *  Result/Cause/in-session lines -- all WITHOUT running `claude` (the automated run has no
+ *  interactive session to query before T0). Checks this function cannot verify (the method
+ *  being active, and BENCHMARKS.md section 4 "open", which describes a human operator's own
+ *  editor state) are left unticked with an explicit reason, per the rule "list any check you
+ *  cannot do and why" -- never silently ticked, never silently dropped.
+ *
+ *  `opts`:
+ *  - isolationText: the full pasted isolation.txt content
+ *  - pass: boolean -- isolationProblems() returned no problems
+ *  - problems: string[] -- the exact isolationProblems() output (cause, if FAIL)
+ *  - healthOk: boolean -- `bench.sh health` returned 0 before this check ran
+ *  - modelEffortOk: boolean -- settings.json's `model`/`effortLevel` are both set and not "auto"
+ *  - fullAccessOk: boolean -- the agent's launch profile (curiocity.json) includes
+ *    `--dangerously-skip-permissions`
+ *  - sandboxOff: boolean | null -- settings.json's `sandbox.enabled === false` (null when the
+ *    field itself could not be read) */
+export function fillPreflight(reportPath, opts) {
+  const { isolationText, pass, problems = [], healthOk, modelEffortOk, fullAccessOk, sandboxOff } = opts;
+  let text = readFileSync(reportPath, 'utf8');
+
+  const tick = (line, ok, reason) => {
+    const checked = line.replace('- [ ] ', ok ? '- [x] ' : '- [ ] ');
+    return ok || !reason ? checked : `${checked} \u2014 NOT independently verified by automation: ${reason}`;
+  };
+
+  const notQueriedBeforeT0 = 'requires asking the agent in-session and reading its reply; this automated run sends no message before T0, so there is nothing to query yet';
+  const editorStateNA = 'describes a human operator own editor state; this automated run has no operator or editor -- the controller reads section 4 programmatically instead (lib/bench-source.mjs taskTables())';
+  const modelEffortReason = 'the method config dir settings.json model/effortLevel were missing or literally "auto"';
+
+  const checklist = [
+    ['- [ ] `bench.sh reset <TAG>` \u2192 `start` \u2192 `health`: all three OK', healthOk, 'health check did not return OK before this step'],
+    ['- [ ] New agent session (no earlier chat or memory for this workspace)', true, null],
+    ['- [ ] Isolation check passed: only the method under test (output below)', pass, 'isolationProblems() reported: ' + problems.join('; ')],
+    ["- [ ] All 3 repos on the method's tag and clean (`git status --porcelain` empty), after `start`", pass, 'covered by the isolation check above, which failed'],
+    ['- [ ] Model and effort checked in the runner (not "auto")', modelEffortOk, modelEffortReason],
+    [
+      '- [ ] Full-access mode on (Claude Code `--dangerously-skip-permissions` / Copilot CLI `--allow-all`). Baseline: plan mode on (Claude Code: full access picked at plan approval; Copilot CLI: `--plan` with `--allow-all`; methods/baseline.md)',
+      fullAccessOk,
+      'curiocity.json claude-code profile args do not include --dangerously-skip-permissions',
+    ],
+    ['- [ ] Method is active (its command is listed / it shows its workflow)', false, notQueriedBeforeT0],
+    ['- [ ] BENCHMARKS.md section 4 open: hidden questions + extra answers', false, editorStateNA],
+  ];
+  for (const [line, ok, reason] of checklist) {
+    if (!text.includes(line)) continue; // template wording drifted; do not guess a replacement
+    text = text.replace(line, tick(line, ok, reason));
+  }
+
+  text = text.replace('- Result: `<PASS / FAIL>`', `- Result: \`${pass ? 'PASS' : 'FAIL'}\``);
+  text = text.replace('- Cause, if FAIL: `<...>`', `- Cause, if FAIL: \`${pass ? '' : problems.join('; ')}\``);
+  text = text.replace(
+    "- In-session `/skills` (Claude Code): `<only the method's skills / list>`",
+    '- In-session `/skills` (Claude Code): `<not independently queried; L4 -- no claude session runs before T0 to ask this>`',
+  );
+  const sandboxText = sandboxOff === true ? 'off' : sandboxOff === false ? 'on' : 'unknown';
+  text = text.replace(
+    '- In-session `/sandbox` (both runners): `<sandboxing off / on>` (on = the run must not start)',
+    `- In-session \`/sandbox\` (both runners): \`${sandboxText} (from the method config dir settings.json; not independently re-queried via an in-session /sandbox command, L4)\``,
+  );
+  const pasteBlock = '<details><summary>Isolation check output</summary>\n\n```text\n<paste>\n```';
+  const filledBlock = `<details><summary>Isolation check output</summary>\n\n\`\`\`text\n${isolationText}\`\`\``;
+  text = text.replace(pasteBlock, filledBlock);
+
+  writeFileSync(reportPath, text);
+}
+
 /** Port of `add_note`: append one bullet under "## 8. Notes". */
 export function addNote(reportPath, line) {
   const text = readFileSync(reportPath, 'utf8');
