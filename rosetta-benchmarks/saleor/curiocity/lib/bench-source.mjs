@@ -57,6 +57,30 @@ export function mdTableAfter(text, marker) {
 }
 
 /** BENCHMARKS.md section 4: the shared rules + this task's hidden-question and extra-answers tables. */
+// I5: BENCHMARKS.md section 4's "Questions that are not in the tables" rules are written
+// for the MANUAL protocol. Their first bullet ("One decision per question for all runs ...
+// If not, decide, answer, and add a row right away to the active table ...") tells the
+// operator to invent a decision and add a table row, which conflicts with the automated-run
+// rule (BENCHMARKS.md section 5: a question in no table gets "I don't have that information.
+// Decide yourself.", and no row is added; checks/auto/answer-questions.md says the same).
+// BENCHMARKS.md itself is never edited (it still governs manual runs); every AUTOMATED
+// consumer of the rules text -- build-case.mjs (qna.md, AskUserQuestion menus) and
+// controller.mjs (the live product-owner call) -- passes it through automatedRules(), so the
+// model always sees one, non-contradictory no-table rule.
+const MANUAL_ONLY_ADD_A_ROW_BULLET =
+  '- **One decision per question for all runs.** Before answering, look in the tables below. If the question is there, every run gets that decision. If not, decide, answer, and add a row right away to the active table (with the run ID, and the next number above both tables), so every later run (any method, any runner) gets the same decision.';
+export const AUTOMATED_REPLACEMENT_BULLET =
+  '- **One decision per question for all runs.** Before answering, look in the tables below. If the question is there, every run gets that decision. If not, the automated-run rule applies (BENCHMARKS.md section 5, "Automated runs (bench-run.py)"): the answer is "I don\'t have that information. Decide yourself.", no decision is invented, and no row is added.';
+
+/** The section 4 rules text with the manual-only "add a row" bullet replaced (I5). Throws
+ *  when BENCHMARKS.md's wording changed, so the rewrite can never silently stop applying. */
+export function automatedRules(rules) {
+  if (!rules.includes(MANUAL_ONLY_ADD_A_ROW_BULLET)) {
+    throw new Error('bench-source.mjs: the manual-only "add a row" bullet text has changed in BENCHMARKS.md; update MANUAL_ONLY_ADD_A_ROW_BULLET (I5)');
+  }
+  return rules.replace(MANUAL_ONLY_ADD_A_ROW_BULLET, AUTOMATED_REPLACEMENT_BULLET);
+}
+
 export function taskTables(task) {
   const text = readFileSync(BENCHMARKS_MD, 'utf8');
   const title = TASK_TITLE[task];

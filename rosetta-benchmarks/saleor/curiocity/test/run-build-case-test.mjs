@@ -7,6 +7,7 @@
 // functions, so the real checked-in cases/ files are never touched by this test).
 //
 // Usage: node test/run-build-case-test.mjs
+import * as bs from '../lib/bench-source.mjs';
 import { buildPromptMd, buildQnaMd } from '../build-case.mjs';
 
 let failures = 0;
@@ -26,7 +27,7 @@ check(
   !qna.includes('If not, decide, answer, and add a row right away to the active table'),
   qna.slice(qna.indexOf('## Rules'), qna.indexOf('## Rules') + 800),
 );
-check('1.3 I5: the automated replacement bullet is present, pointing at the Hard fallback', qna.includes('this is the "Hard fallback" below, not a decision for this policy to invent or add as a new row'));
+check('1.3 I5: the automated replacement bullet is present (shared bs.automatedRules text)', qna.includes(bs.AUTOMATED_REPLACEMENT_BULLET));
 check('1.4 the Hard fallback section itself is unchanged ("I don\'t have that information. Decide yourself.")', qna.includes("I don't have that information. Decide yourself."));
 check('1.5 the generator explains the automated-only rewrite inline (I5)', qna.includes('I5: one bullet below is rewritten for this automated policy only'));
 

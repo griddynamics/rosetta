@@ -9,11 +9,12 @@
 //
 // Usage: node test/run-controller-test.mjs
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, copyFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, copyFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseUsageScreen } from '../controller.mjs';
+import * as bs from '../lib/bench-source.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CONTROLLER = join(__dirname, '..', 'controller.mjs');
@@ -98,12 +99,19 @@ const baseInput = {
 {
   const run = newRunDir();
   const answers = JSON.stringify([{ question: 'What length?', source: 'hidden', rows: [1], answer: 'Plain text, max 250 chars.' }]);
+  const stdinLog = join(run, 'helper-stdin.log');
   const res = call(
     run,
     { ...baseInput, event: 'stop', lastMessage: 'What should the max length be?' },
-    { FAKE_CLASSIFY_KIND: 'question', FAKE_CLASSIFY_QUESTIONS: JSON.stringify(['What should the max length be?']), FAKE_ANSWERS: answers },
+    { FAKE_CLASSIFY_KIND: 'question', FAKE_CLASSIFY_QUESTIONS: JSON.stringify(['What should the max length be?']), FAKE_ANSWERS: answers, FAKE_STDIN_LOG: stdinLog },
   );
   check('question -> send answer', res.action === 'send' && res.kind === 'answer' && res.text.includes('Plain text'), JSON.stringify(res));
+  // I5 live path: the product-owner call made by controller.mjs itself must carry only the
+  // automated no-table rule, never the manual "decide, answer, and add a row" instruction.
+  const sent = existsSync(stdinLog) ? readFileSync(stdinLog, 'utf8').split('=====END=====').find((c) => c.includes('Simulated product owner')) || '' : '';
+  check('I5 live path: product-owner payload was captured', sent.length > 0);
+  check('I5 live path: no manual "add a row right away" instruction', !sent.includes('decide, answer, and add a row right away'));
+  check('I5 live path: carries the automated no-table bullet', sent.includes(bs.AUTOMATED_REPLACEMENT_BULLET));
   rmSync(run, { recursive: true, force: true });
 }
 

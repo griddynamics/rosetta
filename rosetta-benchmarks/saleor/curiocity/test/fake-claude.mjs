@@ -18,6 +18,11 @@ function readStdin() {
 }
 
 const stdin = readStdin();
+// Tests may ask for the exact prompt+payload the helper sent (FAKE_STDIN_LOG = a file path).
+if (process.env.FAKE_STDIN_LOG) {
+  const { appendFileSync } = await import('node:fs');
+  appendFileSync(process.env.FAKE_STDIN_LOG, stdin + '\n=====END=====\n');
+}
 const costUsd = 0.001;
 
 function reply(structured) {

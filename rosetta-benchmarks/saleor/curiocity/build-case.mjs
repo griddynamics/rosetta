@@ -25,28 +25,9 @@ export function buildPromptMd() {
   return bs.stepBlock(section, 5, 'text').trim() + '\n';
 }
 
-// I5: BENCHMARKS.md section 4's "Questions that are not in the tables" rules are written
-// for the MANUAL protocol -- its first bullet ("One decision per question for all runs...
-// If not, decide, answer, and add a row right away to the active table...") tells the
-// operator to invent a product decision and add a table row. That directly conflicts with
-// this file's own automated no-table rule a few headings down ("Hard fallback": "I don't
-// have that information. Decide yourself." and checks/auto/answer-questions.md's
-// "source: none ... Do not invent a decision ... no row is added"). BENCHMARKS.md itself is
-// never edited for this (it still governs manual runs, where the operator SHOULD decide and
-// add a row); instead this generator drops that one manual-only instruction from the copy it
-// embeds into qna.md, so the automated file carries only ONE, non-contradictory no-table
-// rule throughout.
-const MANUAL_ONLY_ADD_A_ROW_BULLET =
-  '- **One decision per question for all runs.** Before answering, look in the tables below. If the question is there, every run gets that decision. If not, decide, answer, and add a row right away to the active table (with the run ID, and the next number above both tables), so every later run (any method, any runner) gets the same decision.';
-const AUTOMATED_REPLACEMENT_BULLET =
-  '- **One decision per question for all runs.** Before answering, look in the tables below. If the question is there, every run gets that decision. If not, this is the "Hard fallback" below, not a decision for this policy to invent or add as a new row (BENCHMARKS.md section 5, "Automated runs (bench-run.py)": "A question in no table gets \'I don\'t have that information. Decide yourself.\', and no row is added.").';
-
-function automatedRules(rules) {
-  if (!rules.includes(MANUAL_ONLY_ADD_A_ROW_BULLET)) {
-    throw new Error('build-case.mjs: the manual-only "add a row" bullet text has changed in BENCHMARKS.md; update MANUAL_ONLY_ADD_A_ROW_BULLET (I5)');
-  }
-  return rules.replace(MANUAL_ONLY_ADD_A_ROW_BULLET, AUTOMATED_REPLACEMENT_BULLET);
-}
+// I5: the manual-only "add a row" bullet of BENCHMARKS.md section 4 is rewritten by
+// bs.automatedRules() (lib/bench-source.mjs), the same function the controller's live
+// answer path uses, so qna.md and the run-time product owner see one no-table rule.
 
 export function buildQnaMd() {
   const { section } = bs.runSection(METHOD, RUNNER, TASK);
@@ -67,7 +48,7 @@ unchanged, and still tells the manual operator to decide and add a row) -- the "
 case for THIS run is always the Hard fallback further down, never an invented decision or a
 new table row.
 
-${automatedRules(rules)}
+${bs.automatedRules(rules)}
 
 ## Hidden-question table (this task)
 

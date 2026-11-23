@@ -193,7 +193,7 @@ function classify(input, env, state) {
 function answerQuestions(questions, msg, env, state) {
   const { rules, hidden, extra } = bs.taskTables(TASK);
   const payload =
-    `Rules (BENCHMARKS.md section 4):\n\n${rules}\n\nHidden-question table:\n\n${hidden}\n\n` +
+    `Rules (BENCHMARKS.md section 4):\n\n${bs.automatedRules(rules)}\n\nHidden-question table:\n\n${hidden}\n\n` +
     `Extra-answers table:\n\n${extra}\n\nAgent questions:\n\n` +
     questions.map((q, i) => `${i + 1}. ${q}`).join('\n') +
     `\n\nThe agent's whole message, for context:\n\n${msg}`;
