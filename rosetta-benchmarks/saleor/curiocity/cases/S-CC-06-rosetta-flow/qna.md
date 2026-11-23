@@ -21,11 +21,16 @@ Rules that always apply:
 
 ## Rules (BENCHMARKS.md section 4, "Questions that are not in the tables")
 
+I5: one bullet below is rewritten for this automated policy only (BENCHMARKS.md itself is
+unchanged, and still tells the manual operator to decide and add a row) -- the "no table"
+case for THIS run is always the Hard fallback further down, never an invented decision or a
+new table row.
+
 ### Questions that are not in the tables
 
 The prompts are short on purpose, like a real ticket, so agents will also ask things the tables above don't cover (field name, label text, error wording, where a setting goes in the dashboard, …). The programmer decides these as the product owner. To keep all runs fair:
 
-- **One decision per question for all runs.** Before answering, look in the tables below. If the question is there, every run gets that decision. If not, decide, answer, and add a row right away to the active table (with the run ID, and the next number above both tables), so every later run (any method, any runner) gets the same decision.
+- **One decision per question for all runs.** Before answering, look in the tables below. If the question is there, every run gets that decision. If not, this is the "Hard fallback" below, not a decision for this policy to invent or add as a new row (BENCHMARKS.md section 5, "Automated runs (bench-run.py)": "A question in no table gets 'I don't have that information. Decide yourself.', and no row is added.").
 - **What you send (Task 2).** Send only the words of the Answer column that come before the closing note. The closing note is the last round-bracket group of the cell, when the cell ends with its closing bracket. It is for the operator: never send it. A bracket group inside the sentence or inside quotes is part of the answer. If the words before the note name a row or a hidden question, leave that part out. If the closing note says that another row adds or applies, that row is a matching row when the question touches it.
 - **Answer the question that was asked, in full.** The tables fix the decision, not the wording. Never paste a table row that was written for another question. Each reply:
   1. starts with the direct answer to this question: the chosen option, yes or no, the name, the place, or the mechanism the agent asked about;

@@ -404,7 +404,24 @@ function handleUsage(input, state, v) {
     if (state.contextEndPct === null) {
       R.addNote(REPORT, `context_end_pct: <ctrlDir>/statusline.json was missing or had no context-window field at T2 (ctrlDir=${input.ctrlDir}).`);
     }
-    R.setFields(REPORT, { t2: isoMin() });
+    // I4: BENCHMARKS.md section 5, "T2 = T1 unless the protocol allows a follow-up" (step
+    // 8/step 7) -- when NEITHER the hidden-check fix NOR the operator/e2e check ever sent a
+    // follow-up (every row covered first try; the e2e check passed on its first run), no
+    // agent work happened after T1 at all. Stamping t2 as `isoMin()` here would instead stamp
+    // it at "whenever this usage snapshot happened to run", which is AFTER the e2e check
+    // session itself finished (real wall-clock minutes of operator/automation overhead, not
+    // agent time) -- exactly the bug this fixes. Only a REAL follow-up moves t2 past t1.
+    const anyFollowup = (state.hiddenFixFollowups || 0) > 0 || (state.operatorFollowups || 0) > 0;
+    const t1Field = R.getField(REPORT, 't1');
+    R.setFields(REPORT, { t2: anyFollowup || !t1Field ? isoMin() : t1Field });
+    if (!anyFollowup) {
+      R.addNote(
+        REPORT,
+        'I4: t2 = t1 (BENCHMARKS.md section 5, "T2 = T1 unless the protocol allows a follow-up") -- ' +
+          'no hidden-check fix and no operator/e2e-check follow-up were ever sent after T1, so no agent work ' +
+          'happened past T1; the e2e check\'s own run time is operator/automation overhead, excluded from t2.',
+      );
+    }
     mkdirSync(join(RUN, 'session'), { recursive: true });
     writeFileSync(join(RUN, 'session', 'usage-t2.json'), JSON.stringify(parsed, null, 1));
     const post = bs.stepBlock(methodSection(), 9, 'text').trim();

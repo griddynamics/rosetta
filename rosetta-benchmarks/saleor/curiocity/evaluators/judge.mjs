@@ -14,7 +14,7 @@
 // No dependencies (D6).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import * as bs from '../lib/bench-source.mjs';
 import * as J from '../lib/judge.mjs';
 import * as H from '../lib/claude-helper.mjs';
@@ -127,6 +127,11 @@ async function main() {
       env,
     });
     const judgeCaseDir = join(bs.SB, 'curiocity', 'judge');
+    // I3: judge.json's "out": "../judge-session" resolves against the nested `curiocity
+    // run`'s cwd (judgeCaseDir below), not against judge.json's own directory -- so the real
+    // output is the SIBLING saleor/curiocity/judge-session/, never judgeCaseDir/judge-session
+    // (.gitignore and every §8 note here must name that real path, not a guessed one).
+    const judgeSessionDir = join(dirname(judgeCaseDir), 'judge-session');
     writeFileSync(join(judgeCaseDir, 'cases', 'judge', 'prompt.md'), message);
 
     // §6 steps 3-9: the nested Curiocity case drives the judge session end to end (D21);
@@ -141,7 +146,7 @@ async function main() {
       R.addNote(
         REPORT,
         `Judge session (nested Curiocity case) exited ${run.status}: ${(run.stderr || run.stdout || '').trim().slice(0, 300)}. ` +
-          `Judge JSON (if any): ${jsonPath}; transcript: the judge run's own ${join(judgeCaseDir, 'judge-session')} (D23: not part of this run's cost/time).`,
+          `Judge JSON (if any): ${jsonPath}; transcript: the judge run's own ${judgeSessionDir} (D23: not part of this run's cost/time).`,
       );
       process.stdout.write(JSON.stringify({ values: [{ name: 'judge_ran', value: 0 }] }));
       return;
@@ -156,7 +161,7 @@ async function main() {
       R.addNote(
         REPORT,
         `Diff judge (BENCHMARKS.md section 6): judge_* fields left EMPTY -- gate failed: ${gate.reason}. ` +
-          `JSON at ${jsonPath}; judge transcript under ${join(judgeCaseDir, 'judge-session')} (D23).`,
+          `JSON at ${jsonPath}; judge transcript under ${judgeSessionDir} (D23).`,
       );
       process.stdout.write(JSON.stringify({ values: [{ name: 'judge_ran', value: 0 }] }));
       return;
@@ -169,7 +174,7 @@ async function main() {
     R.addNote(
       REPORT,
       `Diff judge (BENCHMARKS.md section 6, automated per plan S8): JSON at ${jsonPath}; judge transcript under ` +
-        `${join(judgeCaseDir, 'judge-session')} (D23: judge cost/time not part of this run's own numbers). ` +
+        `${judgeSessionDir} (D23: judge cost/time not part of this run's own numbers). ` +
         'D17: the self-challenge’s "Approved, continue." was sent automatically by judge-controller.mjs, no human approval.',
     );
 

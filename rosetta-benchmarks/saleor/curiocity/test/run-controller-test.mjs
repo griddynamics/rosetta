@@ -234,6 +234,10 @@ const baseInput = {
   check('7.9 state: endStatus persisted as done', finalState.endStatus === 'done', JSON.stringify(finalState));
   check('7.10 state: agentPureMsT1/T2 recorded (S6 fix round item 3)', finalState.agentPureMsT1 === baseInput.timing.agentPureMs && finalState.agentPureMsT2 === baseInput.timing.agentPureMs, JSON.stringify(finalState));
   check('7.11 state: hiddenFixFollowups/operatorFollowups are separate counters (S6 fix round item 6)', finalState.hiddenFixFollowups === 0 && finalState.operatorFollowups === 0, JSON.stringify(finalState));
+  const t1Val = report.match(/^t1: (\S+)/m)?.[1];
+  const t2Val = report.match(/^t2: (\S+)/m)?.[1];
+  check('7.12 I4: t2 === t1 when no follow-up was ever sent (BENCHMARKS.md section 5, "T2 = T1 unless ... a follow-up")', t1Val && t2Val && t1Val === t2Val, `t1=${t1Val} t2=${t2Val}`);
+  check('7.13 I4: a §8 note explains the t2=t1 arithmetic', report.includes('I4: t2 = t1'));
   rmSync(run, { recursive: true, force: true });
 }
 

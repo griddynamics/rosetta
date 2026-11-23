@@ -315,6 +315,11 @@ function makeFakeJudgeRepos(dir) {
     check('7a.4 report.md got judge_merge_ready_advice filled', /^judge_merge_ready_advice: none$/m.test(report1), report1.match(/^judge_merge_ready_advice:.*$/m)?.[0]);
     check('7a.5 report.md got verified_in_code filled (step 0.3)', /^verified_in_code: 1\/1$/m.test(report1), report1.match(/^verified_in_code:.*$/m)?.[0]);
     check('7a.6 report.md has a §8 note naming the judge JSON path', report1.includes('Diff judge (BENCHMARKS.md section 6'));
+    check(
+      '7a.9 I3: the §8 note names the REAL judge-session path (sibling of judge/, never judge/judge-session)',
+      report1.includes(join(ROOT, 'judge-session')) && !report1.includes(join(ROOT, 'judge', 'judge-session')),
+      report1.slice(report1.indexOf('## 8. Notes')),
+    );
     check('7a.7 the DONE marker was written', existsSync(join(run1, 'session', '.judge-done')));
 
     // --- 7b. idempotent re-run: a second call with the marker present is a no-op ---
