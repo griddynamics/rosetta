@@ -46,8 +46,9 @@ export function saveAlreadyDone() {
 }
 
 /** Step 10 (bench-run.py :681-684, rosetta-flow.md step 10): copy `run-output/`, run
- *  `session-usage.py`, copy workspace-root files. Idempotent (a marker file; a second call
- *  is a no-op so the teardown fallback never double-runs it). */
+ *  `session-usage.py`, copy workspace-root files. Idempotent once COMPLETE (a marker file; a
+ *  second call is then a no-op so the teardown fallback never double-runs it); an incomplete
+ *  save writes no marker and is retried by the next call. */
 export function runSave() {
   if (saveAlreadyDone()) return { skipped: true };
   const v = methodVars();
@@ -80,8 +81,41 @@ export function runSave() {
     process.stderr.write(`runSave: step 10 exited ${stepResult.status}\n${(stepResult.stderr || '').slice(-2000)}\n`);
   }
   mkdirSync(join(RUN, 'session'), { recursive: true });
-  writeFileSync(SAVE_MARKER, new Date().toISOString() + '\n');
-  return { skipped: false, t1 };
+  // Marker only for a COMPLETE save: a partial save (step 10 failed, or a required file is
+  // missing) keeps what exists, records a note, and stays retryable so a repeat `save` can
+  // pick up late files (e.g. the agent's diff/agent-report landing after the first call).
+  const missing = missingRequired(env.BENCH_DIR);
+  const complete = stepResult.status === 0 && missing.length === 0;
+  if (complete) {
+    writeFileSync(SAVE_MARKER, new Date().toISOString() + '\n');
+  } else {
+    try {
+      R.addNote(
+        REPORT,
+        `Save incomplete (step 10 exit ${stepResult.status}; missing: ${missing.join(', ') || 'none'}): ` +
+          'existing files were kept and no save marker was written, so a repeat `save` retries the copy.',
+      );
+    } catch {
+      /* report.md unwritable: the stderr line above is the only record */
+    }
+  }
+  return { skipped: false, complete, missing, t1 };
+}
+
+/** Required step-10 results of a finished S-CC-06 run (rosetta-flow.md step 10): the agent
+ *  report, `tokens.md`, and one `<repo>.diff` per repo that has changes. (`report.md` is the
+ *  operator-owned file written before and after; `isolation.txt`/`session/` come from other
+ *  steps and are not gated here.) */
+export function missingRequired(benchDir) {
+  const missing = [];
+  for (const f of ['agent-report.md', 'tokens.md']) if (!existsSync(join(RUN, f))) missing.push(f);
+  for (const repo of ['saleor', 'saleor-dashboard', 'react-storefront']) {
+    const dir = join(benchDir || '', repo);
+    if (!existsSync(join(dir, '.git'))) continue;
+    const st = spawnSync('git', ['-C', dir, 'status', '--porcelain'], { encoding: 'utf8' });
+    if (st.status === 0 && st.stdout.trim() && !existsSync(join(RUN, `${repo}.diff`))) missing.push(`${repo}.diff`);
+  }
+  return missing;
 }
 
 function isoNowMin(d = new Date()) {
@@ -89,8 +123,15 @@ function isoNowMin(d = new Date()) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-function usageTotalsOrZero(u) {
-  return u ? R.usageTotals(u) : { input: 0, output: 0, cache_read: 0, cache_write: 0, cost: 0 };
+/** A /usage snapshot counts as measured only when at least one per-model row parsed. A real
+ *  measured zero stays 0; a missing or unparseable snapshot is left EMPTY (unknown data is
+ *  never guessed, templates/README.md rule 1), never written as 0. */
+export function usageMeasured(u) {
+  return Boolean(u && u.modelUsage && Object.keys(u.modelUsage).length > 0);
+}
+
+export function usageTotalsOrEmpty(u) {
+  return usageMeasured(u) ? R.usageTotals(u) : { input: '', output: '', cache_read: '', cache_write: '', cost: '' };
 }
 
 /** Count of `Task`/`Agent` tool_call events in a normalized trajectory.jsonl (the
@@ -151,8 +192,8 @@ function helperClaudeVersion(env) {
 export function runReportFinish(status, extCtx = {}) {
   const state = loadControllerState() || {};
   const t0Text = bs.stepBlock(bs.runSection(METHOD, RUNNER, TASK).section, 5, 'text').trim();
-  const u1 = usageTotalsOrZero(state.usageT1);
-  const u2 = usageTotalsOrZero(state.usageT2 || state.usageT1);
+  const u1 = usageTotalsOrEmpty(state.usageT1);
+  const u2 = usageTotalsOrEmpty(state.usageT2); // no fallback to T1: T2 unknown stays empty
   const marks = state.marks || {};
   const count = (mark) => Object.values(marks).filter((g) => g.mark === mark).length;
   const entry = t0Text.startsWith('/') ? t0Text.split(/\s/)[0] : 'none; the prompt names its skills';
@@ -222,7 +263,20 @@ export function runReportFinish(status, extCtx = {}) {
       .reduce((a, g) => a + ({ yes: 1, partly: 0.5 }[g.matches] || 0), 0),
   };
   R.setFields(REPORT, fields);
-  if (state.usageT1) R.writeUsage(REPORT, state.usageT1, state.usageT2 || state.usageT1, extCtx.agentModel || 'claude-sonnet-5-5');
+  R.writeUsage(REPORT, state.usageT1 || null, state.usageT2 || null, extCtx.agentModel || 'claude-sonnet-5-5');
+  const unmeasured = [
+    ['T1', state.usageT1],
+    ['T2', state.usageT2],
+  ]
+    .filter(([, u]) => !usageMeasured(u))
+    .map(([label, u]) => `${label} (${u ? 'the /usage screen had no parseable per-model row' : 'no /usage snapshot was taken'})`);
+  if (unmeasured.length) {
+    R.addNote(
+      REPORT,
+      `Usage NOT measured at ${unmeasured.join(' and ')}: the matching t1_*/t2_* token and cost fields are left empty ` +
+        '(unknown data is never guessed; T2 is never filled from T1) and the usage table has no rows for it.',
+    );
+  }
 
   R.addNote(
     REPORT,

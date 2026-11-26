@@ -19,6 +19,7 @@ import * as bs from '../lib/bench-source.mjs';
 import * as J from '../lib/judge.mjs';
 import * as H from '../lib/claude-helper.mjs';
 import * as R from '../lib/report.mjs';
+import { publishSummary } from '../lib/publish-summary.mjs';
 import { baseEnv } from '../lib/shell.mjs';
 import { RUN, REPORT } from '../lib/finish-report.mjs';
 import { loadState as loadJudgeControllerState, statePath as judgeControllerStatePath } from '../judge/judge-controller.mjs';
@@ -106,9 +107,27 @@ async function main() {
       const target = J.prepVerificationFolder(dir, runId, RUN);
       const prompt = J.step03Prompt(dir, runId, RUN, TASK);
       const { result } = H.session(prompt, [], [target, RUN], env, { effort: 'high', timeoutMs: 2 * 3600_000 });
+      // Keep the raw reply (the helper runs with --no-session-persistence, so it is otherwise
+      // lost): a failed parse can then be reproduced and re-parsed without another LLM call.
+      mkdirSync(join(RUN, 'session'), { recursive: true });
+      const replyPath = join(RUN, 'session', 'step03-verification-reply.md');
+      writeFileSync(replyPath, result);
       verified = J.summarizeVerification(result);
       if (verified) R.setFields(REPORT, { verified_in_code: verified });
-      R.addNote(REPORT, `Step 0.3 verification subagent ran; folder ${target}.`);
+      const unrecognized = J.verificationUnrecognizedRows(result);
+      const outcome = verified
+        ? `verified_in_code=${verified}`
+        : 'verified_in_code left EMPTY: the reply has no table row with a status of implemented / partially / ' +
+          'not implemented, or every row is "not applicable"';
+      R.addNote(REPORT, `Step 0.3 verification subagent ran; folder ${target}; ${outcome}. Raw reply saved at ${replyPath}.`);
+      if (unrecognized.length) {
+        R.addNote(
+          REPORT,
+          `Step 0.3: ${unrecognized.length} table row(s) have a status outside the four allowed values and count toward neither side of verified_in_code: ` +
+            unrecognized.slice(0, 5).map((l) => '`' + l.slice(0, 120) + '`').join('; ') +
+            (unrecognized.length > 5 ? '; ...' : '') + '.',
+        );
+      }
     } catch (err) {
       R.addNote(REPORT, `Step 0.3 verification subagent could not run: ${err && err.message ? err.message : err}.`);
     }
@@ -116,6 +135,12 @@ async function main() {
     // §6 step 1: idempotent judge-folder prep (D22: isolated launch flags replace the
     // separate config dir; no login step here).
     J.prepJudgeFolder(dir, TASK);
+
+    // Autonomous start: mark the judge folder trusted so Claude Code never shows the
+    // folder-trust dialog (it ignores keys for ~1 s, so the engine's dialog rule cannot
+    // answer it; see ensureFolderTrusted). Failure is non-fatal and goes to report §8.
+    const trust = J.ensureFolderTrusted(dir);
+    R.addNote(REPORT, `Judge folder trust (${trust.status}): ${trust.detail}.`);
 
     // §6 step 2: the first message, for the ONE rated run (D16).
     const baselineDir = join(bs.SB, 'runs', 'small-storage-conditions', RUNNER, J.BASELINE_METHOD);
@@ -186,6 +211,16 @@ async function main() {
       `Diff judge (BENCHMARKS.md section 6, automated per plan S8): JSON at ${jsonPath}; judge transcript under ` +
         `${judgeSessionDir} (D23: judge cost/time not part of this run's own numbers). ` +
         'D17: the self-challenge’s "Approved, continue." was sent automatically by judge-controller.mjs, no human approval.',
+    );
+
+    // `finalize` (D18: before the judge) already published summary.md/runs.csv with empty judge
+    // columns; publish again now that report.md carries judge_* and verified_in_code.
+    const republished = publishSummary(REPORT, RUN);
+    R.addNote(
+      REPORT,
+      republished
+        ? 'summary.md and runs.csv re-published after the judge fields were written.'
+        : 'summary.md and runs.csv re-publish after the judge fields reported a problem (see the note above); the tracked summary may still show the pre-judge row.',
     );
 
     mkdirSync(join(RUN, 'session'), { recursive: true });

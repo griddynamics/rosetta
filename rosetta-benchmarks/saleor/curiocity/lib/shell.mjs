@@ -55,6 +55,34 @@ export function bash(script, env, { cwd, check = true, capture = false } = {}) {
   return r;
 }
 
+/** Splits the method file's step 2 (BENCHMARKS.md / methods/rosetta-flow.md) into the part that
+ *  PREPARES the stack and the part that REPLACES the run folder.
+ *
+ *  Step 2 reads `$B from-zips && $B setup && $B start && sleep 60 && $B health`, and on the
+ *  NEXT line `rm -rf "$RUN" && mkdir ...`. In a plain shell a failure in the chain does not stop
+ *  that next line, so a failed `from-zips`/`setup`/`start` still wiped the previous run folder
+ *  and the later, independent `health` poll could still pass on an already running stack.
+ *  The caller runs `prep` with its exit code checked, waits `sleepSec`, polls health, and only
+ *  then runs `rest` (the folder replacement and the `sed` edits), also exit-checked.
+ *
+ *  Fails closed: if step 2 no longer has exactly this shape it throws, so an edited method file
+ *  can never silently bring the old "wipe even on failure" behaviour back. */
+export function splitSetupStep(step2) {
+  const lines = String(step2).replace(/\s+$/, '').split('\n');
+  const idx = lines.findIndex((l) => /^\$B from-zips && \$B setup && \$B start && sleep \d+ && \$B health(\s|$)/.test(l));
+  if (idx === -1) {
+    throw new Error(
+      'step 2 of the method file no longer has the expected "$B from-zips && $B setup && $B start && sleep N && $B health" line; ' +
+        'update lib/shell.mjs splitSetupStep() together with the method file',
+    );
+  }
+  const sleepSec = Number(/sleep (\d+)/.exec(lines[idx])[1]);
+  const prep = [...lines.slice(0, idx), '$B from-zips && $B setup && $B start'].join('\n');
+  const rest = lines.slice(idx + 1).join('\n');
+  if (!/rm -rf "\$RUN"/.test(rest)) throw new Error('step 2 of the method file has no `rm -rf "$RUN"` line after the stack chain; update splitSetupStep()');
+  return { prep, sleepSec, rest };
+}
+
 /** Port of bench-run.py's `method_vars`: run step 1, then print the six variables it sets. */
 export function methodVars(step1, env, cwd) {
   const script = step1 + '\nprintf "%s\\n" "$SB" "$BENCH_DIR" "$ENV_DIR" "$CLAUDE_CONFIG_DIR" "$B" "$RUN"';

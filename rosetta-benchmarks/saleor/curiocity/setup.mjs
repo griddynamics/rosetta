@@ -20,10 +20,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import * as bs from './lib/bench-source.mjs';
-import { baseEnv, bash, methodVars, ShellStepError } from './lib/shell.mjs';
+import { baseEnv, bash, methodVars, ShellStepError, splitSetupStep } from './lib/shell.mjs';
 import { isolationProblems } from './lib/isolation.mjs';
 import { fillPreflight } from './lib/report.mjs';
-import { preflightModelEffortOk, preflightFullAccessOk, preflightSandboxOff } from './lib/preflight.mjs';
+import { preflightModelEffortOk, preflightFullAccessOk, preflightSandboxOff, readEffortLevel, REQUIRED_EFFORT } from './lib/preflight.mjs';
 
 const CURIOCITY_DIR = dirname(fileURLToPath(import.meta.url));
 
@@ -117,10 +117,19 @@ function main() {
     throw new Error(`${v.RUN} has uncommitted changes. Commit it first (it stays in git history), or set BENCH_REPLACE=1.`);
   }
 
-  console.log(`${new Date().toISOString()} steps 1-2: zips, setup, start, report, health`);
-  bash(step1 + '\n' + step2, env, { cwd: bs.REPO, check: false });
-  const reportPath = join(v.RUN, 'report.md');
-  if (!existsSync(reportPath)) throw new Error(`step 2 did not create ${reportPath}`);
+  console.log(`${new Date().toISOString()} steps 1-2: zips, setup, start, health, then the new report`);
+  // Fail closed (review finding 1): the stack is prepared and its exit code CHECKED first; the
+  // previous run folder is replaced only after the stack is prepared and healthy.
+  const { prep, sleepSec, rest } = splitSetupStep(step2);
+  try {
+    bash(step1 + '\n' + prep, env, { cwd: bs.REPO });
+  } catch (e) {
+    if (e instanceof ShellStepError) {
+      throw new Error(`setup preparation (from-zips / setup / start) failed: ${e.message}. The previous run folder ${v.RUN} was NOT touched.`);
+    }
+    throw e;
+  }
+  spawnSync('sleep', [String(sleepSec)]);
 
   let healthy = false;
   for (let i = 0; i < 12; i++) {
@@ -131,7 +140,17 @@ function main() {
     }
     spawnSync('sleep', ['15']);
   }
-  if (!healthy) throw new Error('health: the stack is not OK after 3 minutes');
+  if (!healthy) throw new Error(`health: the stack is not OK after ${sleepSec}s + 3 minutes. The previous run folder ${v.RUN} was NOT touched.`);
+
+  // Only now replace the run folder and fill the report template (step 2's second part).
+  try {
+    bash(step1 + '\n' + rest, env, { cwd: bs.REPO });
+  } catch (e) {
+    if (e instanceof ShellStepError) throw new Error(`replacing the run folder failed: ${e.message}`);
+    throw e;
+  }
+  const reportPath = join(v.RUN, 'report.md');
+  if (!existsSync(reportPath)) throw new Error(`step 2 did not create ${reportPath}`);
 
   console.log('step 3: isolation check');
   try {
@@ -158,6 +177,17 @@ function main() {
   });
 
   if (!pass) throw new Error('isolation check FAIL:\n- ' + problems.join('\n- '));
+
+  // The cell is Sonnet 5.5 at Medium effort: any other effort (or a missing/unreadable one)
+  // would make the run a different cell, so stop here, before T0, instead of only leaving the
+  // pre-flight box unticked.
+  const effort = readEffortLevel(v.CLAUDE_CONFIG_DIR);
+  if (effort !== REQUIRED_EFFORT) {
+    throw new Error(
+      `effort check FAIL: ${join(v.CLAUDE_CONFIG_DIR, 'settings.json')} has effortLevel=${effort === null ? '(missing or unreadable)' : JSON.stringify(effort)}, ` +
+        `but this cell requires "${REQUIRED_EFFORT}". Fix the pinned settings, then run setup again. Nothing was started.`,
+    );
+  }
 
   // D15: the workspace's folder-trust must already be accepted in the method's config dir
   // (the engine's PTY launch has no dialog-pattern step for a brand-new trust prompt here,

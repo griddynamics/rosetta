@@ -22,7 +22,8 @@ async function main() {
 
   try {
     const res = runSave();
-    process.stdout.write(JSON.stringify({ values: [{ name: 'save_ok', value: 100 }, { name: 'save_skipped', value: res.skipped ? 100 : 0 }] }));
+    process.stdout.write(JSON.stringify({ values: [{ name: 'save_ok', value: 100 }, { name: 'save_skipped', value: res.skipped ? 100 : 0 },
+      { name: 'save_complete', value: res.skipped || res.complete ? 100 : 0 }] }));
   } catch (err) {
     // Only a failure that leaves the report unwritable is fatal (plan rule); step 10 itself
     // is best-effort copying, so report it but still succeed unless report.md is missing.

@@ -15,15 +15,29 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+/** The cell's pinned effort: S-CC-06 is Sonnet 5.5 at Medium effort. */
+export const REQUIRED_EFFORT = 'medium';
+
+/** `effortLevel` as written in the method config dir's settings.json, or `null` when the
+ *  file or the field cannot be read. */
+export function readEffortLevel(claudeConfigDir) {
+  try {
+    const settings = JSON.parse(readFileSync(join(claudeConfigDir, 'settings.json'), 'utf8'));
+    return typeof settings.effortLevel === 'string' ? settings.effortLevel : null;
+  } catch {
+    return null;
+  }
+}
+
 /** `/model` + effort, read from the method config dir's settings.json (the same file the
- *  real session reads at launch) instead of asking the session. True only when both `model`
- *  and `effortLevel` are set and neither is literally "auto". */
+ *  real session reads at launch) instead of asking the session. True only when `model` is set
+ *  and not "auto" AND `effortLevel` is exactly "medium" (the cell's effort; "high", "auto" or
+ *  a missing value all fail). */
 export function preflightModelEffortOk(claudeConfigDir) {
   try {
     const settings = JSON.parse(readFileSync(join(claudeConfigDir, 'settings.json'), 'utf8'));
     const model = settings.model;
-    const effort = settings.effortLevel;
-    return Boolean(model) && model !== 'auto' && Boolean(effort) && effort !== 'auto';
+    return Boolean(model) && model !== 'auto' && settings.effortLevel === REQUIRED_EFFORT;
   } catch {
     return false;
   }

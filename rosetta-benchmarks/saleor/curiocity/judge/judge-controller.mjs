@@ -20,6 +20,16 @@ import { CONTINUE } from '../lib/claude-helper.mjs';
 import { dirname, join } from 'node:path';
 
 const MAX_NUDGES = 2; // "Continue." at most twice, then the evaluator records a failure (§8)
+// A Stop with no new JSON is NOT "the judge is stuck": after "Approved, continue." the judge
+// starts the validator as a BACKGROUND subagent and stops once per turn while it waits
+// (S-CC-06, 2026-11-24: three such stops in 5 s used up the nudge ladder -> infra-fail while
+// the validator was still running). So a nudge needs real silence: at least NUDGE_GAP_MS since
+// the controller's last message (or the start), and no background task reported by the Stop
+// payload (waited on for at most MAX_BG_WAIT_MS). Anything shorter just `wait`s; a judge that
+// is really stuck is still caught here once the gap has passed, and by the engine's freeze
+// watchdog.
+export const NUDGE_GAP_MS = 15 * 60_000;
+export const MAX_BG_WAIT_MS = 2 * 3600_000;
 
 // BENCHMARKS.md section 6, "Self-challenge prompt" — verbatim, unchanged.
 export const SELF_CHALLENGE = `Honestly: do you see overstatements, inventions, assumptions, wrong or missing evidence, wrong line numbers, nitpicks, root causes counted twice, values that do not follow the values table, impact levels not based on the finding's own impact, evidence from another run, or missing findings (negatives and strengths) in any run and any metric? Anything else you see is wrong? Did you analyze the positive and the negative side of every difference, starting with why the run did it that way (does it make sense, does it follow a base rule, does it solve a problem others missed)? Did you level any contradicted answer as a blocker by type instead of by its impact? For every major: which existing safeguards, what remaining harm, and for whom? List each problem, fix it in the JSON, run the totals script again, and repeat the RULE-REPORT.`;
@@ -68,7 +78,7 @@ export function jsonTotalsReady(path, method, afterMs) {
 export function loadState(jPath) {
   const p = statePath(jPath);
   if (existsSync(p)) return JSON.parse(readFileSync(p, 'utf8'));
-  return { stage: 'await-rate', startMs: null, lastSentAt: null, nudges: 0, endStatus: null };
+  return { stage: 'await-rate', startMs: null, lastSentAt: null, lastMsgAt: null, nudges: 0, endStatus: null };
 }
 
 export function saveState(state, jPath) {
@@ -84,10 +94,10 @@ function emit(action, extra = {}) {
 /** One event (`stop` or `idle`): both are handled identically — this controller never
  *  classifies, it only checks the JSON gate, so there is nothing an `idle` re-check would
  *  do differently from a `stop`. */
-export function handleEvent(input, state, method, jPath) {
+export function handleEvent(input, state, method, jPath, now = Date.now()) {
   if (state.startMs === null) {
     const elapsed = (input.timing && input.timing.elapsedMs) || 0;
-    state.startMs = Date.now() - elapsed;
+    state.startMs = now - elapsed;
   }
   if (state.stage === 'done') return { action: 'end', status: state.endStatus || 'done' };
 
@@ -95,13 +105,29 @@ export function handleEvent(input, state, method, jPath) {
   const ready = jsonTotalsReady(jPath, method, gateFrom);
 
   if (!ready) {
+    const sinceMsg = now - (state.lastMsgAt ?? state.startMs);
+    const bg = Array.isArray(input.backgroundTasks) && input.backgroundTasks.length > 0;
+    if (sinceMsg < NUDGE_GAP_MS || (bg && sinceMsg < MAX_BG_WAIT_MS)) {
+      return { action: 'wait', reason: bg ? 'background task running' : 'nudge gap not elapsed' };
+    }
     state.nudges = (state.nudges || 0) + 1;
     if (state.nudges > MAX_NUDGES) {
       state.stage = 'done';
       state.endStatus = 'infra-fail';
       return { action: 'end', status: 'infra-fail' };
     }
+    state.lastMsgAt = now;
     return { action: 'send', text: NUDGE, kind: 'nudge' };
+  }
+
+  // Final stage: a JSON write is not enough while the validator subagent still runs (it may
+  // rewrite the JSON). Wait WITHOUT mutating state so the same write still counts as ready
+  // on the next event; bounded by MAX_BG_WAIT_MS since the last message.
+  if (state.stage === 'await-validate') {
+    const bgNow = Array.isArray(input.backgroundTasks) && input.backgroundTasks.length > 0;
+    if (bgNow && now - (state.lastMsgAt ?? state.startMs) < MAX_BG_WAIT_MS) {
+      return { action: 'wait', reason: 'validator still running' };
+    }
   }
 
   state.nudges = 0;
@@ -111,6 +137,7 @@ export function handleEvent(input, state, method, jPath) {
   // precision mismatch between this process's `Date.now()` (integer ms) and the
   // filesystem's `mtimeMs` (sub-ms) landing in the same millisecond.
   state.lastSentAt = statSync(jPath).mtimeMs;
+  state.lastMsgAt = now;
   if (state.stage === 'await-rate') {
     state.stage = 'await-fix';
     return { action: 'send', text: SELF_CHALLENGE, kind: 'self-challenge' };

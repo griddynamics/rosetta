@@ -25,6 +25,7 @@ import { pid } from 'node:process';
 import * as bs from './lib/bench-source.mjs';
 import * as H from './lib/claude-helper.mjs';
 import * as R from './lib/report.mjs';
+import { parseOperatorResult } from './lib/operator-result.mjs';
 import { baseEnv, methodVars as rawMethodVars } from './lib/shell.mjs';
 
 const METHOD = 'rosetta-flow';
@@ -33,6 +34,13 @@ const TASK = 'small';
 const MAX_REPLIES = 30; // driver replies before T1 (protocol cap; maxTurns 300 is the backstop)
 const MAX_IDLE_CONTINUES = 2; // idle windows answered with "Continue." before infra-fail
 const MAX_CASE_FOLLOWUPS = 3; // operator-check case follow-ups only (S6 fix round item 6)
+// A Stop that reaches the controller this soon after the controller's own `send` cannot be that
+// message's reply (an agent turn takes seconds); it is a Stop the engine queued while a long
+// controller call (the operator check) was running, delivered right after the next send
+// (observed 17-18 ms later). Treating it as the reply made the controller start the next
+// operator check while the agent was still working and end the run 8 s into the post prompt.
+// `BENCH_STALE_STOP_MS=0` switches the guard off (offline tests call the controller back to back).
+const STALE_STOP_MS = Number(process.env.BENCH_STALE_STOP_MS ?? 2000);
 
 // This case's fixed run folder (RUN), the same one setup.mjs and build-case.mjs assume.
 // `BENCH_RUN_DIR` overrides it for the offline test (test/run-controller-test.mjs), which
@@ -57,7 +65,9 @@ export function loadState() {
     operatorFollowups: 0, // operator-check case follow-ups (S6 fix round item 6; capped at MAX_CASE_FOLLOWUPS, independent of the hidden-check fix)
     questions: [], // {question, source, rows}
     methodSteps: 0,
-    helperCostUsd: 0,
+    helperCostUsd: 0, // cumulative helper cost (the report's section 8 reads it)
+    costReportedUsd: 0, // part of helperCostUsd already handed to the engine (it ADDS each call's costUsd)
+    lastTurnEndMs: null, // wall clock of the last real agent turn end (Stop/idle), for T2
     taggedQna: 0, // how many qna[] entries this controller has already tagged
     operatorCheckRounds: 0,
     t0Ms: null, // S6 fix round item 2: spawn time, computed once on the first call
@@ -83,7 +93,9 @@ export function saveState(state) {
   renameSync(tmpPath, STATE_PATH);
 }
 
+let sentAtMs = null; // set by emit('send'); saved into state.lastSendAtMs by main()
 function emit(action, extra = {}) {
+  if (action === 'send') sentAtMs = Date.now();
   process.stdout.write(JSON.stringify({ action, ...extra }));
 }
 
@@ -92,11 +104,21 @@ function emit(action, extra = {}) {
  *  defaulting to "done" for a run that never actually finished normally. */
 function endRun(state, status) {
   state.endStatus = status;
-  return emit('end', { status, costUsd: state.helperCostUsd });
+  return emit('end', { status, costUsd: costDelta(state) });
 }
 
 function addCost(state, usd) {
   state.helperCostUsd = (state.helperCostUsd || 0) + (usd || 0);
+}
+
+/** The engine does `controllerCostUsd += out.costUsd` on EVERY controller call, so each emit
+ *  must carry only the helper cost not yet reported, never the cumulative total. Advances
+ *  `costReportedUsd`; `helperCostUsd` itself stays cumulative. */
+function costDelta(state) {
+  const total = state.helperCostUsd || 0;
+  const delta = Math.max(0, total - (state.costReportedUsd || 0));
+  state.costReportedUsd = Math.max(state.costReportedUsd || 0, total);
+  return delta;
 }
 
 function methodSection() {
@@ -248,7 +270,7 @@ function gradeHiddenCheck(answerText, askedRows, env, state, v) {
 }
 
 /** One round of the operator check (bench-run.py's `operator_check`, one call to
- *  small-task-execute.md in driver mode). Returns {verdict: 'pass'|'fail'|'blocked'|'retry', followupText?}. */
+ *  small-task-execute.md in driver mode). Returns {verdict: 'pass'|'fail'|'blocked'|'incomplete'|'retry', followupText?}. */
 function operatorCheckRound(v, followupsSoFar, env, state) {
   const mcpConfigPath = join(RUN, 'session', 'playwright-mcp.json');
   mkdirSync(join(RUN, 'session'), { recursive: true });
@@ -286,12 +308,23 @@ function operatorCheckRound(v, followupsSoFar, env, state) {
   const d = dirs.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
   const resultPath = join(d, 'result.md');
   const res = existsSync(resultPath) ? readFileSync(resultPath, 'utf8') : '';
-  if (res.includes('BLOCKED') || !res) {
+  const parsed = parseOperatorResult(res);
+  if (parsed.kind === 'blocked') {
     R.addNote(REPORT, `Operator check BLOCKED: ${res.trim().slice(0, 200) || reply.slice(0, 200)}`);
     return { verdict: 'blocked' };
   }
-  const failed = /^TC-00[12] \| FAIL/m.test(res);
-  if (!failed) return { verdict: 'pass' };
+  if (parsed.kind === 'incomplete') {
+    // Not a pass: a required case (TC-001, TC-002) has no verdict line or two conflicting ones.
+    R.addNote(
+      REPORT,
+      `Operator check INCOMPLETE (${basename(d)}): result.md has no unambiguous PASS/FAIL for both required cases` +
+        (parsed.missing.length ? `; missing: ${parsed.missing.join(', ')}` : '') +
+        (parsed.conflicting.length ? `; conflicting PASS and FAIL: ${parsed.conflicting.join(', ')}` : '') +
+        `. Verdict recorded as incomplete, not pass.`,
+    );
+    return { verdict: 'incomplete' };
+  }
+  if (parsed.kind === 'pass') return { verdict: 'pass' };
   const fuPath = join(d, 'followup.md');
   if (followupsSoFar >= MAX_CASE_FOLLOWUPS || !existsSync(fuPath)) return { verdict: 'fail' };
   return { verdict: 'retry', followupText: readFileSync(fuPath, 'utf8').trim(), dirName: basename(d) };
@@ -304,6 +337,9 @@ function tagMenuAnswers(qna, state, env) {
   const untagged = (qna || []).slice(state.taggedQna || 0);
   if (!untagged.length) return;
   for (const entry of untagged) {
+    // The engine's own `type: "harness"` entries (one per controller `send`) hold the agent's
+    // last final message, not a question: never tag, count or answer them.
+    if (entry && entry.type === 'harness') continue;
     try {
       const answers = answerQuestions([entry.question], entry.question, env, state);
       const a = answers[0];
@@ -371,7 +407,13 @@ function handleUsage(input, state, v) {
   }
   if (state.stage === 'await-t1-usage') {
     state.usageT1 = parsed;
-    state.agentPureMsT1 = state.agentPureMsLatest;
+    // The engine's `input.timing.agentPureMs` counts COMPLETED turns only: a turn is added to
+    // its timeline after the controller has answered the Stop that ended it, so at this usage
+    // event the turn that just finished is not in the value yet (S-CC-06, 2026-11-24: T1 read
+    // 0 and T2 read the first pass, `t0 = t1`, `total_min` 45 instead of ~100). Leave T1 open
+    // and take it from the next Stop/idle event, whose value includes this turn.
+    state.agentPureMsT1 = null;
+    state.pendingT1 = true;
     R.setFields(REPORT, { t1: isoMin() });
     mkdirSync(join(RUN, 'session'), { recursive: true });
     writeFileSync(join(RUN, 'session', 'usage-t1.json'), JSON.stringify(parsed, null, 1));
@@ -395,11 +437,17 @@ function handleUsage(input, state, v) {
     }
     const msg = keep.join('\n');
     R.addRow(REPORT, { kind: 'hidden-check', what: 'Read-only hidden-question check (sent by the controller)', text: msg });
-    return emit('send', { text: msg, kind: 'hidden-check', costUsd: state.helperCostUsd });
+    return emit('send', { text: msg, kind: 'hidden-check', costUsd: costDelta(state) });
   }
   if (state.stage === 'await-t2-usage') {
     state.usageT2 = parsed;
-    state.agentPureMsT2 = state.agentPureMsLatest;
+    // Same lag as at T1: the last agent turn (the follow-up, or the first pass when there was
+    // none) is not counted yet. The post-implementation prompt's Stop is the next event and
+    // includes it. A T1 that was never resolved (no Stop/idle between the two usage events)
+    // stays unknown: reading it from that later event would give T2's value.
+    state.agentPureMsT2 = null;
+    state.pendingT1 = false;
+    state.pendingT2 = true;
     state.contextEndPct = readContextEndPct(input.ctrlDir);
     if (state.contextEndPct === null) {
       R.addNote(REPORT, `context_end_pct: <ctrlDir>/statusline.json was missing or had no context-window field at T2 (ctrlDir=${input.ctrlDir}).`);
@@ -413,7 +461,10 @@ function handleUsage(input, state, v) {
     // agent time) -- exactly the bug this fixes. Only a REAL follow-up moves t2 past t1.
     const anyFollowup = (state.hiddenFixFollowups || 0) > 0 || (state.operatorFollowups || 0) > 0;
     const t1Field = R.getField(REPORT, 't1');
-    R.setFields(REPORT, { t2: anyFollowup || !t1Field ? isoMin() : t1Field });
+    // T2 = the Stop that ended the last agent turn, not "now": the operator E2E check and the
+    // post-fix drive run before this usage snapshot and are not agent time.
+    const lastEnd = state.lastTurnEndMs ? isoMin(new Date(state.lastTurnEndMs)) : null;
+    R.setFields(REPORT, { t2: anyFollowup || !t1Field ? lastEnd || isoMin() : t1Field });
     if (!anyFollowup) {
       R.addNote(
         REPORT,
@@ -427,7 +478,7 @@ function handleUsage(input, state, v) {
     const post = bs.stepBlock(methodSection(), 9, 'text').trim();
     R.addRow(REPORT, { kind: 'post-prompt', what: 'Post-implementation prompt', text: post });
     state.stage = 'post-sent';
-    return emit('send', { text: post, kind: 'post-prompt', costUsd: state.helperCostUsd });
+    return emit('send', { text: post, kind: 'post-prompt', costUsd: costDelta(state) });
   }
   throw new Error(`unexpected usage event in stage ${state.stage}`);
 }
@@ -449,7 +500,7 @@ function gradeAndAdvance(answerText, state, v) {
     state.hiddenFixFollowups = 1; // the hidden-question fix is one follow-up, however many rows (BENCHMARKS.md §5 step 7)
     state.stage = 'post-fix-drive';
     R.addRow(REPORT, { kind: 'follow-up', what: `Missed hidden questions ${JSON.stringify(missed)}: one follow-up`, text: fix });
-    return emit('send', { text: fix, kind: 'follow-up', meta: { missed }, costUsd: state.helperCostUsd });
+    return emit('send', { text: fix, kind: 'follow-up', meta: { missed }, costUsd: costDelta(state) });
   }
   // No missed rows: proceed straight to the operator check (bench-run.py :660-664).
   return runOperatorCheckStep(state, v);
@@ -463,16 +514,17 @@ function runOperatorCheckStep(state, v) {
   if (round.verdict === 'retry') {
     state.operatorFollowups += 1;
     R.addRow(REPORT, { kind: 'follow-up', what: `Operator check ${round.dirName}: case follow-up ${state.operatorFollowups}`, text: round.followupText });
-    return emit('send', { text: round.followupText, kind: 'follow-up', costUsd: state.helperCostUsd });
+    return emit('send', { text: round.followupText, kind: 'follow-up', costUsd: costDelta(state) });
   }
-  // pass | fail | blocked: this operator-check cycle is over. T2 usage snapshot next.
+  // pass | fail | blocked | incomplete: this operator-check cycle is over. T2 usage snapshot next.
   state.operatorVerdict = round.verdict;
   R.addRow(REPORT, { kind: 'T2', what: `Last follow-up done; operator check: ${round.verdict} (usage snapshot T2)` });
   state.stage = 'await-t2-usage';
-  return emit('usage', { costUsd: state.helperCostUsd });
+  return emit('usage', { costUsd: costDelta(state) });
 }
 
 function handleIdle(input, state, env) {
+  state.lastTurnEndMs = Date.now();
   // The engine already re-classifies the last final message the same way on `idle` (§6).
   if (!input.lastMessage) {
     // Nothing to classify: treat as a waiting-continuation, same idle-continue ladder.
@@ -489,7 +541,7 @@ function handleIdle(input, state, env) {
     const qs = c.questions && c.questions.length ? c.questions : [input.lastMessage.slice(-1500)];
     const answers = answerQuestions(qs, input.lastMessage, env, state);
     const reply = composeAnswerReply(answers, state);
-    return emit('send', { text: reply, kind: 'answer', costUsd: state.helperCostUsd });
+    return emit('send', { text: reply, kind: 'answer', costUsd: costDelta(state) });
   }
   return idleContinueOrFail(state);
 }
@@ -501,14 +553,14 @@ function idleContinueOrFail(state) {
   }
   state.methodSteps = (state.methodSteps || 0) + 1;
   R.addRow(REPORT, { kind: 'method-step', what: 'Agent idle for the freeze window; driver reply', text: H.CONTINUE });
-  return emit('send', { text: H.CONTINUE, kind: 'method-step', costUsd: state.helperCostUsd });
+  return emit('send', { text: H.CONTINUE, kind: 'method-step', costUsd: costDelta(state) });
 }
 
 function handleDoneTransition(input, state) {
   if (state.stage === 'drive') {
     R.addRow(REPORT, { kind: 'T1', what: 'First "done" (usage snapshot T1)' });
     state.stage = 'await-t1-usage';
-    return emit('usage', { costUsd: state.helperCostUsd });
+    return emit('usage', { costUsd: costDelta(state) });
   }
   if (state.stage === 'post-fix-drive') {
     const v = methodVars();
@@ -527,10 +579,11 @@ function handleDoneTransition(input, state) {
   // S6b: mark deviations rather than silently reinterpret).
   state.methodSteps = (state.methodSteps || 0) + 1;
   R.addRow(REPORT, { kind: 'note', what: `Unexpected "done" classification in stage ${state.stage}; continuing` });
-  return emit('wait', { costUsd: state.helperCostUsd });
+  return emit('wait', { costUsd: costDelta(state) });
 }
 
 function handleStop(input, state, env, v) {
+  state.lastTurnEndMs = Date.now(); // stale Stops never reach here (filtered in main)
   tagMenuAnswers(input.qna, state, env);
 
   // Grading the stop right after the controller's own hidden-check message is done WITHOUT
@@ -548,7 +601,7 @@ function handleStop(input, state, env, v) {
     // (it called us only because this Stop carried a non-empty final message; here we
     // simply `wait`, which keeps the turn open per spec E, so the agent's own background
     // work is never interrupted).
-    return emit('wait', { costUsd: state.helperCostUsd });
+    return emit('wait', { costUsd: costDelta(state) });
   }
 
   state.replies = (state.replies || 0) + 1;
@@ -559,14 +612,14 @@ function handleStop(input, state, env, v) {
   if (c.kind === 'stop') {
     state.methodSteps = (state.methodSteps || 0) + 1;
     R.addRow(REPORT, { kind: 'method-step', what: 'Agent stopped for approval despite No HITL; driver reply', text: H.CONTINUE });
-    return emit('send', { text: H.CONTINUE, kind: 'method-step', costUsd: state.helperCostUsd });
+    return emit('send', { text: H.CONTINUE, kind: 'method-step', costUsd: costDelta(state) });
   }
 
   // kind === 'question'
   const qs = c.questions && c.questions.length ? c.questions : [(input.lastMessage || '').slice(-1500)];
   const answers = answerQuestions(qs, input.lastMessage || '', env, state);
   const reply = composeAnswerReply(answers, state);
-  return emit('send', { text: reply, kind: 'answer', costUsd: state.helperCostUsd });
+  return emit('send', { text: reply, kind: 'answer', costUsd: costDelta(state) });
 }
 
 async function main() {
@@ -576,10 +629,35 @@ async function main() {
   const state = loadState();
   mkdirSync(join(RUN, 'session'), { recursive: true });
 
+  // A Stop queued during the controller's previous long call and delivered right after its
+  // `send` belongs to an earlier turn. Keep the turn open (`wait`) and touch nothing else: no
+  // classification, no stage change, no T1/T2 back-fill (that would read a timeline that does
+  // not hold the real turn yet).
+  if (input.event === 'stop' && state.lastSendAtMs && Date.now() - state.lastSendAtMs < STALE_STOP_MS) {
+    const ageMs = Date.now() - state.lastSendAtMs;
+    state.staleStopsIgnored = (state.staleStopsIgnored || 0) + 1;
+    R.addRow(REPORT, { kind: 'note', what: `Stale Stop ignored: it arrived ${ageMs} ms after the controller's last message, so it belongs to an earlier turn; the agent's real Stop is still to come` });
+    emit('wait', { costUsd: costDelta(state) });
+    saveState(state);
+    return;
+  }
+
   // S6 fix round item 3: the latest agent-pure-time reading, kept fresh on every call
   // regardless of event kind, so T1/T2 can snapshot "the value as of right now".
   if (input.timing && typeof input.timing.agentPureMs === 'number') {
     state.agentPureMsLatest = input.timing.agentPureMs;
+    // Backfill the T1/T2 readings left open by handleUsage (see there): the first Stop/idle
+    // event after the usage snapshot carries the completed-turn total that includes the turn
+    // that ended at T1 (resp. T2).
+    if (input.event !== 'usage') {
+      if (state.pendingT1) {
+        state.agentPureMsT1 = input.timing.agentPureMs;
+        state.pendingT1 = false;
+      } else if (state.pendingT2) {
+        state.agentPureMsT2 = input.timing.agentPureMs;
+        state.pendingT2 = false;
+      }
+    }
   }
 
   const isFirstCall = state.t0Ms === null;
@@ -597,6 +675,7 @@ async function main() {
     if (input.event === 'idle') return handleIdle(input, state, env);
     return handleStop(input, state, env, v);
   } finally {
+    if (sentAtMs !== null) state.lastSendAtMs = sentAtMs;
     saveState(state);
   }
 }

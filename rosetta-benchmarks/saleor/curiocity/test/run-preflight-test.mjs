@@ -6,12 +6,15 @@
 // this test silently pass or fail for the wrong reason).
 //
 // Usage: node test/run-preflight-test.mjs
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync, chmodSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { preflightModelEffortOk, preflightFullAccessOk, preflightSandboxOff } from '../lib/preflight.mjs';
 import { fillPreflight } from '../lib/report.mjs';
+import { splitSetupStep } from '../lib/shell.mjs';
+import * as bs from '../lib/bench-source.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -44,6 +47,9 @@ try {
 
   writeSettings({ model: 'claude-sonnet-5-5' });
   check('1.4 effortLevel missing -> false', preflightModelEffortOk(claudeDir) === false);
+
+  writeSettings({ model: 'claude-sonnet-5-5', effortLevel: 'high' });
+  check('1.4b effortLevel "high" -> false (the cell is Medium)', preflightModelEffortOk(claudeDir) === false);
 
   check('1.5 settings.json missing entirely -> false (never throws)', preflightModelEffortOk(join(dir, 'does-not-exist')) === false);
 
@@ -115,6 +121,51 @@ try {
   }
 } finally {
   rmSync(dir, { recursive: true, force: true });
+}
+
+// ================= 6. review finding 1: setup fails closed, the previous run folder survives =================
+{
+  const step2 = bs.stepBlock(bs.runSection('rosetta-flow', 'claude-code', 'small').section, 2, 'bash');
+  const { prep, sleepSec, rest } = splitSetupStep(step2);
+  check('6.1 prep holds the stack chain but neither the health poll nor the run-folder wipe', /from-zips/.test(prep) && /\$B start/.test(prep) && !/health/.test(prep) && !/rm -rf/.test(prep), prep);
+  check('6.2 rest holds the run-folder replacement and the report edits', /rm -rf "\$RUN"/.test(rest) && /sed -i/.test(rest), rest);
+  check('6.3 sleepSec comes from the method file', sleepSec === 60, String(sleepSec));
+
+  let drift = '';
+  try {
+    splitSetupStep(step2.replace('$B start', '$B restart-it'));
+  } catch (e) {
+    drift = String(e.message);
+  }
+  check('6.4 an edited step 2 shape throws (fail closed, never the old "wipe on failure")', /no longer has the expected/.test(drift), drift);
+  let noRm = '';
+  try {
+    splitSetupStep('$B from-zips && $B setup && $B start && sleep 60 && $B health\necho nothing');
+  } catch (e) {
+    noRm = String(e.message);
+  }
+  check('6.5 a step 2 without the rm -rf line throws', /no `rm -rf/.test(noRm), noRm);
+
+  // Behaviour: for each failing sub-step, running `prep` exits non-zero and the previous run
+  // folder is still there, even though a LATER independent health check would pass.
+  const w = mkdtempSync(join(tmpdir(), 'setup-split-'));
+  try {
+    const stub = join(w, 'b-stub.sh');
+    writeFileSync(stub, '#!/bin/bash\n[ "$1" = "$FAIL" ] && exit 23\nexit 0\n');
+    chmodSync(stub, 0o755);
+    const runDir = join(w, 'run');
+    mkdirSync(runDir);
+    writeFileSync(join(runDir, 'report.md'), 'previous run\n');
+    for (const failing of ['from-zips', 'setup', 'start']) {
+      const r = spawnSync('bash', ['-c', 'nvm() { :; }\n' + prep], { env: { ...process.env, B: stub, FAIL: failing, RUN: runDir }, encoding: 'utf8' });
+      check(`6.6 ${failing} fails -> prep exits non-zero`, r.status !== 0, `status=${r.status}`);
+      check(`6.7 ${failing} fails -> previous run folder untouched`, existsSync(join(runDir, 'report.md')) && readFileSync(join(runDir, 'report.md'), 'utf8') === 'previous run\n');
+    }
+    const ok = spawnSync('bash', ['-c', 'nvm() { :; }\n' + prep], { env: { ...process.env, B: stub, FAIL: 'none', RUN: runDir }, encoding: 'utf8' });
+    check('6.8 all sub-steps ok -> prep exits 0', ok.status === 0, `status=${ok.status}`);
+  } finally {
+    rmSync(w, { recursive: true, force: true });
+  }
 }
 
 console.log(failures === 0 ? '\nALL OK' : `\n${failures} FAILURE(S)`);

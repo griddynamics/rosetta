@@ -61,7 +61,8 @@ delete baseEnv.ANTHROPIC_AUTH_TOKEN;
 function runController(input, extraEnv = {}) {
   const r = spawnSync('node', [CONTROLLER], {
     cwd: ROOT,
-    env: { ...baseEnv, ...extraEnv },
+    // back-to-back calls: the stale-Stop guard (controller.mjs STALE_STOP_MS) is off here
+    env: { ...baseEnv, BENCH_STALE_STOP_MS: '0', ...extraEnv },
     input: JSON.stringify(input),
     encoding: 'utf8',
     timeout: 60_000,
@@ -100,17 +101,42 @@ runController({ ...baseInput, event: 'stop', lastMessage: 'Diffs saved, agent-re
 
 check('setup: the real controller run produced a done state', JSON.parse(readFileSync(join(run, 'session', 'controller-state.json'), 'utf8')).endStatus === 'done');
 
-// 1. save.mjs: step 10 bash will fail gracefully (no real $BENCH_DIR), but save.mjs must
-//    still exit 0 (step 10 is informational; only an unwritable report is fatal).
+// 1. save.mjs on an INCOMPLETE save (fake BENCH_DIR has no run-output, no tokens.md, and a
+//    changed repo without its diff): step 10 is informational, so save.mjs still exits 0 and
+//    reports; but NO marker is written, so a repeat save can pick up late files.
 {
+  const repoDir = join(fakeBenchDir, 'saleor');
+  mkdirSync(repoDir, { recursive: true });
+  spawnSync('git', ['init', '-q', repoDir]);
+  writeFileSync(join(repoDir, 'changed.txt'), 'x\n');
   const r = runNode(join(ROOT, 'evaluators', 'save.mjs'), baseEnv);
-  check('save.mjs exits 0', r.status === 0, `status=${r.status} stderr=${(r.stderr || '').slice(0, 200)}`);
+  check('save.mjs exits 0 on an incomplete save', r.status === 0, `status=${r.status} stderr=${(r.stderr || '').slice(0, 200)}`);
   let out = {};
   try {
     out = JSON.parse(r.stdout);
   } catch {}
   check('save.mjs prints a values array', Array.isArray(out.values), JSON.stringify(out));
-  check('save.mjs left a marker file', existsSync(join(run, 'session', '.save-done')));
+  check('save.mjs incomplete: save_complete is 0', (out.values || []).find((v) => v.name === 'save_complete')?.value === 0, JSON.stringify(out));
+  check('save.mjs incomplete: NO marker file', !existsSync(join(run, 'session', '.save-done')));
+  const rep = readFileSync(join(run, 'report.md'), 'utf8');
+  check('save.mjs incomplete: report note names the missing files',
+    /Save incomplete[^\n]*agent-report\.md[^\n]*tokens\.md[^\n]*saleor\.diff/.test(rep), rep.match(/Save incomplete[^\n]*/)?.[0]);
+}
+
+// 1b. the late files appear (agent-report.md, tokens.md, saleor.diff in run-output): a repeat
+//     save copies them and now writes the marker.
+{
+  const ro = join(fakeBenchDir, 'run-output');
+  mkdirSync(ro, { recursive: true });
+  writeFileSync(join(ro, 'agent-report.md'), 'done\n');
+  writeFileSync(join(ro, 'tokens.md'), 'tokens\n');
+  writeFileSync(join(ro, 'saleor.diff'), 'diff\n');
+  const r = runNode(join(ROOT, 'evaluators', 'save.mjs'), baseEnv);
+  check('save.mjs repeat after late files exits 0', r.status === 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  check('save.mjs repeat: not skipped, save_complete 100', out.values.find((v) => v.name === 'save_skipped')?.value === 0 && out.values.find((v) => v.name === 'save_complete')?.value === 100, JSON.stringify(out));
+  check('save.mjs repeat copied the late files', ['agent-report.md', 'saleor.diff'].every((f) => existsSync(join(run, f))));
+  check('save.mjs left a marker file once complete', existsSync(join(run, 'session', '.save-done')));
 }
 
 // 2. save.mjs again: idempotent (skipped)
@@ -118,7 +144,7 @@ check('setup: the real controller run produced a done state', JSON.parse(readFil
   const r = runNode(join(ROOT, 'evaluators', 'save.mjs'), baseEnv);
   const out = JSON.parse(r.stdout);
   const skipped = out.values.find((v) => v.name === 'save_skipped');
-  check('save.mjs second call is skipped (idempotent)', skipped && skipped.value === 100, JSON.stringify(out));
+  check('save.mjs second call after a complete save is skipped (idempotent)', skipped && skipped.value === 100, JSON.stringify(out));
 }
 
 // 3. report.mjs: fills the data block + usage table + notes
@@ -281,9 +307,12 @@ check('setup: the real controller run produced a done state', JSON.parse(readFil
   mkdirSync(join(run2, 'session'), { recursive: true });
   copyFileSync(TEMPLATE, join(run2, 'report.md'));
   writeFileSync(join(run2, 'session', 'controller-state.json'), JSON.stringify({ stage: 'drive', endStatus: 'timeout', helperCostUsd: 0 }, null, 1));
-  const env2 = { ...process.env, BENCH_RUN_DIR: run2, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_DIR_OVERRIDE: fakeBenchDir };
+  const emptyBench = mkdtempSync(join(tmpdir(), 'bench-eval-test2-benchdir-'));
+  const env2 = { ...process.env, BENCH_RUN_DIR: run2, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_DIR_OVERRIDE: emptyBench };
   const r = spawnSync('node', [join(ROOT, 'evaluators', 'teardown-fallback.mjs')], { cwd: ROOT, env: env2, encoding: 'utf8' });
-  check('teardown-fallback.mjs runs save+report when save never ran', r.status === 0 && existsSync(join(run2, 'session', '.save-done')), r.stdout + r.stderr);
+  // nothing was saved (no agent-report.md / tokens.md): report still written, but NO marker
+  check('teardown-fallback.mjs runs save+report when save never ran (partial save: no marker)', r.status === 0 && !existsSync(join(run2, 'session', '.save-done')) && /Save incomplete/.test(readFileSync(join(run2, 'report.md'), 'utf8')), r.stdout + r.stderr);
+  rmSync(emptyBench, { recursive: true, force: true });
   const report2 = readFileSync(join(run2, 'report.md'), 'utf8');
   check('teardown-fallback.mjs set status to the stored endStatus', /^status: timeout$/m.test(report2), report2.match(/^status:.*$/m)?.[0]);
   rmSync(run2, { recursive: true, force: true });

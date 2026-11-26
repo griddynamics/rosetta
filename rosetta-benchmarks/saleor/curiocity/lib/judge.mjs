@@ -6,7 +6,7 @@
 // assistant/operator did by hand around them.
 //
 // No dependencies (D6).
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, realpathSync, renameSync, statSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -74,6 +74,48 @@ export function prepJudgeFolder(dir, task = 'small') {
   }
   writeFileSync(join(dir, `task-${task}.md`), buildTaskMd(task));
   return { preppedRepos: !ready };
+}
+
+/** `~/.claude.json` by default (the judge runs on the operator's own login, D22, with no
+ *  `CLAUDE_CONFIG_DIR`); `BENCH_CLAUDE_JSON` overrides it for the offline test, which must
+ *  never touch the real file. */
+export function claudeJsonPath() {
+  return process.env.BENCH_CLAUDE_JSON || join(homedir(), '.claude.json');
+}
+
+/** Folder-trust pre-seeding (autonomous judge start). Claude Code shows the interactive
+ *  "Is this a project you created or one you trust?" dialog on the first start in a new
+ *  folder. That dialog ignores keys for roughly its first second, while the engine's
+ *  `dialogPatterns` rules fire once, at the moment the text first appears -- so the rule's
+ *  keys are lost and the judge sat on the dialog for the whole 1 h freeze window (S-CC-06,
+ *  2026-11-23; measured with a PTY probe: keys sent at once fail, keys sent >= 1 s after the
+ *  dialog appears work). The main case avoids the dialog the same way: `setup.mjs` checks
+ *  `hasTrustDialogAccepted: true` for the workspace (D15). Here the evaluator sets that one
+ *  key for the judge folder. Only `projects[<dir>].hasTrustDialogAccepted` is touched; the
+ *  file is rewritten atomically (temp file + rename, same mode) and re-read to confirm,
+ *  because other Claude Code sessions may rewrite the same file. Returns
+ *  `{ status: 'already' | 'set' | 'skipped', detail }`; never throws. */
+export function ensureFolderTrusted(dir, cfgPath = claudeJsonPath()) {
+  try {
+    if (!existsSync(cfgPath)) return { status: 'skipped', detail: `${cfgPath} does not exist (not logged in?)` };
+    const target = realpathSync(dir);
+    const read = () => JSON.parse(readFileSync(cfgPath, 'utf8'));
+    const trusted = (cfg) => cfg?.projects?.[target]?.hasTrustDialogAccepted === true;
+    if (trusted(read())) return { status: 'already', detail: `${target} is already trusted` };
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const cfg = read(); // re-read on every attempt: never write back a stale copy
+      cfg.projects = cfg.projects && typeof cfg.projects === 'object' ? cfg.projects : {};
+      cfg.projects[target] = { ...(cfg.projects[target] || {}), hasTrustDialogAccepted: true };
+      const tmp = `${cfgPath}.bench-trust-${process.pid}`;
+      writeFileSync(tmp, JSON.stringify(cfg, null, 2) + '\n', { mode: statSync(cfgPath).mode & 0o777 });
+      renameSync(tmp, cfgPath);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
+      if (trusted(read())) return { status: 'set', detail: `${target}: hasTrustDialogAccepted set in ${cfgPath} (attempt ${attempt})` };
+    }
+    return { status: 'skipped', detail: `could not keep hasTrustDialogAccepted for ${target} in ${cfgPath} (concurrent rewrites)` };
+  } catch (err) {
+    return { status: 'skipped', detail: `${err && err.message ? err.message : err}` };
+  }
 }
 
 /** §6 step 1's "copies the task's inputs from section 4 word for word" — Starter Prompt +
@@ -223,6 +265,9 @@ export function prepVerificationFolder(dir, runId, runDir) {
   for (const f of ['saleor.diff', 'saleor-dashboard.diff', 'react-storefront.diff', 'agent-report.md']) {
     const src = join(runDir, f);
     if (existsSync(src)) copyFileSync(src, join(target, f));
+    // A file the run did not produce must not stay behind from an earlier run (2026-11-25: the
+    // verification subagent read the previous run's agent-report.md).
+    else rmSync(join(target, f), { force: true });
   }
   return target;
 }
@@ -296,16 +341,52 @@ const VALID_STATUSES = ['implemented', 'partially', 'not implemented', 'not appl
  *  "found implemented in the diff" (templates/README.md's own definition of the numerator),
  *  so they do not count toward verified_in_code's numerator -- a partial implementation is a
  *  real gap the judge/operator must still see, not silently rounded up to "verified". */
+/** Normalises one status cell: markdown emphasis (`**implemented**`, `_partially_`, backticks,
+ *  strike-through) and trailing punctuation are stripped, case and inner spacing are folded.
+ *  Without this a bold status silently dropped the whole row (step 0.3 result lost). */
+function normalizeStatus(cell) {
+  return String(cell || '')
+    .replace(/[*`~]/g, '')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+    .replace(/[.:;,]+$/, '')
+    .trim();
+}
+
+/** Parses every markdown table row of the verification reply: `{ line, item, status }` for
+ *  rows with a recognised status, and the raw lines of rows whose status is not one of the
+ *  four allowed values (`unrecognized`). Header and separator rows are skipped. Rows with only
+ *  two cells (`| item | status |`, no evidence column) are accepted. Never throws. */
+export function parseVerificationTable(reply) {
+  const rows = [];
+  const unrecognized = [];
+  for (const raw of String(reply || '').split('\n')) {
+    const line = raw.trim();
+    if (!line.startsWith('|')) continue;
+    if (/^[\s:|-]+$/.test(line)) continue; // separator
+    const cells = line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map((c) => c.trim());
+    if (cells.length < 2) continue;
+    const status = normalizeStatus(cells[1]);
+    if (status === 'status') continue; // header
+    if (VALID_STATUSES.includes(status)) rows.push({ line, item: cells[0], status });
+    else unrecognized.push(line);
+  }
+  return { rows, unrecognized };
+}
+
+/** Table rows whose status cell is none of the four allowed values. They count toward
+ *  neither side of `verified_in_code`; the evaluator lists them in report section 8 so an
+ *  operator sees them instead of a silently smaller denominator. */
+export function verificationUnrecognizedRows(reply) {
+  return parseVerificationTable(reply).unrecognized;
+}
+
 export function summarizeVerification(reply) {
-  const rows = (reply.match(/\|[^\n]*\|[^\n]*\|[^\n]*\|/g) || []).filter((r) => !/^\|\s*item\s*\|/i.test(r) && !/^\|\s*-+\s*\|/.test(r));
-  const statuses = rows
-    .map((r) => {
-      const cells = r.split('|').map((c) => c.trim().toLowerCase());
-      return cells[2]; // "| item | status | evidence |" -> index 2
-    })
-    .filter((s) => VALID_STATUSES.includes(s));
-  const checked = statuses.filter((s) => s !== 'not applicable');
+  const { rows } = parseVerificationTable(reply);
+  const checked = rows.filter((r) => r.status !== 'not applicable');
   if (!checked.length) return '';
-  const implemented = checked.filter((s) => s === 'implemented').length;
+  const implemented = checked.filter((r) => r.status === 'implemented').length;
   return `${implemented}/${checked.length}`;
 }

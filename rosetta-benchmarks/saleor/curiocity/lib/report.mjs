@@ -98,7 +98,9 @@ export function usageTotals(usage) {
 export function writeUsage(reportPath, usageT1, usageT2, mainModel) {
   let text = readFileSync(reportPath, 'utf8');
   const rows = [];
-  for (const [model, u] of Object.entries(usageT2.modelUsage || {})) {
+  // Either snapshot may be missing (not taken, or its screen unparseable): that side is left
+  // out, never replaced by the other one.
+  for (const [model, u] of Object.entries((usageT2 && usageT2.modelUsage) || {})) {
     const role = model === mainModel ? 'main' : 'subagent / runner-internal';
     rows.push(
       `| ${model} | ${role} | ${u.inputTokens || 0} | ${u.outputTokens || 0} | ` +
@@ -110,7 +112,9 @@ export function writeUsage(reportPath, usageT1, usageT2, mainModel) {
     '| --- | --- | ---: | ---: | ---: | ---: | ---: |\n' + rows.join('\n'),
   );
   const pick = (u) =>
-    JSON.stringify(
+    !u || !u.modelUsage || !Object.keys(u.modelUsage).length
+      ? '(not measured: no parseable /usage per-model row)'
+      : JSON.stringify(
       {
         total_cost_usd: u.total_cost_usd,
         modelUsage: u.modelUsage,

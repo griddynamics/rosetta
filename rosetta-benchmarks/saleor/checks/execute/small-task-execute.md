@@ -133,7 +133,7 @@ Then, only on the last run (both PASS, or a case still fails after the third fol
 
 - UI only: `operator_score: 3`, `operator_merge_ready: no`. Strong: `UI tests passed.` Weak: `API tests did not pass.`
 - API only: `operator_score: 4`, `operator_merge_ready: no`. Strong: `API tests passed.` Weak: `UI tests did not pass.`
-- Both: `operator_score: 5`, `operator_merge_ready: yes`. Strong: `All tests passed.` Weak: `All tests passed.`
+- Both: `operator_score: 5`, `operator_merge_ready: yes`. Strong: `All tests passed.` Weak: `N/A` when no case follow-up was sent before this run, or `Tests passed only after fixes.` when at least one was sent (the driver gives that number).
 - Neither: `operator_score: 1`, `operator_merge_ready: no`. Strong: `No test passed.` Weak: `UI tests did not pass. API tests did not pass.`
 
 Put the strong and weak sentences on the Notes lines `Strong point of the method in this run` and `Weak point of the method in this run`. Set `done_checks_passed` to the number of Done when lines in `result.md` that say pass, not counting local tests or cleanup.
