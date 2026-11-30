@@ -8,6 +8,7 @@
 // reading the `status` field `report.mjs` just wrote.
 //
 // No dependencies (D6).
+import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import * as bs from '../lib/bench-source.mjs';
 import * as H from '../lib/claude-helper.mjs';
@@ -38,6 +39,8 @@ async function main() {
     // / 8h in config.json) — the last real Python run's after-run phase took ~4h (F8); 6h
     // leaves headroom for this call while still being comfortably under the outer cap.
     const { result: reply, costUsd } = H.session(prompt, [], [bs.SB, v.BENCH_DIR], env, { effort: 'high', timeoutMs: 6 * 3600_000 });
+    mkdirSync(join(RUN, 'session'), { recursive: true });
+    appendFileSync(join(RUN, 'session', 'after-run-cost.jsonl'), JSON.stringify(costUsd ?? 0) + '\n');
     const ok = /after-run: done/.test(reply);
     R.addNote(REPORT, `After-run checks (helper session): ${reply.trim().split('\n').pop() || '(no reply)'}`);
     process.stdout.write(JSON.stringify({ values: [{ name: 'after_run_ran', value: 100 }, { name: 'after_run_ok', value: ok ? 100 : 0 }], costUsd }));

@@ -16,6 +16,7 @@
 //
 // No dependencies (D6).
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { CONTINUE } from '../lib/claude-helper.mjs';
 import { dirname, join } from 'node:path';
 
@@ -56,29 +57,33 @@ export function statePath(jPath) {
  *  comment), and its mtime is strictly after `afterMs` (or always, when `afterMs` is null —
  *  the very first gate, checked against the controller's own start time instead, see
  *  `main()`). Never throws: any read/parse problem is simply "not ready yet". */
+function readScore(path, method) {
+  try {
+    const before = statSync(path);
+    const bytes = readFileSync(path);
+    const after = statSync(path);
+    if (before.ino !== after.ino || before.ctimeMs !== after.ctimeMs || after.size !== bytes.length) return null;
+    const run = JSON.parse(bytes).runs?.[method];
+    if (!Number.isFinite(run?.totals?.total)) return null;
+    return { run, mtimeMs: after.mtimeMs, digest: createHash('sha256').update(bytes).digest('hex') };
+  } catch {
+    return null;
+  }
+}
+
 export function jsonTotalsReady(path, method, afterMs) {
-  if (!existsSync(path)) return false;
-  let st;
-  try {
-    st = statSync(path);
-  } catch {
-    return false;
-  }
-  if (afterMs !== null && afterMs !== undefined && st.mtimeMs <= afterMs) return false;
-  let data;
-  try {
-    data = JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return false;
-  }
-  const run = data && data.runs && data.runs[method];
-  return !!(run && run.totals && typeof run.totals.total === 'number');
+  const score = readScore(path, method);
+  return Boolean(score && (afterMs == null || score.mtimeMs > afterMs));
 }
 
 export function loadState(jPath) {
   const p = statePath(jPath);
-  if (existsSync(p)) return JSON.parse(readFileSync(p, 'utf8'));
-  return { stage: 'await-rate', startMs: null, lastSentAt: null, lastMsgAt: null, nudges: 0, endStatus: null };
+  const attempt = process.env.BENCH_JUDGE_ATTEMPT;
+  if (existsSync(p)) {
+    const saved = JSON.parse(readFileSync(p, 'utf8'));
+    if (!attempt || saved.attempt === attempt) return saved;
+  }
+  return { attempt, stage: 'await-rate', startMs: null, lastSentAt: null, lastMsgAt: null, nudges: 0, endStatus: null };
 }
 
 export function saveState(state, jPath) {
@@ -89,6 +94,40 @@ export function saveState(state, jPath) {
 
 function emit(action, extra = {}) {
   process.stdout.write(JSON.stringify({ action, ...extra }));
+}
+
+export function scoreDigest(path) {
+  return createHash('sha256').update(readFileSync(path)).digest('hex');
+}
+
+// Claude writes task completion as a user-role notification tied to the original Agent call.
+function validatorProgress(transcript, approvedAt) {
+  if (!transcript || !existsSync(transcript)) return { pending: false, completion: null };
+  const launches = new Set();
+  let completion = null;
+  for (const line of readFileSync(transcript, 'utf8').split('\n')) {
+    let row;
+    try { row = JSON.parse(line); } catch { continue; }
+    const at = Date.parse(row.timestamp);
+    if (!Number.isFinite(at) || at < approvedAt) continue;
+    const content = row.message?.content;
+    const blocks = typeof content === 'string' ? [{ type: 'text', text: content }] : content;
+    if (!Array.isArray(blocks)) continue;
+    for (const block of blocks) {
+      if (row.type === 'assistant' && block.type === 'tool_use' && ['Agent', 'Task'].includes(block.name)
+          && /\bvalidator\b/i.test(block.input?.description) && block.id) {
+        launches.add(block.id);
+        completion = null;
+      }
+      if (row.type !== 'user' || block.type !== 'text' || !block.text?.startsWith('<task-notification>')) continue;
+      const id = /<tool-use-id>([^<]+)<\/tool-use-id>/.exec(block.text)?.[1];
+      if (!launches.has(id)) continue;
+      launches.delete(id);
+      const status = /<status>([^<]+)<\/status>/.exec(block.text)?.[1];
+      completion = status === 'completed' ? { id, completedAt: at } : null;
+    }
+  }
+  return { pending: launches.size > 0, completion };
 }
 
 /** One event (`stop` or `idle`): both are handled identically — this controller never
@@ -102,7 +141,25 @@ export function handleEvent(input, state, method, jPath, now = Date.now()) {
   if (state.stage === 'done') return { action: 'end', status: state.endStatus || 'done' };
 
   const gateFrom = state.lastSentAt === null ? state.startMs : state.lastSentAt;
-  const ready = jsonTotalsReady(jPath, method, gateFrom);
+  const score = readScore(jPath, method);
+  let ready = score && score.mtimeMs > gateFrom;
+  let nudge = NUDGE;
+  if (state.stage === 'await-validate') {
+    const approved = state.approvedAtMs ?? state.lastMsgAt;
+    if (now - approved >= MAX_BG_WAIT_MS) {
+      state.stage = 'done';
+      state.endStatus = 'infra-fail';
+      return { action: 'end', status: 'infra-fail' };
+    }
+    if (input.backgroundTasks?.length) return { action: 'wait', reason: 'validator still running' };
+    const { pending, completion: proof } = validatorProgress(input.transcriptPath, approved);
+    if (pending) return { action: 'wait', reason: 'validator still running' };
+    nudge += proof
+      ? ' Record your decisions on the completed validator review in the objections array and rerun the totals script.'
+      : ' Run a fresh background Agent named "validator" on the approved score, wait for its completion, then record your decisions and rerun the totals script.';
+    ready = ready && proof && score.mtimeMs > proof.completedAt && Array.isArray(score.run.objections);
+    if (ready) state.validation = { ...proof, scoreDigest: score.digest };
+  }
 
   if (!ready) {
     const sinceMsg = now - (state.lastMsgAt ?? state.startMs);
@@ -117,17 +174,7 @@ export function handleEvent(input, state, method, jPath, now = Date.now()) {
       return { action: 'end', status: 'infra-fail' };
     }
     state.lastMsgAt = now;
-    return { action: 'send', text: NUDGE, kind: 'nudge' };
-  }
-
-  // Final stage: a JSON write is not enough while the validator subagent still runs (it may
-  // rewrite the JSON). Wait WITHOUT mutating state so the same write still counts as ready
-  // on the next event; bounded by MAX_BG_WAIT_MS since the last message.
-  if (state.stage === 'await-validate') {
-    const bgNow = Array.isArray(input.backgroundTasks) && input.backgroundTasks.length > 0;
-    if (bgNow && now - (state.lastMsgAt ?? state.startMs) < MAX_BG_WAIT_MS) {
-      return { action: 'wait', reason: 'validator still running' };
-    }
+    return { action: 'send', text: nudge, kind: 'nudge' };
   }
 
   state.nudges = 0;
@@ -136,7 +183,7 @@ export function handleEvent(input, state, method, jPath, now = Date.now()) {
   // yet" case exactly `mtime === lastSentAt` (never `>`), immune to any clock-vs-mtime
   // precision mismatch between this process's `Date.now()` (integer ms) and the
   // filesystem's `mtimeMs` (sub-ms) landing in the same millisecond.
-  state.lastSentAt = statSync(jPath).mtimeMs;
+  state.lastSentAt = score.mtimeMs;
   state.lastMsgAt = now;
   if (state.stage === 'await-rate') {
     state.stage = 'await-fix';
@@ -144,6 +191,7 @@ export function handleEvent(input, state, method, jPath, now = Date.now()) {
   }
   if (state.stage === 'await-fix') {
     state.stage = 'await-validate';
+    state.approvedAtMs = now;
     return { action: 'send', text: APPROVE, kind: 'approve' };
   }
   // await-validate (step 9's totals re-run) -> end.

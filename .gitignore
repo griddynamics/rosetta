@@ -15,6 +15,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!/rosetta-benchmarks/saleor/curiocity/lib/
 lib64/
 parts/
 sdist/

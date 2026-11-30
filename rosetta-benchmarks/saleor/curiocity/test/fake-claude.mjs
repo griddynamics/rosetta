@@ -23,7 +23,7 @@ if (process.env.FAKE_STDIN_LOG) {
   const { appendFileSync } = await import('node:fs');
   appendFileSync(process.env.FAKE_STDIN_LOG, stdin + '\n=====END=====\n');
 }
-const costUsd = 0.001;
+const costUsd = Number(process.env.FAKE_COST_USD ?? 0.001);
 
 function reply(structured) {
   process.stdout.write(JSON.stringify({ total_cost_usd: costUsd, is_error: false, structured_output: structured, result: 'ok' }));

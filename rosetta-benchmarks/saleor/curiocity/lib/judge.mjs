@@ -6,9 +6,10 @@
 // assistant/operator did by hand around them.
 //
 // No dependencies (D6).
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, realpathSync, renameSync, statSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, realpathSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import * as bs from './bench-source.mjs';
 import * as H from './claude-helper.mjs';
@@ -83,38 +84,24 @@ export function claudeJsonPath() {
   return process.env.BENCH_CLAUDE_JSON || join(homedir(), '.claude.json');
 }
 
-/** Folder-trust pre-seeding (autonomous judge start). Claude Code shows the interactive
- *  "Is this a project you created or one you trust?" dialog on the first start in a new
- *  folder. That dialog ignores keys for roughly its first second, while the engine's
- *  `dialogPatterns` rules fire once, at the moment the text first appears -- so the rule's
- *  keys are lost and the judge sat on the dialog for the whole 1 h freeze window (S-CC-06,
- *  2026-11-23; measured with a PTY probe: keys sent at once fail, keys sent >= 1 s after the
- *  dialog appears work). The main case avoids the dialog the same way: `setup.mjs` checks
- *  `hasTrustDialogAccepted: true` for the workspace (D15). Here the evaluator sets that one
- *  key for the judge folder. Only `projects[<dir>].hasTrustDialogAccepted` is touched; the
- *  file is rewritten atomically (temp file + rename, same mode) and re-read to confirm,
- *  because other Claude Code sessions may rewrite the same file. Returns
- *  `{ status: 'already' | 'set' | 'skipped', detail }`; never throws. */
-export function ensureFolderTrusted(dir, cfgPath = claudeJsonPath()) {
+/** Use Claude's native dialog and config writer so concurrent project updates retain
+ *  Claude's own locking and merge semantics. A custom config needs an explicit test CLI. */
+export function ensureFolderTrusted(dir, cfgPath = claudeJsonPath(), binary = process.env.BENCH_CLAUDE_BIN) {
   try {
-    if (!existsSync(cfgPath)) return { status: 'skipped', detail: `${cfgPath} does not exist (not logged in?)` };
     const target = realpathSync(dir);
-    const read = () => JSON.parse(readFileSync(cfgPath, 'utf8'));
-    const trusted = (cfg) => cfg?.projects?.[target]?.hasTrustDialogAccepted === true;
-    if (trusted(read())) return { status: 'already', detail: `${target} is already trusted` };
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      const cfg = read(); // re-read on every attempt: never write back a stale copy
-      cfg.projects = cfg.projects && typeof cfg.projects === 'object' ? cfg.projects : {};
-      cfg.projects[target] = { ...(cfg.projects[target] || {}), hasTrustDialogAccepted: true };
-      const tmp = `${cfgPath}.bench-trust-${process.pid}`;
-      writeFileSync(tmp, JSON.stringify(cfg, null, 2) + '\n', { mode: statSync(cfgPath).mode & 0o777 });
-      renameSync(tmp, cfgPath);
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
-      if (trusted(read())) return { status: 'set', detail: `${target}: hasTrustDialogAccepted set in ${cfgPath} (attempt ${attempt})` };
-    }
-    return { status: 'skipped', detail: `could not keep hasTrustDialogAccepted for ${target} in ${cfgPath} (concurrent rewrites)` };
+    const trusted = () => JSON.parse(readFileSync(cfgPath, 'utf8')).projects?.[target]?.hasTrustDialogAccepted === true;
+    if (trusted()) return { status: 'already', detail: `${target} is already trusted` };
+    if (!binary && cfgPath !== join(homedir(), '.claude.json')) return { status: 'skipped', detail: 'custom profile requires an explicit Claude binary' };
+    const helper = fileURLToPath(new URL('./trust-folder.py', import.meta.url));
+    const env = H.helperEnv(process.env);
+    if (cfgPath !== join(homedir(), '.claude.json')) env.CLAUDE_CONFIG_DIR = dirname(cfgPath);
+    const r = spawnSync('python3', [helper, binary || 'claude', target, cfgPath], {
+      env, encoding: 'utf8', timeout: 40_000,
+    });
+    if (r.status === 0 && trusted()) return { status: 'set', detail: `Claude trusted ${target}` };
+    return { status: 'skipped', detail: `Claude did not confirm folder trust for ${target}` };
   } catch (err) {
-    return { status: 'skipped', detail: `${err && err.message ? err.message : err}` };
+    return { status: 'skipped', detail: err.message };
   }
 }
 
@@ -240,6 +227,7 @@ export function buildFirstMessage({ task, runner, method, runDir, baselineDir, b
   const baselineDirectives = runDirectives(join(baselineDir, 'report.md'), env);
   return (
     `Judge the diffs of the ${task} task on ${runner}, method ${method}. FOLLOW ${scoreDiffsPath} EXACTLY (read it first, completely).\n\n` +
+    'After approval, launch the validator as a background Agent with "validator" in its description. After its completion notification, record the objections array and rerun the totals script, including when there are no objections.\n\n' +
     'Inputs (all paths absolute):\n' +
     `- Judge prompt: ${scoreDiffsPath}\n` +
     `- Run to RATE: ${runDir}/ (diffs saleor.diff, saleor-dashboard.diff, react-storefront.diff).\n` +
@@ -364,13 +352,13 @@ export function parseVerificationTable(reply) {
   const unrecognized = [];
   for (const raw of String(reply || '').split('\n')) {
     const line = raw.trim();
-    if (!line.startsWith('|')) continue;
+    if (!line.includes('|')) continue;
     if (/^[\s:|-]+$/.test(line)) continue; // separator
     const cells = line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map((c) => c.trim());
-    if (cells.length < 2) continue;
+    if (cells.length < 2) { unrecognized.push(line); continue; }
     const status = normalizeStatus(cells[1]);
     if (status === 'status') continue; // header
-    if (VALID_STATUSES.includes(status)) rows.push({ line, item: cells[0], status });
+    if (cells[0] && VALID_STATUSES.includes(status)) rows.push({ line, item: cells[0], status });
     else unrecognized.push(line);
   }
   return { rows, unrecognized };
@@ -384,7 +372,8 @@ export function verificationUnrecognizedRows(reply) {
 }
 
 export function summarizeVerification(reply) {
-  const { rows } = parseVerificationTable(reply);
+  const { rows, unrecognized } = parseVerificationTable(reply);
+  if (unrecognized.length) return '';
   const checked = rows.filter((r) => r.status !== 'not applicable');
   if (!checked.length) return '';
   const implemented = checked.filter((r) => r.status === 'implemented').length;

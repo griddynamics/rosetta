@@ -16,10 +16,11 @@
 // back to their own best-effort lookups (see lib/finish-report.mjs).
 //
 // No dependencies (D6).
-import { saveAlreadyDone, runSave, runReportFinish, loadControllerState } from '../lib/finish-report.mjs';
+import { reportAlreadyDone, updateFinalUsage, saveAlreadyDone, runSave, runReportFinish, loadControllerState } from '../lib/finish-report.mjs';
 
 function main() {
-  if (saveAlreadyDone()) {
+  if (saveAlreadyDone() && reportAlreadyDone()) {
+    updateFinalUsage();
     process.stdout.write('teardown-fallback: save already ran; nothing to do\n');
     return;
   }
@@ -32,7 +33,8 @@ function main() {
     process.stderr.write(`teardown-fallback: save failed: ${err && err.message ? err.message : err}\n`);
   }
   try {
-    runReportFinish(status, {});
+    if (reportAlreadyDone()) updateFinalUsage();
+    else runReportFinish(status);
   } catch (err) {
     process.stderr.write(`teardown-fallback: report failed: ${err && err.message ? err.message : err}\n`);
   }

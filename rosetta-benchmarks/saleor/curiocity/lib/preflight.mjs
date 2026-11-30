@@ -20,10 +20,14 @@ export const REQUIRED_EFFORT = 'medium';
 
 /** `effortLevel` as written in the method config dir's settings.json, or `null` when the
  *  file or the field cannot be read. */
+function effectiveEffort(settings) {
+  return settings.env?.CLAUDE_CODE_EFFORT_LEVEL ?? settings.effortLevel ?? null;
+}
+
 export function readEffortLevel(claudeConfigDir) {
   try {
     const settings = JSON.parse(readFileSync(join(claudeConfigDir, 'settings.json'), 'utf8'));
-    return typeof settings.effortLevel === 'string' ? settings.effortLevel : null;
+    return effectiveEffort(settings);
   } catch {
     return null;
   }
@@ -37,7 +41,7 @@ export function preflightModelEffortOk(claudeConfigDir) {
   try {
     const settings = JSON.parse(readFileSync(join(claudeConfigDir, 'settings.json'), 'utf8'));
     const model = settings.model;
-    return Boolean(model) && model !== 'auto' && settings.effortLevel === REQUIRED_EFFORT;
+    return Boolean(model) && model !== 'auto' && effectiveEffort(settings) === REQUIRED_EFFORT;
   } catch {
     return false;
   }

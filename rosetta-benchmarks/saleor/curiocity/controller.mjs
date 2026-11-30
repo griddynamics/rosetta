@@ -19,6 +19,8 @@
 // generic case driver).
 //
 // No dependencies (D6).
+import { parseUsageScreen } from './lib/usage-screen.mjs';
+export { parseUsageScreen };
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, renameSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pid } from 'node:process';
@@ -128,49 +130,6 @@ function methodSection() {
 export function methodVars() {
   const step1 = bs.stepBlock(methodSection(), 1, 'bash');
   return rawMethodVars(step1, baseEnv(), bs.REPO);
-}
-
-/** `/usage` screen parser (D12): Claude Code prints rounded values like "287.0k" — parsed
- *  back to an approximate integer token count (noted as rounded in report §8, per D12's
- *  "new known issue"). Returns the same shape as a `result`-event usage snapshot
- *  ({total_cost_usd, modelUsage, num_turns, session_id}) so lib/report.mjs's writers can
- *  stay agnostic of the source. */
-export function parseUsageScreen(screen) {
-  // R2: a real captured `/usage` screen uses `\r` as the line separator (raw PTY capture,
-  // S0-SPIKE.md's usage-screen.txt sample), not `\n`; normalize both to the same split.
-  const text = (screen || '').replace(/\r/g, '\n');
-  const num = (s) => {
-    const m = /([\d.]+)\s*([km]?)/i.exec(s.trim());
-    if (!m) return 0;
-    const n = parseFloat(m[1]);
-    const mult = { k: 1e3, m: 1e6, '': 1 }[m[2].toLowerCase()];
-    return Math.round(n * mult);
-  };
-  // R2: the total must come from the "Total cost: $x" line specifically, not the first "$"
-  // anywhere in the screen (a per-model "($x)" cost can appear before it in the real format).
-  const totalMatch = /Total cost:\s*\$\s*([\d.]+)/i.exec(text);
-  const total_cost_usd = totalMatch ? parseFloat(totalMatch[1]) : 0;
-  const modelUsage = {};
-  // Claude Code's `/usage` lists one row per model. Two observed shapes (R2):
-  // - real screen (S0-SPIKE.md sample): "<model>:  <in> input, <out> output, <cache read>
-  //   cache read, <cache write> cache write ($<per-model cost>)", e.g.
-  //   "claude-sonnet-5-5:  1.6k input, 755 output, 287.0k cache read, 41.0k cache write ($0.1622)".
-  // - abbreviated (older captures): "<model>  <in> in, <out> out[, ... cache read][, ...
-  //   cache write]" with no colon and no per-model cost.
-  const lineRe =
-    /^\s*([\w.-]+):?\s+([\d.]+[km]?)\s*in(?:put)?,\s*([\d.]+[km]?)\s*out(?:put)?(?:,\s*([\d.]+[km]?)\s*cache read)?(?:,\s*([\d.]+[km]?)\s*cache write)?(?:\s*\(\$\s*([\d.]+)\s*\))?/i;
-  for (const line of text.split('\n')) {
-    const m = lineRe.exec(line.trim());
-    if (!m) continue;
-    modelUsage[m[1]] = {
-      inputTokens: num(m[2]),
-      outputTokens: num(m[3]),
-      cacheReadInputTokens: m[4] ? num(m[4]) : 0,
-      cacheCreationInputTokens: m[5] ? num(m[5]) : 0,
-      costUSD: m[6] ? parseFloat(m[6]) : 0, // per-model cost from "($x)" when the screen gives one (R2)
-    };
-  }
-  return { total_cost_usd, modelUsage, num_turns: null, session_id: null, raw: text };
 }
 
 /** `<ctrlDir>/statusline.json` (profile `captureStatusLine: true`), read at T2 for
@@ -414,12 +373,9 @@ function handleUsage(input, state, v) {
     // and take it from the next Stop/idle event, whose value includes this turn.
     state.agentPureMsT1 = null;
     state.pendingT1 = true;
-    R.setFields(REPORT, { t1: isoMin() });
+    R.setFields(REPORT, { t1: state.lastTurnEndMs ? isoMin(new Date(state.lastTurnEndMs)) : '' });
     mkdirSync(join(RUN, 'session'), { recursive: true });
     writeFileSync(join(RUN, 'session', 'usage-t1.json'), JSON.stringify(parsed, null, 1));
-    if (input.sessionId && !existsSync(AGENT_SESSION_ID_PATH)) {
-      writeFileSync(AGENT_SESSION_ID_PATH, input.sessionId + '\n');
-    }
     const step7 = bs.stepBlock(methodSection(), 7, 'text').trim();
     const askedHidden = Array.from(new Set(state.questions.filter((q) => q.source === 'hidden').flatMap((q) => q.rows)));
     state.asked = askedHidden;
@@ -464,7 +420,7 @@ function handleUsage(input, state, v) {
     // T2 = the Stop that ended the last agent turn, not "now": the operator E2E check and the
     // post-fix drive run before this usage snapshot and are not agent time.
     const lastEnd = state.lastTurnEndMs ? isoMin(new Date(state.lastTurnEndMs)) : null;
-    R.setFields(REPORT, { t2: anyFollowup || !t1Field ? lastEnd || isoMin() : t1Field });
+    R.setFields(REPORT, { t2: anyFollowup || !t1Field ? lastEnd || '' : t1Field });
     if (!anyFollowup) {
       R.addNote(
         REPORT,
@@ -523,8 +479,34 @@ function runOperatorCheckStep(state, v) {
   return emit('usage', { costUsd: costDelta(state) });
 }
 
+function recordTurnEnd(input, state, isStop) {
+  const message = (input.lastMessage || '').trim();
+  if (!message) return;
+  if (input.transcriptPath && existsSync(input.transcriptPath)) {
+    const lines = readFileSync(input.transcriptPath, 'utf8').trimEnd().split('\n');
+    for (let i = lines.length - 1; i >= 0; i--) {
+      let row;
+      try { row = JSON.parse(lines[i]); } catch { continue; }
+      if (row.type !== 'assistant' || row.message?.stop_reason !== 'end_turn') continue;
+      const at = Date.parse(row.timestamp);
+      if (!Number.isFinite(at) || at > Date.now()) continue;
+      if (at < (state.lastSendAtMs || 0)) break;
+      const body = row.message.content;
+      const text = Array.isArray(body) ? body.filter(b => b.type === 'text').map(b => b.text).join('\n') : body;
+      if (text?.trim() !== message) continue;
+      state.lastTurnEndMs = at;
+      state.lastTurnMessage = message;
+      return;
+    }
+  }
+  if (isStop || message !== state.lastTurnMessage || state.lastTurnEndMs < state.lastSendAtMs) {
+    state.lastTurnEndMs = isStop ? Date.now() : null;
+    state.lastTurnMessage = message;
+  }
+}
+
 function handleIdle(input, state, env) {
-  state.lastTurnEndMs = Date.now();
+  recordTurnEnd(input, state, false);
   // The engine already re-classifies the last final message the same way on `idle` (§6).
   if (!input.lastMessage) {
     // Nothing to classify: treat as a waiting-continuation, same idle-continue ladder.
@@ -583,7 +565,7 @@ function handleDoneTransition(input, state) {
 }
 
 function handleStop(input, state, env, v) {
-  state.lastTurnEndMs = Date.now(); // stale Stops never reach here (filtered in main)
+  recordTurnEnd(input, state, true);
   tagMenuAnswers(input.qna, state, env);
 
   // Grading the stop right after the controller's own hidden-check message is done WITHOUT
@@ -628,6 +610,10 @@ async function main() {
   const input = JSON.parse(raw);
   const state = loadState();
   mkdirSync(join(RUN, 'session'), { recursive: true });
+
+  if (input.sessionId && !existsSync(AGENT_SESSION_ID_PATH)) {
+    writeFileSync(AGENT_SESSION_ID_PATH, input.sessionId + '\n');
+  }
 
   // A Stop queued during the controller's previous long call and delivered right after its
   // `send` belongs to an earlier turn. Keep the turn open (`wait`) and touch nothing else: no

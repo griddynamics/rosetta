@@ -53,7 +53,7 @@ export function setFields(reportPath, fields) {
   const rest = text.slice(sepIdx);
   for (const [k, v] of Object.entries(fields)) {
     const re = new RegExp(`^${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:.*$`, 'm');
-    head = head.replace(re, `${k}: ${v}`);
+    head = head.replace(re, () => `${k}: ${v}`);
   }
   writeFileSync(reportPath, head + rest);
 }
@@ -61,8 +61,8 @@ export function setFields(reportPath, fields) {
 /** Port of `get_field`. */
 export function getField(reportPath, key) {
   const text = readFileSync(reportPath, 'utf8');
-  const re = new RegExp(`^${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:\\s*([^#\\n]*)`, 'm');
-  const m = re.exec(text);
+  const re = new RegExp(`^${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:[ \\t]*([^#\\r\\n]*)`, 'm');
+  const m = re.exec(text.split('\n---\n', 1)[0]);
   return m ? m[1].trim() : '';
 }
 
@@ -84,13 +84,15 @@ export function writeHiddenTable(reportPath, marks) {
 /** Port of `usage_totals`: sum the `modelUsage` map of one `/usage`-equivalent snapshot. */
 export function usageTotals(usage) {
   const mu = usage.modelUsage || {};
-  const sum = (k) => Object.values(mu).reduce((a, m) => a + Number(m[k] || 0), 0);
+  const models = Object.values(mu);
+  const sum = (k) => models.length && models.every((m) => Number.isFinite(m[k]))
+    ? models.reduce((total, m) => total + m[k], 0) : '';
   return {
     input: sum('inputTokens'),
     output: sum('outputTokens'),
     cache_read: sum('cacheReadInputTokens'),
     cache_write: sum('cacheCreationInputTokens'),
-    cost: Math.round((Number(usage.total_cost_usd) || 0) * 100) / 100,
+    cost: Number.isFinite(usage.total_cost_usd) ? Math.round(usage.total_cost_usd * 100) / 100 : '',
   };
 }
 
@@ -103,8 +105,8 @@ export function writeUsage(reportPath, usageT1, usageT2, mainModel) {
   for (const [model, u] of Object.entries((usageT2 && usageT2.modelUsage) || {})) {
     const role = model === mainModel ? 'main' : 'subagent / runner-internal';
     rows.push(
-      `| ${model} | ${role} | ${u.inputTokens || 0} | ${u.outputTokens || 0} | ` +
-        `${u.cacheReadInputTokens || 0} | ${u.cacheCreationInputTokens || 0} | ${Math.round((u.costUSD || 0) * 100) / 100} |`,
+      `| ${model} | ${role} | ${u.inputTokens ?? ''} | ${u.outputTokens ?? ''} | ` +
+        `${u.cacheReadInputTokens ?? ''} | ${u.cacheCreationInputTokens ?? ''} | ${Number.isFinite(u.costUSD) ? Math.round(u.costUSD * 100) / 100 : ''} |`,
     );
   }
   text = text.replace(
@@ -112,7 +114,7 @@ export function writeUsage(reportPath, usageT1, usageT2, mainModel) {
     '| --- | --- | ---: | ---: | ---: | ---: | ---: |\n' + rows.join('\n'),
   );
   const pick = (u) =>
-    !u || !u.modelUsage || !Object.keys(u.modelUsage).length
+    !u || (!Number.isFinite(u.total_cost_usd) && !Object.keys(u.modelUsage || {}).length)
       ? '(not measured: no parseable /usage per-model row)'
       : JSON.stringify(
       {
@@ -206,11 +208,21 @@ export function fillPreflight(reportPath, opts) {
 /** Port of `add_note`: append one bullet under "## 8. Notes". */
 export function addNote(reportPath, line) {
   const text = readFileSync(reportPath, 'utf8');
+  if (text.split('\n').includes(`- ${line}`)) return;
   let out;
   if (text.includes('## 8. Notes\n\n- ')) {
-    out = text.replace('## 8. Notes\n\n', `## 8. Notes\n\n- ${line}\n`);
+    out = text.replace('## 8. Notes\n\n', () => `## 8. Notes\n\n- ${line}\n`);
   } else {
-    out = text.replace('## 8. Notes\n', `## 8. Notes\n\n- ${line}`);
+    out = text.replace('## 8. Notes\n', () => `## 8. Notes\n\n- ${line}`);
   }
   writeFileSync(reportPath, out);
+}
+
+/** Replace a single benchmark-owned note when more recent evidence becomes available. */
+export function replaceNote(reportPath, label, detail, separator = ': ') {
+  const text = readFileSync(reportPath, 'utf8');
+  const prefix = '- ' + label + separator;
+  const lines = text.split('\n').filter(line => !line.startsWith(prefix));
+  writeFileSync(reportPath, lines.join('\n'));
+  if (detail) addNote(reportPath, label + separator + detail);
 }

@@ -12,7 +12,8 @@
 // trajectoryPath, rawTranscriptPath, qnaLogPath, caseDir, agentId, agentModel, sessionId}.
 //
 // No dependencies (D6).
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, rmSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import * as bs from '../lib/bench-source.mjs';
@@ -22,19 +23,10 @@ import * as R from '../lib/report.mjs';
 import { publishSummary } from '../lib/publish-summary.mjs';
 import { baseEnv } from '../lib/shell.mjs';
 import { RUN, REPORT } from '../lib/finish-report.mjs';
-import { loadState as loadJudgeControllerState, statePath as judgeControllerStatePath } from '../judge/judge-controller.mjs';
+import { scoreDigest, loadState as loadJudgeControllerState, statePath as judgeControllerStatePath } from '../judge/judge-controller.mjs';
 
-/** R5: `judge_*` may be copied into this run's report ONLY when (a) the nested judge
- *  controller's own persisted state (judge-controller.mjs's `loadState`/`statePath`, the
- *  SAME state file it gates "done" on) says `endStatus: 'done'` -- never merely "the nested
- *  process exited 0" -- AND (b) the judge JSON itself shows the validator step (SCORE-
- *  DIFFS.md §6 step 5/"Hints" 5) actually happened: the rated run's `objections` array is
- *  present (score-diffs.py's schema comment: the judge records each conflict's
- *  accept/reject decision there; present-but-empty still proves the validator ran and found
- *  nothing). Neither check is guessed from the nested process's exit code alone, which only
- *  says the `curiocity run` invocation itself did not crash -- not that the judge session
- *  reached and recorded step 5. */
-function judgeValidatorGate(jsonPath, method) {
+// Bind the score file to the validator completion recorded by this nested attempt.
+function judgeValidatorGate(jsonPath, method, attempt) {
   let controllerState;
   try {
     controllerState = loadJudgeControllerState(jsonPath);
@@ -43,6 +35,11 @@ function judgeValidatorGate(jsonPath, method) {
   }
   if (!controllerState || controllerState.endStatus !== 'done') {
     return { ok: false, reason: `judge-controller state endStatus is ${JSON.stringify(controllerState && controllerState.endStatus)}, not "done" (${judgeControllerStatePath(jsonPath)})` };
+  }
+  const proof = controllerState.validation;
+  if (controllerState.attempt !== attempt || !proof?.id || !Number.isFinite(proof.completedAt)
+      || proof.scoreDigest !== scoreDigest(jsonPath)) {
+    return { ok: false, reason: 'missing validator completion for this attempt and score file' };
   }
   let data;
   try {
@@ -60,6 +57,7 @@ function judgeValidatorGate(jsonPath, method) {
 const METHOD = 'rosetta-flow'; // this run's method-folder name (D16's rated method)
 const RUNNER = 'claude-code';
 const TASK = 'small';
+const SCORED_MARKER = join(RUN, 'session', '.judge-scored');
 const DONE_MARKER = join(RUN, 'session', '.judge-done');
 
 /** The nested `curiocity run` invocation for the `judge` case (D21). Overridable in full
@@ -85,23 +83,40 @@ function runNestedJudgeSession(judgeCaseDir, env) {
   return spawnSync(cmd, args, { cwd: judgeCaseDir, env: cleanEnv, encoding: 'utf8', timeout: 8 * 3600_000, maxBuffer: 64 * 1024 * 1024 });
 }
 
+function publishScore() {
+  const ok = publishSummary(REPORT, RUN);
+  R.replaceNote(REPORT, 'Judge publication', ok ? 'Published summary.md and runs.csv.' : 'Publication incomplete. Retry to publish the saved score.');
+  if (ok) writeFileSync(DONE_MARKER, 'v2 ' + new Date().toISOString() + '\n');
+  process.stdout.write(JSON.stringify({ values: [{ name: 'judge_ran', value: 100 }, { name: 'judge_published', value: ok ? 100 : 0 }] }));
+}
+
 async function main() {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
   JSON.parse(raw || '{}'); // contract validation only; this case's paths are hardcoded
 
-  if (existsSync(DONE_MARKER)) {
+  if (existsSync(DONE_MARKER) && readFileSync(DONE_MARKER, 'utf8').startsWith('v2 ')) {
     process.stdout.write(JSON.stringify({ values: [{ name: 'judge_skipped', value: 100 }] }));
     return;
   }
 
   try {
+    if (existsSync(SCORED_MARKER)) return publishScore();
+    // Older releases marked scoring and publication together, including failed publications.
+    if (existsSync(DONE_MARKER) && R.getField(REPORT, 'judge_total') !== '') {
+      writeFileSync(SCORED_MARKER, 'publication pending\n');
+      return publishScore();
+    }
     const env = H.helperEnv(baseEnv());
     const { runId } = bs.runSection(METHOD, RUNNER, TASK);
     const dir = J.judgeDir();
 
     // §6 step 0.3: verification subagent, the template text unchanged (D20) -- see
     // lib/judge.mjs's step03Prompt() doc comment for exactly what the automation fills in.
+    const replyPath = join(RUN, 'session', 'step03-verification-reply.md');
+    R.setFields(REPORT, { verified_in_code: '' });
+    rmSync(replyPath, { force: true });
+    R.replaceNote(REPORT, 'Step 0.3', '');
     let verified = '';
     try {
       const target = J.prepVerificationFolder(dir, runId, RUN);
@@ -110,26 +125,16 @@ async function main() {
       // Keep the raw reply (the helper runs with --no-session-persistence, so it is otherwise
       // lost): a failed parse can then be reproduced and re-parsed without another LLM call.
       mkdirSync(join(RUN, 'session'), { recursive: true });
-      const replyPath = join(RUN, 'session', 'step03-verification-reply.md');
       writeFileSync(replyPath, result);
       verified = J.summarizeVerification(result);
       if (verified) R.setFields(REPORT, { verified_in_code: verified });
       const unrecognized = J.verificationUnrecognizedRows(result);
-      const outcome = verified
-        ? `verified_in_code=${verified}`
-        : 'verified_in_code left EMPTY: the reply has no table row with a status of implemented / partially / ' +
-          'not implemented, or every row is "not applicable"';
-      R.addNote(REPORT, `Step 0.3 verification subagent ran; folder ${target}; ${outcome}. Raw reply saved at ${replyPath}.`);
-      if (unrecognized.length) {
-        R.addNote(
-          REPORT,
-          `Step 0.3: ${unrecognized.length} table row(s) have a status outside the four allowed values and count toward neither side of verified_in_code: ` +
-            unrecognized.slice(0, 5).map((l) => '`' + l.slice(0, 120) + '`').join('; ') +
-            (unrecognized.length > 5 ? '; ...' : '') + '.',
-        );
-      }
+      const outcome = verified ? `verified_in_code=${verified}`
+        : unrecognized.length ? `verified_in_code empty. Unrecognized rows: ${unrecognized.join(' / ')}`
+        : 'verified_in_code empty. No applicable checklist rows.';
+      R.replaceNote(REPORT, 'Step 0.3', `${outcome} Raw reply saved at ${replyPath}.`);
     } catch (err) {
-      R.addNote(REPORT, `Step 0.3 verification subagent could not run: ${err && err.message ? err.message : err}.`);
+      R.replaceNote(REPORT, 'Step 0.3', `Verification failed: ${err.message}.`);
     }
 
     // §6 step 1: idempotent judge-folder prep (D22: isolated launch flags replace the
@@ -175,6 +180,7 @@ async function main() {
       ...env,
       BENCH_JUDGE_JSON_PATH: jsonPath,
       BENCH_JUDGE_METHOD: METHOD,
+      BENCH_JUDGE_ATTEMPT: randomUUID(),
     };
     const run = runNestedJudgeSession(judgeCaseDir, nestedEnv);
     if (run.status !== 0) {
@@ -191,7 +197,7 @@ async function main() {
     // first: both the judge controller's own endStatus AND the JSON's recorded validator
     // step (not just "the nested process exited 0").
     if (!existsSync(jsonPath)) throw new Error(`judge session ended but ${jsonPath} does not exist`);
-    const gate = judgeValidatorGate(jsonPath, METHOD);
+    const gate = judgeValidatorGate(jsonPath, METHOD, nestedEnv.BENCH_JUDGE_ATTEMPT);
     if (!gate.ok) {
       R.addNote(
         REPORT,
@@ -213,19 +219,9 @@ async function main() {
         'D17: the self-challenge’s "Approved, continue." was sent automatically by judge-controller.mjs, no human approval.',
     );
 
-    // `finalize` (D18: before the judge) already published summary.md/runs.csv with empty judge
-    // columns; publish again now that report.md carries judge_* and verified_in_code.
-    const republished = publishSummary(REPORT, RUN);
-    R.addNote(
-      REPORT,
-      republished
-        ? 'summary.md and runs.csv re-published after the judge fields were written.'
-        : 'summary.md and runs.csv re-publish after the judge fields reported a problem (see the note above); the tracked summary may still show the pre-judge row.',
-    );
-
     mkdirSync(join(RUN, 'session'), { recursive: true });
-    writeFileSync(DONE_MARKER, new Date().toISOString() + '\n');
-    process.stdout.write(JSON.stringify({ values: [{ name: 'judge_ran', value: 100 }] }));
+    writeFileSync(SCORED_MARKER, new Date().toISOString() + '\n');
+    publishScore();
   } catch (err) {
     process.stderr.write(`judge evaluator warning: ${err && err.stack ? err.stack : err}\n`);
     try {

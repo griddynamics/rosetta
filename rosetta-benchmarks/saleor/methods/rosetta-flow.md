@@ -169,9 +169,9 @@ export RUN="$SB/runs/small-storage-conditions/claude-code/rosetta-flow"   # this
 **Step 2. Start from the zips and open the report** (terminal 2):
 
 ```bash
-nvm use 24
-$B from-zips && $B setup && $B start && sleep 60 && $B health      # repos at the init commit, root files in place, all three OK
-rm -rf "$RUN" && mkdir -p "$RUN" && cp "$SB/templates/run-report-small.md" "$RUN/report.md"   # replaces an earlier run of this ID (commit it first)
+nvm use 24 &&
+$B from-zips && $B setup && $B start && sleep 60 && $B health &&
+rm -rf "$RUN" && mkdir -p "$RUN" && cp "$SB/templates/run-report-small.md" "$RUN/report.md" &&
 sed -i '' -e 's|^run_id:.*|run_id: S-CC-06|' -e 's|^method:.*|method: rosetta|' -e 's|^runner:.*|runner: claude-code|' \
   -e 's|^model:.*|model: claude-sonnet-5-5|' -e 's|^start_tag:.*|start_tag: rosetta-v1|' -e 's|^setup_mark:.*|setup_mark: official|' "$RUN/report.md"
 ```
@@ -255,16 +255,27 @@ Do not make any further code changes.
 
 ```bash
 T1=2026-10-20T14:05            # ← your T1 from the report (time of the first "done")
-cp -R "$BENCH_DIR/run-output/." "$RUN/"
-python3 "$SB/scripts/session-usage.py" "$CLAUDE_CONFIG_DIR/projects/$(echo "$BENCH_DIR" | tr / -)" \
-  --t1 "$T1" --copy-to "$RUN" --out "$RUN/tokens.md"
-mkdir -p "$RUN/workspace-root"
-find "$BENCH_DIR" -mindepth 1 -maxdepth 1 | while read -r f; do
-  case "$(basename "$f")" in saleor | saleor-dashboard | react-storefront | seed.dump | logs | envs | run-output | .claude | .specify | .aidlc | .github | .gitignore) ;;
-  *) cp -R "$f" "$RUN/workspace-root/" ;; esac
-done
-rmdir "$RUN/workspace-root" 2>/dev/null || true
-ls -la "$RUN"
+(
+  failed=0
+  cp -R "$BENCH_DIR/run-output/." "$RUN/" || failed=1
+  source_logs="$CLAUDE_CONFIG_DIR/projects/$(echo "$BENCH_DIR" | tr / -)"
+  if [ -f "$RUN/agent-session-id" ] || [ "${BENCH_REQUIRE_SESSION_ID:-0}" = 1 ]; then
+    session_id=$(cat "$RUN/agent-session-id" 2>/dev/null)
+    case "$session_id" in ''|*[!A-Za-z0-9_-]*) source_logs="" ;; *) source_logs="$source_logs/$session_id.jsonl" ;; esac
+  fi
+  if [ -n "$source_logs" ]; then
+    python3 "$SB/scripts/session-usage.py" "$source_logs" --t1 "$T1" --copy-to "$RUN" --out "$RUN/tokens.md" || failed=1
+  else
+    failed=1
+  fi
+  mkdir -p "$RUN/workspace-root" || failed=1
+  shopt -s dotglob nullglob
+  for f in "$BENCH_DIR"/*; do
+    case "${f##*/}" in saleor | saleor-dashboard | react-storefront | seed.dump | logs | envs | run-output | .claude | .specify | .aidlc | .github | .gitignore) continue ;; esac
+    cp -R "$f" "$RUN/workspace-root/" || failed=1
+  done
+  exit "$failed"
+)
 ```
 
 The folder must have `report.md`, `agent-report.md`, a `<repo>.diff` per changed repo, `isolation.txt`, `tokens.md`, `session/` (git-ignored), and `workspace-root/`. It also holds the init files from the root zip (`README.md`, `gain.json`, `docs/`, `agents/`); what the agent added or changed in them is the difference. Fill the rest of the report (data block: times, `/usage` numbers, counts) and set `S-CC-06` to `done` in EXPERIMENTS.md. Then check that your run shows up and nothing is missing:

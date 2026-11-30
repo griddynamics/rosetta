@@ -4,6 +4,8 @@
 // the evaluator order (plan "Evaluators: side effects by design").
 //
 // No dependencies (D6).
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import * as bs from '../lib/bench-source.mjs';
 import * as R from '../lib/report.mjs';
 import { REPORT, RUN, loadControllerState } from '../lib/finish-report.mjs';
@@ -21,11 +23,13 @@ async function main() {
   JSON.parse(raw || '{}');
 
   const state = loadControllerState() || {};
-  R.addNote(
-    REPORT,
-    `Helper sessions (${HELPER_MODEL}: classifier, simulated product owner, hidden-question grader, operator ` +
-      `check, after-run checks) cost $${Math.round((state.helperCostUsd || 0) * 100) / 100} in total. Not part of ` +
-      'this run\'s usage (same rule as bench-run.py §8).',
+  const path = join(RUN, 'session', 'after-run-cost.jsonl');
+  const afterRunCost = existsSync(path) ? readFileSync(path, 'utf8').trim().split('\n').reduce((sum, line) => sum + Number(line), 0) : 0;
+  R.replaceNote(
+    REPORT, 'Helper sessions',
+    `(${HELPER_MODEL}: classifier, simulated product owner, hidden-question grader, operator ` +
+      `check, after-run checks) cost $${Math.round(((state.helperCostUsd || 0) + afterRunCost) * 100) / 100} in total. Not part of ` +
+      'this run\'s usage (same rule as bench-run.py §8).', ' ',
   );
 
   // R7 + judge re-publish: see lib/publish-summary.mjs (the judge evaluator calls it again).

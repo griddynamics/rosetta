@@ -616,7 +616,7 @@ def main():
         raise SystemExit(f"{v['RUN']} has uncommitted changes. Commit it first (it stays in git history), or pass --replace.")
 
     log(f"{run_id}: steps 2-3 (zips, setup, start, report, isolation check)")
-    bash(step1 + "\n" + step2, env, check=False)
+    bash(step1 + "\n" + step2, env, check=(run_id == "S-CC-06"))
     report = Path(v["RUN"]) / "report.md"
     if not report.exists():
         raise SystemExit(f"step 2 did not create {report}")

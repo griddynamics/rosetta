@@ -257,6 +257,7 @@ const baseInput = {
   const both = 'TC-001 | PASS\nTC-002 | PASS\n';
   check('7e.1 parseOperatorResult: both PASS -> pass', parseOperatorResult(both).kind === 'pass');
   check('7e.2 parseOperatorResult: repeated identical PASS lines still pass', parseOperatorResult(both + both).kind === 'pass');
+  check('7e.2a a conditional PASS cannot pass the check', parseOperatorResult(both.replace('PASS', 'PASS pending verification')).kind === 'incomplete');
   const only1 = parseOperatorResult('TC-001 | PASS\n');
   check('7e.3 parseOperatorResult: only TC-001 PASS -> incomplete, TC-002 missing', only1.kind === 'incomplete' && only1.missing.join() === 'TC-002', JSON.stringify(only1));
   const dup = parseOperatorResult('TC-001 | PASS\nTC-001 | FAIL | step 6 | saw: x\nTC-002 | PASS\n');
@@ -532,6 +533,19 @@ const baseInput = {
     rmSync(run, { recursive: true, force: true });
   }
 
+  {
+    const run = newRunDir();
+    const end = Date.now() - 30 * MIN;
+    const path = join(run, 'turn.jsonl');
+    const message = 'Finished the requested fixes.';
+    writeFileSync(path, JSON.stringify({ type: 'assistant', timestamp: new Date(end).toISOString(),
+      message: { stop_reason: 'end_turn', content: [{ type: 'text', text: message }] } }));
+    patchState(run, { stage: 'post-fix-drive', lastSendAtMs: end - MIN });
+    call(run, { ...baseInput, event: 'idle', lastMessage: message, transcriptPath: path }, { FAKE_CLASSIFY_KIND: 'done' });
+    check('8.5 delayed idle keeps the transcript end time', readState(run).lastTurnEndMs === end);
+    rmSync(run, { recursive: true, force: true });
+  }
+
   // 10. a missing /usage measurement is left empty, a measured zero stays 0
   {
     const finish = (statePatch) => {
@@ -569,6 +583,12 @@ const baseInput = {
     f = finish({ usageT1: snap(10, 1.5), usageT2: snap(10, 1.5) });
     check('10.7 control: two genuinely equal measured snapshots stay numeric', f.get('t1_input_tokens') === '10' && f.get('t2_input_tokens') === '10' && f.get('t2_cost_usd') === '1.5', JSON.stringify([f.get('t2_input_tokens'), f.get('t2_cost_usd')]));
     check('10.8 control: no "NOT measured" note', !f.text.includes('Usage NOT measured'));
+    rmSync(f.run, { recursive: true, force: true });
+
+    f = finish({ usageT1: parseUsageScreen('Total cost: $2.50'), usageT2: parseUsageScreen('sonnet 101 in, 3 out') });
+    check('10.8a each measured field survives a partial screen', f.get('t1_cost_usd') === '2.5' && f.get('t1_input_tokens') === ''
+      && f.get('t2_input_tokens') === '101' && f.get('t2_output_tokens') === '3'
+      && f.get('t2_cache_read_tokens') === '' && f.get('t2_cache_write_tokens') === '' && f.get('t2_cost_usd') === '');
     rmSync(f.run, { recursive: true, force: true });
 
     f = finish({ usageT1: snap(0, 0), usageT2: snap(5, 0.25) });

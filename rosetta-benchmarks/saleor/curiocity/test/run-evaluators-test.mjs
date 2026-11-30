@@ -49,7 +49,7 @@ writeFileSync(
     '| ---: | --- | --- | --- | --- | --- | --- | --- |\n' +
     '| 6 | `S-CC-06` | Small — product storage conditions | Claude Code | Sonnet 5.5 · medium | Rosetta Flow | `runs/small-storage-conditions/claude-code/rosetta-flow/` | not started |\n',
 );
-const baseEnv = { ...process.env, BENCH_RUN_DIR: run, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_DIR_OVERRIDE: fakeBenchDir, BENCH_EXPERIMENTS_MD: fakeExperimentsMd };
+const baseEnv = { ...process.env, BENCH_RUN_DIR: run, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_DIR_OVERRIDE: fakeBenchDir, BENCH_CLAUDE_CONFIG_DIR: join(run, 'profile'), BENCH_EXPERIMENTS_MD: fakeExperimentsMd };
 delete baseEnv.ANTHROPIC_API_KEY;
 delete baseEnv.ANTHROPIC_AUTH_TOKEN;
 
@@ -130,6 +130,28 @@ check('setup: the real controller run produced a done state', JSON.parse(readFil
   mkdirSync(ro, { recursive: true });
   writeFileSync(join(ro, 'agent-report.md'), 'done\n');
   writeFileSync(join(ro, 'tokens.md'), 'tokens\n');
+  for (const repo of ['saleor-dashboard', 'react-storefront']) spawnSync('git', ['init', '-q', join(fakeBenchDir, repo)]);
+  for (const dir of ['docs', 'agents']) {
+    mkdirSync(join(fakeBenchDir, dir));
+    writeFileSync(join(fakeBenchDir, dir, 'example.md'), 'fixture');
+  }
+  for (const file of ['README.md', 'gain.json']) writeFileSync(join(fakeBenchDir, file), 'fixture');
+  writeFileSync(join(run, 'isolation.txt'), 'PASS');
+  const logs = join(baseEnv.BENCH_CLAUDE_CONFIG_DIR, 'projects', fakeBenchDir.replaceAll('/', '-'));
+  mkdirSync(logs, { recursive: true });
+  const usage = { input_tokens: 3, output_tokens: 4, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+  const snapshots = [{ ...usage, output_tokens: 1 }, { output_tokens: 4 }];
+  writeFileSync(join(logs, 'eval-test-session.jsonl'), snapshots.map(snapshot =>
+    JSON.stringify({ type: 'assistant', message: { id: 'm', model: 'sonnet', usage: snapshot, content: [] } })
+  ).join('\n') + '\n');
+  writeFileSync(join(logs, 'newer-unrelated-session.jsonl'), '{}\n');
+  writeFileSync(join(baseEnv.BENCH_CLAUDE_CONFIG_DIR, '.claude.json'), JSON.stringify({ projects: {
+    [fakeBenchDir]: { lastSessionId: 'eval-test-session', lastCost: 5, lastModelUsage: {
+      sonnet: { inputTokens: 6, outputTokens: 4, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 } } } } }));
+  writeFileSync(join(ro, 'saleor.diff'), '');
+  const partial = runNode(join(ROOT, 'evaluators', 'save.mjs'), baseEnv);
+  check('an empty diff keeps save retryable', JSON.parse(partial.stdout).values.some(v => v.name === 'save_complete' && v.value === 0));
+
   writeFileSync(join(ro, 'saleor.diff'), 'diff\n');
   const r = runNode(join(ROOT, 'evaluators', 'save.mjs'), baseEnv);
   check('save.mjs repeat after late files exits 0', r.status === 0, r.stderr);
@@ -149,10 +171,14 @@ check('setup: the real controller run produced a done state', JSON.parse(readFil
 
 // 3. report.mjs: fills the data block + usage table + notes
 {
-  const r = runNode(join(ROOT, 'evaluators', 'report.mjs'), baseEnv, JSON.stringify({ agentModel: 'claude-sonnet-5-5', sessionId: 'abc' }));
+  const trajectoryPath = join(run, 'trajectory.jsonl');
+  writeFileSync(trajectoryPath, (JSON.stringify({ kind: 'tool_call', name: 'Agent' }) + '\n').repeat(3));
+  const r = runNode(join(ROOT, 'evaluators', 'report.mjs'), baseEnv, JSON.stringify({ trajectoryPath, agentModel: 'claude-sonnet-5-5', sessionId: 'abc' }));
   check('report.mjs exits 0', r.status === 0, `stderr=${(r.stderr || '').slice(0, 300)}`);
   const report = readFileSync(join(run, 'report.md'), 'utf8');
   check('report.mjs set status', /^status: done$/m.test(report), report.match(/^status:.*$/m)?.[0]);
+  check('final usage compares the same session and reports its signed difference', report.includes('Input 6 / 3 (-50.00%)') && report.includes('Output 4 / 4 (+0.00%)') && report.includes('Runner cost USD 5'));
+  check('save ignores a newer unrelated transcript', !existsSync(join(run, 'session', 'newer-unrelated-session.jsonl')));
   check('report.mjs set t1_cost_usd from the real controller-written usage-t1.json', /^t1_cost_usd: 0\.16$/m.test(report), report.match(/^t1_cost_usd:.*$/m)?.[0]);
   check('report.mjs added a note about Curiocity + /usage rounding', report.includes('Automated run (Curiocity S-CC-06'));
   check('report.mjs wrote the usage table row', /\|\s*sonnet\s*\|/.test(report), report.match(/^\|.*sonnet.*$/m)?.[0]);
@@ -189,7 +215,7 @@ check('setup: the real controller run produced a done state', JSON.parse(readFil
 //    `result`, not "after-run: done", so after_run_ok should be 0 but the call must not
 //    crash the evaluator (exit 0 either way, since after-run problems are informational).
 {
-  const r = runNode(join(ROOT, 'evaluators', 'after-run.mjs'), baseEnv);
+  const r = runNode(join(ROOT, 'evaluators', 'after-run.mjs'), { ...baseEnv, FAKE_COST_USD: '2' });
   check('after-run.mjs exits 0', r.status === 0, `stderr=${(r.stderr || '').slice(0, 300)} stdout=${r.stdout}`);
 }
 
@@ -227,6 +253,9 @@ check('setup: the real controller run produced a done state', JSON.parse(readFil
   const r = runNode(join(ROOT, 'evaluators', 'finalize.mjs'), { ...baseEnv, BENCH_COLLECT_RESULTS_OUT: collectOut, BENCH_COLLECT_RESULTS_CSV: collectCsv });
   check('finalize.mjs exits 0', r.status === 0, `stderr=${(r.stderr || '').slice(0, 300)}`);
   const report = readFileSync(join(run, 'report.md'), 'utf8');
+  const state = JSON.parse(readFileSync(join(run, 'session', 'controller-state.json'), 'utf8'));
+  const expectedCost = Math.round((state.helperCostUsd + 2) * 100) / 100;
+  check('helper cost includes the after-run charge once', report.includes(`after-run checks) cost $${expectedCost} in total`));
   check('finalize.mjs added the helper-cost note', report.includes('Helper sessions (claude-opus-5-5'));
   let outFinalize = {};
   try {
@@ -298,6 +327,11 @@ check('setup: the real controller run produced a done state', JSON.parse(readFil
 // 6. teardown-fallback.mjs: save already ran (marker present) -> no-op
 {
   const r = spawnSync('node', [join(ROOT, 'evaluators', 'teardown-fallback.mjs')], { cwd: ROOT, env: baseEnv, encoding: 'utf8' });
+  rmSync(join(run, 'session', '.save-done'));
+  runNode(join(ROOT, 'evaluators', 'teardown-fallback.mjs'), baseEnv);
+  const saved = readFileSync(join(run, 'report.md'), 'utf8');
+  check('save retry preserves the reported trajectory and notes', /^subagents: 3$/m.test(saved)
+    && saved.split('Automated run (Curiocity S-CC-06').length === 2);
   check('teardown-fallback.mjs is a no-op when save already ran', r.status === 0 && /already ran/.test(r.stdout), r.stdout);
 }
 
@@ -314,6 +348,7 @@ check('setup: the real controller run produced a done state', JSON.parse(readFil
   check('teardown-fallback.mjs runs save+report when save never ran (partial save: no marker)', r.status === 0 && !existsSync(join(run2, 'session', '.save-done')) && /Save incomplete/.test(readFileSync(join(run2, 'report.md'), 'utf8')), r.stdout + r.stderr);
   rmSync(emptyBench, { recursive: true, force: true });
   const report2 = readFileSync(join(run2, 'report.md'), 'utf8');
+  check('timeout before T1 leaves both timestamps empty', /^t1:[ \t]*$/m.test(report2) && /^t2:[ \t]*$/m.test(report2));
   check('teardown-fallback.mjs set status to the stored endStatus', /^status: timeout$/m.test(report2), report2.match(/^status:.*$/m)?.[0]);
   rmSync(run2, { recursive: true, force: true });
 }

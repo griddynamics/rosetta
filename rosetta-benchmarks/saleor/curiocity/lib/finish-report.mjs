@@ -4,18 +4,13 @@
 // case `teardown` shell line, with env vars, not the `external` evaluator's JSON-stdin
 // contract — can call the same functions directly.
 //
-// Known gap (documented, not guessed — template rule: "Leave a value empty if unknown;
-// never guess"): `total_min` (gap-free `agentPureMs`) and `context_end_pct` are Curiocity
-// trial-result fields (`stats/time-rollup`, the normalized trajectory's last-turn context)
-// that the `external` evaluator contract does not hand to a case script (only file PATHS —
-// workspacePath, trajectoryPath, qnaLogPath, … — never trial.json or its stats). They are
-// left empty here with a §8 note saying so; the operator fills them from `trial.json`
-// (S6b report, plan row 22/row 23) after the run, exactly as the template allows.
-//
+// The controller captures gap-free time and context usage at the protocol boundaries.
+// Unavailable measurements remain empty.
 // No dependencies (D6).
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { parseUsageScreen } from './usage-screen.mjs';
 import * as bs from './bench-source.mjs';
 import * as R from './report.mjs';
 import { baseEnv, bash, methodVars as rawMethodVars } from './shell.mjs';
@@ -28,6 +23,7 @@ export const METHODS = { 'rosetta-flow': 'coding-flow' }; // method file -> data
 export const RUN = process.env.BENCH_RUN_DIR || join(bs.SB, 'runs', 'small-storage-conditions', 'claude-code', 'rosetta-flow');
 export const REPORT = join(RUN, 'report.md');
 export const STATE_PATH = join(RUN, 'session', 'controller-state.json');
+export const REPORT_MARKER = join(RUN, 'session', '.report-done');
 const SAVE_MARKER = join(RUN, 'session', '.save-done');
 
 export function methodVars() {
@@ -42,7 +38,9 @@ export function loadControllerState() {
 }
 
 export function saveAlreadyDone() {
-  return existsSync(SAVE_MARKER);
+  if (!existsSync(SAVE_MARKER)) return false;
+  if (readFileSync(SAVE_MARKER, 'utf8').startsWith('v2 ')) return true;
+  return missingRequired(process.env.BENCH_DIR_OVERRIDE || methodVars().BENCH_DIR).length === 0;
 }
 
 /** Step 10 (bench-run.py :681-684, rosetta-flow.md step 10): copy `run-output/`, run
@@ -70,8 +68,9 @@ export function runSave() {
     SB: v.SB,
     BENCH_DIR: process.env.BENCH_DIR_OVERRIDE || v.BENCH_DIR, // test override, see test/run-evaluators-test.mjs
     ENV_DIR: v.ENV_DIR,
-    CLAUDE_CONFIG_DIR: v.CLAUDE_CONFIG_DIR,
+    CLAUDE_CONFIG_DIR: process.env.BENCH_CLAUDE_CONFIG_DIR || v.CLAUDE_CONFIG_DIR,
     B: v.B,
+    BENCH_REQUIRE_SESSION_ID: '1',
     RUN,
   };
   // capture:true — step10's own stdout/stderr must never leak onto THIS process's stdout,
@@ -87,7 +86,7 @@ export function runSave() {
   const missing = missingRequired(env.BENCH_DIR);
   const complete = stepResult.status === 0 && missing.length === 0;
   if (complete) {
-    writeFileSync(SAVE_MARKER, new Date().toISOString() + '\n');
+    writeFileSync(SAVE_MARKER, 'v2 ' + new Date().toISOString() + '\n');
   } else {
     try {
       R.addNote(
@@ -102,20 +101,41 @@ export function runSave() {
   return { skipped: false, complete, missing, t1 };
 }
 
-/** Required step-10 results of a finished S-CC-06 run (rosetta-flow.md step 10): the agent
- *  report, `tokens.md`, and one `<repo>.diff` per repo that has changes. (`report.md` is the
- *  operator-owned file written before and after; `isolation.txt`/`session/` come from other
- *  steps and are not gated here.) */
+function nonemptyFile(path) {
+  const stat = statSync(path, { throwIfNoEntry: false });
+  return stat?.isFile() && stat.size > 0;
+}
+
 export function missingRequired(benchDir) {
-  const missing = [];
-  for (const f of ['agent-report.md', 'tokens.md']) if (!existsSync(join(RUN, f))) missing.push(f);
+  const missing = ['report.md', 'agent-report.md', 'tokens.md', 'isolation.txt'].filter(f => !nonemptyFile(join(RUN, f)));
   for (const repo of ['saleor', 'saleor-dashboard', 'react-storefront']) {
-    const dir = join(benchDir || '', repo);
-    if (!existsSync(join(dir, '.git'))) continue;
-    const st = spawnSync('git', ['-C', dir, 'status', '--porcelain'], { encoding: 'utf8' });
-    if (st.status === 0 && st.stdout.trim() && !existsSync(join(RUN, `${repo}.diff`))) missing.push(`${repo}.diff`);
+    const dir = join(benchDir, repo);
+    const st = existsSync(join(dir, '.git')) && spawnSync('git', ['-C', dir, 'status', '--porcelain'], { encoding: 'utf8' });
+    if (!st || st.status !== 0) missing.push(`${repo} (repository unavailable)`);
+    else if (st.stdout.trim() && !nonemptyFile(join(RUN, repo + '.diff'))) missing.push(repo + '.diff');
+  }
+  const id = agentSessionId();
+  if (!id || !nonemptyFile(join(RUN, 'session', id + '.jsonl'))) missing.push('current session transcript');
+  for (const name of ['README.md', 'gain.json', 'docs', 'agents']) {
+    const path = join(RUN, 'workspace-root', name);
+    const ok = ['agents', 'docs'].includes(name)
+      ? statSync(path, { throwIfNoEntry: false })?.isDirectory() && readdirSync(path).length > 0 : nonemptyFile(path);
+    if (!ok) missing.push('workspace-root/' + name);
   }
   return missing;
+}
+
+function agentSessionId() {
+  const path = join(RUN, 'agent-session-id');
+  if (!nonemptyFile(path)) return null;
+  const id = readFileSync(path, 'utf8').trim();
+  return /^[\w-]+$/.test(id) ? id : null;
+}
+
+export function reportAlreadyDone() {
+  if (existsSync(REPORT_MARKER)) return true;
+  // Reports written before the separate marker contain this evaluator's signature.
+  return existsSync(REPORT) && readFileSync(REPORT, 'utf8').includes('- Automated run (Curiocity S-CC-06, not bench-run.py)');
 }
 
 function isoNowMin(d = new Date()) {
@@ -123,15 +143,18 @@ function isoNowMin(d = new Date()) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-/** A /usage snapshot counts as measured only when at least one per-model row parsed. A real
- *  measured zero stays 0; a missing or unparseable snapshot is left EMPTY (unknown data is
- *  never guessed, templates/README.md rule 1), never written as 0. */
+function normalizedUsage(u) {
+  if (typeof u?.raw === 'string') return parseUsageScreen(u.raw);
+  if (!u || (!Object.keys(u.modelUsage || {}).length && !u.total_cost_usd)) return null;
+  return u;
+}
+
 export function usageMeasured(u) {
-  return Boolean(u && u.modelUsage && Object.keys(u.modelUsage).length > 0);
+  return u && Object.values(R.usageTotals(u)).some(value => value !== '');
 }
 
 export function usageTotalsOrEmpty(u) {
-  return usageMeasured(u) ? R.usageTotals(u) : { input: '', output: '', cache_read: '', cache_write: '', cost: '' };
+  return R.usageTotals(normalizedUsage(u) || {});
 }
 
 /** Count of `Task`/`Agent` tool_call events in a normalized trajectory.jsonl (the
@@ -192,8 +215,10 @@ function helperClaudeVersion(env) {
 export function runReportFinish(status, extCtx = {}) {
   const state = loadControllerState() || {};
   const t0Text = bs.stepBlock(bs.runSection(METHOD, RUNNER, TASK).section, 5, 'text').trim();
-  const u1 = usageTotalsOrEmpty(state.usageT1);
-  const u2 = usageTotalsOrEmpty(state.usageT2); // no fallback to T1: T2 unknown stays empty
+  const snapshot1 = normalizedUsage(state.usageT1);
+  const snapshot2 = normalizedUsage(state.usageT2);
+  const u1 = R.usageTotals(snapshot1 || {});
+  const u2 = R.usageTotals(snapshot2 || {}); // no fallback to T1: T2 unknown stays empty
   const marks = state.marks || {};
   const count = (mark) => Object.values(marks).filter((g) => g.mark === mark).length;
   const entry = t0Text.startsWith('/') ? t0Text.split(/\s/)[0] : 'none; the prompt names its skills';
@@ -263,12 +288,12 @@ export function runReportFinish(status, extCtx = {}) {
       .reduce((a, g) => a + ({ yes: 1, partly: 0.5 }[g.matches] || 0), 0),
   };
   R.setFields(REPORT, fields);
-  R.writeUsage(REPORT, state.usageT1 || null, state.usageT2 || null, extCtx.agentModel || 'claude-sonnet-5-5');
+  R.writeUsage(REPORT, snapshot1, snapshot2, extCtx.agentModel || 'claude-sonnet-5-5');
   const unmeasured = [
     ['T1', state.usageT1],
     ['T2', state.usageT2],
   ]
-    .filter(([, u]) => !usageMeasured(u))
+    .filter(([, u]) => !usageMeasured(normalizedUsage(u)))
     .map(([label, u]) => `${label} (${u ? 'the /usage screen had no parseable per-model row' : 'no /usage snapshot was taken'})`);
   if (unmeasured.length) {
     R.addNote(
@@ -292,13 +317,7 @@ export function runReportFinish(status, extCtx = {}) {
       `\`t1 − agentPureMs at T1\` (${t1Real || '(no t1)'} − ${typeof state.agentPureMsT1 === 'number' ? Math.round((state.agentPureMsT1 / 60000) * 10) / 10 + ' min' : 'n/a'}), ` +
       `never the real session-spawn time; the real spawn time (${typeof state.t0Ms === 'number' ? isoNowMin(new Date(state.t0Ms)) : 'not recorded'}) is recorded only in timeline row #1 ("Task prompt sent (T0) as the launch argument").`,
   );
-  R.addNote(
-    REPORT,
-    '`/usage` prints rounded values (e.g. "287.0k" = ~287,000, not exact); the token fields above carry ' +
-      'that rounding. The exact per-model totals are also in the session transcript and in the final ' +
-      "`.claude.json` `projects[<workspace>].lastModelUsage`/`lastCost` (written only at a graceful " +
-      '`/exit`) — the `report` evaluator compares the two and notes the % difference.',
-  );
+  updateFinalUsage();
   R.addNote(
     REPORT,
     'Curiocity version: this run used the LOCAL npm-packed build installed in ' +
@@ -309,4 +328,21 @@ export function runReportFinish(status, extCtx = {}) {
   if (helperVer) R.addNote(REPORT, `Helper \`claude --version\` (PATH, used by the controller's \`claude -p\` calls): ${helperVer}.`);
   R.addNote(REPORT, `Controller + helper cost so far (claude-cli, claude-opus-5-5): $${Math.round((state.helperCostUsd || 0) * 100) / 100}.`);
   if (state.operatorVerdict) R.addNote(REPORT, `Operator check verdict: ${state.operatorVerdict} (${state.operatorCheckRounds || 0} round(s)).`);
+  mkdirSync(join(RUN, 'session'), { recursive: true });
+  writeFileSync(REPORT_MARKER, new Date().toISOString() + '\n');
+}
+
+export function updateFinalUsage() {
+  const id = agentSessionId();
+  if (id && readFileSync(REPORT, 'utf8').includes(`- Final session usage: Session ${id}, through exit.`)) return;
+  let message = 'Current session transcript unavailable.';
+  if (id && nonemptyFile(join(RUN, 'session', id + '.jsonl'))) {
+    const vars = methodVars();
+    const workspace = process.env.BENCH_DIR_OVERRIDE || vars.BENCH_DIR;
+    const profile = join(process.env.BENCH_CLAUDE_CONFIG_DIR || vars.CLAUDE_CONFIG_DIR, '.claude.json');
+    const result = spawnSync('python3', [join(bs.SB, 'scripts', 'session-usage.py'),
+      join(RUN, 'session', id + '.jsonl'), '--compare-profile', profile, '--workspace', workspace], { encoding: 'utf8' });
+    message = result.status === 0 ? result.stdout.trim() : 'Transcript or profile could not be read.';
+  }
+  R.replaceNote(REPORT, 'Final session usage', message);
 }

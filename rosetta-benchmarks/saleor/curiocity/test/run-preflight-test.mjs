@@ -39,6 +39,8 @@ try {
   writeSettings({ model: 'claude-sonnet-5-5', effortLevel: 'medium' });
   check('1.1 model + effort both set, neither "auto" -> true', preflightModelEffortOk(claudeDir) === true);
 
+  writeSettings({ model: 'claude-sonnet-5-5', effortLevel: 'medium', env: { CLAUDE_CODE_EFFORT_LEVEL: 'high' } });
+  check('1.1a profile environment overrides the medium setting', preflightModelEffortOk(claudeDir) === false);
   writeSettings({ model: 'auto', effortLevel: 'medium' });
   check('1.2 model is "auto" -> false', preflightModelEffortOk(claudeDir) === false);
 

@@ -117,6 +117,17 @@ function main() {
     throw new Error(`${v.RUN} has uncommitted changes. Commit it first (it stays in git history), or set BENCH_REPLACE=1.`);
   }
 
+  // The cell is Sonnet 5.5 at Medium effort: any other effort (or a missing/unreadable one)
+  // would make the run a different cell, so stop here, before T0, instead of only leaving the
+  // pre-flight box unticked.
+  const effort = readEffortLevel(v.CLAUDE_CONFIG_DIR);
+  if (effort !== REQUIRED_EFFORT) {
+    throw new Error(
+      `effort check FAIL: ${join(v.CLAUDE_CONFIG_DIR, 'settings.json')} has effective effortLevel=${effort === null ? '(missing or unreadable)' : JSON.stringify(effort)}, ` +
+        `but this cell requires "${REQUIRED_EFFORT}". Fix the pinned settings, then run setup again. The benchmark agent has not started.`,
+    );
+  }
+
   console.log(`${new Date().toISOString()} steps 1-2: zips, setup, start, health, then the new report`);
   // Fail closed (review finding 1): the stack is prepared and its exit code CHECKED first; the
   // previous run folder is replaced only after the stack is prepared and healthy.
@@ -177,17 +188,6 @@ function main() {
   });
 
   if (!pass) throw new Error('isolation check FAIL:\n- ' + problems.join('\n- '));
-
-  // The cell is Sonnet 5.5 at Medium effort: any other effort (or a missing/unreadable one)
-  // would make the run a different cell, so stop here, before T0, instead of only leaving the
-  // pre-flight box unticked.
-  const effort = readEffortLevel(v.CLAUDE_CONFIG_DIR);
-  if (effort !== REQUIRED_EFFORT) {
-    throw new Error(
-      `effort check FAIL: ${join(v.CLAUDE_CONFIG_DIR, 'settings.json')} has effortLevel=${effort === null ? '(missing or unreadable)' : JSON.stringify(effort)}, ` +
-        `but this cell requires "${REQUIRED_EFFORT}". Fix the pinned settings, then run setup again. Nothing was started.`,
-    );
-  }
 
   // D15: the workspace's folder-trust must already be accepted in the method's config dir
   // (the engine's PTY launch has no dialog-pattern step for a brand-new trust prompt here,

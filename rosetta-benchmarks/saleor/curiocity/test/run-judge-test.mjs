@@ -61,6 +61,16 @@ function makeFakeJudgeRepos(dir) {
   }
 }
 
+function validatorLog(dir, at, completedAt = at + 1) {
+  const path = join(dir, 'transcript.jsonl');
+  const launch = { type: 'assistant', timestamp: new Date(at).toISOString(), message: {
+    content: [{ type: 'tool_use', name: 'Agent', id: 'v1', input: { description: 'Validator fresh-eye check' } }] } };
+  const done = { type: 'user', timestamp: new Date(completedAt).toISOString(), message: {
+    content: '<task-notification>\n<tool-use-id>v1</tool-use-id>\n<status>completed</status>\n</task-notification>' } };
+  writeFileSync(path, [launch, done].map(e => JSON.stringify(e)).join('\n'));
+  return path;
+}
+
 // ================= 1. judge-controller.mjs: deterministic JSON gate =================
 {
   const tmp = mkdtempSync(join(tmpdir(), 'judge-ctrl-test-'));
@@ -106,11 +116,11 @@ function makeFakeJudgeRepos(dir) {
   check('1.6 JSON updated after self-challenge -> Approved, continue.', out.action === 'send' && out.kind === 'approve' && out.text === JC.APPROVE, JSON.stringify(out));
   check('1.6 stage -> await-validate', state.stage === 'await-validate');
 
-  // Validator updates JSON again (newer mtime) -> end, done.
-  sleepSync(5);
-  writeFileSync(jsonPath, JSON.stringify({ task: 't', runner: 'r', runs: { [method]: { totals: { total: 60 } } } }));
-  out = JC.handleEvent({ ...baseInput }, state, method, jsonPath);
-  check('1.7 validator JSON update -> end (done)', out.action === 'end' && out.status === 'done', JSON.stringify(out));
+  const transcriptPath = validatorLog(tmp, state.approvedAtMs + 1);
+  sleepSync(10);
+  writeFileSync(jsonPath, JSON.stringify({ runs: { [method]: { totals: { total: 60 }, objections: [] } } }));
+  out = JC.handleEvent({ ...baseInput, transcriptPath }, state, method, jsonPath);
+  check('1.7 validator completion and subsequent score -> done', out.status === 'done' && state.validation?.id === 'v1', JSON.stringify(out));
   check('1.7 stage -> done', state.stage === 'done');
 
   // A further call (idle/stop) after done -> end again, idempotent.
@@ -155,7 +165,7 @@ function makeFakeJudgeRepos(dir) {
     check('1.14 Stop right after a nudge -> wait (one nudge per gap)', o.action === 'wait' && st.nudges === 1, JSON.stringify(o));
     // a background task that never ends: after MAX_BG_WAIT_MS the ladder resumes
     o = JC.handleEvent({ ...baseInput, backgroundTasks: [{ id: 'v1' }] }, st, method, jp, A + 40 * MIN + 3 * 3600_000);
-    check('1.15 background task past MAX_BG_WAIT_MS -> nudge ladder resumes', o.action === 'send' && o.kind === 'nudge' && st.nudges === 2, JSON.stringify(o));
+    check('1.15 active validator past deadline -> infra-fail', o.status === 'infra-fail', JSON.stringify(o));
     rmSync(t, { recursive: true, force: true });
   }
 
@@ -187,7 +197,7 @@ function makeFakeJudgeRepos(dir) {
     check('1.19 still waiting on a repeat event', o.action === 'wait');
     // validator finished: the SAME write now counts as ready -> end/done
     o = JC.handleEvent({ ...baseInput }, st, method, jp, A + 5 * MIN);
-    check('1.20 same write after validator ends -> end/done', o.action === 'end' && o.status === 'done' && st.stage === 'done', JSON.stringify(o));
+    check('1.20 intermediate score without completion -> wait', o.action === 'wait' && st.stage === 'await-validate', JSON.stringify(o));
     rmSync(t, { recursive: true, force: true });
   }
   {
@@ -203,13 +213,21 @@ function makeFakeJudgeRepos(dir) {
     sleepSync(5); w({ totals: { total: 1 }, objections: [] });
     JC.handleEvent({ ...baseInput }, st, method, jp, A + 2 * MIN);
     sleepSync(5); w({ totals: { total: 1 }, objections: [] });
-    const o = JC.handleEvent({ ...baseInput }, st, method, jp, A + 3 * MIN);
+    const early = validatorLog(t, A + MIN, A + 2 * MIN + 50);
+    const result = JC.handleEvent({ ...baseInput, transcriptPath: early }, st, method, jp, A + 3 * MIN);
+    check('an Agent launched before approval cannot validate the corrected score', result.action === 'wait');
+    const inFlight = join(t, 'in-flight.jsonl');
+    const valid = validatorLog(t, A + 2 * MIN + 10);
+    writeFileSync(inFlight, readFileSync(valid, 'utf8').split('\n')[0]);
+    const waiting = JC.handleEvent({ ...baseInput, transcriptPath: inFlight }, st, method, jp, A + 40 * MIN);
+    check('active validator waits even if the engine omits its task list', waiting.action === 'wait' && st.nudges === 0);
+    const o = JC.handleEvent({ ...baseInput, transcriptPath: validatorLog(t, A + 2 * MIN + 10) }, st, method, jp, A + 3 * MIN);
     check('1.21 empty objections after finished validation -> done', o.action === 'end' && o.status === 'done', JSON.stringify(o));
-    // bounded: validator "running" past MAX_BG_WAIT_MS no longer blocks done
+    // An active validator past its deadline fails the run.
     const st2 = JC.loadState(join(t, 'other.json'));
     Object.assign(st2, { stage: 'await-validate', startMs: A, lastSentAt: 0, lastMsgAt: A });
     const o2 = JC.handleEvent({ ...baseInput, backgroundTasks: [{ id: 'v' }] }, st2, method, jp, A + 3 * 3600_000);
-    check('1.22 bg task past MAX_BG_WAIT_MS does not block done', o2.action === 'end' && o2.status === 'done', JSON.stringify(o2));
+    check('1.22 unfinished validator at deadline -> infra-fail', o2.action === 'end' && o2.status === 'infra-fail', JSON.stringify(o2));
     rmSync(t, { recursive: true, force: true });
   }
 
@@ -394,7 +412,7 @@ function makeFakeJudgeRepos(dir) {
       // command here bypasses that real controller, so it must write the same state file
       // itself for the success path to mean what it claims.
       "fs.writeFileSync(path.join(path.dirname(process.env.BENCH_JUDGE_JSON_PATH), '.judge-controller-state.json')," +
-      "JSON.stringify({stage:'done',startMs:1,lastSentAt:1,nudges:0,endStatus:'done'}));";
+      "JSON.stringify({stage:'done',endStatus:'done',attempt:process.env.BENCH_JUDGE_ATTEMPT,validation:{id:'v1',completedAt:2,scoreDigest:require('crypto').createHash('sha256').update(fs.readFileSync(process.env.BENCH_JUDGE_JSON_PATH)).digest('hex')}}));";
     const verificationTable = '| item | status | evidence |\n| --- | --- | --- |\n| staff can set it | implemented | saleor.diff:1 |\n';
     const r1 = runEvaluator({
       BENCH_RUN_DIR: run1,
@@ -452,15 +470,20 @@ function makeFakeJudgeRepos(dir) {
         cleanupPaths.push(dir5);
         const csvOut = join(judgeJsonDir, 'runs.csv');
         rmSync(csvOut, { force: true });
-        const r5 = runEvaluator({
-          BENCH_RUN_DIR: folder5,
-          BENCH_JUDGE_DIR: dir5,
+        const failedPublish = runEvaluator({
+          BENCH_RUN_DIR: folder5, BENCH_JUDGE_DIR: dir5, BENCH_COLLECT_RESULTS_CSV: judgeJsonDir,
           BENCH_JUDGE_CURIOCITY_CMD: JSON.stringify(['node', '-e', fakeSuccessScript]),
           FAKE_SESSION_RESULT: verificationTable,
         });
+        check('7f.0 failed CSV publication preserves the score for a retry', failedPublish.stdout.includes('"judge_published","value":0')
+          && existsSync(join(folder5, 'session', '.judge-scored')) && !existsSync(join(folder5, 'session', '.judge-done')));
+        const r5 = runEvaluator({
+          BENCH_RUN_DIR: folder5, BENCH_JUDGE_DIR: dir5,
+          BENCH_JUDGE_CURIOCITY_CMD: JSON.stringify(['node', '-e', 'process.exit(9)']),
+        });
         check('7f.1 evaluator exits 0 and judges', r5.status === 0 && r5.stdout.includes('"judge_ran"') && r5.stdout.includes('100'), `status=${r5.status} ${r5.stdout} ${(r5.stderr || '').slice(0, 300)}`);
         const report5 = readFileSync(join(folder5, 'report.md'), 'utf8');
-        check('7f.2 a §8 note records the re-publish', report5.includes('summary.md and runs.csv re-published after the judge fields were written'), report5.slice(report5.indexOf('## 8. Notes')));
+        check('7f.2 a §8 note records the re-publish', report5.includes('Judge publication: Published summary.md and runs.csv.'), report5.slice(report5.indexOf('## 8. Notes')));
         const csv = existsSync(csvOut) ? readFileSync(csvOut, 'utf8') : '';
         const header = csv.split('\n')[0].split(',');
         const row = csv.split('\n').find((l) => l.includes(tasks5)) || '';
@@ -479,6 +502,7 @@ function makeFakeJudgeRepos(dir) {
     const dir2 = freshJudgeDir();
     cleanupPaths.push(run2, dir2);
     const r2 = runEvaluator({
+      FAKE_SESSION_RESULT: verificationTable,
       BENCH_RUN_DIR: run2,
       BENCH_JUDGE_DIR: dir2,
       BENCH_JUDGE_CURIOCITY_CMD: JSON.stringify(['node', '-e', 'process.exit(1)']),
@@ -495,6 +519,15 @@ function makeFakeJudgeRepos(dir) {
     check('7c.3 report.md stays a valid data block (has the separator)', report2.includes('\n---\n'));
     check('7c.4 report.md has a §8 note about the failed nested session', report2.includes('Judge session (nested Curiocity case) exited'));
 
+    const retryWithNA = runEvaluator({
+      BENCH_RUN_DIR: run2, BENCH_JUDGE_DIR: dir2,
+      FAKE_SESSION_RESULT: '| A | not applicable | none |',
+      BENCH_JUDGE_CURIOCITY_CMD: JSON.stringify(['node', '-e', fakeSuccessScript]),
+    });
+    const retriedReport = readFileSync(join(run2, 'report.md'), 'utf8');
+    check('7c.5 all-NA retry clears the prior fraction and replaces its note', retryWithNA.stdout.includes('"judge_ran","value":100')
+      && /^verified_in_code:[ \t]*$/m.test(retriedReport) && !retriedReport.includes('verified_in_code=1/1')
+      && readFileSync(join(run2, 'session', 'step03-verification-reply.md'), 'utf8').includes('not applicable'));
     // --- 7d. failure path 2: nested session exits 0 but writes no JSON ---
     rmSync(jsonPath, { force: true }); // same temp path; 7c's fake script never wrote one, but be explicit
     rmSync(judgeControllerStatePath, { force: true });
@@ -581,7 +614,7 @@ function makeFakeJudgeRepos(dir) {
     '| D | not applicable | none |\n' +
     '| E | some other text | none |\n';
   const result = J.summarizeVerification(reply);
-  check('8.1 "partially" counted as checked, not verified; "not applicable" and malformed rows excluded', result === '1/3', result);
+  check('8.1 "partially" counted as checked, not verified; "not applicable" and malformed rows invalidate the fraction', result === '', result);
 
   check('8.2 empty table -> empty string', J.summarizeVerification('no table here') === '', J.summarizeVerification('no table here'));
 
@@ -607,9 +640,12 @@ function makeFakeJudgeRepos(dir) {
   check('8b.4 a table without the evidence column is parsed', twoCol === '1/2', twoCol);
 
   const withOdd = head + '| A | implemented | x |\n| B | probably fine | y |\n';
+  check('table without outer pipes supports all applicable rows', J.summarizeVerification('item | status\n--- | ---\nA | implemented\nB | partially') === '1/2');
+  check('missing status leaves the fraction empty and identifies the row', J.summarizeVerification(head + '| A | implemented | x |\n| B |') === ''
+    && J.verificationUnrecognizedRows(head + '| B |')[0] === '| B |');
   const unrec = J.verificationUnrecognizedRows(withOdd);
   check('8b.5 a row with an unknown status is listed (not silently dropped)', unrec.length === 1 && unrec[0].includes('probably fine'), JSON.stringify(unrec));
-  check('8b.6 the unknown row counts toward neither side', J.summarizeVerification(withOdd) === '1/1');
+  check('8b.6 unknown status leaves the whole fraction empty', J.summarizeVerification(withOdd) === '');
   check('8b.7 header and separator rows are never "unrecognized"', J.verificationUnrecognizedRows(head).length === 0);
   check('8b.8 non-table prose is ignored', J.verificationUnrecognizedRows('Summary: all fine.\nSee above.').length === 0);
 }
@@ -738,23 +774,39 @@ function makeFakeJudgeRepos(dir) {
     const before = readFileSync(cfg, 'utf8');
     const real = J.claudeJsonPath;
     check('13.1 claudeJsonPath honors BENCH_CLAUDE_JSON', (() => { process.env.BENCH_CLAUDE_JSON = cfg; const r = real() === cfg; delete process.env.BENCH_CLAUDE_JSON; return r; })());
-    const r1 = J.ensureFolderTrusted(dir, cfg);
+    const fake = join(base, 'fake-trust');
+    writeFileSync(fake, `#!/usr/bin/env python3
+import json, os, sys, time, tty
+from pathlib import Path
+path = Path(${JSON.stringify(cfg)})
+tty.setraw(0)
+print("No, exit    Yes, I trust this folder", flush=True)
+if os.read(0, 3) != b"\\x1b[B" or os.read(0, 1) != b"\\r": sys.exit(1)
+cfg = json.loads(path.read_text())
+cfg.setdefault("projects", {})["/concurrent-project"] = {"added": True}
+path.write_text(json.dumps(cfg))
+cfg = json.loads(path.read_text())
+cfg["projects"][os.getcwd()] = {"hasTrustDialogAccepted": True}
+path.write_text(json.dumps(cfg))
+time.sleep(2)
+`, { mode: 0o700 });
+    const r1 = J.ensureFolderTrusted(dir, cfg, fake);
     const after = JSON.parse(readFileSync(cfg, 'utf8'));
     const key = realpathSync(dir);
     check('13.2 untrusted folder -> set', r1.status === 'set', JSON.stringify(r1));
     check('13.3 trust key written for the real path', after.projects[key]?.hasTrustDialogAccepted === true);
-    check('13.4 other keys and projects untouched', after.userID === 'u' && JSON.stringify(after.projects['/some/other']) === JSON.stringify(other));
+    check('13.4 other keys and projects untouched', after.projects['/concurrent-project']?.added && after.userID === 'u' && JSON.stringify(after.projects['/some/other']) === JSON.stringify(other));
     check('13.5 file mode preserved (0600)', (statSync(cfg).mode & 0o777) === 0o600, (statSync(cfg).mode & 0o777).toString(8));
     check('13.6 no temp file left behind', !readdirSync(base).some((f) => f.includes('bench-trust')));
-    const r2 = J.ensureFolderTrusted(dir, cfg);
+    const r2 = J.ensureFolderTrusted(dir, cfg, fake);
     check('13.7 already trusted -> no rewrite', r2.status === 'already' && JSON.stringify(JSON.parse(readFileSync(cfg, 'utf8'))) === JSON.stringify(after));
     writeFileSync(cfg, '{not json');
-    const r3 = J.ensureFolderTrusted(dir, cfg);
+    const r3 = J.ensureFolderTrusted(dir, cfg, fake);
     check('13.8 corrupt file -> skipped, file left as is', r3.status === 'skipped' && readFileSync(cfg, 'utf8') === '{not json', JSON.stringify(r3));
     const r4 = J.ensureFolderTrusted(dir, join(base, 'missing.json'));
     check('13.9 missing file -> skipped, nothing created', r4.status === 'skipped' && !existsSync(join(base, 'missing.json')), JSON.stringify(r4));
     writeFileSync(cfg, JSON.stringify({ userID: 'u' }));
-    const r5 = J.ensureFolderTrusted(dir, cfg);
+    const r5 = J.ensureFolderTrusted(dir, cfg, fake);
     check('13.10 file with no "projects" key -> created', r5.status === 'set' && JSON.parse(readFileSync(cfg, 'utf8')).projects[key].hasTrustDialogAccepted === true, JSON.stringify(r5));
     void before;
   } finally {
