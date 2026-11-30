@@ -26,7 +26,7 @@ permalink: /overview/
         </svg>
       </div>
       <div class="arch-v2-sat-label">Your IDE</div>
-      <div class="arch-v2-sat-sub">Claude Code · Cursor<br>Copilot · Codex</div>
+      <div class="arch-v2-sat-sub">Claude Code · Cursor<br>Copilot · Codex · Antigravity</div>
     </div>
 
     <!-- Connector left -->
@@ -42,11 +42,10 @@ permalink: /overview/
         <img src="{{ '/assets/brand/rosetta-favicon.png' | relative_url }}" alt="Rosetta" class="arch-v2-hub-logo">
         <div class="arch-v2-hub-title">Rosetta Plugin</div>
         <div class="arch-v2-hub-desc">Bundled locally · Native IDE format</div>
-        <div class="arch-v2-layers-label">Instruction Layers</div>
+        <div class="arch-v2-layers-label">Instructions</div>
         <div class="arch-v2-layers">
-          <span class="arch-v2-layer">Core</span>
-          <span class="arch-v2-layer">Organization</span>
-          <span class="arch-v2-layer">Project</span>
+          <span class="arch-v2-layer">Rosetta core</span>
+          <span class="arch-v2-layer">+ Your customization roots</span>
         </div>
         <div class="arch-v2-lifecycle">
           <span class="arch-v2-lc-step" data-step="1">Start</span>
@@ -81,7 +80,7 @@ permalink: /overview/
         </svg>
       </div>
       <div class="arch-v2-sat-label">Instructions Repo</div>
-      <div class="arch-v2-sat-sub">core · org · project<br>via Rosettify generator</div>
+      <div class="arch-v2-sat-sub">Rosetta core + your customization roots<br>via <code>rosettify-plugins --customizations &lt;root&gt;</code></div>
     </div>
   </div>
 
@@ -92,8 +91,8 @@ permalink: /overview/
       <p>Instructions load on demand. The agent gets only what it needs for your specific request — context stays focused, responses stay precise.</p>
     </div>
     <div class="arch-v2-anno">
-      <h4>Three-Layer Instructions</h4>
-      <p><strong>Core</strong> · <strong>Organization</strong> · <strong>Project</strong> — merged into the plugin package at build time by the generator, from your Instructions Repo.</p>
+      <h4>Customization Roots</h4>
+      <p>Customization roots are your org's <code>&lt;root&gt;/r3/core/...</code> folders, merged over Rosetta core when you build the plugin with <code>--customizations</code>. No fork.</p>
     </div>
   </div>
 </div>
@@ -134,11 +133,9 @@ permalink: /overview/
         <img src="{{ '/assets/brand/rosetta-favicon.png' | relative_url }}" alt="Rosetta" class="arch-v2-hub-logo">
         <div class="arch-v2-hub-title">Rosetta MCP</div>
         <div class="arch-v2-hub-desc">VFS · Bundler · Tags · Context headers</div>
-        <div class="arch-v2-layers-label">Instruction Layers</div>
+        <div class="arch-v2-layers-label">Instructions</div>
         <div class="arch-v2-layers">
           <span class="arch-v2-layer">Core</span>
-          <span class="arch-v2-layer">Organization</span>
-          <span class="arch-v2-layer">Project</span>
         </div>
         <div class="arch-v2-lifecycle">
           <span class="arch-v2-lc-step" data-step="1">Start</span>
@@ -212,7 +209,7 @@ permalink: /overview/
 <div class="principles-list">
   <div class="principle">
     <h4>Agent-agnostic</h4>
-    <p>Works across Cursor, Claude Code, VS Code, Windsurf, JetBrains, GitHub Copilot, Codex, and any MCP-compatible IDE. Adopts agent-specific features where available, simulates them where not.</p>
+    <p>Works across Cursor, Claude Code, VS Code, Windsurf, JetBrains, GitHub Copilot, Codex, Antigravity, and any MCP-compatible IDE. Adopts agent-specific features where available, simulates them where not.</p>
   </div>
   <div class="principle">
     <h4>Progressive disclosure</h4>
@@ -224,7 +221,7 @@ permalink: /overview/
   </div>
   <div class="principle">
     <h4>Release-based versioning</h4>
-    <p>Instructions organized by release (r1, r2, r3). R3 is the final numbered release; updates land incrementally without breaking stable agents. Rollback is always possible.</p>
+    <p>Instructions organized by release (r2, r3): r3 current, r2 KTLO (backports only). R3 is the final numbered release; updates land incrementally without breaking stable agents. Rollback is always possible.</p>
   </div>
   <div class="principle">
     <h4>Rules-as-code</h4>
@@ -305,7 +302,7 @@ permalink: /overview/
 <div class="rm-feedback" style="margin-top:3rem;flex-direction:column;align-items:flex-start;gap:.75rem">
   <div class="rm-feedback-text">
     <strong>Want the full picture?</strong>
-    <p>Key concepts, session lifecycle, three-layer architecture, workflow patterns, and everything else in one place.</p>
+    <p>Key concepts, session lifecycle, customization roots, workflow patterns, and everything else in one place.</p>
   </div>
   <div class="rm-feedback-actions">
     <a href="{{ '/docs/introduction/' | relative_url }}" class="rm-feedback-btn rm-feedback-btn--lg">Docs</a>

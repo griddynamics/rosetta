@@ -56,6 +56,7 @@ These terms are defined here and referenced everywhere else.
 | **Subagent**       | Delegated specialist with fresh context and its own system prompt. Alias: **Agent**. Examples: orchestrator, planner, executor, and others. |
 | **Template**       | Parameterized prompt with variables and validated placeholders.                                                                             |
 | **Release**        | Versioned instruction set (r1, r2, r3). R3 is the final numbered release; updates land incrementally within it.                             |
+| **Customization** | Organization-owned instructions merged on top of the library at build time with `--customizations`. No fork needed. |
 | **Guardrails**     | Safety measures: scope limits, data protection, transparency rules, approval gates, risk assessment.                                        |
 | **HITL**           | Human-in-the-loop. Approval gates at critical decision points (specs, plans, risky actions).                                                |
 | **Meta-prompting** | Rosetta consults the AI agent on what should be done and how using meta-prompts.                                                            |
@@ -98,15 +99,13 @@ Read more about the [bootstrap flow](/rosetta/docs/architecture/#bootstrap-flow)
 6. Evolve      Updates ship incrementally to the current release; rollback if needed
 ```
 
-## Three-Layer Architecture
+## Instruction Library and Customization
 
-Instructions are organized in three layers that merge at runtime:
+All instructions live in one folder, `instructions/<release>/core`: skills, subagents, workflows, always-on rules, bootstrap, templates. Filenames are unique across the tree. The `rosetta` plugin ships all of it.
 
-- **Core (OSS)** — universal instructions shipped with Rosetta
-- **Organization** — your company's conventions and policies
-- **Project** — local repo docs and configs
+A team that wants its own instructions keeps them in its own repository with the same layout (`<root>/<release>/core/...`) and builds with `--customizations <root>`. Files are added, appended to existing files, or overwritten, in a defined order. See [Plugins — Build customized plugins](/rosetta/docs/plugins/#build-customized-plugins).
 
-Layers at the same resource path get merged: in Plugin mode, the generator merges them at build time; in MCP mode, they're [bundled together](/rosetta/docs/mcp-architecture/#bundler) at request time. This is layered customization, not multi-tenancy. See [Architecture](/rosetta/docs/architecture/) for component details and data flow.
+Your project's own context (`docs/CONTEXT.md`, `docs/ARCHITECTURE.md`, `gain.json` and friends) sits on top of the installed plugin. See [Architecture](/rosetta/docs/architecture/#instruction-structure) for component details and data flow.
 
 ## What Rosetta Does Not Do
 

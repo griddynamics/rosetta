@@ -138,7 +138,7 @@ Each individual solution component follows its own version (except major).
 
 All plugins follow the same version.
 
-Every change bumps each affected component (`src/<component>/**`; `instructions/**` or `plugins/**` → plugins) in the same commit, using `scripts/bump_versions.sh` (covers all components). Prefer patch; minor/major only when warranted. Package publish pipelines fail on an already-published version.
+Every change bumps each affected component (`src/<component>/**`; `instructions/**` or `plugins/**` → plugins) in the same commit, using `scripts/bump_versions.sh` (covers all components). Prefer patch; minor/major only when warranted. Package publish pipelines fail on an already-published version, and the Docker image workflow refuses to push an existing tag. A `version-guard` in each component's PR CI fails when the version its release would publish already exists (`.github/actions/version-unpublished`: npm, PyPI, Docker Hub).
 
 ---
 
@@ -167,7 +167,7 @@ Validated with `npm run typecheck`, `npm run test` (vitest, 90% line + branch co
 
 ## Rosettify Prompts
 
-`rosettify-prompts` (npm; `src/rosettify-prompts/`) — prompt A/B/N bench against the Anthropic API. Runs N conversation variants ×`repetitions` concurrently; compares input/output/thinking tokens, cost, latency, stability. Dev/eval tool only — not shipped to end users, not in the runtime path. Config-driven (`evals.json`); needs `ANTHROPIC_API_KEY`.
+`rosettify-prompts` (npm; `src/rosettify-prompts/`) — prompt A/B/N bench against the Anthropic API. Runs N conversation variants ×`repetitions` concurrently; compares input/output/thinking tokens, cost, latency, stability. The `optimize` subcommand rewrites prompt/skill files in a single-session, loss-reviewed pipeline of seven steps (inventory & intent → actors, boundaries & contracts → execution & delegation → review, validation & failure hardening → patterns & simulation → aggressive compression → consistency & minimality). Dev/eval tool only — not shipped to end users, not in the runtime path. Config-driven (`evals.json`); needs `ANTHROPIC_API_KEY`.
 
 ---
 
@@ -224,7 +224,7 @@ A new folder is a new sibling folder here plus a `folders` entry of a set in `sr
 
 Usage: [PLUGINS.md — Build customized plugins](../PLUGINS.md#build-customized-plugins). Requirements: [FR-CUST](REQUIREMENTS/plugin-generator/FR-CUST.md).
 
-Filenames stay unique across the tree, so no two files share a VFS resource path and the MCP Bundler (see [MCP-ARCHITECTURE.md — Bundler](MCP-ARCHITECTURE.md#bundler)) normally has one document to return. `INSTRUCTION_ROOT_FILTER` is intended to select which folders MCP serves; see [MCP-ARCHITECTURE.md](MCP-ARCHITECTURE.md#instruction-root-filter) before setting it.
+Filenames stay unique across the tree, so no two files share a VFS resource path and the MCP Bundler (see [MCP-ARCHITECTURE.md — Bundler](MCP-ARCHITECTURE.md#bundler)) normally has one document to return. `INSTRUCTION_ROOT_FILTER` is intended to select which folders MCP serves; it is parsed but not enforced yet ([#172](https://github.com/griddynamics/rosetta/issues/172)), see [MCP-ARCHITECTURE.md](MCP-ARCHITECTURE.md#instruction-root-filter).
 
 **Component relationships.** Workflows invoke subagents. Subagents use skills. Templates live inside skills. Guardrails are primarily on-demand skills engaged through always-on actor lists and skill descriptions. See [Overview — Key Concepts](../OVERVIEW.md#key-concepts) for definitions.
 

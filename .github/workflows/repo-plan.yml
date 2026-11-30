@@ -27,13 +27,13 @@ name: Rosetta Story Planner
 #     gh/git operations in this workflow.
 
 on:
-  schedule:
-    - cron: '0 */2 * * *'
-    - cron: '0 1 * * *'
+  #schedule:
+  #  - cron: '0 */2 * * *'
+  #  - cron: '0 1 * * *'
   # Every issue activity type, unfiltered. The payload is ignored: the event is only a
   # doorbell and the job loads the whole board, so a dropped or irrelevant event costs
   # one fast load that exits with has_work=false, and nothing is ever stranded.
-  issues:
+  #issues:
   workflow_dispatch:
     inputs:
       agent:

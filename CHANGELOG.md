@@ -118,6 +118,122 @@ R3 advances Rosetta from governed assistance to deterministic, self-guarding exe
 
 *Release scope: **R3** is the live, served release. **R2** is the previous release, receiving backports only. Other tags are release-agnostic: **Tooling** (plugin generator, rosettify), **Server** (MCP server, Helm), **Hooks**, **CI**, **Docs**.*
 
+### Week Mon 23.11 – Sun 29.11
+
+A maintenance week on `main`. In `coding-light-flow`, small tasks follow the rule `coding-flow` has had since 02.11: the AI does the work itself and starts a subagent only for the code review. Users get it in plugins v3.1.31.
+
+The `/compact` prompt in the usage guide asks the AI to keep full meaning while it compresses context. The web site describes customization roots as `docs/ARCHITECTURE.md` does.
+
+**Highlights**
+
+- `[R3]` `coding-light-flow`: small tasks skip `orchestration` and start a subagent only for the code review, as in `coding-flow` (v3.1.31)
+- `[Docs]` USAGE_GUIDE `/compact` prompt asks the AI for high-fidelity, lossless compression, so it keeps the full meaning of the context
+- `[Docs]` Web site architecture page: customization roots (order key, sort, merge, variants) and `--publish` match `docs/ARCHITECTURE.md`
+- Routine: plugins 3.1.30 → 3.1.31; last week's entry landed; stats refreshed; web site synced (usage guide, coding flow, plugins note); `sync-web-site` lessons (maintainer-internal)
+
+#### Small tasks in coding-light-flow skip orchestration
+
+- **What you get.** `[R3]` `/coding-light-flow` is the coding workflow with a single architect pass, in both `rosetta` and `rosetta-light`. On a small task the AI now does the work itself and starts a subagent only for the code review. This keeps small work in one context and saves the cost of briefing subagents. Medium and large tasks are unchanged. All three coding workflow copies now apply the same small-task rule. Users get it in plugins v3.1.31.
+- **What changed.** Prerequisite 2 loads `orchestration` for "all except small" instead of "all except trivial". New prerequisite 14: a small task uses subagents only for phases marked `must-be-subagent`, otherwise it follows `orchestration`. Of those phases, only `review_code` applies to small tasks; `review_plan` and `review_tests` apply to medium and large. (Igor Solomatov, isolomatov-gd)
+
+### Week Mon 16.11 – Sun 22.11
+
+The AI now asks first about decisions where a mistake would be severe and about points it is least sure of, together with high-impact and high-risk ones (plugins v3.1.30). The same release ships the requirement id prefix described last week. PLUGINS.md gives step-by-step instructions to build plugins with replaced models for client organizations that cannot use a model. Cursor users get a direct install path.
+
+For self-hosted MCP, health probes and the server port follow the configured port, and settings that controlled nothing are removed. For maintainers, a pull request fails when its release version is already published. The planning and implementation pipelines start only by hand, because board content may carry injected instructions.
+
+**Highlights**
+
+- `[R3]` `hitl` and `questioning`: the AI puts high-severity and low-confidence questions first, together with high-impact, high-risk and key ones. Before, a question it was unsure about could wait behind others (v3.1.30)
+- `[R3]` `requirements-authoring`: the id template with the type prefix (`FR`, `NFR`, `INT`, `DATA`), announced last week, ships in v3.1.30
+- `[Docs]` PLUGINS.md "Replace models": install `rosetta-light` for lower model cost with no build; for a client organization that cannot use a model, build with a profile that maps each model per IDE (#517)
+- `[Docs]` Cursor: install from the GitHub repository in Settings → Customize → Plugins; team marketplaces have their own section. The user guide now says Rosetta ships two plugins
+- `[Server]` Helm chart 0.4.6: probes and `ROSETTA_HTTP_PORT` follow the first `ports` entry. Before, a changed port left probes on `port8000` and pods failed health checks (Arteom Balanuta, ArteomBalanuta, #419)
+- `[Server]` rosetta-mcp 3.0.7: `ROSETTA_READ_POLICY` is removed. It had no effect, because only instruction datasets are readable. A test now fails on any setting the server parses but never uses (Arteom Balanuta, ArteomBalanuta, #423)
+- `[CI]` A pull request fails when the version its release would publish already exists on npm, PyPI or Docker Hub. The image workflow no longer pushes an existing tag (#516, #476)
+- `[CI]` Board pipelines `repo-plan` and `repo-implement` start only by hand. Board issues and comments may come from malicious actors and carry injected instructions
+- `[Tooling]` rosettify 3.2.11 `specs migrate`: a requirement without `type` takes it from its id, so `NFR-PERF-0001` migrates as `NFR`. Missing source, priority and verification get `User`, `Must`, `Test` (Arteom Balanuta, ArteomBalanuta, #416)
+- `[Hooks]` `read-once`: only a trailing `# READ-OVERRIDE` in a shell command overrides dedup. Before, the text in a file name or content did too. Applies to builds with `--deterministic-hooks true` (Arteom Balanuta, ArteomBalanuta, #417)
+- Routine: plugins 3.1.29 → 3.1.30 (v3.1.28 and v3.1.29, shipped 16.11, are in last week's entry), rosettify 3.2.11, curiocity 0.2.15 (clear names for "not run" and "not evaluated", #420), rosettify-prompts 0.1.18 (SDK retries documented, #418), rosetta-mcp 3.0.7, Helm chart 0.4.6; `validate-test-cases` header states its manual trigger (#421); CODEOWNERS updated (#470); marketplace files name the owner URL; `daily-oss`, `sync-web-site`, `update-change-log` lessons (maintainer-internal); last week's entry landed; stats refreshed; web site synced
+
+#### Questions start where a mistake costs most
+
+- **What you get.** `[R3]` The AI asks first about what would hurt most if it guessed wrong, and about what it understands least. Before, it ordered questions by impact and risk. A severe-if-wrong point with a modest visible impact, or one the AI was unsure about, could come late. Now these come up front, where the user sees them first.
+- **What changed.** `hitl` and `questioning` each now read "High impact, high risk, high severity, low confidence, or key questions first". Both skills load on their own, so each carries the rule. Shipped in plugins v3.1.30 together with the `requirements-authoring` id prefix. (Igor Solomatov, isolomatov-gd)
+
+#### Plugins with replaced models for client organizations
+
+- **What you get.** `[Docs]` Some client organizations cannot use a given model. The generator supported model profiles before, documented only in its README. Now PLUGINS.md walks through a build that swaps models per IDE and keeps all content. For plain cost reduction, `rosetta-light` needs no build. Cursor users get a direct install from the GitHub repository.
+- **What changed.** "Replace models" under "Build customized plugins": copy `plugins.json`, add a profile file with a `modelOverrides` block per IDE, and build with `--config` and `--profileSource`. Key formats differ per IDE: Claude family keys, Cursor ids, Copilot display names, Codex `gpt-` tokens. Validated with `rosettify-plugins` 3.5.5: Cursor `architect` moved from Opus to Sonnet, other IDE outputs byte-identical (#517). (Igor Solomatov, isolomatov-gd)
+
+#### Self-hosted MCP: probes follow the port, unused settings removed
+
+- **What you get.** `[Server]` For the few organizations that host MCP themselves. Before, changing `ports` in the Helm chart left the probes and the server on 8000, and pods failed health checks with no error at deploy time. Now one `ports` value moves the probes and the server port together. `ROSETTA_READ_POLICY` is removed because it controlled nothing.
+- **What changed.** Helm chart 0.4.6 fills the probe port from the first `ports` entry when a probe has none, and sets `ROSETTA_HTTP_PORT` from it unless `env` sets it (#419, issue #261). rosetta-mcp 3.0.7 drops the read policy and two duplicate timeout fields; `ROSETTA_TOOL_TIMEOUT` and `ROSETTA_RAGFLOW_HTTP_TIMEOUT` still work. `test_config_field_readers.py` fails on any parsed setting with no reader; `INSTRUCTION_ROOT_FILTER` stays allowlisted until #172 (#423, issue #325). (Arteom Balanuta, ArteomBalanuta)
+
+#### Releases cannot overwrite a published version
+
+- **What you get.** `[CI]` A missing version bump now fails the pull request. Before, it passed review and failed only at publish time after merge. Contributors see the problem while the PR is open. Users get published versions that do not change under them.
+- **What changed.** `.github/actions/version-unpublished` checks npm, PyPI or Docker Hub anonymously. A `version-guard` job runs it in the PR CI of every published component and the Helm chart. The Docker image workflow runs it before each push. `publish-rosettify-plugins` skips changes to plugin templates, which the npm package does not contain (#476). (Igor Solomatov, isolomatov-gd)
+
+#### Board pipelines start only by hand
+
+- **What you get.** `[CI]` The planning and implementation pipelines no longer run on their own. Board issues and comments may come from malicious actors, so an unattended run could act on injected instructions. A maintainer now starts each run. Automatic starts return once a safer control mechanism is in place. The analysis pipeline already started only by hand.
+- **What changed.** `schedule` and `issues` triggers are commented out in `repo-plan.yml` and `repo-implement.yml`. `workflow_dispatch` stays. (Igor Solomatov, isolomatov-gd)
+
+### Week Mon 09.11 – Sun 15.11
+
+In Claude Code, the Rosetta always-on rules and plugin mode load again after `/clear` and after compaction. Before, a long session ran its second half without them. On large tasks, a repeated `plan create` no longer erases a plan in progress. `rosetta-light` gets the small-task rules that `rosetta` got last week. The AI writes precise answers and concise designs, and keeps plans and specs compact and complete. High-risk questions come first.
+
+For maintainers, checks no longer pass when the work did not. Token reports count each response once, a mistyped evaluator id stops the run, e2e jobs fail on missing artifacts, and `parse` reports rejected documents as failed. The triage bot is limited to reviews, replies, and labels, and its policy denies issue creation. 84 Dependabot and 6 CodeQL alerts are fixed.
+
+**Highlights**
+
+- `[R3]` Claude Code: the Rosetta bootstrap loads again after `/clear` and after compaction, from v3.1.27. Before, the session continued without the always-on rules, plugin mode, and the plugin path (Serghei Hmeli, xyrolle, #450, issue #449)
+- `[R3]` Claude Code: installs made under the old name `core@rosetta` update again from v3.1.24. In v3.1.23 Claude Code reported "Plugin not found in marketplace" for them
+- `[R3]` `rosetta-light`: `coding-flow` now uses the small and medium task rules that `rosetta` got last week, from v3.1.25. Small tasks skip `orchestration` and use a subagent only for the code review
+- `[R3]` Copilot: the Speckit policy no longer loads in every session, from v3.1.24. In v3.1.23 its `applyTo: "**"` made Copilot load it every time; it now loads only when requested
+- `[R3]` The AI writes with more precision, tuned for newer models. The always-on bootstrap asks for precise, faithful answers, `design` output is concise, and `planning` and `tech-specs` are losslessly compressed, so every important detail stays in. ASD-STE100 now applies to everything the AI writes (v3.1.26 to v3.1.29)
+- `[R3]` `hitl` and `questioning`: the AI asks high-risk questions first, together with high-impact and key ones. Before, a risky question with small visible impact could wait behind the others (v3.1.28)
+- `[R3]` `requirements-authoring`: the requirement id template shows the type prefix (`FR`, `NFR`, `INT`, `DATA`). Before, it showed `FR-` for every type, so a non-functional requirement could get an `FR` id (next release)
+- `[Tooling]` rosettify `plan create` refuses a path that already holds a file (`plan_already_exists`) and changes nothing. Before, it overwrote the plan without a backup. The `orchestration` skill drives large tasks through this command. First writes to plans and specs now take the lock, so parallel subagents cannot drop each other's content (Serghei Hmeli, xyrolle, #398, issue #389)
+- `[Tooling]` rosettify specs: `info` no longer suggests a purged id, id batches over 500 are rejected, the help shows `--system`, and plan templates no longer substitute text inside an inserted value (Serghei Hmeli, xyrolle, #438, #442, #440, #444)
+- `[CI]` Triage is limited to reviews and comments. Senders without write access get one reply on the current item, maintainers' runs can also add or remove labels, and the policy denies issue creation. Security detections go to the job summary instead of new issues
+- `[Tooling, CI]` Checks fail when the work failed: curiocity counts Claude Code tokens once per response and rejects unknown evaluator ids, e2e jobs fail on missing artifacts (Arteom Balanuta, ArteomBalanuta, #422, issue #303), and rosetta-cli `parse` reports rejected documents as failed (Serghei Hmeli, xyrolle, #434, #436, #428)
+- `[Tooling]` Plugin generator: customizations can overwrite or filter binary files such as `.js` and `.png`, `--dry-run` delivers its full output to a pipe, and `--release r2` builds again (Serghei Hmeli, xyrolle, #430, #446, #448)
+- `[Server, Tooling]` 84 Dependabot and 6 CodeQL alerts fixed. The MCP server no longer writes the PostHog key to its debug log (Igor Solomatov, #463)
+- Routine: plugins 3.1.23 → 3.1.29 (v3.1.24 to v3.1.29), rosettify 3.2.10, rosettify-plugins 3.5.5, curiocity 0.2.14, rosettify-prompts 0.1.17, rosetta-cli 3.0.10, rosetta-mcp-server 3.0.6, Helm chart 0.4.5; `AGENTS.md` names each context file, when to read it, and its sections; docs and the `coding-agents-hooks-authoring` skill state that no Windsurf hook bundle ships; stats script keeps hand-added notes; stats refreshed; web site synced with the architecture docs; CODEOWNERS updated; `daily-oss`, `update-change-log`, `collect-github-stats`, `sync-web-site` lessons (maintainer-internal); last week's entry landed and its `rosetta-light` claim corrected
+
+#### Rosetta stays loaded in long Claude Code sessions
+
+- **What you get.** `[R3]` Long Claude Code sessions keep Rosetta to the end. Before, `/clear` or an automatic compaction removed the bootstrap, and the AI continued without the always-on rules and plugin mode. Long tasks compact most. From v3.1.27 the bootstrap loads again after both. Separately, installs made under the old name `core@rosetta` find the plugin and update again from v3.1.24.
+- **What changed.** The Claude Code `SessionStart` hook matched `startup` only. It now matches `startup|clear|compact`. `resume` stays out, because a resumed session already replays the bootstrap from its transcript (Serghei Hmeli, xyrolle, #450, issue #449). The v3.1.23 rename from `core` to `rosetta` had dropped the `renames` map in the Claude Code marketplace file. It is restored, and Claude Code maps `core` to `rosetta` again (Igor Solomatov, isolomatov-gd).
+
+#### Precise answers, complete plans and specs
+
+- **What you get.** `[R3]` The AI now writes for precision, with wording tuned for newer models. Answers are precise and faithful to the source. Designs, which people review, are concise. Plans and specs, which the AI reads, stay compact and keep every important detail.
+- **What changed.** `bootstrap-alwayson`: "compressed" is replaced by "even terse, no fillers, straight to the point, faithful", and "MUST talk in ASD-STE100" became "MUST use and follow ASD-STE100 everywhere" (v3.1.26). `design`: "Compressed" became "Concise" (v3.1.28). `planning` and `tech-specs`: "compressed" became "losslessly compressed" (v3.1.29). `reasoning`: the DEBRIEF threshold reads "confidence < 0.8 of 0..1", so the scale is explicit (v3.1.29). (Igor Solomatov, isolomatov-gd)
+
+#### Plans and specs keep their content
+
+- **What you get.** `[Tooling]` A plan the AI is working on can no longer be erased by a second `create`. Before, `plan create` on an existing file replaced it with no backup, and the progress in it was lost. Now the call fails with `plan_already_exists` and tells the AI to continue with `next`, `show_status`, or `upsert`. Parallel subagents that create a plan or a specs document at the same time no longer drop each other's content. The fix ships in rosettify on npm, which `orchestration` runs with `npx` on large tasks, not in the plugin.
+- **What changed.** rosettify 3.2.10. `create` and `create-with-template` check for the file under the plan lock and write nothing when it exists (#398, issue #389). First writes through `upsert` and specs `add`/`migrate` run under the same lock. `specs info` counts purged ids, so its suggested next id is free (#438, issue #437). The 500-item batch limit also covers id lists (#442, issue #441). The help for `specs add` and `migrate` shows `--system` (#440, issue #439). Plan templates substitute placeholders in one pass (#444, issue #443). (Serghei Hmeli, xyrolle)
+
+#### Triage bot: review and comment only
+
+- **What you get.** `[CI]` Anyone on GitHub can trigger the triage bot. Before, one `/rosetta` comment could make it open several bot-authored issues, and its own security check opened `[SECURITY ALERT]` issues on demand. Now its prompt and tool policy limit it to reviews and comments. Senders without write access get one reply on the current item. Maintainers' runs can also add or remove existing labels. Issue creation is denied for every sender.
+- **What changed.** The workflow reads the sender's repository permission and grants write tools per level (`triage_trust.py`). Claude gets a read-only allowlist plus those tools. Codex gets extra deny-only rule files through a new `codex-setup` `extra-rules` input. Detections go to the job summary as `ROSETTA-SECURITY-ALERT` blocks. A new CI job tests these rules on every `.github/` change. The Codex deny-list has known gaps, listed in `docs/AUTOMATION-ARCHITECTURE.md`, together with a target design where the agent holds no GitHub token. (Igor Solomatov, isolomatov-gd)
+
+#### Checks that pass only when the work passed
+
+- **What you get.** `[Tooling, CI]` Before, curiocity reported about 1.8 to 2 times the real Claude Code token use. A mistyped evaluator id removed every evaluator, and each trial passed with no verdict. An e2e job could pass with result artifacts missing. rosetta-cli `parse --force` reported success for a rejected request. A piped `--dry-run` lost most of its output and exited 0. Each now reports the real result.
+- **What changed.** curiocity 0.2.14 keeps one usage event per Claude Code message id (#434, issue #433) and rejects unknown `--only-evaluator` and `--skip-evaluator` ids with exit 2 (#436, issue #435). The e2e workflow fails unless the artifact check reports `pass` (Arteom Balanuta, ArteomBalanuta, #422, issue #303). rosetta-cli 3.0.10 polls only accepted documents and counts the rest as failed (#428, issue #427). rosettify-plugins 3.5.5 lets stdout drain before exit (#446, issue #445), builds `--release r2` again (#448, issue #447), and applies `~overwrite~` and `-only` filters to binary files in customizations (#430, issue #429). (Serghei Hmeli, xyrolle, except #422)
+
+#### Security alerts fixed
+
+- **What you get.** `[Server, Tooling]` 84 Dependabot and 6 CodeQL alerts are closed. The MCP server no longer writes the PostHog key to its debug log. The docs site no longer has two regular expressions open to ReDoS.
+- **What changed.** Lockfiles of rosettify, rosettify-plugins, rosettify-prompts, curiocity, and hooks are refreshed. Exact `overrides` pins are dropped: npm applies them only in the root project, so they never protected `npx` users and only held this repo below the fixed versions. Floors are raised for direct dependencies with alerts. Markdown table cells escape backslashes before pipes. `repo-implement.yml` gets read-only default permissions. Still open: curiocity `zod` and `extract-zip`. (Igor Solomatov, #463)
+
 ### Week Mon 02.11 – Sun 08.11
 
 Everyday coding now costs less, and client organizations can make Rosetta their own without a fork. On small and medium tasks the AI does the work itself and starts subagents only for reviews or for work that splits into separate contexts, such as frontend and backend. The full subagent team is kept for large work. A client organization keeps its own skills, rules, and workflows in its own repository and builds its own `rosetta` plugin from it. The plugins also lost retired and duplicate files, so each instruction ships once, under one name.
@@ -126,7 +242,7 @@ For maintainers, a broken release now stops before it ships. Each release zip is
 
 **Highlights**
 
-- `[R3]` Small and medium coding tasks cost less. A medium task (up to about 2000 lines in up to 3 areas) stays with the AI. Subagents run only when contexts are separate, when there is a clear reason, or for a fresh-eye review. Before, a medium task meant building a subagent team. In `coding-flow`, in both `rosetta` and `rosetta-light`, a small task skips `orchestration` and uses a subagent only for the code review
+- `[R3]` Small and medium coding tasks cost less. A medium task (up to about 2000 lines in up to 3 areas) stays with the AI. Subagents run only when contexts are separate, when there is a clear reason, or for a fresh-eye review. Before, a medium task meant building a subagent team. In `coding-flow` in `rosetta` (and in `rosetta-light` from v3.1.25), a small task skips `orchestration` and uses a subagent only for the code review
 - `[R3]` README: use skills for small to medium tasks. Workflows cost more and fit large work, such as a whole feature that runs for hours
 - `[R3]` The always-on bootstrap adds "No assumptions: find the truth or state unknown". It applies to every session and every subagent
 - `[R3, Tooling]` Client organizations can build customized plugins. Their files live in their own repository and mirror `instructions/`. A new path adds a file, the same path appends to Rosetta's file, and `name~overwrite~.md` replaces it. Needs `rosettify-plugins` 3.5.0, already on npm (Igor Solomatov, issue #315)
@@ -143,7 +259,7 @@ For maintainers, a broken release now stops before it ships. Each release zip is
 #### Small and medium tasks cost less
 
 - **What you get.** `[R3]` Before, a medium task made the AI a team manager. It built a subagent team and delegated the work. Each subagent loads its own context, and the AI pays again to brief and check each one. When the work fits one context, that cost bought no quality. Now the AI does small and medium work itself. It keeps subagents for independent reviews and for work that splits into separate contexts. Large work still gets the full team.
-- **What changed.** `orchestration` sizing: a MEDIUM task (under about 2000 lines, up to 3 areas) keeps the todo ledger and uses subagents only for separate contexts, a clear reason, or fresh-eye review. Building and managing a team moved to LARGE. `coding-flow` (full and lightweight) loads `orchestration` for all sizes except small. A small task starts subagents only for phases marked `must-be-subagent`, which for small is the code review. Each phase loads its skills only when the previous phase is complete, so early loads do not stay in context for every later call. The README now says when to pick a skill and when a workflow. (Igor Solomatov, isolomatov-gd)
+- **What changed.** `orchestration` sizing: a MEDIUM task (under about 2000 lines, up to 3 areas) keeps the todo ledger and uses subagents only for separate contexts, a clear reason, or fresh-eye review. Building and managing a team moved to LARGE. `coding-flow` loads `orchestration` for all sizes except small (the lightweight copy from v3.1.25). A small task starts subagents only for phases marked `must-be-subagent`, which for small is the code review. Each phase loads its skills only when the previous phase is complete, so early loads do not stay in context for every later call. The README now says when to pick a skill and when a workflow. (Igor Solomatov, isolomatov-gd)
 
 #### Client organizations' instructions, without a fork
 

@@ -150,7 +150,7 @@ Rosetta is designed to not see your source code or IP. It only serves knowledge 
 
 | Option                              | Best for                                                                       |
 | ----------------------------------- | ------------------------------------------------------------------------------ |
-| **[Plugins](/rosetta/docs/plugins/)** — recommended | Everyone with a supported IDE (Claude Code · Cursor · Copilot · Codex). Files install locally — no server, no live connection needed. |
+| **[Plugins](/rosetta/docs/plugins/)** — recommended | Everyone with a supported IDE (Claude Code · Cursor · Copilot · Codex · Antigravity). Files install locally — no server, no live connection needed. |
 | **[Hosted MCP](/rosetta/docs/mcps/)** — evaluation only | Try Rosetta with zero setup, or use any other MCP-compatible agent (Devin/Windsurf · Junie · OpenCode). Public demo endpoint — do not point production or sensitive repos at it. |
 | **[Self-hosted MCP](/rosetta/docs/deployment/)** — optional | MCP in production: your own MCP server and RAGFlow inside your perimeter. Only needed if you specifically require centrally-managed, always-fresh instructions with nothing copied into repos — most teams don't. |
 
@@ -212,6 +212,7 @@ Works with any other IDE too — via a plugin where supported, via MCP otherwise
 | Use Rosetta day to day | [User Guide](/rosetta/user-guide/) |
 | Set up Rosetta | [Quick Start](/rosetta/docs/quickstart/) |
 | Install as a plugin (recommended) | [Plugins](/rosetta/docs/plugins/) |
+| Customize Rosetta for your organization | [Build customized plugins](/rosetta/docs/plugins/#build-customized-plugins) |
 | Connect over MCP (optional, secondary) | [MCPs](/rosetta/docs/mcps/) |
 | Configure your coding-agent workspace | [Configuration](/rosetta/docs/configuration/) |
 | Understand what Rosetta is and how to think about it | [Overview](/rosetta/docs/overview/) |
@@ -225,6 +226,8 @@ Works with any other IDE too — via a plugin where supported, via MCP otherwise
 | Self-host MCP for my organization (optional, rare) | [Deployment](/rosetta/docs/deployment/) |
 
 ## Contributing
+
+Use Rosetta plugins to develop Rosetta.
 
 Contributions welcome. See [Contributing](/rosetta/docs/contributing/) for workflow and expectations.
 
