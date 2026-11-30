@@ -224,7 +224,7 @@ codex mcp add Rosetta \
 
 **Pre-release builds:** Version suffixes like `b00` trigger automatic pre-release publishing. Use `--prerelease=allow` with uvx to pull these builds.
 
-Add the bootstrap rule to your IDE as defined in [Quick Start — Add Bootstrap Rule](QUICKSTART.md#step-2-add-bootstrap-rule).
+Add the bootstrap rule to your IDE as defined in [MCPs — Add Bootstrap Rule](MCPs.md#step-2-add-bootstrap-rule).
 
 ---
 
@@ -354,7 +354,7 @@ This validates that your published instructions are served correctly through the
 
 This is the mode end users run. Connect your IDE to the hosted dev MCP endpoint over HTTP.
 
-**Claude Code** — the repo's `.mcp.json` already contains this config; no extra setup needed:
+**Claude Code:**
 
 ```bash
 claude mcp add --transport http Rosetta <rosetta MCP development server URL>
@@ -393,7 +393,7 @@ codex mcp add Rosetta --url <rosetta MCP development server URL>
 
 Authenticate via OAuth as required.
 
-Add the bootstrap rule to your IDE as defined in [Quick Start — Add Bootstrap Rule](QUICKSTART.md#step-2-add-bootstrap-rule).
+Add the bootstrap rule to your IDE as defined in [MCPs — Add Bootstrap Rule](MCPs.md#step-2-add-bootstrap-rule).
 
 ### 4. Test CLI changes
 

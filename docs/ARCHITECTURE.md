@@ -167,7 +167,7 @@ Validated with `npm run typecheck`, `npm run test` (vitest, 90% line + branch co
 
 ## Rosettify Prompts
 
-`rosettify-prompts` (npm; `src/rosettify-prompts/`) — prompt A/B/N bench against the Anthropic API. Runs N conversation variants ×`repetitions` concurrently; compares input/output/thinking tokens, cost, latency, stability. Dev/eval tool only — not shipped to end users, not in the runtime path. Config-driven (`evals.json`); needs `ANTHROPIC_API_KEY`.
+`rosettify-prompts` (npm; `src/rosettify-prompts/`) — prompt A/B/N bench against the Anthropic API. Runs N conversation variants ×`repetitions` concurrently; compares input/output/thinking tokens, cost, latency, stability. The `optimize` subcommand rewrites prompt/skill files in a single-session, loss-reviewed pipeline of seven steps (inventory & intent → actors, boundaries & contracts → execution & delegation → review, validation & failure hardening → patterns & simulation → aggressive compression → consistency & minimality). Dev/eval tool only — not shipped to end users, not in the runtime path. Config-driven (`evals.json`); needs `ANTHROPIC_API_KEY`.
 
 ---
 

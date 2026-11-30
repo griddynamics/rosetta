@@ -134,7 +134,7 @@ The CLI (`rosetta-cli`, published on PyPI) publishes instructions from the instr
 - **Tags:** all folder names + filename + composite pairs/triples (`core/skills`, `r3/core/workflows`, etc.). These are what the typed load aliases query against.
 - **Frontmatter:** parsed from file content, saved as metadata. Exposed later in `<rosetta:file>` attributes so agents see document structure without loading full content.
 - **Resource path:** `skills/planning/SKILL.md` (folder prefix stripped). This is the VFS path used everywhere in MCP.
-- **Domain** (the set folder under the release: `core`, `workflows`, `qe`, `search`, `modernization`), **release** (`r3`), **collection** (`aia-r3`): derived from folder structure.
+- **Domain** (the top-level folder under the release: `core`), **release** (`r3`), **collection** (`aia-r3`): derived from folder structure.
 - **Title:** `[r3][core][skills][planning] SKILL.md` (tag-in-title format).
 
 **Environment:** `.env.dev` (dev RAGFlow) or `.env.prod` (production). Switch with `cp .env.dev .env`.
@@ -374,7 +374,7 @@ This is for reference purposes only: do not change, do not copy.
 - **FERNET_KEY for token encryption at rest.** OAuth tokens in Redis are encrypted, not stored plain. Adds a required secret for production, but prevents token theft if Redis is compromised.
 - **Default model provisioning in RAGFlow.** Model API keys configured server-side via `local.service_conf.yaml`. Users get working models out of the box without individual setup. Centralizes API key management but means the server holds all provider credentials.
 
-Mode-agnostic tradeoffs (release-based versioning, layered customization, command aliases, native plugin format) are documented in [ARCHITECTURE.md — Tradeoffs](ARCHITECTURE.md#tradeoffs).
+Mode-agnostic tradeoffs (release-based versioning, customization roots, command aliases, native plugin format) are documented in [ARCHITECTURE.md — Tradeoffs](ARCHITECTURE.md#tradeoffs).
 
 ---
 

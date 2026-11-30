@@ -118,6 +118,24 @@ R3 advances Rosetta from governed assistance to deterministic, self-guarding exe
 
 *Release scope: **R3** is the live, served release. **R2** is the previous release, receiving backports only. Other tags are release-agnostic: **Tooling** (plugin generator, rosettify), **Server** (MCP server, Helm), **Hooks**, **CI**, **Docs**.*
 
+### Week Mon 23.11 – Sun 29.11
+
+A maintenance week on `main`. In `coding-light-flow`, small tasks follow the rule `coding-flow` has had since 02.11: the AI does the work itself and starts a subagent only for the code review. Users get it in plugins v3.1.31.
+
+The `/compact` prompt in the usage guide asks the AI to keep full meaning while it compresses context. The web site describes customization roots as `docs/ARCHITECTURE.md` does.
+
+**Highlights**
+
+- `[R3]` `coding-light-flow`: small tasks skip `orchestration` and start a subagent only for the code review, as in `coding-flow` (v3.1.31)
+- `[Docs]` USAGE_GUIDE `/compact` prompt asks the AI for high-fidelity, lossless compression, so it keeps the full meaning of the context
+- `[Docs]` Web site architecture page: customization roots (order key, sort, merge, variants) and `--publish` match `docs/ARCHITECTURE.md`
+- Routine: plugins 3.1.30 → 3.1.31; last week's entry landed; stats refreshed; web site synced (usage guide, coding flow, plugins note); `sync-web-site` lessons (maintainer-internal)
+
+#### Small tasks in coding-light-flow skip orchestration
+
+- **What you get.** `[R3]` `/coding-light-flow` is the coding workflow with a single architect pass, in both `rosetta` and `rosetta-light`. On a small task the AI now does the work itself and starts a subagent only for the code review. This keeps small work in one context and saves the cost of briefing subagents. Medium and large tasks are unchanged. All three coding workflow copies now apply the same small-task rule. Users get it in plugins v3.1.31.
+- **What changed.** Prerequisite 2 loads `orchestration` for "all except small" instead of "all except trivial". New prerequisite 14: a small task uses subagents only for phases marked `must-be-subagent`, otherwise it follows `orchestration`. Of those phases, only `review_code` applies to small tasks; `review_plan` and `review_tests` apply to medium and large. (Igor Solomatov, isolomatov-gd)
+
 ### Week Mon 16.11 – Sun 22.11
 
 The AI now asks first about decisions where a mistake would be severe and about points it is least sure of, together with high-impact and high-risk ones (plugins v3.1.30). The same release ships the requirement id prefix described last week. PLUGINS.md gives step-by-step instructions to build plugins with replaced models for client organizations that cannot use a model. Cursor users get a direct install path.

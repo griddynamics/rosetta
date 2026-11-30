@@ -34,6 +34,7 @@ Questioning:
     - Tell back in your own words
     - Also pay attention to WORD selection and HOW answers were provided
     - If you misunderstood answer or you were way off with your understanding GET into FOCUSED mode on that topic only: one question at a time, pay attention to wording, try to get big picture, ask big picture questions, and exit once resolved
+    - MUST FOLLOW ASD-STE100
 
 Approval:
 

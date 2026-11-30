@@ -77,7 +77,7 @@ Initialize this repository using the respective Rosetta workflow, dead code is i
 **Upgrade an existing workspace:**
 
 ```
-Upgrade this repository to Rosetta R3
+Upgrade this repository from Rosetta R2 to R3
 ```
 
 **Initialize subagents and workflows:**
@@ -150,23 +150,27 @@ Use this for implementation work after you know what needs to change. Rosetta tu
 **Use when:** add, change, or fix application code; inspect the repo before implementation; or require specs, review, validation, and explicit approvals instead of one-pass coding.
 
 **Phases:**
-1. Discovery — gather affected code, dependencies, constraints, requirements, and existing patterns for medium/large tasks
-2. Tech plan — architect writes specs and an implementation plan; small tasks may receive these in chat
-3. Review plan — reviewer checks specs and plan against intent for medium/large tasks
-4. User review plan — you approve the plan before implementation
-5. Implementation — engineer implements only the approved scope; build must succeed, tests are separate
-6. Review code — reviewer inspects implementation against approved specs
-7. Implementation validation — validator checks diff, coverage of specs, gaps, and execution evidence for medium/large tasks
-8. User review implementation — you approve implementation before tests continue
-9. Tests — engineer writes and runs isolated, idempotent tests
-10. Review tests — reviewer checks scenario coverage and mocking quality for medium/large tasks
-11. Final validation — validator performs final end-to-end verification for medium/large tasks
+1. Discovery — gather affected code, dependencies, constraints, and requirements when the request is unclear or has gaps
+2. Design — architect derives architecture requirements, compares 3 options, and records `architecture-notes.md`
+3. User review design — you approve the design (small tasks: combined with the plan review)
+4. Tech plan — architect writes specs and an implementation plan; small tasks may receive these in chat
+5. Review plan — reviewer checks specs and plan against intent for medium/large tasks
+6. User review plan — you approve the plan before implementation
+7. Implementation — engineer implements only the approved scope; build must succeed, tests are separate
+8. Review code — reviewer inspects implementation against approved specs
+9. Implementation validation — validator checks diff, coverage of specs, gaps, and execution evidence for medium/large tasks
+10. User review implementation — you approve implementation before tests continue (small tasks: combined with final validation)
+11. Tests — engineer writes and runs isolated, idempotent tests
+12. Review tests — reviewer checks scenario coverage and mocking quality for medium/large tasks
+13. Final validation — validator performs final end-to-end verification for medium/large tasks
 
-**Expect:** discoverer, architect, engineer, executor, reviewer, and validator subagents. Artifacts can include discovery notes, specs, plans, review findings, validation findings, tests, and concise Rosetta doc updates. Your responsibility is to provide acceptance criteria, review plans before approving, and call out scope changes before implementation starts.
+Want fewer stops? `/coding-light-flow` does discovery, design, specs, and plan in one architect pass with a single approval gate. In `rosetta-light`, `/coding-flow` runs that light variant. See [Coding Light Flow](/rosetta/docs/coding-light-flow/).
+
+**Expect:** discoverer, architect, engineer, executor, reviewer, and validator subagents. Artifacts can include discovery notes, architecture notes, specs, plans, review findings, validation findings, tests, and concise Rosetta doc updates. Your responsibility is to provide acceptance criteria, review plans before approving, and call out scope changes before implementation starts.
 
 ```
-/coding-flow Add password reset functionality
-/coding-flow Fix the race condition in payment processing
+/coding-flow Add password reset functionality to the auth service
+/coding-flow Identify and fix the race condition in payment processing
 /coding-flow Implement the notification service
 ```
 
@@ -253,7 +257,7 @@ Builds a custom workflow when no fixed Rosetta workflow fits the request. It com
 
 ```
 /adhoc-flow Write a quick script to parse these CSV files
-/adhoc-flow Refactor the logging across three services
+/adhoc-flow Refactor logging across the payments, orders, and billing services
 ```
 
 Read full workflow: [Ad-hoc Flow](/rosetta/docs/adhoc-flow/)
@@ -283,7 +287,7 @@ Reverse-engineers an existing codebase into grounded architecture documentation 
 
 ```
 /code-analysis-flow Explain how the authentication system works
-/code-analysis-flow What is the architecture of the payment module?
+/code-analysis-flow Document the architecture of the payment module
 /code-analysis-flow Analyze the REST API architecture and write the result to analysis.md
 /code-analysis-flow Reverse-engineer requirements from the billing module
 ```
@@ -308,7 +312,7 @@ Use this for project-related research, investigation, or technical comparison th
 **Expect:** a researcher subagent, a prompt artifact before the research runs, and grounded final analysis. Your responsibility is to review the prompt because it controls what the research will and will not answer.
 
 ```
-/research-flow Research best practices for microservices authentication
+/research-flow Research best practices for microservices authentication for our stack
 /research-flow Investigate OAuth 2.0 implementation options for our stack
 /research-flow Compare event sourcing vs CRUD for our order service
 ```
@@ -320,12 +324,12 @@ Read full workflow: [Research Flow](/rosetta/docs/research-flow/)
 <details markdown="1">
 <summary><b>Automated QA</b></summary>
 
-Two test-automation workflows plus a compatibility router. `ui-aqa-flow` creates or updates automated UI tests from a TestRail case, Confluence context, and the project test architecture: it clarifies assertions, analyzes existing tests and Page Objects, identifies selectors from source or page HTML, implements the test, then waits for execution results before proposing fixes. `api-aqa-flow` automates backend API tests: it loads a project config, collects test cases and docs, extracts endpoint contracts from Swagger/OpenAPI or code, writes Given-When-Then specs for approval, implements them, and triages your execution results. `/aqa-flow` routes to the right flow (or to Test Case Generation) and asks when the request is unclear.
+Two test-automation workflows plus a compatibility router. `ui-aqa-flow` takes a test case from your Test Management System (TestRail, qTest) and produces a working automated UI test: it gathers context from your code and ticket system, clarifies assertions, analyzes existing tests and Page Objects, identifies selectors without guessing, implements the test, then waits for execution results and helps fix the test until it passes. `api-aqa-flow` automates backend API tests: it loads a project config, collects test cases and docs, extracts endpoint contracts from Swagger/OpenAPI or code, writes Given-When-Then specs for your approval, implements them with shared utilities, and triages your execution results. `/aqa-flow` remains as a router that dispatches to the right flow (or to Test Case Generation) and asks when the request is unclear.
 
-**Use when:** automate a TestRail case or QA scenario (UI or API), reuse existing Page Objects and helpers, avoid guessed selectors or invented endpoint schemas, or analyze a failing automated test report.
+**Use when:** automate a test case from your test management system (UI or API), reuse existing Page Objects and helpers, avoid guessed selectors or invented endpoint schemas, or fix a failing automated test.
 
-**UI-AQA phases:**
-1. Data Collection — collect TestRail, Confluence, project instructions, and create `plans/ui-aqa-<test-name>/test-plan.md`
+**UI AQA phases:**
+1. Data Collection — collect the test case, ticket/Confluence context, and project instructions, and create `plans/ui-aqa-<test-name>/test-plan.md`
 2. Requirements Clarification — ask assertion and behavior questions; wait for answers before code analysis
 3. Code Analysis — inspect frontend code, Page Objects, existing tests, utilities, and project conventions
 4. Selector Identification — map steps to UI elements; request page source only when selectors cannot be found
@@ -334,14 +338,14 @@ Two test-automation workflows plus a compatibility router. `ui-aqa-flow` creates
 7. Test Report Analysis — read test report output, categorize failures, and identify root causes
 8. Test Corrections — prepare fixes and require approval before applying changes
 
-**API-AQA phases:** 0. Project Config Loading → 1. Data Collection → 2. API Spec Analysis → 3. Gap & Requirements Clarification → 4. Test Case Specification (approval gate) → 5. Test Implementation (you execute) → 6. Execution & Report Analysis → 7. Test Corrections (approval gate); artifacts under `plans/api-aqa-{IDENTIFIER}/`.
+**API AQA phases:** 0. Project Config Loading → 1. Data Collection → 2. API Spec Analysis → 3. Gap & Requirements Clarification → 4. Test Case Specification (approval gate) → 5. Test Implementation (you execute) → 6. Execution & Report Analysis → 7. Test Corrections (approval gate); artifacts under `plans/api-aqa-{IDENTIFIER}/`.
 
-**Expect:** sequential state-driven execution (state under `agents/TEMP/<FEATURE>/`). Your responsibility is to provide the QA source and context, answers, page HTML when requested, spec/fix approvals, run the tests, and provide the reports.
+**Expect:** sequential state-driven execution (state under `agents/TEMP/<FEATURE>/`). Your responsibility is to provide the test case and context, answers, page HTML when requested, spec/fix approvals, run the tests, and provide the reports.
 
 ```
-/ui-aqa-flow Create QA automation for the checkout flow
-/api-aqa-flow Write backend API tests for TC-1234. Swagger: https://api.example.com/swagger.json
-/aqa-flow Write tests for the user registration feature
+/ui-aqa-flow Automate the test case for the user registration flow
+/api-aqa-flow Implement automation for the API regression suite test cases
+/ui-aqa-flow Fix the failing automated test for the checkout flow
 ```
 
 Read full workflows: [UI AQA Flow](/rosetta/docs/ui-aqa-flow/) · [API AQA Flow](/rosetta/docs/api-aqa-flow/) · [AQA router](/rosetta/docs/aqa-flow/)
@@ -362,7 +366,7 @@ Generates structured requirements and TestRail-ready test cases from Jira and Co
 3. Question Generation and User Input — generate `questions.md`, wait for answers, and save `answers.md`
 4. Requirements Document Generation — produce `requirements.md` with stories, FRs, NFRs, constraints, assumptions, glossary, and traceability
 5. Test Case Generation — produce `test-scenarios.md` with priorities, steps, expected results, test data, and coverage matrix
-6. Test Case Export — optionally export to TestRail after you provide or create the target section and share its `section_id`; project and suite details matter only when your setup overrides defaults
+6. Test Case Export — optionally export to TestRail after you provide project, suite, and section details
 
 **Expect:** one phase at a time with `testgen-state.md` updated after each phase. The required HITL gate is phase 3 before requirements generation. Your responsibility is to provide Jira input, Confluence links when auto-search is insufficient, answers, review decisions, and TestRail destination details for export.
 
@@ -395,8 +399,8 @@ Large migration workflow for code conversions, platform upgrades, framework upgr
 **Expect:** heavy subagent use, often one focused subagent per phase or project. HITL confirms applicable phases, phase transitions, target-spec approval, public API changes, and implementation start. Your responsibility is to provide source/target expectations, compatibility requirements, test expectations, deployment constraints, and careful spec review.
 
 ```
-/modernization-flow Migrate from Java 8 to Java 21
 /modernization-flow Re-architect monolith to microservices
+/modernization-flow Migrate the billing module from Java 8 to Java 21, one phase at a time
 ```
 
 Read full workflow: [Modernization Flow](/rosetta/docs/modernization-flow/). For principles, red flags, process, and start prompt templates: [Modernization Guide](/rosetta/docs/modernization/).
@@ -419,7 +423,7 @@ Onboards an external or private codebase so AI agents can use it in the current 
 **Expect:** sequential orchestration rather than named subagents. Artifacts include compressed XML for AI consumption, a short onboarding document, and a required `docs/ARCHITECTURE.md` rule telling later agents to use the onboarded `refsrc` artifacts with search. Your responsibility is to provide an accessible path and correct detected metadata if needed.
 
 ```
-/external-lib-flow Teach AI about our internal authentication library
+/external-lib-flow Teach AI about our internal authentication library at <path>
 /external-lib-flow Document the shared utilities package
 ```
 
@@ -490,6 +494,22 @@ Add project-specific rules alongside Rosetta without touching its files.
 | JetBrains (Junie + AI Assistant) | `.aiassistant/rules/agents.md` | `.junie/guidelines.md` |
 | Antigravity / Google IDX | `.agents/rules/agents.md` | `.agents/rules/*.md` |
 | OpenCode | `AGENTS.md` | `.opencode/agent/*.md` |
+
+### Customize Rosetta
+
+To add your organization's skills, rules, and workflows, or adjust Rosetta's, without forking, keep them in a customization root that mirrors `instructions/` (for example `acme-rosetta/r3/core/skills/acme-deploy/SKILL.md`) and build your own plugin:
+
+```sh
+npx -y rosettify-plugins@latest --source <rosetta checkout> --customizations acme-rosetta \
+  --publish rosetta,rosetta-light --output <dir>
+```
+
+- A new path adds a file.
+- The same path as a Rosetta file appends your body to it.
+- `name~overwrite~.md` replaces the file.
+- A leading OrderToken (`name~001~.md`) orders several files at one path. It sorts as plain text, so pad it with zeros.
+
+Details, scoping tokens, and install steps: [Build customized plugins](/rosetta/docs/plugins/#build-customized-plugins).
 
 ### Recommended MCP Servers
 
@@ -693,11 +713,11 @@ These rules are always active. They cannot be turned off.
 
 Rosetta is distributed as a single plugin for supported IDEs. The plugin bundles the full Rosetta instruction set locally, including workflows, skills, agents, rules, templates, and bootstrap guardrails.
 
-See [Plugins](/rosetta/docs/plugins/) for install commands.
+See [Plugins](/rosetta/docs/plugins/) for install commands. A lightweight variant, `rosetta-light`, is also available. To add your own instructions, see [Build customized plugins](/rosetta/docs/plugins/#build-customized-plugins).
 
 ## Best Practices
 
-- **Use slash commands.** Once initialized, use the slash command for the respective workflow and type your request naturally — the workflow guides AI and you along the way.
+- **Use slash commands.** Once initialized, use the slash command for the respective workflow and type your request naturally — the workflow guides AI and you along the way. See [Workflows](#workflows) for the full list.
 - **Be specific.** More context means better output and fewer questions. `/requirements-authoring-flow Define requirements for the checkout flow covering discount codes, tax calculation, and payment retries` beats `/requirements-authoring-flow Write requirements for checkout.`
 - **Read plans before approving.** The plan is your last checkpoint before work begins. Check scope, approach, and what will change.
 - **Answer questions fully.** When Rosetta asks, it targets a specific gap. Short answers lead to incomplete solutions.

@@ -169,7 +169,7 @@ permalink: /
       <div class="adds-num">10</div>
       <div class="adds-body">
         <strong>One investment, every AI tool.</strong>
-        Works across Cursor, Claude Code, VS Code, JetBrains, Codex, Windsurf, and more. Write instructions once. Three layers merge at runtime — core, organization, project — so teams customize without forking. Version-controlled with instant rollback.
+        Works across Cursor, Claude Code, VS Code, JetBrains, Codex, Windsurf, and more. Write instructions once. Organizations add their own instructions in a customization root and build plugins with <code>--customizations</code>, no fork. Version-controlled with instant rollback.
       </div>
     </div>
 
@@ -306,7 +306,7 @@ Download rosetta-copilot-standalone-&lt;version&gt;-&lt;date&gt;.zip from the <a
 
           <!-- Tab: Windsurf -->
           <div class="qs-content" data-tab-content="windsurf">
-            <p class="qs-content-hint">Add Rosetta MCP to Devin (Windsurf), then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#windsurf' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport' | relative_url }}">Installation</a>.</p>
+            <p class="qs-content-hint">Add Rosetta MCP to Devin (Windsurf), then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#step-1-connect-rosetta-mcp' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport-mcp-optional' | relative_url }}">Installation</a>.</p>
             <div class="qs-code-wrap">
               <pre class="qs-code">{
   "mcpServers": {
@@ -324,7 +324,7 @@ Bootstrap rule destination:
 
           <!-- Tab: OpenCode -->
           <div class="qs-content" data-tab-content="opencode">
-            <p class="qs-content-hint">Add Rosetta MCP to OpenCode, then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#opencode' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport' | relative_url }}">Installation</a>.</p>
+            <p class="qs-content-hint">Add Rosetta MCP to OpenCode, then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#step-1-connect-rosetta-mcp' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport-mcp-optional' | relative_url }}">Installation</a>.</p>
             <div class="qs-code-wrap">
               <pre class="qs-code">{
   "mcp": {
@@ -344,7 +344,7 @@ AGENTS.md</pre>
 
           <!-- Tab: JetBrains Junie -->
           <div class="qs-content" data-tab-content="junie">
-            <p class="qs-content-hint">Add Rosetta MCP in Junie settings, then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#jetbrains-junie' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport' | relative_url }}">Installation</a>.</p>
+            <p class="qs-content-hint">Add Rosetta MCP in Junie settings, then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#step-1-connect-rosetta-mcp' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport-mcp-optional' | relative_url }}">Installation</a>.</p>
             <div class="qs-code-wrap">
               <pre class="qs-code">{
   "mcpServers": {
@@ -362,7 +362,7 @@ Bootstrap rule destination:
 
           <!-- Tab: Other MCP Client -->
           <div class="qs-content" data-tab-content="other-mcp">
-            <p class="qs-content-hint">Use the Rosetta HTTP MCP endpoint in any MCP-compatible IDE or coding agent without a Rosetta plugin path. Add the bootstrap rule to that tool's project instruction file. Deep links: <a href="{{ '/docs/mcps/' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport' | relative_url }}">Installation</a>.</p>
+            <p class="qs-content-hint">Use the Rosetta HTTP MCP endpoint in any MCP-compatible IDE or coding agent without a Rosetta plugin path. Add the bootstrap rule to that tool's project instruction file. Deep links: <a href="{{ '/docs/mcps/' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport-mcp-optional' | relative_url }}">Installation</a>.</p>
             <div class="qs-code-wrap">
               <pre class="qs-code">https://mcp.rosetta.griddynamics.net/mcp
 
@@ -805,7 +805,7 @@ Download mcp-files-mode.md and place it in your IDE or agent's project instructi
 <div class="rm-feedback" style="margin-top:3rem;flex-direction:column;align-items:flex-start;gap:.75rem">
   <div class="rm-feedback-text">
     <strong>Want the full picture?</strong>
-    <p>Key concepts, session lifecycle, three-layer architecture, workflow patterns, and everything else in one place.</p>
+    <p>Key concepts, session lifecycle, customization roots, workflow patterns, and everything else in one place.</p>
   </div>
   <div class="rm-feedback-actions">
     <a href="{{ '/docs/introduction/' | relative_url }}" class="rm-feedback-btn rm-feedback-btn--lg">Docs</a>
