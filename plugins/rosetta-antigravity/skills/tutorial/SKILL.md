@@ -20,6 +20,8 @@ Learn any Rosetta workflow, skill, or rule on own repo; nothing written.
 <core_concepts>
 
 - All Rosetta prep steps MUST be FULLY completed, `load-project-context` skill loaded and fully executed.
+- Runs ONLY on the user's explicit `/tutorial` or request naming the tutorial.
+- Reached any other way → NOT applied, no lock; mention it in one line.
 - `/tutorial` = explicit user instruction, session-wide: READ-ONLY, simulation, NO OVERRIDE.
 - Later write / run / real-work request → new task, new session; re-present open stop.
 - Reads expected: repo files, read-only commands (`git status`, `git log`, listing).
@@ -100,7 +102,8 @@ Each stop = one kind. Wait for what the definition waits for, nothing stricter.
 4. Read target as TEXT:
    - Workflow → `READ FLOW <name>.md` + `READ FLOW` EVERY phase file it delegates to.
    - Skill → `READ SKILL <name>` + own files it routes through (`assets/`, `references/`).
-     - `LIST skills/<name>`; resolve against its folder; MCP → `ACQUIRE <last 3 path segments> FROM KB`.
+     - `LIST skills/<name>`; resolve against its folder.
+     - Mode can't read them → teach from SKILL.md; flag touchpoints possibly incomplete.
    - Rule → `READ RULE <name>.md`.
    - Skills it names for user-facing wording (e.g. `hitl`) → `READ SKILL`.
    - Touchpoints hide beyond HITL markers: scan all text for asks, confirms, waits.
