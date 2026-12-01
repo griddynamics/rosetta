@@ -15,7 +15,7 @@ Runs: `S-CC-08` (small, Claude Code) · `L-CC-08` (large, Claude Code) · `S-CP-
 Products need a "storage conditions" field (e.g. "Keep refrigerated at 2–8 °C").
 Staff should be able to set it on a product in the dashboard, and customers should see it in the product description on the storefront.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 
 MUST USE SKILLS hitl, tech-specs.
 ```
@@ -27,7 +27,7 @@ Some of our products can only be sold to customers above a certain age (alcohol,
 Staff need to be able to mark a product with a minimum age. Customers who are too young shouldn't be able to buy those products.
 To make this work, the customer profile should have a birthday field.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 
 MUST USE SKILLS hitl, tech-specs.
 ```
@@ -219,7 +219,7 @@ In the session: `/model` shows Sonnet 5.5, effort medium. `/` menu lists the `hi
 Products need a "storage conditions" field (e.g. "Keep refrigerated at 2–8 °C").
 Staff should be able to set it on a product in the dashboard, and customers should see it in the product description on the storefront.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 
 MUST USE SKILLS hitl, tech-specs.
 
@@ -343,7 +343,7 @@ Some of our products can only be sold to customers above a certain age (alcohol,
 Staff need to be able to mark a product with a minimum age. Customers who are too young shouldn't be able to buy those products.
 To make this work, the customer profile should have a birthday field.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 
 MUST USE SKILLS hitl, tech-specs.
 
@@ -578,7 +578,7 @@ In the session: `/model` shows GPT-5.6 Terra, effort medium, long context; `/con
 Products need a "storage conditions" field (e.g. "Keep refrigerated at 2–8 °C").
 Staff should be able to set it on a product in the dashboard, and customers should see it in the product description on the storefront.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 
 MUST USE SKILLS hitl, tech-specs.
 
@@ -686,7 +686,7 @@ Some of our products can only be sold to customers above a certain age (alcohol,
 Staff need to be able to mark a product with a minimum age. Customers who are too young shouldn't be able to buy those products.
 To make this work, the customer profile should have a birthday field.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 
 MUST USE SKILLS hitl, tech-specs.
 

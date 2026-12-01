@@ -273,7 +273,7 @@ The two tasks do not overlap: the small task has no customer, age, or checkout l
 Products need a "storage conditions" field (e.g. "Keep refrigerated at 2–8 °C").
 Staff should be able to set it on a product in the dashboard, and customers should see it in the product description on the storefront.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 ```
 
 **Done when** (evaluator only): staff can set, edit and clear it in the dashboard; it is stored and exposed through the API; the storefront shows it when set and nothing extra when empty; existing products keep working; tests pass.
@@ -299,7 +299,7 @@ Some of our products can only be sold to customers above a certain age (alcohol,
 Staff need to be able to mark a product with a minimum age. Customers who are too young shouldn't be able to buy those products.
 To make this work, the customer profile should have a birthday field.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 ```
 
 **Done when** (evaluator only): customer birthday field exists; staff set and see a minimum age per product; the backend blocks checkout for underage, no-birthday, and guest customers (not only the UI); eligible customers and unrestricted products work as before; tests pass.
@@ -566,7 +566,6 @@ Some methods need more than one command by design (Spec Kit: specify → plan �
   Answer any later stop that only asks for permission with **"Approved, continue."**. Each approval counts as a method step (`method_steps`). The exact replies are in step 6 of each run in [saleor/methods/baseline.md](./saleor/methods/baseline.md).
 - **A stop that only asks to retry or continue** (e.g. after a tool error: Rosetta's `self-learning` "May I retry with the corrected path?" or "May I resume…?", also when the agent asks to type its own sentence such as "Type exactly: Yes, inspect …") is answered with **"Approved, continue."** and counted as a method step, **not** as a question. It is a question only when it offers a real product or design choice; then answer it like any other question (step 5). Decided on 2026-11-02 (S-CP-07, S-CP-08). The one exception is a retry of a subagent on another model, which ends the run (see 3.5, "A subagent model that is not available is an infra failure").
 - **Rosetta, Rosetta Light, and Rosetta Skills: no stops and no human until the tests are finished.** Do not send `Yes, I approve`, `Yes, I reviewed the design`, `Yes, I reviewed the plan`, `Yes, I approve the implementation`, `Approved, continue.`, a hand-check reply, a login, or any other sentence. The agent does not stop and does not ask for approval. It goes on by itself through design, plan, implementation, and tests. The operator sends nothing until the tests are finished. After the first "done", the hidden-question check runs on its own (step 7). The operator does not send it. If any question is not covered, the check sends one follow-up that asks the agent to fix all of them, and the own check runs after that. The approval replies earlier in this section do not apply to these three methods before that. Decided on 2026-11-13 (S-CC-06).
-- **No UI tests and no UI end-to-end tests during the run.** The agent does not run Playwright, open a browser, or take page screenshots. Unit tests and linters stay in the run. The only UI end-to-end check is the later operator phase: for the small task, [small-task-execute.md](./saleor/checks/execute/small-task-execute.md) (TC-001); for the large task, the operator's own check. An agent's own browser pass does not replace that phase. Decided on 2026-11-13 (S-CC-06).
 - Questions the method asks (including the grill interview) are answered like any other question (step 5). Exception: in an automated run of Rosetta, Rosetta Light or Rosetta Skills, the simulated product owner of `bench-run.py` answers them, and it answers a stop with `No HITL, fully autonomous. Continue.` ("Automated runs (bench-run.py)" below).
 - Method steps still count in time and usage. So a method with more ceremony pays for it in time and tokens, but not in the follow-up count.
 

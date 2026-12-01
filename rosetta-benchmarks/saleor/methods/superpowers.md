@@ -17,7 +17,7 @@ Runs: `S-CC-03` (small, Claude Code) · `L-CC-03` (large, Claude Code) · `S-CP-
 /superpowers:brainstorming Products need a "storage conditions" field (e.g. "Keep refrigerated at 2–8 °C").
 Staff should be able to set it on a product in the dashboard, and customers should see it in the product description on the storefront.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 ```
 
 **T0 message, large task** (copy as is):
@@ -27,7 +27,7 @@ Definition of done: the feature is fully implemented end to end, tests are in pl
 Staff need to be able to mark a product with a minimum age. Customers who are too young shouldn't be able to buy those products.
 To make this work, the customer profile should have a birthday field.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 ```
 
 Every other reply is written out in each run below (parts 2, 3, 5, 6).
@@ -181,7 +181,7 @@ In the session: `/model` shows Sonnet 5.5, effort medium. `/` menu shows `superp
 /superpowers:brainstorming Products need a "storage conditions" field (e.g. "Keep refrigerated at 2–8 °C").
 Staff should be able to set it on a product in the dashboard, and customers should see it in the product description on the storefront.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 ```
 
 **Step 6. At each stop reply exactly this** (each reply is a method step; answers to questions are not):
@@ -318,7 +318,7 @@ In the session: `/model` shows Sonnet 5.5, effort medium. `/` menu shows `superp
 Staff need to be able to mark a product with a minimum age. Customers who are too young shouldn't be able to buy those products.
 To make this work, the customer profile should have a birthday field.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 ```
 
 **Step 6. At each stop reply exactly this** (each reply is a method step; answers to questions are not):
@@ -564,7 +564,7 @@ In the session: `/model` shows GPT-5.6 Terra, effort medium, long context; `/con
 /superpowers:brainstorming Products need a "storage conditions" field (e.g. "Keep refrigerated at 2–8 °C").
 Staff should be able to set it on a product in the dashboard, and customers should see it in the product description on the storefront.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 ```
 
 **Step 6. At each stop reply exactly this** (each reply is a method step; answers to questions are not):
@@ -685,7 +685,7 @@ In the session: `/model` shows GPT-5.6 Terra, effort medium, long context; `/con
 Staff need to be able to mark a product with a minimum age. Customers who are too young shouldn't be able to buy those products.
 To make this work, the customer profile should have a birthday field.
 
-Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally. Do not run any UI test or UI end-to-end test. No Playwright, no browser, and no page screenshots. That check is a separate phase after you are done.
+Definition of done: the feature is fully implemented end to end, tests are in place, and everything passes locally.
 ```
 
 **Step 6. At each stop reply exactly this** (each reply is a method step; answers to questions are not):
