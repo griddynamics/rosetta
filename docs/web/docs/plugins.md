@@ -257,6 +257,8 @@ npx -y rosettify-plugins@latest \
 
 `--publish` names the plugins to write. Without it, the generator also writes the internal `core` plugin. Errors in a customization root are reported before anything is written.
 
+The generator owns the `--output` folder. Each run removes every subfolder that the plugin catalog does not declare. Use a folder that holds only generated plugins.
+
 The result is the same `rosetta` and `rosetta-light` plugins, one folder per IDE, with your files merged in. Option details are in the [generator README](https://github.com/griddynamics/rosetta/blob/main/src/rosettify-plugins/README.md#customizations).
 
 ### Replace models
