@@ -52,6 +52,10 @@ Reusable units of work the AI loads on demand. If your tasks are small to medium
 
 1. [`rosetta`](instructions/r3/core/skills/rosetta/README.md): You want Rosetta to handle it itself. Classifies your request, picks the matching workflow, and runs it end to end.
 
+**Learn Rosetta**
+
+1. [`tutorial`](instructions/r3/core/skills/tutorial/README.md): Practice any workflow, skill, or rule on a real task from your repo. The AI runs it in simulation and writes nothing, stops wherever you would step in, and critiques each reply you give.
+
 **Understand what exists**
 
 1. [`load-project-context`](instructions/r3/core/skills/load-project-context/README.md): Gives the AI your project's business context, architecture, and past decisions before any work starts.
