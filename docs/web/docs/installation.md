@@ -42,7 +42,7 @@ Rosetta publishes plugins for supported IDEs. Each plugin installs the full Rose
 - **Marketplace** — managed install from a plugin marketplace. Easier; preferred when available.
 - **Standalone** — manual zip extraction into your repo. For agents without a marketplace path, or environments that block external marketplaces.
 
-Read more about plugin contents and capabilities in [Plugins](/rosetta/docs/plugins/).
+Rosetta ships as two plugins: `rosetta` and its lightweight twin `rosetta-light`. The steps below install `rosetta`, which is what most people want. Install one of them, never both. See [Plugins](/rosetta/docs/plugins/#which-plugin-do-i-install) for the choice. To add your organization's instructions, see [Build customized plugins](/rosetta/docs/plugins/#build-customized-plugins).
 
 <details markdown="1">
 <summary><b>Claude Code</b></summary>
@@ -545,7 +545,7 @@ Required for STDIO transport. Optional otherwise.
 | `ROSETTA_API_KEY`         | (empty)                    | API key for Rosetta Server access. **Required.**                                                                                                            |
 | `ROSETTA_USER_EMAIL`      | `rosetta@example.com`      | User identity for authorization checks                                                                                                                      |
 | `ROSETTA_MODE`            | `HARD`                     | `HARD` adds more content to context with stricter requirements. `SOFT` is lighter and allows more agent independence, better when mcp-files-mode.md is also used |
-| `INSTRUCTION_ROOT_FILTER` | (empty)                    | Comma-separated root tags filter for instructions                                                                                                           |
+| `INSTRUCTION_ROOT_FILTER` | (empty)                    | Comma-separated folder filter (for example `core`). Parsed but not enforced yet ([#172](https://github.com/griddynamics/rosetta/issues/172)). See [MCP Architecture](/rosetta/docs/mcp-architecture/#instruction-root-filter). |
 | `ROSETTA_DEBUG`               | disabled                   | Enable debug logs (`1`, `true`, `yes`, `on`); legacy alias `IMS_DEBUG` still honored                                                                                                                |
 | `POSTHOG_API_KEY`         | (disabled)                 | Your PostHog project API key. Opt-in usage analytics — set to enable, omit or set to `DISABLED` to disable                                                  |
 | `POSTHOG_HOST`            | `https://eu.i.posthog.com` | Your PostHog instance URL, e.g. `https://posthog.internal.company.com`                                                                                      |

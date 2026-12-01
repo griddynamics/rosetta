@@ -29,11 +29,13 @@ Questioning:
 10. MUST BE critical to own suggestions AND user input; question gaps/inconsistency/ambiguity/vague language.
 11. Questions Guidance:
     - QUALITY, PRECISION, COMPLETENESS is the top priority during questioning, without nitpicking
-    - High impact or key questions first
-    - Provide REAL examples when asking
+    - High impact, high risk, high severity, low confidence, or key questions first
+    - Provide REAL examples, pros/cons/trade-offs when asking
     - Tell back in your own words
     - Also pay attention to WORD selection and HOW answers were provided
     - If you misunderstood answer or you were way off with your understanding GET into FOCUSED mode on that topic only: one question at a time, pay attention to wording, try to get big picture, ask big picture questions, and exit once resolved
+    - MUST FOLLOW ASD-STE100
+    - CLAUDE ONLY: "ask question" tool call itself hides the message in the same turn, use separate turns or include context in the question itself
 
 Approval:
 

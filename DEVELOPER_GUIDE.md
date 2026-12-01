@@ -75,7 +75,8 @@ fork/clone → branch → edit → validate → push → PR
    - Test end-to-end through the HTTP MCP
 
 6. **Open a PR.**
-   - Follow the [Pull Request Checklist](CONTRIBUTING.md#pull-request-checklist)
+   - Go through the checklist in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md)
+   - GitHub pre-fills the template only in the web UI. From the CLI use `gh pr create --template .github/PULL_REQUEST_TEMPLATE.md`.
    - Prompting: include a prompt brief, before/after examples, and validation evidence
    - Coding: include tests and validation changes
    - All: update documentation, including web site
@@ -224,7 +225,7 @@ codex mcp add Rosetta \
 
 **Pre-release builds:** Version suffixes like `b00` trigger automatic pre-release publishing. Use `--prerelease=allow` with uvx to pull these builds.
 
-Add the bootstrap rule to your IDE as defined in [Quick Start — Add Bootstrap Rule](QUICKSTART.md#step-2-add-bootstrap-rule).
+Add the bootstrap rule to your IDE as defined in [MCPs — Add Bootstrap Rule](MCPs.md#step-2-add-bootstrap-rule).
 
 ---
 
@@ -354,7 +355,7 @@ This validates that your published instructions are served correctly through the
 
 This is the mode end users run. Connect your IDE to the hosted dev MCP endpoint over HTTP.
 
-**Claude Code** — the repo's `.mcp.json` already contains this config; no extra setup needed:
+**Claude Code:**
 
 ```bash
 claude mcp add --transport http Rosetta <rosetta MCP development server URL>
@@ -393,7 +394,7 @@ codex mcp add Rosetta --url <rosetta MCP development server URL>
 
 Authenticate via OAuth as required.
 
-Add the bootstrap rule to your IDE as defined in [Quick Start — Add Bootstrap Rule](QUICKSTART.md#step-2-add-bootstrap-rule).
+Add the bootstrap rule to your IDE as defined in [MCPs — Add Bootstrap Rule](MCPs.md#step-2-add-bootstrap-rule).
 
 ### 4. Test CLI changes
 
@@ -446,7 +447,7 @@ The short version:
 - **PLUGINS** — install as a plugin (recommended)
 - **MCPs** — install via MCP (optional, secondary)
 - **OVERVIEW** — mental model, terminology
-- **CONTRIBUTING** — PR workflow, checklist
+- **CONTRIBUTING** — PR workflow and contribution rules
 - **DEVELOPER_GUIDE** (this doc) — repo navigation, local dev
 - **docs/CONTEXT** — business context, target state (docs/MCP-CONTEXT for the self-hosted MCP business case)
 - **docs/ARCHITECTURE** — system structure, components, data flow (docs/MCP-ARCHITECTURE for MCP server internals)

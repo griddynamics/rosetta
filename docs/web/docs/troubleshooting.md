@@ -23,7 +23,7 @@ Most sections below are MCP-specific (connection, OAuth, server issues) — if y
 
 **MCP server shows as disconnected**
 - Open your IDE's MCP settings and verify the Rosetta server entry exists
-- Check that the endpoint URL is exactly `[rosetta MCP production server URL]`
+- Check that the endpoint URL is exactly `https://mcp.rosetta.griddynamics.net/mcp`
 - Restart the IDE. Some IDEs need a full restart after config changes
 
 **Agent suddenly stops following Rosetta rules**
@@ -75,7 +75,7 @@ For full local development setup, see the [Developer Guide](/rosetta/docs/develo
 ### Local Development Setup
 
 **"OPENAI_API_KEY not set" or missing environment variables**
-- Copy the dev environment file: `cp src/rosetta-cli/.env.dev .env`
+- Copy the dev environment file: `cp .env.dev .env`
 - Edit `.env` and fill in your API keys
 
 **"Port is already in use"**
@@ -92,7 +92,7 @@ Read more about CLI commands and change detection in [MCP Architecture — Roset
 
 **"Connection refused" or "Authentication failed"**
 - Verify Rosetta Server (RAGFlow) is running
-- Check that `.env` has the correct server URL and credentials (`cp src/rosetta-cli/.env.dev .env` if starting fresh)
+- Check that `.env` has the correct server URL and credentials (`cp .env.dev .env` if starting fresh)
 - Run: `uvx rosetta-cli@latest verify` to test connectivity
 
 ### Parser Failures

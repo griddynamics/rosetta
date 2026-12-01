@@ -1,14 +1,14 @@
 {
   "repo": "griddynamics/rosetta",
   "url": "https://github.com/griddynamics/rosetta",
-  "generated_at": "2026-11-09T21:53:48Z",
+  "generated_at": "2026-11-30T13:14:41Z",
   "totals": {
-    "stars": 374,
-    "forks": 85,
+    "stars": 382,
+    "forks": 89,
     "watchers": 4,
-    "open_issues": 72,
-    "contributors": 33,
-    "size_kb": 125753
+    "open_issues": 91,
+    "contributors": 34,
+    "size_kb": 127699
   },
   "critical_notes": [
     "You cannot summarize any `unique` metrics. Not average, not sum, not median, etc. Those can only be compared. You can use MAX. `Unique` means data was deduplicated on server side.",
@@ -641,6 +641,111 @@
         "timestamp": "2026-11-08T00:00:00Z",
         "count": 104,
         "uniques": 37
+      },
+      {
+        "timestamp": "2026-11-09T00:00:00Z",
+        "count": 221,
+        "uniques": 73
+      },
+      {
+        "timestamp": "2026-11-10T00:00:00Z",
+        "count": 701,
+        "uniques": 108
+      },
+      {
+        "timestamp": "2026-11-11T00:00:00Z",
+        "count": 672,
+        "uniques": 109
+      },
+      {
+        "timestamp": "2026-11-12T00:00:00Z",
+        "count": 507,
+        "uniques": 95
+      },
+      {
+        "timestamp": "2026-11-13T00:00:00Z",
+        "count": 551,
+        "uniques": 116
+      },
+      {
+        "timestamp": "2026-11-14T00:00:00Z",
+        "count": 249,
+        "uniques": 30
+      },
+      {
+        "timestamp": "2026-11-15T00:00:00Z",
+        "count": 111,
+        "uniques": 24
+      },
+      {
+        "timestamp": "2026-11-16T00:00:00Z",
+        "count": 289,
+        "uniques": 58
+      },
+      {
+        "timestamp": "2026-11-17T00:00:00Z",
+        "count": 463,
+        "uniques": 93
+      },
+      {
+        "timestamp": "2026-11-18T00:00:00Z",
+        "count": 840,
+        "uniques": 113
+      },
+      {
+        "timestamp": "2026-11-19T00:00:00Z",
+        "count": 230,
+        "uniques": 74
+      },
+      {
+        "timestamp": "2026-11-20T00:00:00Z",
+        "count": 188,
+        "uniques": 71
+      },
+      {
+        "timestamp": "2026-11-21T00:00:00Z",
+        "count": 78,
+        "uniques": 28
+      },
+      {
+        "timestamp": "2026-11-22T00:00:00Z",
+        "count": 181,
+        "uniques": 28
+      },
+      {
+        "timestamp": "2026-11-23T00:00:00Z",
+        "count": 289,
+        "uniques": 85
+      },
+      {
+        "timestamp": "2026-11-24T00:00:00Z",
+        "count": 448,
+        "uniques": 56
+      },
+      {
+        "timestamp": "2026-11-25T00:00:00Z",
+        "count": 256,
+        "uniques": 78
+      },
+      {
+        "timestamp": "2026-11-26T00:00:00Z",
+        "count": 204,
+        "uniques": 42
+      },
+      {
+        "timestamp": "2026-11-27T00:00:00Z",
+        "count": 86,
+        "uniques": 30
+      },
+      {
+        "timestamp": "2026-11-28T00:00:00Z",
+        "count": 449,
+        "uniques": 14
+      },
+      {
+        "timestamp": "2026-11-29T00:00:00Z",
+        "count": 98,
+        "uniques": 22
       }
     ],
     "views_daily": [
@@ -1268,6 +1373,111 @@
         "timestamp": "2026-11-08T00:00:00Z",
         "count": 38,
         "uniques": 22
+      },
+      {
+        "timestamp": "2026-11-09T00:00:00Z",
+        "count": 155,
+        "uniques": 61
+      },
+      {
+        "timestamp": "2026-11-10T00:00:00Z",
+        "count": 301,
+        "uniques": 85
+      },
+      {
+        "timestamp": "2026-11-11T00:00:00Z",
+        "count": 181,
+        "uniques": 71
+      },
+      {
+        "timestamp": "2026-11-12T00:00:00Z",
+        "count": 234,
+        "uniques": 65
+      },
+      {
+        "timestamp": "2026-11-13T00:00:00Z",
+        "count": 310,
+        "uniques": 77
+      },
+      {
+        "timestamp": "2026-11-14T00:00:00Z",
+        "count": 51,
+        "uniques": 23
+      },
+      {
+        "timestamp": "2026-11-15T00:00:00Z",
+        "count": 50,
+        "uniques": 19
+      },
+      {
+        "timestamp": "2026-11-16T00:00:00Z",
+        "count": 204,
+        "uniques": 87
+      },
+      {
+        "timestamp": "2026-11-17T00:00:00Z",
+        "count": 402,
+        "uniques": 70
+      },
+      {
+        "timestamp": "2026-11-18T00:00:00Z",
+        "count": 243,
+        "uniques": 60
+      },
+      {
+        "timestamp": "2026-11-19T00:00:00Z",
+        "count": 272,
+        "uniques": 82
+      },
+      {
+        "timestamp": "2026-11-20T00:00:00Z",
+        "count": 166,
+        "uniques": 74
+      },
+      {
+        "timestamp": "2026-11-21T00:00:00Z",
+        "count": 71,
+        "uniques": 33
+      },
+      {
+        "timestamp": "2026-11-22T00:00:00Z",
+        "count": 45,
+        "uniques": 26
+      },
+      {
+        "timestamp": "2026-11-23T00:00:00Z",
+        "count": 149,
+        "uniques": 49
+      },
+      {
+        "timestamp": "2026-11-24T00:00:00Z",
+        "count": 112,
+        "uniques": 52
+      },
+      {
+        "timestamp": "2026-11-25T00:00:00Z",
+        "count": 127,
+        "uniques": 65
+      },
+      {
+        "timestamp": "2026-11-26T00:00:00Z",
+        "count": 105,
+        "uniques": 51
+      },
+      {
+        "timestamp": "2026-11-27T00:00:00Z",
+        "count": 69,
+        "uniques": 35
+      },
+      {
+        "timestamp": "2026-11-28T00:00:00Z",
+        "count": 81,
+        "uniques": 26
+      },
+      {
+        "timestamp": "2026-11-29T00:00:00Z",
+        "count": 37,
+        "uniques": 21
       }
     ]
   },
@@ -2311,6 +2521,201 @@
           "uniques": 20
         }
       ]
+    },
+    {
+      "snapshot_date": "2026-11-17",
+      "paths": [
+        {
+          "path": "/griddynamics/rosetta",
+          "title": "Overview",
+          "count": 671,
+          "uniques": 397
+        },
+        {
+          "path": "/griddynamics/rosetta/pulls",
+          "title": "/pulls",
+          "count": 161,
+          "uniques": 36
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/QUICKSTART.md",
+          "title": "/blob/main/QUICKSTART.md",
+          "count": 104,
+          "uniques": 61
+        },
+        {
+          "path": "/griddynamics/rosetta/tree/main",
+          "title": "/tree/main",
+          "count": 89,
+          "uniques": 44
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/PLUGINS.md",
+          "title": "/blob/main/PLUGINS.md",
+          "count": 73,
+          "uniques": 38
+        },
+        {
+          "path": "/griddynamics/rosetta/issues",
+          "title": "/issues",
+          "count": 70,
+          "uniques": 27
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/INSTALLATION.md",
+          "title": "/blob/main/INSTALLATION.md",
+          "count": 61,
+          "uniques": 42
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/user-guide/README.md",
+          "title": "/blob/main/user-guide/README.md",
+          "count": 49,
+          "uniques": 32
+        },
+        {
+          "path": "/griddynamics/rosetta/tree/main/docs",
+          "title": "/tree/main/docs",
+          "count": 29,
+          "uniques": 14
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/USAGE_GUIDE.md",
+          "title": "/blob/main/USAGE_GUIDE.md",
+          "count": 24,
+          "uniques": 19
+        }
+      ]
+    },
+    {
+      "snapshot_date": "2026-11-23",
+      "paths": [
+        {
+          "path": "/griddynamics/rosetta",
+          "title": "Overview",
+          "count": 622,
+          "uniques": 357
+        },
+        {
+          "path": "/griddynamics/rosetta/pulls",
+          "title": "/pulls",
+          "count": 125,
+          "uniques": 30
+        },
+        {
+          "path": "/griddynamics/rosetta/issues",
+          "title": "/issues",
+          "count": 119,
+          "uniques": 28
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/QUICKSTART.md",
+          "title": "/blob/main/QUICKSTART.md",
+          "count": 102,
+          "uniques": 52
+        },
+        {
+          "path": "/griddynamics/rosetta/tree/main",
+          "title": "/tree/main",
+          "count": 68,
+          "uniques": 37
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/PLUGINS.md",
+          "title": "/blob/main/PLUGINS.md",
+          "count": 63,
+          "uniques": 35
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/INSTALLATION.md",
+          "title": "/blob/main/INSTALLATION.md",
+          "count": 45,
+          "uniques": 34
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/user-guide/README.md",
+          "title": "/blob/main/user-guide/README.md",
+          "count": 42,
+          "uniques": 27
+        },
+        {
+          "path": "/griddynamics/rosetta/tree/main/instructions/r3/core",
+          "title": "/tree/main/instructions/r3/core",
+          "count": 24,
+          "uniques": 12
+        },
+        {
+          "path": "/griddynamics/rosetta/discussions",
+          "title": "/discussions",
+          "count": 24,
+          "uniques": 8
+        }
+      ]
+    },
+    {
+      "snapshot_date": "2026-11-30",
+      "paths": [
+        {
+          "path": "/griddynamics/rosetta",
+          "title": "Overview",
+          "count": 498,
+          "uniques": 281
+        },
+        {
+          "path": "/griddynamics/rosetta/pulls",
+          "title": "/pulls",
+          "count": 102,
+          "uniques": 25
+        },
+        {
+          "path": "/griddynamics/rosetta/issues",
+          "title": "/issues",
+          "count": 88,
+          "uniques": 26
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/QUICKSTART.md",
+          "title": "/blob/main/QUICKSTART.md",
+          "count": 68,
+          "uniques": 38
+        },
+        {
+          "path": "/griddynamics/rosetta/tree/main",
+          "title": "/tree/main",
+          "count": 46,
+          "uniques": 30
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/PLUGINS.md",
+          "title": "/blob/main/PLUGINS.md",
+          "count": 45,
+          "uniques": 27
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/user-guide/README.md",
+          "title": "/blob/main/user-guide/README.md",
+          "count": 32,
+          "uniques": 20
+        },
+        {
+          "path": "/griddynamics/rosetta/discussions",
+          "title": "/discussions",
+          "count": 32,
+          "uniques": 11
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/INSTALLATION.md",
+          "title": "/blob/main/INSTALLATION.md",
+          "count": 31,
+          "uniques": 26
+        },
+        {
+          "path": "/griddynamics/rosetta/pull/469",
+          "title": "/pull/469",
+          "count": 22,
+          "uniques": 4
+        }
+      ]
     }
   ],
   "referrers_snapshots": [
@@ -3193,6 +3598,171 @@
           "uniques": 1
         }
       ]
+    },
+    {
+      "snapshot_date": "2026-11-17",
+      "referrers": [
+        {
+          "referrer": "Google",
+          "count": 257,
+          "uniques": 159
+        },
+        {
+          "referrer": "aocr.org",
+          "count": 88,
+          "uniques": 88
+        },
+        {
+          "referrer": "teams.public.onecdn.static.microsoft",
+          "count": 79,
+          "uniques": 47
+        },
+        {
+          "referrer": "github.com",
+          "count": 78,
+          "uniques": 52
+        },
+        {
+          "referrer": "griddynamics.github.io",
+          "count": 23,
+          "uniques": 12
+        },
+        {
+          "referrer": "griddynamics.com",
+          "count": 15,
+          "uniques": 8
+        },
+        {
+          "referrer": "Bing",
+          "count": 6,
+          "uniques": 6
+        },
+        {
+          "referrer": "medium.com",
+          "count": 6,
+          "uniques": 6
+        },
+        {
+          "referrer": "search.brave.com",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "syscobt.atlassian.net",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "snapshot_date": "2026-11-23",
+      "referrers": [
+        {
+          "referrer": "Google",
+          "count": 252,
+          "uniques": 158
+        },
+        {
+          "referrer": "github.com",
+          "count": 74,
+          "uniques": 54
+        },
+        {
+          "referrer": "teams.public.onecdn.static.microsoft",
+          "count": 65,
+          "uniques": 41
+        },
+        {
+          "referrer": "griddynamics.github.io",
+          "count": 16,
+          "uniques": 7
+        },
+        {
+          "referrer": "Bing",
+          "count": 14,
+          "uniques": 9
+        },
+        {
+          "referrer": "griddynamics.com",
+          "count": 13,
+          "uniques": 6
+        },
+        {
+          "referrer": "medium.com",
+          "count": 6,
+          "uniques": 5
+        },
+        {
+          "referrer": "search.brave.com",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "referrer": "griddynamics.atlassian.net",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "linkedin.com",
+          "count": 2,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "snapshot_date": "2026-11-30",
+      "referrers": [
+        {
+          "referrer": "Google",
+          "count": 179,
+          "uniques": 118
+        },
+        {
+          "referrer": "github.com",
+          "count": 61,
+          "uniques": 42
+        },
+        {
+          "referrer": "teams.public.onecdn.static.microsoft",
+          "count": 54,
+          "uniques": 29
+        },
+        {
+          "referrer": "Bing",
+          "count": 17,
+          "uniques": 7
+        },
+        {
+          "referrer": "griddynamics.github.io",
+          "count": 12,
+          "uniques": 7
+        },
+        {
+          "referrer": "griddynamics.atlassian.net",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "referrer": "medium.com",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "referrer": "dev.stage.griddynamics.net",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "search.brave.com",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "DuckDuckGo",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
     }
   ],
   "release_downloads_weekly": [
@@ -3376,188 +3946,239 @@
         "v3.1.22"
       ],
       "downloads_this_week": 27
+    },
+    {
+      "snapshot_date": "2026-11-17",
+      "window": {
+        "from": "2026-11-10",
+        "to": "2026-11-17"
+      },
+      "releases": [
+        "v3.1.29",
+        "v3.1.28",
+        "v3.1.27",
+        "v3.1.26"
+      ],
+      "downloads_this_week": 133
+    },
+    {
+      "snapshot_date": "2026-11-23",
+      "window": {
+        "from": "2026-11-16",
+        "to": "2026-11-23"
+      },
+      "releases": [
+        "v3.1.30",
+        "v3.1.29",
+        "v3.1.28"
+      ],
+      "downloads_this_week": 180
+    },
+    {
+      "snapshot_date": "2026-11-30",
+      "window": {
+        "from": "2026-11-23",
+        "to": "2026-11-30"
+      },
+      "releases": [],
+      "downloads_this_week": 0
     }
   ],
   "companies": [
     {
       "value": "Grid Dynamics",
       "count": 25,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "@griddynamics",
       "count": 5,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "GridDynamics",
       "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "@aleph-beta",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
+    },
+    {
+      "value": "@Ethara-Ai",
+      "count": 1,
+      "last_seen": "2026-11-30"
     },
     {
       "value": "@ImpactInc",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "@juxt",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "@paketmutfak",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "@premian-labs, @poweredbyanons, @premia-frontend, @premia-gov",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "@sureflapltd",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-23"
     },
     {
       "value": "@weby-homelab",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "@xtdb",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "@zavcod",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "_y_a_v_a_",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Adamage Software Solutions",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Apple",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Central South University",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Cinnamon Agency",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Cloud Posse",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Codecademy",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
+    },
+    {
+      "value": "Earth branch of @mytonwallet-org",
+      "count": 1,
+      "last_seen": "2026-11-30"
+    },
+    {
+      "value": "ETEC Jacinto Ferreira de Sá",
+      "count": 1,
+      "last_seen": "2026-11-17"
     },
     {
       "value": "ex @griddynamics",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Fivenynes",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Grid Dynamics Holding Inc",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Grid Dynamics Holding Inc.",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Grid Dynamics Inc.",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Grid Dynamics International, Inc.",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Grid Dynamics, Inc",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "griddynamics",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "HBSIS / Ambev",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Moscow State University",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Nagarro",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Noid",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "palgogo.com",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Personal",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Provectus/Selectica",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "PwC",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "School of Electrical Engineering, University of Belgrade",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "SkyDeck AI Inc.",
@@ -3567,149 +4188,154 @@
     {
       "value": "SLB",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Sparker",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Splunk",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Tx10",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     }
   ],
   "locations": [
     {
       "value": "Belgrade, Serbia",
       "count": 4,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "India",
       "count": 4,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
+    },
+    {
+      "value": "Kyiv, Ukraine",
+      "count": 3,
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Ukraine",
       "count": 3,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Argentina",
       "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Kharkiv, Ukraine",
       "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Kraków",
       "count": 2,
-      "last_seen": "2026-11-09"
-    },
-    {
-      "value": "Kyiv, Ukraine",
-      "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "London",
       "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "London, United Kingdom",
       "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Moldova",
       "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Poland",
       "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Saint-Petersburg",
       "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "San Francisco",
       "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "San Ramon, CA",
       "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
+    },
+    {
+      "value": "Serbia",
+      "count": 2,
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Ukraine, Kyiv",
       "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Warsaw",
       "count": 2,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": ".hack//MetaVerse",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Alameda, CA",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Alpharetta, GA",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Amsterdam",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Armenia",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Bengaluru, India",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Bhilwara, Raj.",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Bochum",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Buenos Aires",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Chile",
@@ -3719,187 +4345,212 @@
     {
       "value": "China",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Chisinau",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Chisinau MD",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Dallas, TX",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
+    },
+    {
+      "value": "Earth, Solar System, Orion Arm, Milky Way, Local Group, Laniakea Supercluster, The Universe",
+      "count": 1,
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Essex, UK",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Gdańsk",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Gdańsk, Poland",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Hawaii, USA",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
+    },
+    {
+      "value": "HCM",
+      "count": 1,
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Houston",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Hyderabad",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "idk what timezon i live in lol",
       "count": 1,
-      "last_seen": "2026-10-19"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Indonesia",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "japan",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Kazakhstan",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Kharkov",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Kingston, Jamaica",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Kirkland",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Kirkland, WA",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Krakow, Poland",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Kyiv",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Leiden, NL",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Leon",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Lviv",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Lviv, Ukraine",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Maringá, PR - Brasil",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "McAllen, Texas",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
+    },
+    {
+      "value": "me |at| demn |dot| dev",
+      "count": 1,
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Mexico",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Morag",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
+    },
+    {
+      "value": "Noida",
+      "count": 1,
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Odessa, Ukraine",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Oregon",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
+    },
+    {
+      "value": "Ourinhos-SP",
+      "count": 1,
+      "last_seen": "2026-11-17"
     },
     {
       "value": "Poland, Krakow",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Poland, Wroclaw",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Portugal",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Remote, Worldwide",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Rome, Italy",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "San Francisco Bay Area",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "San Francisco, CA, US",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Seattle, WA, USA",
@@ -3907,54 +4558,49 @@
       "last_seen": "2026-10-19"
     },
     {
-      "value": "Serbia",
-      "count": 1,
-      "last_seen": "2026-11-09"
-    },
-    {
       "value": "Sri Lanka",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "srilanka",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Sunnyvale, CA",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Switzerland",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Sydney, Australia",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Turkey",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "UK",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-23"
     },
     {
       "value": "Ukraine, Kharkov",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "United Kingdom",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "United States",
@@ -3969,17 +4615,17 @@
     {
       "value": "Valencia, Spain",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Victoria, BC",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Wrocław, Poland",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     },
     {
       "value": "Yerevan, Armenia",
@@ -3989,7 +4635,7 @@
     {
       "value": "🌍",
       "count": 1,
-      "last_seen": "2026-11-09"
+      "last_seen": "2026-11-30"
     }
   ],
   "weekly_snapshots": [
@@ -4152,6 +4798,36 @@
       "views_14d": 3160,
       "unique_visitors_14d": 737,
       "release_downloads_this_week": 27
+    },
+    {
+      "snapshot_date": "2026-11-17",
+      "stars": 375,
+      "forks": 87,
+      "clones_14d": 5978,
+      "unique_cloners_14d": 736,
+      "views_14d": 3044,
+      "unique_visitors_14d": 638,
+      "release_downloads_this_week": 133
+    },
+    {
+      "snapshot_date": "2026-11-23",
+      "stars": 379,
+      "forks": 88,
+      "clones_14d": 5281,
+      "unique_cloners_14d": 699,
+      "views_14d": 2685,
+      "unique_visitors_14d": 561,
+      "release_downloads_this_week": 180
+    },
+    {
+      "snapshot_date": "2026-11-30",
+      "stars": 382,
+      "forks": 89,
+      "clones_14d": 4099,
+      "unique_cloners_14d": 588,
+      "views_14d": 2083,
+      "unique_visitors_14d": 495,
+      "release_downloads_this_week": 0
     }
   ]
 }
