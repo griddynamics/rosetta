@@ -472,6 +472,8 @@ npx -y rosettify-plugins@latest --source <rosetta checkout> --customizations acm
   --publish rosetta,rosetta-light --output <dir>
 ```
 
+`<dir>` must hold only generated plugins: each run removes every subfolder that the plugin catalog does not declare.
+
 - A new path adds a file.
 - The same path as a Rosetta file appends your body to it.
 - `name~overwrite~.md` replaces the file.

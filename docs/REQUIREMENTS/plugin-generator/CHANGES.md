@@ -1,5 +1,15 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-01 — The generator owns its output folder (#431)
+
+**Files:** `FR-CLI.md`
+
+- `FR-CLI-0021`: statement, rationale, one criterion and notes state the existing contract. The generator owns the output folder (`<source>/plugins` or `--output`). Before a run that is not a dry run writes the targets, it removes every subfolder that the plugin catalog does not declare (the sweep from #315). Point `output` at a folder that holds only generated plugins. No code change; `implementation` stays `Implemented`, notes cite `sweepOrphanDestinations` and its tests.
+- No other unit stated this sweep before; `FR-CLI-0021` is now its home.
+- `Approved` -> `Draft`, pending approval (`approved_by` cleared), `changed` -> `2026-12-01`: `FR-CLI-0021`.
+
+---
+
 ## 2026-11-05 — Merge of `main` composed into the plugin-set units
 
 **Files:** `FR-CLI.md`, `FR-VAR.md`
