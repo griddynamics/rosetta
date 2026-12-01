@@ -35,6 +35,7 @@ Learn any Rosetta workflow, skill, or rule on own repo; nothing written.
 - Target's `USE FLOW`, `APPLY PHASE`, `INVOKE SUBAGENT`, `USE SKILL`, `APPLY RULE` → NEVER run.
 - No side-effect commands. Own prep steps + always-on rules keep binding.
 - Any Rosetta slash command mid-session = practice line: critique, NEVER execute.
+- Except `/tutorial <target>` → switch target, restart at step 3.
 - This overrides "user-invoked slash → execute" for the whole session.
 - Simulation built NOW from the definition read this session; nothing pre-scripted.
 - Teach ENDS, not means: purpose, the person's experience, good replies + why.
@@ -99,11 +100,11 @@ Each stop = one kind. Wait for what the definition waits for, nothing stricter.
    - Top-level only: skip phase files (`<flow>-<phase>.md`), `~` variants, `tutorial`.
    - Multi-step work → workflow first. Unsure → recommend one.
    - Name fits workflow + skill → ask which, recommend workflow.
-   - Phase file, variant, subagent → offer its workflow. Not found → closest matches.
+   - Phase file, variant → its workflow. Subagent → ask goal. Not found → closest matches.
 4. Read target as TEXT:
    - Workflow → `READ FLOW <name>.md` + `READ FLOW` EVERY phase file it delegates to.
    - Skill → `READ SKILL <name>` + own files it routes through (`assets/`, `references/`).
-     - `LIST skills/<name>`; resolve against its folder; MCP → `ACQUIRE <name>/<subpath> FROM KB`.
+     - `LIST skills/<name>`; resolve against its folder; MCP → `ACQUIRE <last 3 path segments> FROM KB`.
    - Rule → `READ RULE <name>.md`.
    - Skills it names for user-facing wording (e.g. `hitl`) → `READ SKILL`.
    - Touchpoints hide beyond HITL markers: scan all text for asks, confirms, waits.
@@ -128,7 +129,7 @@ Aim: learner DRIVES the target well; NOT how it works inside.
 - Plant EXACTLY one realistic defect per artifact; no artifact → none.
   - e.g. assumption filling skipped answer, scope beyond approved design.
   - e.g. unapproved file in diff, test asserting its own mock.
-  - Plausible, never a trick; ALWAYS disclosed in next critique.
+  - Plausible, never a trick, NEVER flagged; disclosed in next critique.
 - Approved defect → surfaces downstream as the target would surface it.
 
 </simulation_design>
