@@ -143,6 +143,21 @@ describe("cmdUpsert — FR-PLAN-0001 defaults on a new step", () => {
     expect(result.ok).toBe(true);
     expect(findStep(loadPlan(file)!, "s-new")!.step.depends_on).toEqual(["s1"]);
   });
+
+  it("entire_plan on an existing phase: a new step gets open, a stored step keeps its status", async () => {
+    const plan = fullPlan();
+    plan.phases[0]!.steps[0]!.status = "complete";
+    const file = writePlan(plan);
+    const result = await cmdUpsert(file, "entire_plan", {
+      phases: [{ id: "p1", steps: [{ id: "s1", name: "Renamed" }, newStep] }],
+    });
+    expect(result.ok).toBe(true);
+    const steps = loadPlan(file)!.phases[0]!.steps;
+    expect(steps.map((s) => s.id)).toEqual(["s1", "s2", "s-new"]);
+    expect(steps[0]!.status).toBe("complete");
+    expect(steps[2]!.status).toBe("open");
+    expect(steps[2]!.depends_on).toEqual([]);
+  });
 });
 
 describe("cmdUpsert — FR-PLAN-0001 defaults on a new phase", () => {

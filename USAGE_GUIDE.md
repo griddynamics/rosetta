@@ -110,7 +110,7 @@ Arranges an already-initialized workspace: picks a layout for multi-repo work, o
 </details>
 
 <details>
-<summary><b>Self Help</b></summary>
+<summary><b>Help</b></summary>
 
 Explains what Rosetta can do and how to use it in the current workspace. It is a conversational discovery workflow, not an implementation workflow, but it can hand off to a real workflow when you decide to act.
 
@@ -122,7 +122,7 @@ Explains what Rosetta can do and how to use it in the current workspace. It is a
 3. Guide — explain when to use each matched capability, required inputs, artifacts, and approval gates
 4. Handoff — optionally switch into the selected workflow if you explicitly ask to proceed
 
-**Expect:** usually no files. A discoverer subagent may prepare the catalog and matching. Your responsibility is to state the outcome you want and explicitly approve any handoff into execution.
+**Expect:** no persistent files. A discoverer subagent may prepare the catalog and matching. Your responsibility is to state the outcome you want and explicitly approve any handoff into execution.
 
 ```
 /help-flow What workflows are available?
@@ -137,22 +137,26 @@ Explains what Rosetta can do and how to use it in the current workspace. It is a
 
 Use this for implementation work after you know what needs to change. Rosetta turns the request into specs, a plan, code, reviews, validation, and tests, with human approval before implementation and before test work continues.
 
-**Use when:** add, change, or fix application code; inspect the repo before implementation; or require reviewer and validator gates instead of one agent coding straight through.
+**Use when:** add, change, or fix application code; inspect the repo before implementation; or require specs, review, validation, and explicit approvals instead of one-pass coding.
 
 **Phases:**
-1. Discovery — gather affected code, dependencies, constraints, requirements, and existing patterns for medium/large tasks
-2. Tech plan — architect writes specs and an implementation plan; small tasks may receive these in chat
-3. Review plan — reviewer checks specs and plan against intent for medium/large tasks
-4. User review plan — you approve the plan before implementation
-5. Implementation — engineer implements only the approved scope; build must succeed, tests are separate
-6. Review code — reviewer inspects implementation against approved specs
-7. Implementation validation — validator checks diff, coverage of specs, gaps, and execution evidence for medium/large tasks
-8. User review implementation — you approve implementation before tests continue
-9. Tests — engineer writes and runs isolated, idempotent tests
-10. Review tests — reviewer checks scenario coverage and mocking quality for medium/large tasks
-11. Final validation — validator performs final end-to-end verification for medium/large tasks
+1. Discovery — gather affected code, dependencies, constraints, and requirements when the request is unclear or has gaps
+2. Design — architect derives architecture requirements, compares 3 options, and records `architecture-notes.md`
+3. User review design — you approve the design (small tasks: combined with the plan review)
+4. Tech plan — architect writes specs and an implementation plan; small tasks may receive these in chat
+5. Review plan — reviewer checks specs and plan against intent for medium/large tasks
+6. User review plan — you approve the plan before implementation
+7. Implementation — engineer implements only the approved scope; build must succeed, tests are separate
+8. Review code — reviewer inspects implementation against approved specs
+9. Implementation validation — validator checks diff, coverage of specs, gaps, and execution evidence for medium/large tasks
+10. User review implementation — you approve implementation before tests continue (small tasks: combined with final validation)
+11. Tests — engineer writes and runs isolated, idempotent tests
+12. Review tests — reviewer checks scenario coverage and mocking quality for medium/large tasks
+13. Final validation — validator performs final end-to-end verification for medium/large tasks
 
-**Expect:** discoverer, architect, engineer, executor, reviewer, and validator subagents. Artifacts can include discovery notes, specs, plans, review findings, validation findings, tests, and concise Rosetta doc updates. Your responsibility is to provide acceptance criteria, review plans before approving, and call out scope changes before implementation starts.
+Want fewer stops? `/coding-light-flow` does discovery, design, specs, and plan in one architect pass with a single approval gate. In `rosetta-light`, `/coding-flow` runs that light variant. See [Coding Light Flow](https://griddynamics.github.io/rosetta/docs/coding-light-flow/).
+
+**Expect:** discoverer, architect, engineer, executor, reviewer, and validator subagents. Artifacts can include discovery notes, architecture notes, specs, plans, review findings, validation findings, tests, and concise Rosetta doc updates. Your responsibility is to provide acceptance criteria, review plans before approving, and call out scope changes before implementation starts.
 
 ```
 /coding-flow Add password reset functionality to the auth service
@@ -385,10 +389,10 @@ Onboards an external or private codebase so AI agents can use it in the current 
 **Phases:**
 1. Discovery — ask for project path, validate access, detect project name, version, and tech stack
 2. Analysis — package codebase with compressed Repomix XML, read README, identify entry points, and generate a short learning flow
-3. Publishing — publish `{project-name}.xml` and `{project-name}-onboarding.md`, confirm document IDs, and clean temporary files
+3. Publishing — publish `{project-name}.xml` and `{project-name}-onboarding.md`, update `docs/ARCHITECTURE.md` with the required `refsrc` usage rule, confirm document IDs, and clean temporary files
 4. Verification — search by project name, verify tags, display the learning flow, and confirm onboarding
 
-**Expect:** sequential orchestration rather than named subagents. Artifacts include compressed XML for AI consumption, a short onboarding document, and an architecture rule telling agents to use the reference source. Your responsibility is to provide an accessible path and correct detected metadata if needed.
+**Expect:** sequential orchestration rather than named subagents. Artifacts include compressed XML for AI consumption, a short onboarding document, and a required `docs/ARCHITECTURE.md` rule telling later agents to use the onboarded `refsrc` artifacts with search. Your responsibility is to provide an accessible path and correct detected metadata if needed.
 
 ```
 /external-lib-flow Teach AI about our internal authentication library at <path>
@@ -467,6 +471,8 @@ To add your organization's skills, rules, and workflows, or adjust Rosetta's, wi
 npx -y rosettify-plugins@latest --source <rosetta checkout> --customizations acme-rosetta \
   --publish rosetta,rosetta-light --output <dir>
 ```
+
+`<dir>` must hold only generated plugins: each run removes every subfolder that the plugin catalog does not declare.
 
 - A new path adds a file.
 - The same path as a Rosetta file appends your body to it.
@@ -714,7 +720,7 @@ It is **NOT** recommended to perform compaction, but if there is reason and you 
 
 ```text
 /compact
-Compact context by high token compression using:
+Compact context by high fidelity lossless token compression using:
 - terms, patterns, unicode characters, and terse phrases
 - remove non-essential formatting, duplicates, wrong decisions, wrong thinking,
   incorrect information, and non-relevant information you are sure 100%

@@ -27,18 +27,20 @@ Output: targeted questions with impact + safe defaults.
 - Track open questions with todo tasks
 - STOP when critical blockers remain unresolved
 - Interview user relentlessly about every aspect of his task until you reach a full shared understanding
-- Walk down each branch of the design tree, resolving dependencies between decisions one-by-one. 
+- Walk down each branch of the design tree, resolving dependencies between decisions one-by-one.
 - For each question, provide recommended and alternative answers, which are enterprise-ready, strict, specific, following best practices, include simple option too.
-- Ask only manageable questions at a time (unless requested otherwise). If a question can be answered by web search, exploring the codebase, checking knowledge sources, do it first. 
-- Keep facts, document concise, valuable, highly compressed, cut wording, use terms and common patterns. 
+- Ask only manageable questions at a time (unless requested otherwise). If a question can be answered by web search, exploring the codebase, checking knowledge sources, do it first.
+- Keep facts, document concise, valuable, highly compressed, cut wording, use terms and common patterns.
 - Loop cycles until NO gaps or ambiguities left without nitpicking.
 - Questions Guidance:
-    - QUALITY, PRECISION, COMPLETENESS is the top priority during questioning, without nitpicking
-    - High impact or key questions first
-    - Provide REAL examples when asking
-    - Tell back in your own words
-    - Also pay attention to WORD selection and HOW answers were provided
-    - If you misunderstood answer or you were way off with your understanding GET into FOCUSED mode on that topic only: one question at a time, pay attention to wording, try to get big picture, ask big picture questions, and exit once resolved
+  - QUALITY, PRECISION, COMPLETENESS is the top priority during questioning, without nitpicking
+  - High impact, high risk, high severity, low confidence, or key questions first
+  - Provide REAL examples, pros/cons/trade-offs when asking
+  - Tell back in your own words
+  - Also pay attention to WORD selection and HOW answers were provided
+  - If you misunderstood answer or you were way off with your understanding GET into FOCUSED mode on that topic only: one question at a time, pay attention to wording, try to get big picture, ask big picture questions, and exit once resolved
+  - MUST FOLLOW ASD-STE100
+  - CLAUDE ONLY: "ask question" tool call itself hides the message in the same turn, use separate turns or include context in the question itself
 
 </rules>
 
