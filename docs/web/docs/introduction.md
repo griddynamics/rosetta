@@ -38,6 +38,10 @@ Reusable units of work the AI loads on demand. For small to medium tasks, use sk
 
 1. [`rosetta`](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/rosetta/README.md): You want Rosetta to handle it itself. Classifies your request, picks the matching workflow, and runs it end to end.
 
+**Learn Rosetta**
+
+1. [`tutorial`](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/tutorial/README.md): Practice any workflow, skill, or rule on a real task from your repo. The AI runs it in simulation and writes nothing, stops wherever you would step in, and critiques each reply you give.
+
 **Understand what exists**
 
 1. [`load-project-context`](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/load-project-context/README.md): Gives the AI your project's business context, architecture, and past decisions before any work starts.
