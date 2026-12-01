@@ -10,7 +10,7 @@ The lesson is built at runtime from the definition read in this session. The ski
 
 ## When to engage
 
-`disable-model-invocation: true`: runs only on the user's explicit `/tutorial`; the model never self-triggers it or reaches it via `USE SKILL`. No subagent is involved and none may be spawned. Inputs: a target (asked when not named, offered from `LIST workflows`, `LIST skills`, `LIST rules`) and a real task from the repo. Activation is session-wide: every later request is handled as a tutorial turn.
+`disable-model-invocation: true`: runs only on the user's explicit `/tutorial`; the model never self-triggers it or reaches it via `USE SKILL`. The skill body repeats the check for hosts that ignore the field. No subagent is involved and none may be spawned. Inputs: a target (asked when not named, offered from `LIST workflows`, `LIST skills`, `LIST rules`) and a real task from the repo. Activation is session-wide: every later request is handled as a tutorial turn.
 
 ## How it works
 
@@ -35,7 +35,8 @@ The lesson is built at runtime from the definition read in this session. The ski
 ## Invariants — do not change
 
 - `name: tutorial` equals the folder name; registered in `docs/definitions/skills.md`.
-- `disable-model-invocation: true` stays; it also licenses the plain user-friendly `description`.
+- `disable-model-invocation: true` stays; it also licenses the plain user-friendly `description`. Hosts that drop the field (the Antigravity copy) are covered by the runtime check at the top of `<core_concepts>`: without the user's explicit `/tutorial` or a request naming it, the skill is not applied and no lock starts.
+- Only typed aliases (`LIST`, `READ FLOW`, `READ SKILL`, `READ RULE`); no raw `ACQUIRE`. Where a mode cannot read a skill's own files, the lesson comes from its `SKILL.md` and is flagged as possibly incomplete.
 - The session lock: read-only, no real `USE FLOW` / `APPLY PHASE` / `INVOKE SUBAGENT` / `USE SKILL` / `APPLY RULE`, binding on every turn.
 - Definitions are read as text only and never executed; a learner's slash command is a practice line, never run. The agent's own prep steps and always-on rules keep binding.
 - No per-target content in this skill: no scripts, tables, or examples tied to one workflow, skill, or rule.
