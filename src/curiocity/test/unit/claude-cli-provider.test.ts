@@ -68,6 +68,14 @@ describe('claude-cli provider: one isolated `claude -p` per call', () => {
     expect(env).toEqual({ PATH: '/bin', HOME: '/h', ANTHROPIC_MODEL: 'x' });
   });
 
+  it('passes the subscription token only with the hosted opt-in', () => {
+    const base = { CLAUDE_CODE_OAUTH_TOKEN: 'fixture-token', CLAUDE_CODE_SESSION_ID: 'nested' };
+    expect(claudeCliEnv(base)).toEqual({});
+    expect(claudeCliEnv({ ...base, CURIOCITY_CLAUDE_CI_OAUTH: '1' })).toEqual({
+      CURIOCITY_CLAUDE_CI_OAUTH: '1', CLAUDE_CODE_OAUTH_TOKEN: 'fixture-token',
+    });
+  });
+
   it('text call: prompt on stdin, empty temp cwd removed after, usage of the requested model, runner cost and version', async () => {
     const { c, calls } = client('ok', { CLAUDE_CONFIG_DIR: '/agent/cfg', CLAUDE_CODE_X: '1', ANTHROPIC_API_KEY: 'sk-test' });
     const r = await c.call({ modelId: 'claude-opus-5-5', system: 'S', prompt: 'hello' });

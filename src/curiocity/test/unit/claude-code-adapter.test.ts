@@ -474,6 +474,11 @@ describe('ClaudeCodeAdapter — buildLaunch env stripping (§10.1)', () => {
       process.env.HOME = process.env.HOME ?? '/home/u';
 
       const env = adapter.buildLaunch(ctx()).env!;
+      process.env.CLAUDE_CODE_OAUTH_TOKEN = 'fixture-token';
+      delete process.env.CURIOCITY_CLAUDE_CI_OAUTH;
+      expect(adapter.buildLaunch(ctx()).env!.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
+      process.env.CURIOCITY_CLAUDE_CI_OAUTH = '1';
+      expect(adapter.buildLaunch(ctx()).env!.CLAUDE_CODE_OAUTH_TOKEN).toBe('fixture-token');
       expect(env.CLAUDECODE).toBeUndefined();
       expect(env.CLAUDE_CODE_ENTRYPOINT).toBeUndefined();
       expect(env.CLAUDE_CODE_SESSION_ID).toBeUndefined();

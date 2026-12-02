@@ -451,6 +451,7 @@ jobs:
             $i != null and .[$i + 1] == "claude-sonnet-5-5"' curiocity.json
       - name: Run offline suites
         run: |
+          python3 test/test_hosted_evidence.py
           for suite in test/run-*.mjs; do
             node "$suite"
           done
@@ -474,26 +475,18 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Check required hosted scripts
-        env:
-          MODE: ${{ inputs.benchmark_mode }}
-        run: |
-          scripts=(ci/prepare-ubuntu.sh)
-          if [[ "$MODE" == execute ]]; then scripts+=(ci/verify-run.py); fi
-          missing=()
-          for script in "${scripts[@]}"; do
-            [[ -r "$script" ]] || missing+=("$script")
-          done
-          if (( ${#missing[@]} )); then
-            echo "::error::Missing hosted benchmark scripts: ${missing[*]}"
-            echo "Hosted benchmark unavailable. Missing: ${missing[*]}" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
+      - name: Check out the pinned Rosetta marketplace
+        uses: actions/checkout@v5
+        with:
+          ref: 6215332c67c8dfe95ec24ddf16279c249e664dcf
+          path: .scc06-marketplace
+          persist-credentials: false
+          sparse-checkout: |
+            .claude-plugin
+            plugins/core-claude
+            plugins/core-claude-light
       - name: Prepare the hosted runner
-        run: |
-          export CURIOCITY_CLI="$HOME/saleor-benchmark/envs/curiocity/node_modules/curiocity/dist/cli.js"
-          echo "CURIOCITY_CLI=$CURIOCITY_CLI" >> "$GITHUB_ENV"
-          bash ci/prepare-ubuntu.sh
+        run: bash ci/prepare-ubuntu.sh
       - name: Validate both Curiocity cases
         run: |
           node "$CURIOCITY_CLI" validate --config curiocity.json --source cases

@@ -34,7 +34,7 @@ export function isolationProblems(text, section, startTag, plugin, allowVersion)
   for (const bad of ['user-level:', 'DIFFERS', 'managed settings present']) {
     if (text.includes(bad)) problems.push(`isolation output has '${bad}'`);
   }
-  if (!text.includes('"sandbox": { "enabled": false }')) problems.push('sandbox is not off');
+  if (!/"sandbox":\s*\{\s*"enabled":\s*false\s*\}/.test(text)) problems.push('sandbox is not off');
   for (const r of REPOS) {
     const m = new RegExp(`^${r}: ((?:[\\w.-]+ ?)+)$`, 'm').exec(text);
     if (!m || !m[1].trim().split(/\s+/).includes(startTag)) problems.push(`${r}: not on ${startTag}`);

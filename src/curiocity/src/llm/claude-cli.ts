@@ -65,6 +65,10 @@ const CREDENTIAL_VARS = new Set(['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']);
 export function claudeCliEnv(base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   for (const [k, v] of Object.entries(base)) {
+    if (k === 'CLAUDE_CODE_OAUTH_TOKEN' && base.CURIOCITY_CLAUDE_CI_OAUTH === '1') {
+      env[k] = v;
+      continue;
+    }
     if (k === 'CLAUDE_CONFIG_DIR' || k === 'CLAUDECODE' || k.startsWith('CLAUDE_CODE')) continue;
     if (CREDENTIAL_VARS.has(k)) continue;
     env[k] = v;

@@ -28,7 +28,10 @@ export function helperEnv(baseEnv) {
   // instead of the operator's own CLI login.
   delete env.ANTHROPIC_API_KEY;
   delete env.ANTHROPIC_AUTH_TOKEN;
-  for (const k of Object.keys(env)) if (k.startsWith('CLAUDE_CODE')) delete env[k];
+  for (const k of Object.keys(env)) {
+    if (k === 'CLAUDE_CODE_OAUTH_TOKEN' && env.CURIOCITY_CLAUDE_CI_OAUTH === '1') continue;
+    if (k.startsWith('CLAUDE_CODE')) delete env[k];
+  }
   return env;
 }
 

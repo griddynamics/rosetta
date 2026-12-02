@@ -218,12 +218,17 @@ export class ClaudeCodeAdapter implements AgentAdapter {
     const vars = templateVars(ctx);
     const modelArgs = ctx.profile.agentModel ? ['--model', ctx.profile.agentModel] : [];
     const effortArgs = ctx.profile.agentEffort ? ['--effort', ctx.profile.agentEffort] : [];
+    const base = currentEnv();
+    const env = filterAgentEnv(base, ctx.profile.envRemove, ctx.profile.envSet);
+    if (base.CURIOCITY_CLAUDE_CI_OAUTH === '1' && base.CLAUDE_CODE_OAUTH_TOKEN) {
+      env.CLAUDE_CODE_OAUTH_TOKEN = base.CLAUDE_CODE_OAUTH_TOKEN;
+    }
     return {
       args: [...ctx.profile.args.map((a) => applyTemplate(a, vars)), ...modelArgs, ...effortArgs],
       // Read the LIVE process env (not the ctx): stripping CLAUDECODE/CLAUDE_CODE* here
       // is exactly what lets a claude launched from inside a Claude Code session persist
       // its own transcript instead of running as a nested child (§10.1).
-      env: filterAgentEnv(currentEnv(), ctx.profile.envRemove, ctx.profile.envSet),
+      env,
     };
   }
 

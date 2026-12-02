@@ -650,12 +650,14 @@ node "$CURIOCITY_CLI" run --config curiocity.json --source cases   # CURIOCITY_C
   mode, through a separate `claude -p` session with Playwright MCP `@playwright/mcp@0.0.76`
   and the `plugins/core-claude` plugin — the controller reads `result.md` and sends the text
   from `followup.md` when a fix is needed.
-- **Curiocity version.** Until `curiocity@0.2.16` is published to npm (Issue 9 in the
-  migration report), `CURIOCITY_CLI` must point at a local `npm pack` of the engine
-  branch, installed under `~/saleor-benchmark/envs/curiocity/`
-  (`CURIOCITY_CLI=~/saleor-benchmark/envs/curiocity/node_modules/curiocity/dist/cli.js`);
-  the report notes this. The judge step starts its own nested run with the same variable;
-  without it, the judge falls back to `npx -y curiocity@0.2.16` and says so in report §8.
+- **Curiocity version.** Build the engine from the benchmark checkout with Node 24.
+  From the repository root, run `(cd src/curiocity && npm ci && npm run build)` and
+  `export CURIOCITY_CLI="$(pwd)/src/curiocity/dist/cli.js"`. The coding trial and the nested judge use this same executable.
+- **GitHub Actions.** Select **E2E Testing (Curiocity)** on the benchmark branch, choose
+  `suite=saleor-benchmark`, `agent=claude-code` and enable **Rosetta Flow**.
+  The default `check` mode builds Curiocity, validates both cases, starts Saleor and checks isolation without model calls.
+  For one live trial choose `execute` and configure the repository Actions secret `SCC06_CLAUDE_OAUTH_TOKEN`
+  for a subscription with access to the agent and judge models. Download the run's S-CC-06 artifact for the verification result.
 - **Questions and approval stops.** For a question outside both answer tables, reply
   `I don't have that information. Decide yourself.` For an approval or retry, reply
   `No HITL, fully autonomous. Continue.` Count that reply as a method step.
