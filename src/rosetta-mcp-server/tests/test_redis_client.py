@@ -44,20 +44,38 @@ def test_configured_timeouts_reach_client():
     assert kwargs["health_check_interval"] == 45
 
 
-def test_url_host_port_db_and_credentials_kept():
-    kwargs = _connection_kwargs(_build_store("redis://user:p%40ss@cache:6380/2"))
+def test_url_host_port_db_and_credentials_kept_as_written():
+    # The store's own builder did not percent-decode credentials; deployments rely on that.
+    kwargs = _connection_kwargs(_build_store("redis://us%2Fer:p%40ss@cache:6380/2"))
 
     assert kwargs["host"] == "cache"
     assert kwargs["port"] == 6380
     assert kwargs["db"] == 2
-    assert kwargs["username"] == "user"
-    assert kwargs["password"] == "p@ss"
+    assert kwargs["username"] == "us%2Fer"
+    assert kwargs["password"] == "p%40ss"
 
 
-def test_decode_responses_forced_true():
-    store = _build_store("redis://cache:6379/0?decode_responses=False")
+def test_password_only_url():
+    kwargs = _connection_kwargs(_build_store("rediss://:raw%41pw@cache:6380/0"))
+
+    assert kwargs["password"] == "raw%41pw"
+    assert kwargs.get("username") is None
+
+
+def test_no_credentials_in_url():
+    kwargs = _connection_kwargs(_build_store("redis://cache:6379/0"))
+
+    assert kwargs.get("username") is None
+    assert kwargs.get("password") is None
+
+
+def test_decode_responses_url_param_dropped_with_warning():
+    with patch.object(server_module, "_logger") as logger:
+        store = _build_store("redis://cache:6379/0?decode_responses=False")
 
     assert _connection_kwargs(store)["decode_responses"] is True
+    logger.warning.assert_called_once()
+    assert "decode_responses" in logger.warning.call_args.args[1]
 
 
 def test_url_query_params_override_env_defaults():

@@ -247,47 +247,56 @@ def _redis_known_url_params(scheme: str) -> set[str]:
     return known
 
 
-def _drop_unknown_redis_url_params(redis_url: str) -> str:
-    """Remove query params redis-py would reject, so they cannot stop the server.
+def _prepare_redis_url(redis_url: str) -> tuple[str, dict[str, str]]:
+    """Split REDIS_URL into a URL safe for ``Redis.from_url`` and raw credentials.
 
-    Logs the dropped param names only, never the URL (it can carry credentials).
+    - Username and password are returned exactly as written, not percent-decoded,
+      matching the store's own builder; they are removed from the URL because
+      ``from_url`` decodes URL credentials and lets them override keyword args.
+    - Query params redis-py would reject, and ``decode_responses`` (the store
+      needs str), are dropped with one warning naming them, never the URL.
     """
     from urllib.parse import parse_qsl, urlencode, urlparse
 
     parsed = urlparse(redis_url)
-    if not parsed.query:
-        return redis_url
-    known = _redis_known_url_params(parsed.scheme)
-    pairs = parse_qsl(parsed.query, keep_blank_values=True)
-    dropped = sorted({name for name, _ in pairs if name not in known})
-    if not dropped:
-        return redis_url
-    _logger.warning("[rosetta-mcp] Ignoring unknown REDIS_URL query params: %s", ", ".join(dropped))
-    kept = urlencode([(name, value) for name, value in pairs if name in known])
-    return parsed._replace(query=kept).geturl()
+    credentials = {
+        key: value
+        for key, value in (("username", parsed.username), ("password", parsed.password))
+        if value
+    }
+    netloc = parsed.netloc.rpartition("@")[2]
+    query = parsed.query
+    if query:
+        allowed = _redis_known_url_params(parsed.scheme) - {"decode_responses"}
+        pairs = parse_qsl(query, keep_blank_values=True)
+        dropped = sorted({name for name, _ in pairs if name not in allowed})
+        if dropped:
+            _logger.warning("[rosetta-mcp] Ignoring unsupported REDIS_URL query params: %s", ", ".join(dropped))
+            query = urlencode([(name, value) for name, value in pairs if name in allowed])
+    return parsed._replace(netloc=netloc, query=query).geturl(), credentials
 
 
 def _build_redis_client(redis_url: str) -> Any:
     """Build the redis.asyncio client with bounded socket deadlines (A5, DD-4, #349).
 
     RedisStore(url=...) drops URL query params, so the client is built here and
-    handed to RedisStore(client=...). ``Redis.from_url`` keeps what the store's
-    own builder did: rediss:// selects TLS, username/password and db come from
-    the URL. The ROSETTA_REDIS_* settings are defaults only: a matching query
-    param in REDIS_URL wins (from_url merges URL options over keyword args).
-    Query params redis-py does not recognize are dropped with a warning.
+    handed to RedisStore(client=...). It keeps what the store's own builder did:
+    rediss:// selects TLS, db comes from the URL, username/password are used as
+    written, and responses are decoded to str. The ROSETTA_REDIS_* settings are
+    defaults only: a matching query param in REDIS_URL wins (from_url merges URL
+    options over keyword args).
     """
     from redis.asyncio import Redis
 
-    client = Redis.from_url(
-        _drop_unknown_redis_url_params(redis_url),
+    url, credentials = _prepare_redis_url(redis_url)
+    return Redis.from_url(
+        url,
+        decode_responses=True,
         socket_timeout=_CONFIG.redis_socket_timeout,
         socket_connect_timeout=_CONFIG.redis_socket_connect_timeout,
         health_check_interval=_CONFIG.redis_health_check_interval,
+        **credentials,
     )
-    # RedisStore and the migrations expect str responses, as the store's builder forced.
-    client.connection_pool.connection_kwargs["decode_responses"] = True
-    return client
 
 
 def _build_redis_store() -> AsyncKeyValue | None:
