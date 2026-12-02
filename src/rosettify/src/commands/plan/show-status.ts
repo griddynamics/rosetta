@@ -73,7 +73,8 @@ export async function cmdShowStatus(
     }
     if (!plan) return err("plan_not_found");
     // FR-PLAN-0003 — report statuses derived from the stored steps; the file is not written
-    normalizePlan(plan);
+    const shapeErr = normalizePlan(plan);
+    if (shapeErr) return err(shapeErr);
 
     if (!targetId || targetId === "entire_plan") {
       const allStepStatuses = plan.phases.flatMap((p) =>

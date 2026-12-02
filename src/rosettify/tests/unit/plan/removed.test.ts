@@ -14,6 +14,7 @@ import { cmdShowStatus } from "../../../src/commands/plan/show-status.js";
 import { cmdQuery } from "../../../src/commands/plan/query.js";
 import { cmdUpsert } from "../../../src/commands/plan/upsert.js";
 import { cmdCreate } from "../../../src/commands/plan/create.js";
+import { cmdMove } from "../../../src/commands/plan/move.js";
 import {
   type Plan,
   type Status,
@@ -419,5 +420,77 @@ describe("create derives phase status (FR-PLAN-0010)", () => {
     expect(result.ok).toBe(true);
     expect(result.result!.phases.map((p) => p.status)).toEqual(["open", "complete"]);
     expect(result.result!.phases[0]!.steps[0]!.status).toBe("open");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// FR-PLAN-0015 / FR-PLAN-0010 — phases/steps that are neither array, absent, nor null are invalid_data
+// ---------------------------------------------------------------------------
+
+describe("non-array phases or steps are invalid_data (FR-PLAN-0015)", () => {
+  function badFile(kind: "phases" | "steps"): string {
+    const plan = buildPlan([["p1", [["a", "open"], ["b", "open"]]]]) as unknown as Record<string, unknown>;
+    if (kind === "phases") plan["phases"] = { p1: {} };
+    else (plan["phases"] as Record<string, unknown>[])[0]!["steps"] = "a,b";
+    return writeRaw(plan);
+  }
+
+  it.each(["phases", "steps"] as const)("stored %s value: reads return invalid_data", async (kind) => {
+    const file = badFile(kind);
+    for (const r of [await cmdNext(file), await cmdShowStatus(file), await cmdQuery(file)]) {
+      expect(r.ok).toBe(false);
+      expect(r.error).toMatch(/^invalid_data: /);
+    }
+  });
+
+  it.each(["phases", "steps"] as const)("stored %s value: writes return invalid_data with no write and no backup", async (kind) => {
+    const file = badFile(kind);
+    const bytes = fs.readFileSync(file);
+    for (const r of [
+      await cmdUpdateStatus(file, "a", "complete"),
+      await cmdMove(file, "a", undefined, "b"),
+      await cmdUpsert(file, "entire_plan", { name: "X" }),
+    ]) {
+      expect(r.error).toMatch(/^invalid_data: /);
+    }
+    expect(fs.readFileSync(file).equals(bytes)).toBe(true);
+    expect(backups(file)).toEqual([]);
+  });
+
+  it.each<[string, string, Record<string, unknown>, string | undefined]>([
+    ["phases string on entire_plan", "entire_plan", { phases: "p1" }, undefined],
+    ["phases object on entire_plan", "entire_plan", { phases: { id: "p1" } }, undefined],
+    ["steps string on a phase target", "p1", { steps: "a" }, undefined],
+    ["steps object in an entire_plan phase", "entire_plan", { phases: [{ id: "p1", steps: { id: "a" } }] }, undefined],
+    ["steps string on a new phase", "p-new", { name: "N", steps: "x" }, "phase"],
+  ])("upsert %s → invalid_data, no write, no backup", async (_label, target, data, kind) => {
+    const file = writeRaw(buildPlan([["p1", [["a", "open"]]]]));
+    const bytes = fs.readFileSync(file);
+    const r = await cmdUpsert(file, target, data, kind);
+    expect(r.error).toMatch(/^invalid_data: /);
+    expect(fs.readFileSync(file).equals(bytes)).toBe(true);
+    expect(backups(file)).toEqual([]);
+  });
+
+  it("upsert entire_plan with phases string on a missing file → invalid_data, no file", async () => {
+    const file = path.join(tmpDir, "none.json");
+    expect((await cmdUpsert(file, "entire_plan", { phases: "x" })).error).toMatch(/^invalid_data: /);
+    expect(fs.existsSync(file)).toBe(false);
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["phases object", { name: "C", phases: { id: "p1" } }],
+    ["steps string", { name: "C", phases: [{ id: "p1", name: "P1", steps: "s1" }] }],
+  ])("create with %s → invalid_data, no file", async (_label, data) => {
+    const file = path.join(tmpDir, "created.json");
+    expect((await cmdCreate(file, data)).error).toMatch(/^invalid_data: /);
+    expect(fs.existsSync(file)).toBe(false);
+  });
+
+  it("null phases and null steps are still accepted by create", async () => {
+    const file = path.join(tmpDir, "created.json");
+    const r = await cmdCreate(file, { name: "C", phases: [{ id: "p1", name: "P1", steps: null }] });
+    expect(r.ok).toBe(true);
+    expect(loadPlan(file)!.phases[0]!.steps).toEqual([]);
   });
 });

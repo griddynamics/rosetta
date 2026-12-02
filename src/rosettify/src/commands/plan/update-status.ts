@@ -58,7 +58,8 @@ export async function cmdUpdateStatus(
         if (!(VALID_STATUSES as readonly string[]).includes(newStatus)) {
           return { ok: false, error: `invalid_status: ${newStatus}` };
         }
-        normalizePlan(plan);
+        const shapeErr = normalizePlan(plan);
+        if (shapeErr) return { ok: false, error: shapeErr };
         const status = newStatus as Status;
         const phase = findPhase(plan, targetId);
         const found = phase ? undefined : findStep(plan, targetId);

@@ -269,14 +269,32 @@ export function propagateStatuses(plan: Plan): void {
   plan.status = computeStatusFromChildren(phaseStatuses, "open");
 }
 
+// FR-PLAN-0015 / FR-PLAN-0017 — phases and each phase's steps must be an array, absent, or null;
+// any other value is invalid_data.
+export function validateArrayShapes(plan: Plan): string | null {
+  const phases = plan.phases as unknown;
+  if (phases === undefined || phases === null) return null;
+  if (!Array.isArray(phases)) return "invalid_data: phases must be an array";
+  for (const phase of phases as Phase[]) {
+    const steps = phase.steps as unknown;
+    if (steps !== undefined && steps !== null && !Array.isArray(steps)) {
+      return `invalid_data: steps of ${phase.id} must be an array`;
+    }
+  }
+  return null;
+}
+
 // FR-PLAN-0003 / FR-PLAN-0017 — an absent or null phases array becomes [], then phase and plan
 // statuses are derived from the stored steps. Used after every read and at the start of every
 // write, so a stale stored status never drives behavior. A phase's absent steps are read as []
-// through stepsOf() and are not added to the stored phase.
-export function normalizePlan(plan: Plan): Plan {
+// through stepsOf() and are not added to the stored phase. Returns invalid_data for a phases or
+// steps value that is neither an array, absent, nor null (nothing is derived then).
+export function normalizePlan(plan: Plan): string | null {
+  const shapeErr = validateArrayShapes(plan);
+  if (shapeErr) return shapeErr;
   if (!Array.isArray(plan.phases)) plan.phases = [];
   propagateStatuses(plan);
-  return plan;
+  return null;
 }
 
 // FR-PLAN-0003 — a phase with steps absent (or null) is read as a phase with no steps

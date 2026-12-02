@@ -40,13 +40,15 @@ export const planNotes: string[] = [
   // Recover blocked/failed/stuck steps (FR-PLAN-0042)
   "recover blocked, failed, or stuck steps: when OverallBlockedCount or OverallFailedCount is non-zero, or OverallInProgressCount does not fall across calls (a stuck in_progress step), call show_status with --target <phase id> to list every step with its status — it has no limit, so it scales to any number of steps — then for each blocked, failed, or stuck step call query <step_id> for full detail, re-review and re-verify the work, and retry it by resetting its status with update_status <step_id> open (or in_progress) so next surfaces it again; do not finish the phase while any blocked or failed step remains",
   // Remove work (FR-PLAN-0042 / FR-PLAN-0046)
-  "remove work that is no longer needed: update_status <step_id> removed drops one step; update_status <phase_id> removed drops every step of that phase that is not complete (complete steps stay complete). Removed steps stay in the file, never appear in next, satisfy any depends_on that names them, and count as complete for phase and plan status. An in_progress step cannot be removed — finish it or set it to another status first. A removed step returns to work with update_status <step_id> open",
+  "remove work that is no longer needed: update_status <step_id> removed drops one step; update_status <phase_id> removed sets removed on every step of that phase that is not complete; complete steps stay complete. Removed steps stay in the file, never appear in next, satisfy any depends_on that names them, and count as complete for phase and plan status. An in_progress step cannot be removed — finish it or set it to another status first. A removed step returns to work with update_status <step_id> open",
   // Reorder (FR-PLAN-0042 / FR-PLAN-0045)
   "reorder with move <id> --before <anchor_id> or move <id> --after <anchor_id>: a step moves next to another step, in the same or another phase; a phase moves, with its steps, next to another phase. Phase order is the order next works through. An in_progress step cannot be moved",
   // Move and depends_on (FR-PLAN-0042 / FR-PLAN-0045)
   "move and depends_on: a move is rejected with dependency_order when it puts the moved step or phase ahead of a dependency in another phase, or after an item in another phase that depends on it — whatever the dependency's status, removed included; a move inside one phase is also rejected when the moved step already has a dependency in a later phase — move the whole phase instead. Inside one phase order is not checked: a step moved ahead of a same-phase dependency waits — next holds it until that dependency is complete or removed",
   // Move into an empty phase (FR-PLAN-0042)
-  "a step cannot be moved into a phase with no steps (there is no anchor step there); use upsert to add the step to that phase",
+  "move needs an anchor step, so it cannot put a step into a phase with no steps. upsert can add NEW steps there; to relocate an existing step, first add a step to that phase, then move next to it",
+  // Cross-phase move changes the phase-owner (FR-PLAN-0042)
+  "moving a step to another phase changes which phase-owner runs it; move only steps not yet dispatched, or re-dispatch",
   // Removal needs approval (FR-PLAN-0042)
   "removing failed or blocked work so a phase can finish needs the user's approval; never use removed to hide failures",
   // Empty phase is done (FR-PLAN-0042)
@@ -72,7 +74,7 @@ export const planHelpContent = {
     hierarchy: "Two levels: phases contain steps. You assign string IDs.",
     statuses:
       "open | in_progress | complete | blocked | failed | removed. complete and removed are the done statuses. " +
-      "removed is set only on steps (a phase id with removed sets it on every step of the phase) and the removed step stays in the file.",
+      "removed is set only on steps (a phase id with removed sets it on every step of the phase that is not complete; complete steps stay complete) and the removed step stays in the file.",
     depends_on:
       "Phases reference phase IDs; steps reference step IDs (cross-phase allowed).",
     status_propagation:
@@ -137,7 +139,7 @@ export const planHelpContent = {
       usage: "rosettify plan update_status <plan_file> <step_id|phase_id> <status>",
       args: {
         step_id: "step ID to set any status on",
-        phase_id: "phase ID, accepted only with status removed (sets removed on every step of the phase)",
+        phase_id: "phase ID, accepted only with status removed (sets removed on every step of the phase that is not complete; complete steps stay complete)",
         status: "open | in_progress | complete | blocked | failed | removed",
       },
       required: "plan_file, a step or phase id, and status are required",

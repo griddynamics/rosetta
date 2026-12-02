@@ -22,6 +22,7 @@ import {
   findStep,
   normalizePlan,
   stepsOf,
+  validateArrayShapes,
 } from "./core.js";
 import { buildPlanWriteResult, type PlanWriteResult } from "./output.js";
 
@@ -74,7 +75,10 @@ function stripStatusFields(
 // A stored phase without a steps key keeps that shape (its status is still derived, FR-PLAN-0003);
 // an added phase sent with steps null gets steps []. A null phases/steps in the patch itself is
 // turned into [] by applyEntirePlanPatch / applyPhasePatch (FR-PLAN-0015).
-function fillDefaults(plan: Plan, storedIds: Set<string>): void {
+// FR-PLAN-0015 — a phases or steps value in the patch that is neither an array nor null is invalid_data.
+function fillDefaults(plan: Plan, storedIds: Set<string>): string | null {
+  const shapeErr = validateArrayShapes(plan);
+  if (shapeErr) return shapeErr;
   plan.phases = plan.phases.map((merged) => {
     const stored = storedIds.has(merged.id);
     const phase = stored ? merged : ({ status: "open", depends_on: [], steps: [], ...(merged as Partial<Phase>) } as Phase);
@@ -85,6 +89,7 @@ function fillDefaults(plan: Plan, storedIds: Set<string>): void {
     }
     return phase;
   });
+  return null;
 }
 
 export async function cmdUpsert(
@@ -115,7 +120,7 @@ export async function cmdUpsert(
       if (idCheck) return { ok: false as const, error: idCheck };
       plan = applyEntirePlanPatch(plan, cleanData);
       if ("error" in plan) return { ok: false as const, error: (plan as unknown as { error: string }).error };
-      fillDefaults(plan, new Set());
+      const shapeErr = fillDefaults(plan, new Set()); if (shapeErr) return { ok: false as const, error: shapeErr };
       const uniqueErr = validateUniqueIds(plan); if (uniqueErr) return { ok: false as const, error: uniqueErr };
       const depsErr = validateDependencies(plan); if (depsErr) return { ok: false as const, error: depsErr };
       const sizeErr = validateSizeLimits(plan); if (sizeErr) return { ok: false as const, error: sizeErr };
@@ -128,7 +133,8 @@ export async function cmdUpsert(
     const writeResult = await atomicWriteWithBackup<Plan, PlanWriteResult>(
       planFile,
       (plan) => {
-        normalizePlan(plan);
+        const shapeErr = normalizePlan(plan);
+        if (shapeErr) return { ok: false, error: shapeErr };
         let mutated = plan;
         const storedIds = new Set(plan.phases.flatMap((p) => [p.id, ...stepsOf(p).map((s) => s.id)]));
 
@@ -172,7 +178,7 @@ export async function cmdUpsert(
           }
         }
 
-        fillDefaults(mutated, storedIds);
+        const fillErr = fillDefaults(mutated, storedIds); if (fillErr) return { ok: false, error: fillErr };
         const uniqueErr = validateUniqueIds(mutated); if (uniqueErr) return { ok: false, error: uniqueErr };
         const depsErr = validateDependencies(mutated); if (depsErr) return { ok: false, error: depsErr };
         const sizeErr = validateSizeLimits(mutated); if (sizeErr) return { ok: false, error: sizeErr };

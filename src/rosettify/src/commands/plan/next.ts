@@ -50,7 +50,8 @@ export async function cmdNext(
     }
     if (!plan) return err("plan_not_found");
     // FR-PLAN-0003 — act on statuses derived from the stored steps; the file is not written
-    normalizePlan(plan);
+    const shapeErr = normalizePlan(plan);
+    if (shapeErr) return err(shapeErr);
 
     // Validate target_id if provided — must reference an existing phase
     let targetPhase: Phase | undefined;

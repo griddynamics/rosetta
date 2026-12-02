@@ -141,7 +141,8 @@ export async function cmdMove(
     const writeResult = await atomicWriteWithBackup<Plan, PlanWriteResult>(
       planFile,
       (plan) => {
-        normalizePlan(plan);
+        const shapeErr = normalizePlan(plan);
+        if (shapeErr) return { ok: false, error: shapeErr };
         const moved = applyMove(plan, targetId, before, after);
         if (!moved.ok) return { ok: false, error: moved.error };
         const violations = dependencyOrderViolations(plan, moved.movedStepIds, moved.movedPhaseId);
