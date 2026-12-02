@@ -78,6 +78,39 @@ def test_partial_url_override_keeps_other_env_values():
     assert kwargs["health_check_interval"] == 45
 
 
+def test_unknown_url_params_dropped_with_warning_and_client_connects():
+    with patch.object(server_module, "_logger") as logger:
+        store = _build_store("redis://user:secret@cache:6379/0?foo=bar&socket_timeout=99&zed=1")
+    pool = server_module._get_raw_redis_client(store).connection_pool
+
+    assert store._client_provided_by_user is True  # not the no-timeout fallback
+    assert "foo" not in pool.connection_kwargs and "zed" not in pool.connection_kwargs
+    assert pool.connection_kwargs["socket_timeout"] == 99  # known param still wins
+    pool.make_connection()  # unknown params would raise TypeError here; no network is opened
+    logger.warning.assert_called_once()
+    message = logger.warning.call_args.args[0] % logger.warning.call_args.args[1:]
+    assert "foo, zed" in message
+    assert "secret" not in message and "cache" not in message
+
+
+def test_known_ssl_url_param_kept_for_rediss():
+    with patch.object(server_module, "_logger") as logger:
+        store = _build_store("rediss://cache:6380/0?ssl_cert_reqs=none&ssl_check_hostname=false")
+    kwargs = _connection_kwargs(store)
+
+    assert kwargs["ssl_cert_reqs"] == "none"
+    assert kwargs["ssl_check_hostname"] is False
+    logger.warning.assert_not_called()
+
+
+def test_ssl_param_unknown_for_plain_redis_is_dropped():
+    with patch.object(server_module, "_logger") as logger:
+        kwargs = _connection_kwargs(_build_store("redis://cache:6379/0?ssl_cert_reqs=none"))
+
+    assert "ssl_cert_reqs" not in kwargs
+    logger.warning.assert_called_once()
+
+
 def test_rediss_keeps_tls():
     pool = server_module._get_raw_redis_client(_build_store("rediss://cache:6380/0")).connection_pool
 

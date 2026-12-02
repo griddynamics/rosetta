@@ -217,6 +217,56 @@ def _install_loop_exception_logging(loop: asyncio.AbstractEventLoop) -> None:
 _install_process_exception_logging()
 
 
+def _redis_known_url_params(scheme: str) -> set[str]:
+    """Return the REDIS_URL query params the installed redis-py accepts for this scheme.
+
+    redis-py parses the names in URL_QUERY_ARGUMENT_PARSERS and passes every
+    other name straight to the connection class, which raises TypeError on the
+    first connect for a name its __init__ does not take.
+    """
+    import inspect
+
+    from redis.asyncio.connection import (
+        URL_QUERY_ARGUMENT_PARSERS,
+        Connection,
+        SSLConnection,
+        UnixDomainSocketConnection,
+    )
+
+    connection_class = {"rediss": SSLConnection, "unix": UnixDomainSocketConnection}.get(scheme, Connection)
+    known = set(URL_QUERY_ARGUMENT_PARSERS)
+    for klass in connection_class.__mro__:
+        init = klass.__dict__.get("__init__")
+        if init is None:
+            continue
+        known.update(
+            name
+            for name, param in inspect.signature(init).parameters.items()
+            if name != "self" and param.kind in (param.POSITIONAL_OR_KEYWORD, param.KEYWORD_ONLY)
+        )
+    return known
+
+
+def _drop_unknown_redis_url_params(redis_url: str) -> str:
+    """Remove query params redis-py would reject, so they cannot stop the server.
+
+    Logs the dropped param names only, never the URL (it can carry credentials).
+    """
+    from urllib.parse import parse_qsl, urlencode, urlparse
+
+    parsed = urlparse(redis_url)
+    if not parsed.query:
+        return redis_url
+    known = _redis_known_url_params(parsed.scheme)
+    pairs = parse_qsl(parsed.query, keep_blank_values=True)
+    dropped = sorted({name for name, _ in pairs if name not in known})
+    if not dropped:
+        return redis_url
+    _logger.warning("[rosetta-mcp] Ignoring unknown REDIS_URL query params: %s", ", ".join(dropped))
+    kept = urlencode([(name, value) for name, value in pairs if name in known])
+    return parsed._replace(query=kept).geturl()
+
+
 def _build_redis_client(redis_url: str) -> Any:
     """Build the redis.asyncio client with bounded socket deadlines (A5, DD-4, #349).
 
@@ -225,11 +275,12 @@ def _build_redis_client(redis_url: str) -> Any:
     own builder did: rediss:// selects TLS, username/password and db come from
     the URL. The ROSETTA_REDIS_* settings are defaults only: a matching query
     param in REDIS_URL wins (from_url merges URL options over keyword args).
+    Query params redis-py does not recognize are dropped with a warning.
     """
     from redis.asyncio import Redis
 
     client = Redis.from_url(
-        redis_url,
+        _drop_unknown_redis_url_params(redis_url),
         socket_timeout=_CONFIG.redis_socket_timeout,
         socket_connect_timeout=_CONFIG.redis_socket_connect_timeout,
         health_check_interval=_CONFIG.redis_health_check_interval,
