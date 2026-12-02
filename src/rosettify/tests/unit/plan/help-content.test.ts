@@ -22,8 +22,9 @@ describe("planSchemasDict — type-name keys", () => {
     "PlanCreateWithTemplateInput",
     "PlanUpsertWithTemplateInput",
     "PlanListTemplatesInput",
+    "PlanMoveInput",
     // Result types
-    "PlanWriteResult",         // shared by all 4 write subcommands
+    "PlanWriteResult",         // shared by all 5 write subcommands
     "PlanNextResult",
     "PlanUpdateStatusResult",
     "PlanShowStatusResult",
@@ -538,5 +539,83 @@ describe("planHelpContent — required fields", () => {
     expect(typeof planHelpContent.next_steps_for_ai).toBe("string");
     // Should say 'steps' not 'ready steps'
     expect(planHelpContent.next_steps_for_ai).not.toContain("ready steps");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// removed status and move (FR-PLAN-0016 / FR-PLAN-0042 / FR-PLAN-0041)
+// ---------------------------------------------------------------------------
+
+describe("planHelpContent — removed status and move", () => {
+  const concepts = planHelpContent.concepts as Record<string, string>;
+  const move = planHelpContent.subcommands.find((s) => s.name === "move") as Record<string, unknown> | undefined;
+
+  it("statuses concept lists all six statuses and says removed is set only on steps and stays in the file", () => {
+    for (const st of ["open", "in_progress", "complete", "blocked", "failed", "removed"]) {
+      expect(concepts["statuses"]).toContain(st);
+    }
+    expect(concepts["statuses"]).toContain("only on steps");
+    expect(concepts["statuses"]).toContain("stays in the file");
+  });
+
+  it("status_propagation states removed counts as complete, empty phase complete, empty plan open", () => {
+    const sp = concepts["status_propagation"]!;
+    expect(sp).toContain("removed child counts as complete");
+    expect(sp).toContain("phase with no steps");
+    expect(sp).toContain("plan with no phases is open");
+  });
+
+  it("move entry states the before/after requirement and has tip and real examples", () => {
+    expect(move).toBeDefined();
+    expect(move!["required"]).toContain("exactly one of --before and --after");
+    const ex = move!["examples"] as { tip: string; real: string };
+    expect(ex.tip).toMatch(/plan move .*\[.*\] --before \[/);
+    expect(ex.real).toContain("plan move plans/");
+  });
+
+  it("update_status entry accepts a phase id with removed", () => {
+    const us = planHelpContent.subcommands.find((s) => s.name === "update_status") as Record<string, unknown>;
+    expect(JSON.stringify(us)).toContain("phase_id");
+    expect((us["args"] as Record<string, string>)["status"]).toContain("removed");
+  });
+
+  it("notes include removal, reorder, and the move/depends_on order notes", () => {
+    expect(planNotes.some((n) => n.startsWith("remove work that is no longer needed") && n.includes("update_status <phase_id> removed"))).toBe(true);
+    expect(planNotes.some((n) => n.startsWith("reorder with move <id> --before <anchor_id>"))).toBe(true);
+    expect(planNotes.some((n) => n.startsWith("move and depends_on") && n.includes("waits") && n.includes("dependency_order"))).toBe(true);
+    expect(planNotes.some((n) => n.startsWith("move needs an anchor step") && n.includes("upsert can add NEW steps") && n.includes("first add a step to that phase"))).toBe(true);
+    expect(planNotes.some((n) => n.includes("changes which phase-owner runs it") && n.includes("re-dispatch"))).toBe(true);
+    expect(concepts["statuses"]).toContain("complete steps stay complete");
+    expect(planNotes.some((n) => n.includes("needs the user's approval") && n.includes("never use removed to hide failures"))).toBe(true);
+    expect(planNotes.some((n) => n.startsWith("a phase with no steps counts as done"))).toBe(true);
+    expect(planNotes.some((n) => n.includes("complete steps stay complete"))).toBe(true);
+    expect(planNotes.some((n) => n.includes("(open, in_progress, blocked, failed, complete, removed)"))).toBe(true);
+  });
+
+  it("schemas carry removed in totals, OverallRemovedCount in next, and the six-value status enum", () => {
+    const totals = planSchemasDict["PlanStatusTotals"] as { properties: Record<string, unknown> };
+    expect(totals.properties).toHaveProperty("removed");
+    const next = planSchemasDict["PlanNextResult"] as { properties: Record<string, unknown> };
+    expect(next.properties).toHaveProperty("OverallRemovedCount");
+    const plan = planSchemasDict["Plan"] as { properties: { status: { enum: readonly string[] } } };
+    expect(plan.properties.status.enum).toContain("removed");
+    const moveInput = planSchemasDict["PlanMoveInput"] as { properties: Record<string, unknown> };
+    expect(Object.keys(moveInput.properties)).toEqual(["plan_file", "target_id", "before", "after"]);
+  });
+});
+
+// FR-PLAN-0042 / FR-PLAN-0016 — an in_progress step in a phase waiting on its phase depends_on is waiting, not stuck
+describe("planHelpContent — in_progress step in a gated phase", () => {
+  it("recover note says it is waiting, not stuck, and must not be reset", () => {
+    const note = planNotes.find((n) => n.startsWith("recover blocked, failed, or stuck steps"))!;
+    expect(note).toContain("waiting, not stuck");
+    expect(note).toContain("do not reset it");
+    expect(note).toContain("finish the dependency phase first");
+  });
+
+  it("next_steps_for_ai says the same", () => {
+    const nsfa = planHelpContent.next_steps_for_ai as string;
+    expect(nsfa).toContain("waiting, not stuck");
+    expect(nsfa).toContain("do not reset it");
   });
 });

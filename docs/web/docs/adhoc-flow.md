@@ -13,9 +13,9 @@ OSS
 ## TL;DR
 
 Use Ad-hoc Flow when no fixed Rosetta workflow matches the task cleanly.
-The coding agent builds a custom plan from Rosetta building blocks, tracks it through plan-manager, and executes that plan step by step.
+The coding agent builds a custom plan from Rosetta building blocks, tracks it, and executes that plan step by step.
 Use it for small mixed tasks, unusual requests, or work that needs a custom sequence of discovery, planning, execution, review, and validation.
-The constant artifact is the tracked plan managed through `plan-manager`. Other artifacts depend on the chosen building blocks.
+The plan is tracked on built-in todo tasks, or, when the `orchestration` skill's EXECUTION_CONTROLLER is in use, in a `plan.json` file managed by `npx rosettify plan`. Workflow state is saved to `agents/TEMP/<FEATURE>/adhoc-flow-state.md`. Other artifacts depend on the chosen building blocks.
 For medium and large requests, plan review and explicit user approval happen before execution.
 The final gate is a review against the original intent, not only against the latest edited plan.
 
@@ -68,7 +68,7 @@ Rosetta provides instructions. Coding agents act on them. Rosetta itself does no
 For Ad-hoc Flow, that changes the user experience in a few visible ways:
 
 - The coding agent does not start blind. It loads workspace context first, then decides whether Ad-hoc Flow is the right match.
-- The coding agent does not improvise a one-shot answer. It builds a tracked plan from named Rosetta building blocks.
+- The coding agent does not improvise a one-shot answer. It builds a tracked plan from named Rosetta building blocks. A trivial one-liner is the exception: once the agent confirms it is trivial, it can just do it.
 - The plan stays live during execution. If new facts change the task, the coding agent updates the plan instead of silently changing direction.
 - Review and HITL gates still apply. Medium and large requests stop for plan review and explicit approval before execution.
 - Context stays lean because the workflow is expected to use focused subagents and existing skills instead of keeping the full task in one overloaded context.
@@ -79,7 +79,7 @@ Prep, context loading, and workflow routing happen before the phase model below.
 
 | Phase | What you provide | What agents do | What artifacts appear | Review gate |
 |---|---|---|---|---|
-| Build plan | Desired outcome, boundaries, expected checks | Sequence building blocks into a tracked execution plan and upsert it as needed | Tracked plan artifact managed by `plan-manager` | No user gate defined here for small work |
+| Build plan | Desired outcome, boundaries, expected checks | Sequence building blocks into a tracked execution plan and upsert it as needed | Tracked plan (todo tasks or `plan.json`), `adhoc-flow-state.md` | No user gate defined here for small work |
 | Review plan | Feedback and approval decision | Review completeness, sequencing, dependencies, and prompt clarity | Reviewed plan summary and plan fixes | Required for medium and large requests |
 | Execute plan | Answers to questions, approvals, newly discovered facts | Pull next step, execute or delegate, update status, adapt the plan | Task-specific artifacts defined by the chosen building blocks | Any HITL gate included in the plan |
 | Review and summarize | Final comments if needed | Validate against original intent and summarize completion | Final summary, optional memory update after failures | Final user review of results |
@@ -116,7 +116,7 @@ sequenceDiagram
     participant U as User
     participant O as Coding agent
     participant R as Rosetta instructions
-    participant P as plan.json
+    participant P as Tracked plan
     participant S as Focused subagent
 
     U->>O: Describe mixed or unusual task
@@ -157,14 +157,15 @@ Create a custom execution plan instead of forcing the task into a fixed phase te
 **Agent actions**
 
 - Use the chosen building blocks to define phases and steps
-- Use `plan-manager` as the main planner
-- Create or update the tracked plan artifact
+- Track the plan as the `orchestration` skill sizes it: built-in todo tasks for most requests, or the EXECUTION_CONTROLLER (`npx rosettify plan create-with-template`, then `upsert`) for large, session-level plans or when you ask for it
+- Fall back to built-in todo tasks if the `npx rosettify plan` CLI fails
 - Use reasoning for larger or more complex work when needed
 
 **Produced artifacts**
 
-- A tracked execution plan managed by `plan-manager`
+- A tracked execution plan: todo tasks, or a `plan.json` file when the EXECUTION_CONTROLLER is in use
 - Plan phases and steps with dependencies, assigned roles, and expected prompts
+- `agents/TEMP/<FEATURE>/adhoc-flow-state.md` with workflow state
 
 **Review and approval expectations**
 
@@ -212,11 +213,11 @@ Run the approved custom plan step by step until all planned work is complete.
 
 **Agent actions**
 
-- Pull the next eligible step from the tracked plan
+- Pull the next eligible step from the tracked plan (`npx rosettify plan next` when the EXECUTION_CONTROLLER is in use)
 - Execute directly or delegate to a focused subagent
-- Update step status after each completed step
-- Upsert plan changes when discoveries change the work
-- Continue until the plan reports completion
+- Update step status after each completed step (`update_status`)
+- Upsert plan changes when discoveries change the work (`upsert`)
+- Continue until the plan reports completion (`plan_status: complete` with nothing left in `next`)
 
 **Produced artifacts**
 
@@ -260,7 +261,7 @@ Check final completion against the original request, not only against the latest
 Review Ad-hoc Flow in the same order the workflow uses it.
 
 1. Review the tracked plan first.
-   For plans managed through `plan-manager`, this tracked artifact is a local `plan.json` file.
+   With the EXECUTION_CONTROLLER, this is a local `plan.json` file you can inspect with `npx rosettify plan show_status` or `query`. Otherwise, it is the agent's todo task list.
    Check that the selected building blocks fit the actual task.
    Check that phases and steps have clear boundaries, dependencies, and expected artifacts.
    Check that approval gates appear before risky or scope-shaping work.
@@ -295,12 +296,13 @@ Failure modes to challenge immediately:
 
 Always:
 
-- A tracked plan artifact managed through `plan-manager`
+- A tracked plan on built-in todo tasks or in `plan.json`
+- `agents/TEMP/<FEATURE>/adhoc-flow-state.md`
 - A final summary checked against the original intent
 
-When the workflow uses `plan-manager`:
+When the workflow uses the EXECUTION_CONTROLLER:
 
-- The tracked plan artifact is a local `plan.json` plan file
+- The tracked plan is a local `plan.json` file managed by `npx rosettify plan`
 
 When the selected building blocks require them:
 
@@ -328,5 +330,7 @@ Ad-hoc Flow does not define one fixed artifact set beyond the tracked plan. The 
 
 - [adhoc-flow.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/adhoc-flow.md)
 - [planning SKILL.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/planning/SKILL.md)
+- [orchestration SKILL.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/orchestration/SKILL.md)
+- [o-session-execution-controller.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/orchestration/assets/o-session-execution-controller.md)
 
 This workflow does not define separate phase files. The authoritative phase definitions live in the main workflow file above.

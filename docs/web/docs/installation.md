@@ -42,7 +42,7 @@ Rosetta publishes plugins for supported IDEs. Each plugin installs the full Rose
 - **Marketplace** — managed install from a plugin marketplace. Easier; preferred when available.
 - **Standalone** — manual zip extraction into your repo. For agents without a marketplace path, or environments that block external marketplaces.
 
-Read more about plugin contents and capabilities in [Plugins](/rosetta/docs/plugins/).
+Rosetta ships as two plugins: `rosetta` and its lightweight twin `rosetta-light`. The steps below install `rosetta`, which is what most people want. Install one of them, never both. See [Plugins](/rosetta/docs/plugins/#which-plugin-do-i-install) for the choice. To add your organization's instructions, see [Build customized plugins](/rosetta/docs/plugins/#build-customized-plugins).
 
 <details markdown="1">
 <summary><b>Claude Code</b></summary>

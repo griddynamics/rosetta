@@ -26,9 +26,15 @@ export const VALID_STATUSES = [
   "complete",
   "blocked",
   "failed",
+  "removed",
 ] as const;
 
 export type Status = (typeof VALID_STATUSES)[number];
+
+// FR-PLAN-0002 — complete and removed are the done statuses
+export function isDone(status: Status | undefined): boolean {
+  return status === "complete" || status === "removed";
+}
 
 // ---------------------------------------------------------------------------
 // Data Types
@@ -116,6 +122,7 @@ export interface PlanNextResult {
   OverallBlockedCount: number;
   OverallFailedCount: number;
   OverallCompleteCount: number;
+  OverallRemovedCount: number;
 }
 
 // FR-PLAN-0015 / FR-PLAN-0012 — update_status result (id, status, plan_status)
@@ -132,6 +139,7 @@ export interface PlanStatusTotals {
   complete: number;
   blocked: number;
   failed: number;
+  removed: number;
   total: number;
   progress_pct: number;
 }
@@ -238,27 +246,73 @@ export function mergeById<T extends Record<string, unknown>>(
 // Status Functions
 // ---------------------------------------------------------------------------
 
-export function computeStatusFromChildren(statuses: Status[]): Status {
-  if (!statuses.length) return "open";
-  if (statuses.every((s) => s === "complete")) return "complete";
-  if (statuses.some((s) => s === "failed")) return "failed";
-  if (statuses.some((s) => s === "blocked")) return "blocked";
-  if (statuses.some((s) => s === "in_progress" || s === "complete"))
+// FR-PLAN-0003 — a removed child counts as complete; whenEmpty is the status of a parent with no children
+// (complete for a phase, open for a plan).
+export function computeStatusFromChildren(statuses: Status[], whenEmpty: Status = "open"): Status {
+  if (!statuses.length) return whenEmpty;
+  const derived = statuses.map((s) => (s === "removed" ? "complete" : s));
+  if (derived.every((s) => s === "complete")) return "complete";
+  if (derived.some((s) => s === "failed")) return "failed";
+  if (derived.some((s) => s === "blocked")) return "blocked";
+  if (derived.some((s) => s === "in_progress" || s === "complete"))
     return "in_progress";
   return "open";
 }
 
+// FR-PLAN-0003 — phase and plan statuses are derived again on every call, also for empty parents
 export function propagateStatuses(plan: Plan): void {
   for (const phase of plan.phases ?? []) {
     const stepStatuses = (phase.steps ?? []).map((s) => s.status ?? "open");
-    if (stepStatuses.length) {
-      phase.status = computeStatusFromChildren(stepStatuses);
-    }
+    phase.status = computeStatusFromChildren(stepStatuses, "complete");
   }
-  const phaseStatuses = (plan.phases ?? []).map((p) => p.status ?? "open");
-  if (phaseStatuses.length) {
-    plan.status = computeStatusFromChildren(phaseStatuses);
+  const phaseStatuses = (plan.phases ?? []).map((p) => p.status);
+  plan.status = computeStatusFromChildren(phaseStatuses, "open");
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+// FR-PLAN-0015 / FR-PLAN-0017 — phases and each phase's steps must be an array, absent, or null,
+// and every element of those arrays must be an object (not null, not an array); else invalid_data.
+export function validateArrayShapes(plan: Plan): string | null {
+  const phases = plan.phases as unknown;
+  if (phases === undefined || phases === null) return null;
+  if (!Array.isArray(phases)) return "invalid_data: phases must be an array";
+  for (const [i, phase] of (phases as unknown[]).entries()) {
+    if (!isPlainObject(phase)) return `invalid_data: phases[${i}] must be an object`;
+    const err = validateStepsShape(phase["steps"], phase["id"]);
+    if (err) return err;
   }
+  return null;
+}
+
+// FR-PLAN-0015 — a phase's steps must be an array, absent, or null, and each step an object
+export function validateStepsShape(steps: unknown, phaseId: unknown): string | null {
+  if (steps === undefined || steps === null) return null;
+  if (!Array.isArray(steps)) return `invalid_data: steps of ${String(phaseId)} must be an array`;
+  for (const [j, step] of steps.entries()) {
+    if (!isPlainObject(step)) return `invalid_data: steps[${j}] of ${String(phaseId)} must be an object`;
+  }
+  return null;
+}
+
+// FR-PLAN-0003 / FR-PLAN-0017 — an absent or null phases array becomes [], then phase and plan
+// statuses are derived from the stored steps. Used after every read and at the start of every
+// write, so a stale stored status never drives behavior. A phase's absent steps are read as []
+// through stepsOf() and are not added to the stored phase. Returns invalid_data for a phases or
+// steps value that is neither an array, absent, nor null (nothing is derived then).
+export function normalizePlan(plan: Plan): string | null {
+  const shapeErr = validateArrayShapes(plan);
+  if (shapeErr) return shapeErr;
+  if (!Array.isArray(plan.phases)) plan.phases = [];
+  propagateStatuses(plan);
+  return null;
+}
+
+// FR-PLAN-0003 — a phase with steps absent (or null) is read as a phase with no steps
+export function stepsOf(phase: Phase): Step[] {
+  return phase.steps ?? [];
 }
 
 export function findPhase(plan: Plan, id: string): Phase | undefined {
@@ -270,7 +324,7 @@ export function findStep(
   id: string,
 ): { phase: Phase; step: Step } | undefined {
   for (const phase of plan.phases) {
-    const step = phase.steps.find((s) => s.id === id);
+    const step = (phase.steps ?? []).find((s) => s.id === id);
     if (step) return { phase, step };
   }
   return undefined;
@@ -298,7 +352,8 @@ export function depsSatisfied(
   item: { depends_on: string[] },
   statusMap: Map<string, Status>,
 ): boolean {
-  return (item.depends_on ?? []).every((d) => statusMap.get(d) === "complete");
+  // FR-PLAN-0004 — a dependency is satisfied when it is done (complete or removed)
+  return (item.depends_on ?? []).every((d) => isDone(statusMap.get(d)));
 }
 
 // ---------------------------------------------------------------------------

@@ -14,6 +14,15 @@ MUST USE SKILL `orchestration`, `hitl`, `load-project-context`.
 - You must never mechanically do the work -> You must always think and reason -> Never mechanically pass-through, never take anything literally.
 - Main idea is for you to handle simple and easy cases and leave the other ones for us to work together.
 
+# Essence Review
+
+MUST run for every PR, issue, and discussion BEFORE technical review. MUST pass to every subagent prompt. Technical correctness never compensates for a failed essence check.
+
+1. Business value: what real pain or goal does it serve, for which users (`docs/CONTEXT.md` Value Delivery, Business Requirements)? Is the value real and material, or noise, nitpicking, one user's case, or self-serving?
+2. Better business or logical solutions: is there a better way to reach the same business outcome, or a logically sounder approach — different product behavior, an existing capability, a process or policy instead of code, a different point in the lifecycle, or no change at all? Is the shape right — proposal before PR, product-level before one-case fix, docs before code, delete before repair? Technical alternatives come later, in technical review.
+3. Logical fit: does it contradict or erode project ideas, directives, or settled decisions — `docs/CONTEXT.md` Design Philosophy, `docs/ARCHITECTURE.md` Key Principles and Tradeoffs, bootstrap policies, `CONTRIBUTING.md`, `REVIEW.md`? Does it measure or reward something our own directives reject? Does it set a precedent others will copy?
+4. Report essence findings to the user first, then technical findings. Right value, wrong shape → redirect. Low value or logical conflict → not approvable, however clean the code.
+
 # Routing
 
 - If your task is to analyze or review issues -> MUST APPLY SKILL FILE `assets/issues-review.md`
@@ -109,3 +118,5 @@ If you learned something new which is reusable, there are process efficiency imp
 - **Every PR bumps its own version.** Authors always bump; a missing bump means request changes. Merge-then-bump is INTERNAL ONLY, done by us WHEN MERGING; never tell authors to keep or drop a version.
 - **Post-merge publish run is the stale-base gate.** PRs predated a dependency patch on `main`. The publish run after merge ran types, build, tests on `main`, failing only at "version exists". Read the failing step.
 - **Edit version lines with sed, not JSON rewrite.** `JSON.stringify` turned a `\u2014` escape into a literal em dash in `package.json`. Bump diffs must be version lines only.
+- **Override subagent model to Opus.** `rosetta:reviewer` frontmatter pins Sonnet; spawned three PR reviewers without `model: opus`, user caught it. Agent definitions set tier; pass `model` explicitly for review/judgment work.
+- **Review only PRs targeting `main`.** Reviewed #518, which targets a benchmark feature branch; user: "review ONLY PRs to main". Filter `baseRefName == main` at inventory, before anything else.

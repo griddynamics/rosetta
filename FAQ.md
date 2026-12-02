@@ -133,7 +133,7 @@ They are useful, but they are usually local to one tool, one repo, or one develo
 **What's the difference between a skill, workflow, agent, and rule?**
 
 - **Rule** — always-on policy the agent must follow (e.g. guardrails, HITL questioning, file naming). Loaded at the start of every session.
-- **Skill** — a focused capability the agent invokes for a specific need (e.g. `load-context`, `questioning`, `tech-specs`). Invoked on demand.
+- **Skill** — a focused capability the agent invokes for a specific need (e.g. `load-project-context`, `questioning`, `tech-specs`). Invoked on demand.
 - **Workflow** — an end-to-end multi-phase process for a class of request (e.g. coding, modernization, research). One per top-level request.
 - **Agent / subagent** — a specialized role spawned by the orchestrator to do delegated work in isolation (e.g. reviewer, researcher, engineer).
 

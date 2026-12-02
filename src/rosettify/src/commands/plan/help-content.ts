@@ -34,16 +34,30 @@ export const planNotes: string[] = [
   // Phase-scoped next (FR-PLAN-0042)
   "phase-scoped next: when working a single phase always call next with --target <that phase id> so the batch and all the counts cover only that phase; --target may be passed with or without a limit",
   // What next returns (FR-PLAN-0042)
-  "what next returns: next lists steps in priority order — in_progress, then ready open, then blocked, then failed — and cuts the list off at limit (default 3). Because in_progress and open steps come first, when there is enough work to do the blocked and failed steps get cut off and won't appear in that call. The Overall*Count fields are a headcount of every status in scope (open, in_progress, blocked, failed, complete) — a reminder of what exists even when the limit hid some",
+  "what next returns: next lists steps in priority order — in_progress, then ready open, then blocked, then failed — and cuts the list off at limit (default 3). Because in_progress and open steps come first, when there is enough work to do the blocked and failed steps get cut off and won't appear in that call. The Overall*Count fields are a headcount of every status in scope (open, in_progress, blocked, failed, complete, removed) — a reminder of what exists even when the limit hid some",
   // Three outcomes of a next call (FR-PLAN-0042)
-  "three outcomes of a next call: if count is greater than 0, work the returned steps; if count is 0 and the scope is complete (parent.status complete under --target, otherwise plan_status complete), the scope is done; if count is 0 but blocked or failed steps remain, stop looping and recover them",
+  "three outcomes of a next call: if count is greater than 0, work the returned steps; if count is 0 and the scope is complete (parent.status complete under --target, otherwise plan_status complete), the scope is done; if count is 0 but blocked or failed steps remain, stop looping and recover them; under --target, count is also 0 while a phase in parent.depends_on is not done (complete or removed) — that phase waits, so stop and report",
   // Recover blocked/failed/stuck steps (FR-PLAN-0042)
-  "recover blocked, failed, or stuck steps: when OverallBlockedCount or OverallFailedCount is non-zero, or OverallInProgressCount does not fall across calls (a stuck in_progress step), call show_status with --target <phase id> to list every step with its status — it has no limit, so it scales to any number of steps — then for each blocked, failed, or stuck step call query <step_id> for full detail, re-review and re-verify the work, and retry it by resetting its status with update_status <step_id> open (or in_progress) so next surfaces it again; do not finish the phase while any blocked or failed step remains",
+  "recover blocked, failed, or stuck steps: when OverallBlockedCount or OverallFailedCount is non-zero, or OverallInProgressCount does not fall across calls (a stuck in_progress step), call show_status with --target <phase id> to list every step with its status — it has no limit, so it scales to any number of steps — then for each blocked, failed, or stuck step call query <step_id> for full detail, re-review and re-verify the work, and retry it by resetting its status with update_status <step_id> open (or in_progress) so next surfaces it again; do not finish the phase while any blocked or failed step remains; an in_progress step in a phase that waits on its phase depends_on is counted in OverallInProgressCount but not returned by next — it is waiting, not stuck: do not reset it, finish the dependency phase first",
+  // Remove work (FR-PLAN-0042 / FR-PLAN-0046)
+  "remove work that is no longer needed: update_status <step_id> removed drops one step; update_status <phase_id> removed sets removed on every step of that phase that is not complete; complete steps stay complete. Removed steps stay in the file, never appear in next, satisfy any depends_on that names them, and count as complete for phase and plan status. An in_progress step cannot be removed — finish it or set it to another status first. A removed step returns to work with update_status <step_id> open",
+  // Reorder (FR-PLAN-0042 / FR-PLAN-0045)
+  "reorder with move <id> --before <anchor_id> or move <id> --after <anchor_id>: a step moves next to another step, in the same or another phase; a phase moves, with its steps, next to another phase. Phase order is the order next works through. An in_progress step cannot be moved",
+  // Move and depends_on (FR-PLAN-0042 / FR-PLAN-0045)
+  "move and depends_on: a move is rejected with dependency_order when it puts the moved step or phase ahead of a dependency in another phase, or after an item in another phase that depends on it — whatever the dependency's status, removed included; a move inside one phase is also rejected when the moved step already has a dependency in a later phase — move the whole phase instead. Inside one phase order is not checked: a step moved ahead of a same-phase dependency waits — next holds it until that dependency is complete or removed",
+  // Move into an empty phase (FR-PLAN-0042)
+  "move needs an anchor step, so it cannot put a step into a phase with no steps. upsert can add NEW steps there; to relocate an existing step, first add a step to that phase, then move next to it",
+  // Cross-phase move changes the phase-owner (FR-PLAN-0042)
+  "moving a step to another phase changes which phase-owner runs it; move only steps not yet dispatched, or re-dispatch",
+  // Removal needs approval (FR-PLAN-0042)
+  "removing failed or blocked work so a phase can finish needs the user's approval; never use removed to hide failures",
+  // Empty phase is done (FR-PLAN-0042)
+  "a phase with no steps counts as done; add its steps before relying on phase or plan status",
 ];
 
 export const planHelpContent = {
   name: "plan",
-  brief: "Manage execution plans (create, query, update, upsert)",
+  brief: "Manage execution plans (create, query, update, upsert, move)",
   description:
     "The plan command manages two-level execution plans stored as JSON files. " +
     "Plans contain phases, phases contain steps. Status propagates bottom-up automatically. " +
@@ -58,11 +72,14 @@ export const planHelpContent = {
   // FR-PLAN-0016 — core concepts
   concepts: {
     hierarchy: "Two levels: phases contain steps. You assign string IDs.",
-    statuses: "open | in_progress | complete | blocked | failed",
+    statuses:
+      "open | in_progress | complete | blocked | failed | removed. complete and removed are the done statuses. " +
+      "removed is set only on steps (a phase id with removed sets it on every step of the phase that is not complete; complete steps stay complete) and the removed step stays in the file.",
     depends_on:
       "Phases reference phase IDs; steps reference step IDs (cross-phase allowed).",
     status_propagation:
-      "Bottom-up: steps → phases → plan. A parent is complete only when all children are complete. " +
+      "Bottom-up: steps → phases → plan. A removed child counts as complete. " +
+      "A parent is complete only when all children are complete, or when it is a phase with no steps; a plan with no phases is open. " +
       "Otherwise: failed outranks blocked, blocked outranks in_progress, in_progress outranks open. " +
       "Plan root status is always derived — never set manually.",
     target_id: '"entire_plan" | phase-id | step-id (default: entire_plan)',
@@ -118,16 +135,19 @@ export const planHelpContent = {
     },
     {
       name: "update_status",
-      brief: "Set status on a step; propagates upward to plan",
-      usage: "rosettify plan update_status <plan_file> <step_id> <status>",
+      brief: "Set status on a step, or remove a whole phase; propagates upward to plan",
+      usage: "rosettify plan update_status <plan_file> <step_id|phase_id> <status>",
       args: {
-        step_id: "step ID (phases are derived, cannot be set directly)",
-        status: "open | in_progress | complete | blocked | failed",
+        step_id: "step ID to set any status on",
+        phase_id: "phase ID, accepted only with status removed (sets removed on every step of the phase that is not complete; complete steps stay complete)",
+        status: "open | in_progress | complete | blocked | failed | removed",
       },
-      required: "plan_file, step_id, and status are required",
+      required: "plan_file, a step or phase id, and status are required",
       description:
         "Updates a single step status and propagates upward. " +
-        "Phase status is always derived from child steps.",
+        "Phase status is always derived from child steps; a phase id is accepted only with removed. " +
+        "removed keeps the step in the file; a call that would remove an in_progress step fails with " +
+        "cannot_remove_in_progress and changes nothing.",
       examples: {
         tip: "rosettify plan update_status [plan_file] [step-id] [status]",
         real: "rosettify plan update_status plans/feature-x/plan.json ph-impl-s1 complete",
@@ -141,7 +161,7 @@ export const planHelpContent = {
       required: "plan_file is required; target_id defaults to entire_plan",
       description:
         "Returns progress totals for plan, phase, or step. " +
-        "progress_pct = round(complete/total * 1000) / 10",
+        "progress_pct = round((complete + removed)/total * 1000) / 10",
       examples: {
         tip: "rosettify plan show_status [plan_file] [target-id-or-entire_plan]",
         real: "rosettify plan show_status plans/feature-x/plan.json entire_plan",
@@ -222,6 +242,27 @@ export const planHelpContent = {
       },
     },
     {
+      name: "move",
+      brief: "Move a step or phase before or after another item of the same kind",
+      usage: "rosettify plan move <plan_file> <id> --before <anchor_id> | --after <anchor_id>",
+      args: {
+        id: "step or phase ID to move",
+        "--before": "anchor ID: place the item immediately before it",
+        "--after": "anchor ID: place the item immediately after it",
+      },
+      required: "plan_file and id are required; exactly one of --before and --after is required",
+      description:
+        "A step moves next to the anchor step, in the anchor's phase (same or another phase); " +
+        "a phase moves with all its steps next to the anchor phase. Only order changes — ids, statuses, " +
+        "and depends_on stay as they are. An in_progress step cannot be moved. A move that puts a step before " +
+        "a step it depends on in another phase, or a phase before a phase it depends on, fails with dependency_order. " +
+        "Returns PlanWriteResult.",
+      examples: {
+        tip: "rosettify plan move [plan_file] [step-or-phase-id-to-move] --before [anchor-id-of-same-kind]",
+        real: "rosettify plan move plans/feature-x/plan.json ph-impl-s3 --after ph-impl-s1",
+      },
+    },
+    {
       name: "list-templates",
       brief: "List all registered templates grouped by kind",
       usage: "rosettify plan list-templates",
@@ -272,5 +313,8 @@ export const planHelpContent = {
     "(3) count = 0 but blocked or failed steps remain — stop looping and recover: call show_status --target <phase id> " +
     "to list every step with its status, call query <step_id> for full detail on each blocked or failed step, " +
     "re-review and re-verify the work, then reset status with update_status <step_id> open (or in_progress) " +
-    "so next surfaces it again.",
+    "so next surfaces it again. " +
+    "Under --target, count = 0 also while a phase in parent.depends_on is not done (complete or removed) — " +
+    "that phase waits; stop and report, do not recover its steps. An in_progress step in such a phase is waiting, not stuck: " +
+    "do not reset it; finish the dependency phase first.",
 };

@@ -11,7 +11,7 @@ IDE plugin trees are derived artifacts, not source. Manual sync is error-prone a
 - After modifying any file under `instructions/r3/` (the current release; `instructions/r2/core/` receives backported fixes only).
 - The hook runs automatically on `git commit` (requires `git config core.hooksPath .githooks`).
 - Run manually: `venv/bin/python scripts/pre_commit.py`.
-- Run the generator directly: `npx -y rosettify-plugins@latest [--release r3|r2] [--deterministic-hooks true|false] [--output DIR] [--source DIR]` (default `--release r3`).
+- Run the generator directly: `npx -y rosettify-plugins@latest [--release r3|r2] [--deterministic-hooks true|false] [--output DIR] [--source DIR]` (default `--release r3`). The generator owns the output folder and removes every subfolder the catalog does not declare, so `DIR` must hold only generated plugins.
 
 ## Sync Logic
 

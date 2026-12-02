@@ -299,21 +299,26 @@ EARS-phrased functional requirements for invocation, source resolution, run mode
 
 <req id="FR-CLI-0021" type="FR" level="System" ticketId="" classification="technical">
   <title>Output directory redirection</title>
-  <statement>The generator shall write all targets into the output directory given by the `output` argument, defaulting to `<source>/plugins` (FR-CLI-0020).</statement>
-  <rationale>Allows isolated output (e.g. for diffing) without touching the committed tree; the default derives from `source` like every other location.</rationale>
+  <statement>The generator shall write all targets into the output directory given by the `output` argument, defaulting to `<source>/plugins` (FR-CLI-0020). The generator owns the output directory: before it writes the targets on a run that is not a dry run (FR-CLI-0050), it shall remove each subfolder of the output directory that the plugin catalog does not declare.</statement>
+  <rationale>Allows isolated output (e.g. for diffing) without touching the committed tree; the default derives from `source` like every other location. Ownership lets a catalog rename drop the superseded plugin folders (#315).</rationale>
   <source>Sources</source>
   <priority>Must</priority>
-  <status>Approved</status>
-  <approved_by>isolomatov-gd</approved_by>
-  <changed>2026-09-03</changed>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-01</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: no `output` argument When: invoked Then: output goes to `<source>/plugins`.</criteria>
     <criteria>Given: an `output` argument When: invoked Then: every target folder is created under it.</criteria>
+    <criteria>Given: the output directory holds a subfolder that the plugin catalog does not declare When: a run that is not a dry run writes the targets Then: that subfolder is removed and every declared folder is kept.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
   <implementationNotes>Implemented: cli.ts resolves `outputDir` as the `--output` value when given and
-  `<source>/plugins` otherwise; generate.ts writes every target folder beneath it.</implementationNotes>
+  `<source>/plugins` otherwise; generate.ts writes every target folder beneath it.
+  sweepOrphanDestinations (generate.ts) removes each output subfolder outside the destinations of the
+  whole catalog (every release, set, variant and target, not only the current selection); dry run only
+  reports; a run that stops at pre-flight or selects no set sweeps nothing. Tests: tests/unit/generate.test.ts (`sweepOrphanDestinations`).</implementationNotes>
+  <notes>Point `output` at a folder used only for generated plugins: anything else in it can be removed (#431).</notes>
 </req>
 
 ## Run modes

@@ -336,7 +336,7 @@ This is for reference purposes only: do not change, do not copy.
 - **FERNET_KEY for token encryption at rest.** OAuth tokens in Redis are encrypted, not stored plain. Adds a required secret for production, but prevents token theft if Redis is compromised.
 - **Default model provisioning in RAGFlow.** Model API keys configured server-side via `local.service_conf.yaml`. Users get working models out of the box without individual setup. Centralizes API key management but means the server holds all provider credentials.
 
-Mode-agnostic tradeoffs (release-based versioning, layered customization, command aliases, native plugin format) are documented in [Architecture — Tradeoffs](/rosetta/docs/architecture/#tradeoffs).
+Mode-agnostic tradeoffs (release-based versioning, customization roots, command aliases, native plugin format) are documented in [Architecture — Tradeoffs](/rosetta/docs/architecture/#tradeoffs).
 
 ---
 

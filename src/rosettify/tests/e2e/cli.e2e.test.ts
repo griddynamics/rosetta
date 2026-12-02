@@ -781,3 +781,60 @@ describe("CLI — concurrent writers (FR-PLAN-0024 / FR-PLAN-0025)", () => {
     expect(fs.existsSync(file + ".lock")).toBe(false);
   }, 60_000);
 });
+
+// ---------------------------------------------------------------------------
+// plan update_status removed and plan move (FR-PLAN-0046, FR-PLAN-0045)
+// ---------------------------------------------------------------------------
+
+describe("CLI — plan remove and move (FR-PLAN-0045 / FR-PLAN-0046)", () => {
+  function seed(): string {
+    const file = planFile();
+    const data = JSON.stringify({
+      name: "RM",
+      phases: [
+        { id: "p1", name: "P1", steps: [{ id: "a", name: "A", prompt: "a" }, { id: "b", name: "B", prompt: "b" }] },
+        { id: "p2", name: "P2", steps: [{ id: "x", name: "X", prompt: "x" }] },
+      ],
+    });
+    expect(run(["plan", "create", file, data]).status).toBe(0);
+    return file;
+  }
+
+  it("update_status <phase> removed cascades and next moves to the next phase", () => {
+    const file = seed();
+    const r = run(["plan", "update_status", file, "p1", "removed"]);
+    expect(r.status).toBe(0);
+    expect(r.json).toEqual({ id: "p1", status: "removed", plan_status: "in_progress" });
+    const next = run(["plan", "next", file]).json as { next: { id: string }[]; OverallRemovedCount: number };
+    expect(next.next.map((s) => s.id)).toEqual(["x"]);
+    expect(next.OverallRemovedCount).toBe(2);
+  });
+
+  it("update_status <step> removed on an in_progress step exits 1 with cannot_remove_in_progress", () => {
+    const file = seed();
+    run(["plan", "update_status", file, "a", "in_progress"]);
+    const r = run(["plan", "update_status", file, "p1", "removed"]);
+    expect(r.status).toBe(1);
+    expect((r.json as { error: string }).error).toBe("cannot_remove_in_progress: a");
+  });
+
+  it("move --before / --after reorders steps and phases", () => {
+    const file = seed();
+    const r1 = run(["plan", "move", file, "b", "--before", "a"]);
+    expect(r1.status).toBe(0);
+    expect((r1.json as { phases: { steps: { id: string }[] }[] }).phases[0]!.steps.map((s) => s.id)).toEqual(["b", "a"]);
+    const r2 = run(["plan", "move", file, "p2", "--before", "p1"]);
+    expect(r2.status).toBe(0);
+    expect((r2.json as { phases: { id: string }[] }).phases.map((p) => p.id)).toEqual(["p2", "p1"]);
+    const r3 = run(["plan", "move", file, "a", "--after", "x"]);
+    expect((r3.json as { phases: { id: string; steps: { id: string }[] }[] }).phases.map((p) => p.steps.map((s) => s.id))).toEqual([["x", "a"], ["b"]]);
+  });
+
+  it("move with no anchor or both anchors returns the envelope error", () => {
+    const file = seed();
+    expect((run(["plan", "move", file, "a"]).json as { error: string }).error).toBe("missing_anchor");
+    const both = run(["plan", "move", file, "a", "--before", "b", "--after", "b"]);
+    expect(both.status).toBe(1);
+    expect((both.json as { error: string }).error).toBe("conflicting_anchors");
+  });
+});
