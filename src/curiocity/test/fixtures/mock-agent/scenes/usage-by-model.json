@@ -1,0 +1,32 @@
+{
+  "banner": "MOCK READY",
+  "steps": [
+    {
+      "type": "print",
+      "text": "Working with two models."
+    },
+    {
+      "type": "usage",
+      "model": "mock-main",
+      "inputTokens": 1000,
+      "outputTokens": 200
+    },
+    {
+      "type": "usage",
+      "model": "mock-sub",
+      "inputTokens": 300,
+      "outputTokens": 40
+    },
+    {
+      "type": "usage",
+      "model": "mock-main",
+      "inputTokens": 10,
+      "outputTokens": 2
+    },
+    {
+      "type": "stop",
+      "message": "Done.",
+      "complete": true
+    }
+  ]
+}

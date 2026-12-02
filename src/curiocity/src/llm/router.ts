@@ -10,10 +10,12 @@ import {
   type GenerateObjectRequest,
   type GenerateObjectResult,
   type GenerateTextRequest,
+  type GenerateTextResult,
   type ModelRouter,
 } from '../shared/model-router';
 import type { PartialModelRoles, Role } from '../shared/models';
 import { makeUsage, type Usage } from '../shared/trajectory';
+import { CLAUDE_CLI_PROVIDER, ClaudeCliClient } from './claude-cli';
 import type { CostMeter } from './cost-meter';
 import { getProvider, parseModelRef } from './providers';
 
@@ -90,6 +92,8 @@ export interface RealModelRouterDeps {
   /** Injectable SDK calls (tests supply fakes so no network is touched). */
   generateText?: GenerateTextFn;
   generateObject?: GenerateObjectFn;
+  /** Client for the keyless `claude-cli/<model>` provider (tests supply a fake binary). */
+  claudeCli?: ClaudeCliClient;
 }
 
 function num(v: unknown): number {
@@ -178,6 +182,7 @@ export function resolveRoleModel(models: PartialModelRoles, role: Role): string 
 export class RealModelRouter implements ModelRouter {
   private readonly genText: GenerateTextFn;
   private readonly genObj: GenerateObjectFn;
+  private cli: ClaudeCliClient | undefined;
 
   constructor(private readonly deps: RealModelRouterDeps) {
     // Enforce: models config is REQUIRED whenever a real router is constructed (§12).
@@ -185,6 +190,18 @@ export class RealModelRouter implements ModelRouter {
     resolveRoleModel(deps.models, 'workhorse');
     this.genText = deps.generateText ?? defaultGenerateText;
     this.genObj = deps.generateObject ?? defaultGenerateObject;
+    this.cli = deps.claudeCli;
+  }
+
+  /** `{modelId}` when the role is served by the keyless `claude-cli` provider. */
+  private cliModel(role: Role): string | undefined {
+    const { provider, modelId } = parseModelRef(resolveRoleModel(this.deps.models, role));
+    return provider === CLAUDE_CLI_PROVIDER ? modelId : undefined;
+  }
+
+  private cliClient(): ClaudeCliClient {
+    this.cli ??= new ClaudeCliClient();
+    return this.cli;
   }
 
   private modelFor(role: Role): LanguageModel {
@@ -200,7 +217,21 @@ export class RealModelRouter implements ModelRouter {
     return getProvider(provider).model(modelId, key, this.deps.baseUrls?.[provider]);
   }
 
-  async generateText(role: Role, req: GenerateTextRequest): Promise<{ text: string; usage: Usage }> {
+  async generateText(role: Role, req: GenerateTextRequest): Promise<GenerateTextResult> {
+    const cliModel = this.cliModel(role);
+    if (cliModel !== undefined) {
+      const r = await this.cliClient().call({
+        modelId: cliModel,
+        ...(req.system !== undefined ? { system: req.system } : {}),
+        prompt: req.prompt,
+      });
+      return {
+        text: r.text,
+        usage: r.usage,
+        costUsd: r.costUsd,
+        ...(r.runnerVersion !== undefined ? { runnerVersion: r.runnerVersion } : {}),
+      };
+    }
     const res = await this.genText({
       model: this.modelFor(role),
       ...(req.system !== undefined ? { system: req.system } : {}),
@@ -215,6 +246,20 @@ export class RealModelRouter implements ModelRouter {
     schema: z.ZodType<T>,
   ): Promise<GenerateObjectResult<T>> {
     const model = resolveRoleModel(this.deps.models, role);
+    const cliModel = this.cliModel(role);
+    if (cliModel !== undefined) {
+      const r = await this.cliClient().callObject(
+        { modelId: cliModel, ...(req.system !== undefined ? { system: req.system } : {}), prompt: req.prompt },
+        schema,
+      );
+      return {
+        object: r.object,
+        usage: r.usage,
+        model,
+        costUsd: r.costUsd,
+        ...(r.runnerVersion !== undefined ? { runnerVersion: r.runnerVersion } : {}),
+      };
+    }
     const res = await this.genObj({
       model: this.modelFor(role),
       schema,
@@ -253,10 +298,10 @@ export class MeteredRouter implements ModelRouter {
     return ref ?? role;
   }
 
-  async generateText(role: Role, req: GenerateTextRequest): Promise<{ text: string; usage: Usage }> {
+  async generateText(role: Role, req: GenerateTextRequest): Promise<GenerateTextResult> {
     const started = Date.now();
     const res = await this.inner.generateText(role, req);
-    this.meter.record(role, this.modelLabel(role), res.usage, Date.now() - started);
+    this.meter.record(role, this.modelLabel(role), res.usage, Date.now() - started, res);
     return res;
   }
 
@@ -267,7 +312,7 @@ export class MeteredRouter implements ModelRouter {
   ): Promise<GenerateObjectResult<T>> {
     const started = Date.now();
     const res = await this.inner.generateObject(role, req, schema);
-    this.meter.record(role, this.modelLabel(role), res.usage, Date.now() - started);
+    this.meter.record(role, this.modelLabel(role), res.usage, Date.now() - started, res);
     return res;
   }
 }

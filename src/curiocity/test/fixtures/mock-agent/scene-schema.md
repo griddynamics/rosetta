@@ -20,13 +20,18 @@ It writes its own transcript dialect (JSONL) to `MOCK_TRANSCRIPT`.
       "question": "Which framework?", "options": ["a","b"] },
     { "type": "await-input", "record": "free-text" }, // block on stdin (the harness's typed reply)
     { "type": "stop", "message": "Done.", "kind": "done" },  // append stop.jsonl (turn signal)
+                                                      // optional "backgroundTasks": [...] → payload `background_tasks`
     { "type": "spin", "ms": 3000 },                   // repaint a changing spinner (never freezes)
     { "type": "freeze", "ms": 3000 },                 // emit nothing, grow nothing (freeze watchdog)
     { "type": "sleep", "ms": 100 },
+    { "type": "usage", "model": "m", "inputTokens": 10, "outputTokens": 5 }, // a usage line served by a model
     { "type": "exit", "code": 0 }                     // exit with a code (0 clean, non-0 crash)
   ]
 }
 ```
+
+A scene may set `"ignoreExit": true` (top level): after its steps the mock ignores `/exit`,
+SIGHUP and SIGTERM, so only SIGKILL ends it (exercises the engine's exit escalation).
 
 `stop.kind`: `done` → turn is final; `working` → continuation (carries `working:true`
 so the adapter classifies it deterministically); omitted → free-text (the harness's

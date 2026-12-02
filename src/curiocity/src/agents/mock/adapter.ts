@@ -50,6 +50,8 @@ interface MockTranscriptLine {
   options?: string[];
   inputTokens?: number;
   outputTokens?: number;
+  /** Model that served a `usage` line (optional; keys the per-model split). */
+  model?: string;
 }
 
 export class MockAdapter implements AgentAdapter {
@@ -142,7 +144,10 @@ export class MockAdapter implements AgentAdapter {
           events.push({
             ts: obj.ts,
             kind: 'usage',
-            payload: makeUsage({ input: obj.inputTokens ?? 0, output: obj.outputTokens ?? 0 }),
+            payload: {
+              ...makeUsage({ input: obj.inputTokens ?? 0, output: obj.outputTokens ?? 0 }),
+              ...(typeof obj.model === 'string' && obj.model !== '' ? { model: obj.model } : {}),
+            },
           });
           break;
         case 'lifecycle':
@@ -168,6 +173,7 @@ export class MockAdapter implements AgentAdapter {
       transcript_path?: string;
       last_assistant_message?: string | null;
       effort?: { level?: unknown };
+      background_tasks?: unknown;
     };
     try {
       obj = JSON.parse(trimmed);
@@ -183,6 +189,7 @@ export class MockAdapter implements AgentAdapter {
       ...(obj.transcript_path !== undefined ? { transcriptPath: obj.transcript_path } : {}),
       lastAssistantMessage: obj.last_assistant_message ?? null,
       ...(effort !== undefined ? { effort } : {}),
+      ...(Array.isArray(obj.background_tasks) ? { backgroundTasks: obj.background_tasks } : {}),
     };
   }
 

@@ -112,6 +112,46 @@ describe('cost-rollup stat (§12): per model × source, no cross-model token sum
     expect(block.usd).toBeCloseTo(5, 6);
   });
 
+  it('prices agentByModel per model (main agent + subagents) instead of the single models.agent', () => {
+    const group = [
+      trial({
+        cost: {
+          agent: makeUsage({ input: 3_000_000 }),
+          agentByModel: {
+            'anthropic/sonnet': makeUsage({ input: 1_000_000 }),
+            'anthropic/haiku': makeUsage({ input: 2_000_000 }),
+          },
+          models: { agent: 'anthropic/sonnet' },
+        },
+      }),
+    ];
+    const block = costRollup.compute(group, { gate: DEFAULT_GATE, pricing: PRICING }) as Record<string, unknown>;
+    const items = block.items as Array<{ source: string; model: string; usage: { input: number }; usd?: number }>;
+    const agentRows = items.filter((i) => i.source === 'agent');
+    expect(agentRows.map((r) => [r.model, r.usage.input])).toEqual([
+      ['anthropic/sonnet', 1_000_000],
+      ['anthropic/haiku', 2_000_000],
+    ]);
+    // sonnet 1M input @3 + haiku 2M input @1 = 5 (pricing all 3M as sonnet would give 9).
+    expect(block.usd).toBeCloseTo(5, 6);
+  });
+
+  it('agentByModel survives the trial-result schema round trip', () => {
+    const t = trial({ cost: { agentByModel: { m: makeUsage({ output: 7 }) } } });
+    expect(t.cost?.agentByModel?.m?.output).toBe(7);
+  });
+
+  it('adds the case controller cost as its own row (cost source "runner")', () => {
+    const group = [
+      trial({ cost: { controllerCostUsd: 1.5 } }),
+      trial({ cost: { controllerCostUsd: 0.5, agent: makeUsage({ input: 1_000_000 }), models: { agent: 'anthropic/haiku' } } }),
+    ];
+    const block = costRollup.compute(group, { gate: DEFAULT_GATE, pricing: PRICING }) as Record<string, unknown>;
+    const items = block.items as Array<{ source: string; usd?: number; costSource?: string }>;
+    expect(items.find((i) => i.source === 'controller')).toMatchObject({ usd: 2, costSource: 'runner' });
+    expect(block.usd).toBeCloseTo(3, 6); // controller 2 + haiku 1M input @1
+  });
+
   it('reports tokens-only with no $ when there is no pricing map (warning path)', () => {
     const group = [
       trial({ cost: { judge: makeUsage({ input: 10, output: 10 }), models: { judge: 'anthropic/sonnet' } } }),

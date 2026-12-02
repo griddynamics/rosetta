@@ -1,0 +1,13 @@
+{
+  "banner": "MOCK READY",
+  "steps": [
+    {
+      "type": "stop",
+      "message": "First final message."
+    },
+    {
+      "type": "stop",
+      "message": "Second final message."
+    }
+  ]
+}

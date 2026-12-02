@@ -32,10 +32,15 @@ export type TrajectoryEvent = z.infer<typeof trajectoryEventSchema>;
  * schema and IPC messages, hence it lives in `shared/`.
  */
 export const qnaEntrySchema = z.object({
-  type: z.enum(['structured', 'free-text']),
+  /** `harness`: a message the case controller sent (§6), not an answer to a menu. */
+  type: z.enum(['structured', 'free-text', 'harness']),
   question: z.string(),
   answer: z.string(),
   ts: z.union([z.number(), z.string()]),
+  /** Controller messages: what the message is (answer, method-step, hidden-check, …). */
+  kind: z.string().optional(),
+  /** Controller messages: the controller's own tags (e.g. table rows). */
+  meta: z.record(z.unknown()).optional(),
 });
 export type QnaEntry = z.infer<typeof qnaEntrySchema>;
 
@@ -126,6 +131,24 @@ export function makeUsage(partial: Partial<Usage>): Usage {
       : USAGE_CLASSES.reduce((s, k) => s + u[k], 0);
   if (partial.raw !== undefined) u.raw = partial.raw;
   return u;
+}
+
+/**
+ * Group `usage` events by the model that served them (`payload.model`). Events with
+ * no model are left out, so an adapter that does not report a model per response
+ * yields `{}`. Token classes are summed per model only, never across models (§12).
+ */
+export function usageByModel(events: TrajectoryEvent[]): Record<string, Usage> {
+  const out: Record<string, Usage> = {};
+  for (const e of events) {
+    if (e.kind !== 'usage') continue;
+    const model = (e.payload as { model?: unknown } | undefined)?.model;
+    if (typeof model !== 'string' || model === '') continue;
+    const acc = out[model] ?? zeroUsage();
+    addUsage(acc, makeUsage(e.payload as Partial<Usage>));
+    out[model] = acc;
+  }
+  return out;
 }
 
 /** Add every token class of `u` into the accumulator `into` (recomputes `total`). */

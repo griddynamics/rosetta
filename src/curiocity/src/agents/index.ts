@@ -24,7 +24,7 @@ export * from './launch';
 export { MockAdapter } from './mock/adapter';
 export { ClaudeCodeAdapter } from './claude-code/adapter';
 export { CLAUDE_CODE_DEFAULT_PROFILE } from './claude-code/profile';
-export { computeTranscriptPath, encodeCwd } from './claude-code/transcript-path';
+export { claudeConfigDir, computeTranscriptPath, encodeCwd } from './claude-code/transcript-path';
 export { CodexAdapter } from './codex/adapter';
 export { CODEX_DEFAULT_PROFILE } from './codex/profile';
 export { findFallbackRollout } from './codex/transcript';

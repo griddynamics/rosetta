@@ -7,6 +7,7 @@ import type { TrialSpec } from '../shared/ipc';
 import type { MatrixCell } from '../shared/matrix';
 import type { QnaEntry } from '../shared/trajectory';
 import {
+  NOT_RUN_STATUS,
   SCHEMA_VERSION,
   suiteResultSchema,
   trialResultSchema,
@@ -64,13 +65,14 @@ export interface RunSuiteResult {
   exitCode: number;
 }
 
-function skippedResult(cell: MatrixCell): TrialResult {
+/** The persisted result for a cell that was never run (status `skipped`, `NOT_RUN_STATUS`). */
+function notRunResult(cell: MatrixCell): TrialResult {
   return trialResultSchema.parse({
     schemaVersion: SCHEMA_VERSION,
     agent: cell.agent,
     case: cell.case,
     repeat: cell.repeat,
-    status: 'skipped',
+    status: NOT_RUN_STATUS,
     evaluators: [],
     turnCount: 0,
     qna: [],
@@ -96,7 +98,7 @@ export async function runSuite(args: RunSuiteArgs): Promise<RunSuiteResult> {
 
   // Skipped cells: record a `skipped` trial.json (§14) and include in aggregation.
   for (const s of skipped) {
-    const result = skippedResult(s.cell);
+    const result = notRunResult(s.cell);
     writeTrial(runDir, result);
     trials.push(result);
     args.onLog?.(`skipped ${s.cell.case}×${s.cell.agent}#${s.cell.repeat}: ${s.reason}`);
@@ -119,22 +121,35 @@ export async function runSuite(args: RunSuiteArgs): Promise<RunSuiteResult> {
       }
     : undefined;
 
-  const runs = specs.map((raw) =>
-    limit(async () => {
-      const spec = args.specDecorator ? args.specDecorator(raw) : raw;
-      const cell: MatrixCell = { case: spec.caseName, agent: spec.agentId, repeat: spec.repeat };
-      const { result, wroteArtifacts } = await runChildTrial({
-        spec,
-        childEnv,
-        timeoutMs: spec.timeoutSec * 1000,
-        ...(onLog ? { onLog } : {}),
-        ...(args.onQna ? { onQna: (entry) => args.onQna!(entry, cell) } : {}),
-        ...(args.onMirror ? { onMirror: (data) => args.onMirror!(data, cell) } : {}),
-      });
-      if (!wroteArtifacts) writeSynthesizedTrial(runDir, result);
-      return result;
-    }),
-  );
+  // Cells that share a fixed workspace directory run one at a time (each waits for
+  // the previous one on the same path); other cells keep the bounded concurrency.
+  const workspaceTail = new Map<string, Promise<unknown>>();
+  const serializeOn = <T>(path: string | undefined, task: () => Promise<T>): Promise<T> => {
+    if (path === undefined) return task();
+    const prev = workspaceTail.get(path) ?? Promise.resolve();
+    const next = prev.then(task, task);
+    workspaceTail.set(path, next.catch(() => undefined));
+    return next;
+  };
+
+  const runs = specs.map((raw) => {
+    const spec = args.specDecorator ? args.specDecorator(raw) : raw;
+    return serializeOn(spec.workspacePath, () =>
+      limit(async () => {
+        const cell: MatrixCell = { case: spec.caseName, agent: spec.agentId, repeat: spec.repeat };
+        const { result, wroteArtifacts } = await runChildTrial({
+          spec,
+          childEnv,
+          timeoutMs: spec.timeoutSec * 1000,
+          ...(onLog ? { onLog } : {}),
+          ...(args.onQna ? { onQna: (entry) => args.onQna!(entry, cell) } : {}),
+          ...(args.onMirror ? { onMirror: (data) => args.onMirror!(data, cell) } : {}),
+        });
+        if (!wroteArtifacts) writeSynthesizedTrial(runDir, result);
+        return result;
+      }),
+    );
+  });
 
   const childResults = await Promise.all(runs);
   trials.push(...childResults);

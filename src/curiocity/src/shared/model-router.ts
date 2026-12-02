@@ -29,15 +29,27 @@ export type GenerateObjectRequest = GenerateTextRequest;
  * it keys the one-time "no logprobs" warning in `llm-judge` (absent for routers that
  * don't resolve a concrete model).
  */
-export interface GenerateObjectResult<T> {
+export interface GenerateObjectResult<T> extends RunnerCost {
   object: T;
   usage: Usage;
   perplexityLevel?: number;
   model?: string;
 }
 
+/**
+ * Cost the serving runner itself reported for one call (a CLI-backed provider such
+ * as `claude-cli`), instead of a price computed from tokens. Absent for SDK providers.
+ */
+export interface RunnerCost {
+  costUsd?: number;
+  /** Version string of the runner that served the call (e.g. `claude --version`). */
+  runnerVersion?: string;
+}
+
+export type GenerateTextResult = { text: string; usage: Usage } & RunnerCost;
+
 export interface ModelRouter {
-  generateText(role: Role, req: GenerateTextRequest): Promise<{ text: string; usage: Usage }>;
+  generateText(role: Role, req: GenerateTextRequest): Promise<GenerateTextResult>;
   generateObject<T>(
     role: Role,
     req: GenerateObjectRequest,

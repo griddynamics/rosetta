@@ -1,0 +1,9 @@
+{
+  "banner": "MOCK READY",
+  "steps": [
+    {
+      "type": "stop",
+      "message": "Waiting for my background work."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "banner": "MOCK READY",
+  "steps": [
+    {
+      "type": "structured-question",
+      "question": "Which output format?",
+      "options": [
+        "json",
+        "yaml"
+      ]
+    },
+    {
+      "type": "await-input",
+      "record": "structured"
+    },
+    {
+      "type": "stop",
+      "message": "Done using your selection."
+    }
+  ]
+}

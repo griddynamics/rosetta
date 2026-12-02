@@ -1,0 +1,16 @@
+{
+  "banner": "MOCK READY",
+  "steps": [
+    {
+      "type": "stop",
+      "message": "Everything is done."
+    },
+    {
+      "type": "await-input"
+    },
+    {
+      "type": "stop",
+      "message": "Wrote the report."
+    }
+  ]
+}
