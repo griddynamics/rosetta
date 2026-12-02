@@ -269,17 +269,30 @@ export function propagateStatuses(plan: Plan): void {
   plan.status = computeStatusFromChildren(phaseStatuses, "open");
 }
 
-// FR-PLAN-0015 / FR-PLAN-0017 — phases and each phase's steps must be an array, absent, or null;
-// any other value is invalid_data.
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+// FR-PLAN-0015 / FR-PLAN-0017 — phases and each phase's steps must be an array, absent, or null,
+// and every element of those arrays must be an object (not null, not an array); else invalid_data.
 export function validateArrayShapes(plan: Plan): string | null {
   const phases = plan.phases as unknown;
   if (phases === undefined || phases === null) return null;
   if (!Array.isArray(phases)) return "invalid_data: phases must be an array";
-  for (const phase of phases as Phase[]) {
-    const steps = phase.steps as unknown;
-    if (steps !== undefined && steps !== null && !Array.isArray(steps)) {
-      return `invalid_data: steps of ${phase.id} must be an array`;
-    }
+  for (const [i, phase] of (phases as unknown[]).entries()) {
+    if (!isPlainObject(phase)) return `invalid_data: phases[${i}] must be an object`;
+    const err = validateStepsShape(phase["steps"], phase["id"]);
+    if (err) return err;
+  }
+  return null;
+}
+
+// FR-PLAN-0015 — a phase's steps must be an array, absent, or null, and each step an object
+export function validateStepsShape(steps: unknown, phaseId: unknown): string | null {
+  if (steps === undefined || steps === null) return null;
+  if (!Array.isArray(steps)) return `invalid_data: steps of ${String(phaseId)} must be an array`;
+  for (const [j, step] of steps.entries()) {
+    if (!isPlainObject(step)) return `invalid_data: steps[${j}] of ${String(phaseId)} must be an object`;
   }
   return null;
 }

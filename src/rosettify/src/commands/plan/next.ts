@@ -15,6 +15,7 @@ import {
   type Step,
   type Status,
   buildStepStatusMap,
+  buildPhaseStatusMap,
   depsSatisfied,
   normalizePlan,
   stepsOf,
@@ -61,18 +62,21 @@ export async function cmdNext(
     }
 
     const stepStatusMap = buildStepStatusMap(plan);
+    // FR-PLAN-0004 — a phase is eligible only when every phase in its depends_on is done
+    const phaseStatusMap = buildPhaseStatusMap(plan);
+    const phaseEligible = (p: Phase): boolean => depsSatisfied(p, phaseStatusMap);
 
     // Determine which phase(s) to source work from.
-    // With target_id: use that specific phase (already validated above).
-    // Without target_id: find the active phase — the first phase (in array
-    // order) whose derived status is not complete (sequential enforcement).
+    // With target_id: that phase only, and nothing when its phase dependencies are not done.
+    // Without target_id: the active phase — the first phase (in array order) whose derived
+    // status is not complete and whose phase dependencies are done (FR-PLAN-0011).
     // A phase whose steps are all done, or that has no steps, derives complete and is skipped.
     let phasesToScan: Phase[];
-    if (targetId) {
-      phasesToScan = plan.phases.filter((p) => p.id === targetId);
+    if (targetPhase) {
+      phasesToScan = phaseEligible(targetPhase) ? [targetPhase] : [];
     } else {
       const activePhase = plan.phases.find(
-        (p) => p.status !== "complete",
+        (p) => p.status !== "complete" && phaseEligible(p),
       );
       phasesToScan = activePhase ? [activePhase] : [];
     }
