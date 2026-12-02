@@ -27,7 +27,7 @@ Your prompt says `Use EXECUTION_CONTROLLER` with a plan_file (absolute) + target
 
 1. Receive `plan_file` (absolute) + target (phase_id, optionally step_id) from your prompt.
 2. Pull the step:
-   - Target is one step → `npx rosettify plan query <plan_file> <step_id>`; work only that step; never pull sibling steps.
+   - Target is one step → `npx rosettify plan query <plan_file> <step_id>`; work only that step; never pull sibling steps. Absent `status` = `open`; absent `depends_on` = `[]`.
    - Target is a phase → `npx rosettify plan next <plan_file> --target <phase_id>` (`--target` takes phase ids only).
    Act on the step `status`:
    - `in_progress` → interrupted work; skip 3a, go to 3b.
