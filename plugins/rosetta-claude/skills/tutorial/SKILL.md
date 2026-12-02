@@ -24,7 +24,7 @@ Learn any Rosetta workflow, skill, or rule on own repo; nothing written.
 <core_concepts>
 
 - All Rosetta prep steps MUST be FULLY completed, `load-project-context` skill loaded and fully executed.
-- Runs ONLY on the user's explicit `/tutorial` or request naming the tutorial.
+- Runs ONLY on the user's explicit `/tutorial` command (any plugin prefix).
 - Reached any other way → NOT applied, no lock; mention it in one line.
 - `/tutorial` = explicit user instruction, session-wide: READ-ONLY, simulation, NO OVERRIDE.
 - Later write / run / real-work request → new task, new session; re-present open stop.

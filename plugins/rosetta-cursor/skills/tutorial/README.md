@@ -35,7 +35,7 @@ The lesson is built at runtime from the definition read in this session. The ski
 ## Invariants — do not change
 
 - `name: tutorial` equals the folder name; registered in `docs/definitions/skills.md`.
-- `disable-model-invocation: true` stays; it also licenses the plain user-friendly `description`. Hosts that drop the field (the Antigravity copy) are covered by the runtime check at the top of `<core_concepts>`: without the user's explicit `/tutorial` or a request naming it, the skill is not applied and no lock starts.
+- `disable-model-invocation: true` stays; it also licenses the plain user-friendly `description`. Hosts that drop the field (the Antigravity copy) are covered by the runtime check at the top of `<core_concepts>`: without the user's explicit `/tutorial` command (any plugin prefix, e.g. `/rosetta:tutorial`), the skill is not applied and no lock starts, the same contract as the frontmatter.
 - Only typed aliases (`LIST`, `READ FLOW`, `READ SKILL`, `READ RULE`); no raw `ACQUIRE`. Where a mode cannot read a skill's own files, the lesson comes from its `SKILL.md` and is flagged as possibly incomplete.
 - The session lock: read-only, no real `USE FLOW` / `APPLY PHASE` / `INVOKE SUBAGENT` / `USE SKILL` / `APPLY RULE`, binding on every turn.
 - Definitions are read as text only and never executed; a learner's slash command is a practice line, never run. The agent's own prep steps and always-on rules keep binding, minus their writes: a rule that would persist something (for example `self-learning` memory after a tool error) is answered inline with the cause and the preventive rule, because the user's explicit `/tutorial` ranks above bootstrap.
