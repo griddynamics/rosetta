@@ -104,30 +104,37 @@ export function scoreDigest(path) {
 function validatorProgress(transcript, approvedAt) {
   if (!transcript || !existsSync(transcript)) return { pending: false, completion: null };
   const launches = new Set();
+  const earlyLaunches = new Set();
+  let earlyCompletionAt = null;
   let completion = null;
   for (const line of readFileSync(transcript, 'utf8').split('\n')) {
     let row;
     try { row = JSON.parse(line); } catch { continue; }
     const at = Date.parse(row.timestamp);
-    if (!Number.isFinite(at) || at < approvedAt) continue;
+    if (!Number.isFinite(at)) continue;
     const content = row.message?.content;
     const blocks = typeof content === 'string' ? [{ type: 'text', text: content }] : content;
     if (!Array.isArray(blocks)) continue;
     for (const block of blocks) {
       if (row.type === 'assistant' && block.type === 'tool_use' && ['Agent', 'Task'].includes(block.name)
           && /\bvalidator\b/i.test(block.input?.description) && block.id) {
+        if (at < approvedAt) {
+          earlyLaunches.add(block.id);
+          continue;
+        }
         launches.add(block.id);
         completion = null;
       }
       if (row.type !== 'user' || block.type !== 'text' || !block.text?.startsWith('<task-notification>')) continue;
       const id = /<tool-use-id>([^<]+)<\/tool-use-id>/.exec(block.text)?.[1];
+      if (earlyLaunches.delete(id) && at >= approvedAt) earlyCompletionAt = at;
       if (!launches.has(id)) continue;
       launches.delete(id);
       const status = /<status>([^<]+)<\/status>/.exec(block.text)?.[1];
       completion = status === 'completed' ? { id, completedAt: at } : null;
     }
   }
-  return { pending: launches.size > 0, completion };
+  return { pending: launches.size > 0, completion, earlyCompletionAt };
 }
 
 /** One event (`stop` or `idle`): both are handled identically — this controller never
@@ -144,6 +151,7 @@ export function handleEvent(input, state, method, jPath, now = Date.now()) {
   const score = readScore(jPath, method);
   let ready = score && score.mtimeMs > gateFrom;
   let nudge = NUDGE;
+  let retryEarlyValidator = false;
   if (state.stage === 'await-validate') {
     const approved = state.approvedAtMs ?? state.lastMsgAt;
     if (now - approved >= MAX_BG_WAIT_MS) {
@@ -152,8 +160,12 @@ export function handleEvent(input, state, method, jPath, now = Date.now()) {
       return { action: 'end', status: 'infra-fail' };
     }
     if (input.backgroundTasks?.length) return { action: 'wait', reason: 'validator still running' };
-    const { pending, completion: proof } = validatorProgress(input.transcriptPath, approved);
+    const { pending, completion: proof, earlyCompletionAt } = validatorProgress(input.transcriptPath, approved);
     if (pending) return { action: 'wait', reason: 'validator still running' };
+    // The judge has already processed an ineligible review. Request the required fresh
+    // validator on this stop, before the next idle event can time out the attempt.
+    retryEarlyValidator = !proof && !state.nudges && earlyCompletionAt != null && ready
+      && score.mtimeMs > earlyCompletionAt && Array.isArray(score.run.objections);
     nudge += proof
       ? ' Record your decisions on the completed validator review in the objections array and rerun the totals script.'
       : ' Run a fresh background Agent named "validator" on the approved score, wait for its completion, then record your decisions and rerun the totals script.';
@@ -164,7 +176,7 @@ export function handleEvent(input, state, method, jPath, now = Date.now()) {
   if (!ready) {
     const sinceMsg = now - (state.lastMsgAt ?? state.startMs);
     const bg = Array.isArray(input.backgroundTasks) && input.backgroundTasks.length > 0;
-    if (sinceMsg < NUDGE_GAP_MS || (bg && sinceMsg < MAX_BG_WAIT_MS)) {
+    if ((!retryEarlyValidator && sinceMsg < NUDGE_GAP_MS) || (bg && sinceMsg < MAX_BG_WAIT_MS)) {
       return { action: 'wait', reason: bg ? 'background task running' : 'nudge gap not elapsed' };
     }
     state.nudges = (state.nudges || 0) + 1;

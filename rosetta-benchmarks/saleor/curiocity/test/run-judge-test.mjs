@@ -215,12 +215,14 @@ function validatorLog(dir, at, completedAt = at + 1) {
     sleepSync(5); w({ totals: { total: 1 }, objections: [] });
     const early = validatorLog(t, A + MIN, A + 2 * MIN + 50);
     const result = JC.handleEvent({ ...baseInput, transcriptPath: early }, st, method, jp, A + 3 * MIN);
-    check('an Agent launched before approval cannot validate the corrected score', result.action === 'wait');
+    check('completed pre-approval Agent triggers one prompt for a fresh validator', result.action === 'send' && result.text.includes('fresh background Agent') && st.stage === 'await-validate' && !st.validation);
+    const repeat = JC.handleEvent({ ...baseInput, transcriptPath: early }, st, method, jp, A + 3 * MIN + 1);
+    check('repeated stop does not send the correction again', repeat.action === 'wait' && st.nudges === 1);
     const inFlight = join(t, 'in-flight.jsonl');
     const valid = validatorLog(t, A + 2 * MIN + 10);
     writeFileSync(inFlight, readFileSync(valid, 'utf8').split('\n')[0]);
     const waiting = JC.handleEvent({ ...baseInput, transcriptPath: inFlight }, st, method, jp, A + 40 * MIN);
-    check('active validator waits even if the engine omits its task list', waiting.action === 'wait' && st.nudges === 0);
+    check('active validator waits even if the engine omits its task list', waiting.action === 'wait' && st.nudges === 1);
     const o = JC.handleEvent({ ...baseInput, transcriptPath: validatorLog(t, A + 2 * MIN + 10) }, st, method, jp, A + 3 * MIN);
     check('1.21 empty objections after finished validation -> done', o.action === 'end' && o.status === 'done', JSON.stringify(o));
     // An active validator past its deadline fails the run.
@@ -703,6 +705,13 @@ function validatorLog(dir, at, completedAt = at + 1) {
       threw2 = true;
     }
     check('10.3 runDirectives throws (not a placeholder) when the helper call itself fails', threw2);
+    let quotaError = '';
+    try {
+      J.runDirectives(reportPath, { ...env, FAKE_SESSION_ERROR: '1', FAKE_SESSION_RESULT: 'Session limit reached' });
+    } catch (err) {
+      quotaError = err.message;
+    }
+    check('a CLI error reply cannot become judge instructions', quotaError.includes('Session limit reached'));
   } finally {
     rmSync(runDir, { recursive: true, force: true });
   }

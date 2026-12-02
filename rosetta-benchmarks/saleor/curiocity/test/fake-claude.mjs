@@ -47,5 +47,5 @@ if (stdin.includes('Classify one agent turn')) {
   // not a --json-schema call: the real CLI's JSON has `result`, not `structured_output`.
   // `FAKE_SESSION_RESULT` lets a test control this reply (e.g. a verification table for
   // judge step 0.3); default is a harmless no-op result.
-  process.stdout.write(JSON.stringify({ total_cost_usd: costUsd, is_error: false, result: process.env.FAKE_SESSION_RESULT || 'fake-claude: session call, no-op' }));
+  process.stdout.write(JSON.stringify({ total_cost_usd: costUsd, is_error: process.env.FAKE_SESSION_ERROR === '1', result: process.env.FAKE_SESSION_RESULT || 'fake-claude: session call, no-op' }));
 }

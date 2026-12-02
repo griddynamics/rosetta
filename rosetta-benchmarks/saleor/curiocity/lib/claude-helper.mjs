@@ -109,7 +109,15 @@ export function session(promptText, extraArgs, addDirs, env, { effort = 'high', 
   } catch {
     throw new HelperError(`helper session failed: ${(r.stderr || '').slice(0, 300)}`);
   }
-  return { result: String(out.result || ''), costUsd: Number(out.total_cost_usd) || 0 };
+  const result = String(out?.result || '');
+  if (r.status !== 0 || out?.is_error || !result.trim()) {
+    const reason = result || out?.subtype || r.error?.message || r.stderr || 'empty result';
+    throw new HelperError(`helper session failed: ${String(reason).slice(0, 300)}`);
+  }
+  return {
+    result,
+    costUsd: Number(out.total_cost_usd) || 0,
+  };
 }
 
 export const CLASSIFY_SCHEMA = {

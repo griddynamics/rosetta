@@ -227,7 +227,7 @@ export function buildFirstMessage({ task, runner, method, runDir, baselineDir, b
   const baselineDirectives = runDirectives(join(baselineDir, 'report.md'), env);
   return (
     `Judge the diffs of the ${task} task on ${runner}, method ${method}. FOLLOW ${scoreDiffsPath} EXACTLY (read it first, completely).\n\n` +
-    'After approval, launch the validator as a background Agent with "validator" in its description. After its completion notification, record the objections array and rerun the totals script, including when there are no objections.\n\n' +
+    'After the first rating and totals, end your turn and wait for the self-challenge. After the self-challenge and updated totals, end your turn again. Only when you receive the separate operator message "Approved, continue." launch a fresh background Agent with "validator" in its description to review the approved ratings. After its completion notification, record the objections array and rerun the totals script, including when there are no objections.\n\n' +
     'Inputs (all paths absolute):\n' +
     `- Judge prompt: ${scoreDiffsPath}\n` +
     `- Run to RATE: ${runDir}/ (diffs saleor.diff, saleor-dashboard.diff, react-storefront.diff).\n` +
