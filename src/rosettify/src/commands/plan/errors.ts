@@ -38,3 +38,4 @@ export const ERR_CONFLICTING_ANCHORS = "conflicting_anchors";
 export const ERR_ANCHOR_NOT_FOUND = "anchor_not_found";
 export const ERR_KIND_MISMATCH = "kind_mismatch";
 export const ERR_INVALID_ANCHOR = "invalid_anchor";
+export const ERR_DEPENDENCY_ORDER = "dependency_order";

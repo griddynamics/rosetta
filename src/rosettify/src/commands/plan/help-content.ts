@@ -40,11 +40,17 @@ export const planNotes: string[] = [
   // Recover blocked/failed/stuck steps (FR-PLAN-0042)
   "recover blocked, failed, or stuck steps: when OverallBlockedCount or OverallFailedCount is non-zero, or OverallInProgressCount does not fall across calls (a stuck in_progress step), call show_status with --target <phase id> to list every step with its status — it has no limit, so it scales to any number of steps — then for each blocked, failed, or stuck step call query <step_id> for full detail, re-review and re-verify the work, and retry it by resetting its status with update_status <step_id> open (or in_progress) so next surfaces it again; do not finish the phase while any blocked or failed step remains",
   // Remove work (FR-PLAN-0042 / FR-PLAN-0046)
-  "remove work that is no longer needed: update_status <step_id> removed drops one step; update_status <phase_id> removed drops every step of that phase. Removed steps stay in the file, never appear in next, satisfy any depends_on that names them, and count as complete for phase and plan status. An in_progress step cannot be removed — finish it or set it to another status first. A removed step returns to work with update_status <step_id> open",
+  "remove work that is no longer needed: update_status <step_id> removed drops one step; update_status <phase_id> removed drops every step of that phase that is not complete (complete steps stay complete). Removed steps stay in the file, never appear in next, satisfy any depends_on that names them, and count as complete for phase and plan status. An in_progress step cannot be removed — finish it or set it to another status first. A removed step returns to work with update_status <step_id> open",
   // Reorder (FR-PLAN-0042 / FR-PLAN-0045)
   "reorder with move <id> --before <anchor_id> or move <id> --after <anchor_id>: a step moves next to another step, in the same or another phase; a phase moves, with its steps, next to another phase. Phase order is the order next works through. An in_progress step cannot be moved",
-  // Move does not check depends_on order (FR-PLAN-0042)
-  "move does not check depends_on order: a step moved ahead of a step it depends on stays hidden from next until that dependency is complete or removed",
+  // Move and depends_on (FR-PLAN-0042 / FR-PLAN-0045)
+  "move and depends_on: within a phase, a step moved ahead of a step it depends on waits — next holds it until that dependency is complete or removed; across phases, a move that puts a step before a step it depends on, or a phase before a phase it depends on, is rejected with dependency_order",
+  // Move into an empty phase (FR-PLAN-0042)
+  "a step cannot be moved into a phase with no steps (there is no anchor step there); use upsert to add the step to that phase",
+  // Removal needs approval (FR-PLAN-0042)
+  "removing failed or blocked work so a phase can finish needs the user's approval; never use removed to hide failures",
+  // Empty phase is done (FR-PLAN-0042)
+  "a phase with no steps counts as done; add its steps before relying on phase or plan status",
 ];
 
 export const planHelpContent = {
@@ -246,7 +252,9 @@ export const planHelpContent = {
       description:
         "A step moves next to the anchor step, in the anchor's phase (same or another phase); " +
         "a phase moves with all its steps next to the anchor phase. Only order changes — ids, statuses, " +
-        "and depends_on stay as they are. An in_progress step cannot be moved. Returns PlanWriteResult.",
+        "and depends_on stay as they are. An in_progress step cannot be moved. A move that puts a step before " +
+        "a step it depends on in another phase, or a phase before a phase it depends on, fails with dependency_order. " +
+        "Returns PlanWriteResult.",
       examples: {
         tip: "rosettify plan move [plan_file] [step-or-phase-id-to-move] --before [anchor-id-of-same-kind]",
         real: "rosettify plan move plans/feature-x/plan.json ph-impl-s3 --after ph-impl-s1",

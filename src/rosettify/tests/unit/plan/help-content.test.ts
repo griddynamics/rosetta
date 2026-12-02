@@ -582,7 +582,11 @@ describe("planHelpContent — removed status and move", () => {
   it("notes include removal, reorder, and the move/depends_on order notes", () => {
     expect(planNotes.some((n) => n.startsWith("remove work that is no longer needed") && n.includes("update_status <phase_id> removed"))).toBe(true);
     expect(planNotes.some((n) => n.startsWith("reorder with move <id> --before <anchor_id>"))).toBe(true);
-    expect(planNotes.some((n) => n.includes("does not check depends_on order") && n.includes("hidden from next"))).toBe(true);
+    expect(planNotes.some((n) => n.startsWith("move and depends_on") && n.includes("waits") && n.includes("dependency_order"))).toBe(true);
+    expect(planNotes.some((n) => n.includes("cannot be moved into a phase with no steps") && n.includes("upsert"))).toBe(true);
+    expect(planNotes.some((n) => n.includes("needs the user's approval") && n.includes("never use removed to hide failures"))).toBe(true);
+    expect(planNotes.some((n) => n.startsWith("a phase with no steps counts as done"))).toBe(true);
+    expect(planNotes.some((n) => n.includes("complete steps stay complete"))).toBe(true);
     expect(planNotes.some((n) => n.includes("(open, in_progress, blocked, failed, complete, removed)"))).toBe(true);
   });
 

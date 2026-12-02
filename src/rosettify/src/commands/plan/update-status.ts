@@ -65,8 +65,9 @@ export async function cmdUpdateStatus(
         if (phase && status !== "removed") return { ok: false, error: "phase_status_is_derived" };
         if (!phase && !found) return { ok: false, error: "target_not_found" };
 
-        // FR-PLAN-0046 — a phase id cascades removed to every step; a step id changes that step only
-        const steps = phase ? stepsOf(phase) : [found!.step];
+        // FR-PLAN-0046 — a phase id cascades removed to every step that is not complete (complete
+        // already counts as done and stays complete); a step id changes that step only
+        const steps = phase ? stepsOf(phase).filter((s) => s.status !== "complete") : [found!.step];
         if (status === "removed") {
           // FR-PLAN-0046 — an in_progress step rejects the whole call before anything changes
           const inProgress = steps.filter((s) => s.status === "in_progress").map((s) => s.id);

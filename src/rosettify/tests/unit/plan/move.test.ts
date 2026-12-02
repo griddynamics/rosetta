@@ -184,6 +184,63 @@ describe("cmdMove — errors leave the file unchanged with no backup (FR-PLAN-00
   });
 });
 
+describe("cmdMove — dependency order across phases (FR-PLAN-0045)", () => {
+  async function rejected(phases: Array<[string, StepSpec[]]>, target: string, before: string | undefined, after: string | undefined, error: string, mutate?: (p: Plan) => void) {
+    const p = buildPlan(phases);
+    mutate?.(p);
+    const file = path.join(tmpDir, "plan.json");
+    fs.writeFileSync(file, JSON.stringify(p, null, 2));
+    const bytes = fs.readFileSync(file);
+    const result = await cmdMove(file, target, before, after);
+    expect(result.error).toBe(error);
+    expect(fs.readFileSync(file).equals(bytes)).toBe(true);
+    expect(backups(file)).toEqual([]);
+  }
+
+  it("stall scenario: p1 [a complete], p2 [s1, s2 → s1]; move s2 --after a → dependency_order: s1", async () => {
+    await rejected([["p1", [["a", "complete"]]], ["p2", [["s1"], ["s2", "open", ["s1"]]]]], "s2", undefined, "a", "dependency_order: s1");
+  });
+
+  it("a dependency moved later than its dependent → dependency_order lists the dependent", async () => {
+    await rejected([["p1", [["a"]]], ["p2", [["b", "open", ["a"]]]], ["p3", [["c"]]]], "a", undefined, "c", "dependency_order: b");
+  });
+
+  it("a removed dependency sets no order: the same move succeeds", async () => {
+    const file = writePlan([["p1", [["a", "removed"]]], ["p2", [["b", "open", ["a"]]]], ["p3", [["c"]]]]);
+    expect((await cmdMove(file, "a", undefined, "c")).ok).toBe(true);
+    expect(stepIds(file)).toEqual([[], ["b"], ["c", "a"]]);
+  });
+
+  it("p2 depends_on p1: move p2 --before p1 → dependency_order: p1; move p1 --after p2 → dependency_order: p2", async () => {
+    const dep = (p: Plan) => { p.phases[1]!.depends_on = ["p1"]; };
+    await rejected([["p1", [["a"]]], ["p2", [["b"]]]], "p2", "p1", undefined, "dependency_order: p1", dep);
+    fs.rmSync(path.join(tmpDir, "plan.json"));
+    await rejected([["p1", [["a"]]], ["p2", [["b"]]]], "p1", undefined, "p2", "dependency_order: p2", dep);
+  });
+
+  it("a moved phase whose step depends on a step of a phase it jumps ahead of → dependency_order: x", async () => {
+    await rejected([["p1", [["a"]]], ["p2", [["x"]]], ["p3", [["y", "open", ["x"]]]]], "p3", "p2", undefined, "dependency_order: x");
+  });
+
+  it("a phase jumping behind the phase of a step depending on it lists that dependent", async () => {
+    await rejected([["p1", [["x"]]], ["p2", [["y", "open", ["x"]]]], ["p3", [["z"]]]], "p1", undefined, "p3", "dependency_order: y");
+  });
+
+  it("within one phase order is not checked: b moved before its dependency a succeeds and waits in next", async () => {
+    const file = writePlan([["p1", [["a"], ["b", "open", ["a"]]]]]);
+    expect((await cmdMove(file, "b", "a")).ok).toBe(true);
+    expect(stepIds(file)).toEqual([["b", "a"]]);
+    expect((await cmdNext(file)).result!.next.map((s) => s.id)).toEqual(["a"]);
+  });
+
+  it("moves that respect cross-phase order succeed", async () => {
+    const file = writePlan([["p1", [["a"]]], ["p2", [["b", "open", ["a"]], ["c"]]]]);
+    expect((await cmdMove(file, "c", "a")).ok).toBe(true);
+    expect((await cmdMove(file, "a", undefined, "b")).ok).toBe(true);
+    expect(stepIds(file)).toEqual([["c"], ["b", "a"]]);
+  });
+});
+
 describe("plan run delegate — move routing (FR-PLAN-0045)", () => {
   it("MCP-style input {target_id, before} has the same effect as the CLI form", async () => {
     const file = writePlan(ABC);

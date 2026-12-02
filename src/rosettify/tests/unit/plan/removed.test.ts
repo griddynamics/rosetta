@@ -196,15 +196,21 @@ describe("update_status <step> removed (FR-PLAN-0046)", () => {
 // ---------------------------------------------------------------------------
 
 describe("update_status <phase> removed — cascade (FR-PLAN-0046)", () => {
-  it("removes every step of the phase; the phase derives complete", async () => {
+  it("removes every step that is not complete; complete stays complete; the phase derives complete", async () => {
     const file = writeRaw(buildPlan([["p1", [["a", "complete"], ["b", "failed"], ["c", "open"]]], ["p2", [["x", "open"]]]]));
     const result = await cmdUpdateStatus(file, "p1", "removed");
     expect(result.error).toBeNull();
     expect(result.result).toEqual({ id: "p1", status: "removed", plan_status: "in_progress" });
     const plan = loadPlan(file)!;
-    expect(plan.phases[0]!.steps.map((s) => s.status)).toEqual(["removed", "removed", "removed"]);
+    expect(plan.phases[0]!.steps.map((s) => s.status)).toEqual(["complete", "removed", "removed"]);
     expect(plan.phases[0]!.status).toBe("complete");
     expect(plan.phases[1]!.steps[0]!.status).toBe("open");
+  });
+
+  it("p1 [a complete, b open]: a stays complete, b is removed", async () => {
+    const file = writeRaw(buildPlan([["p1", [["a", "complete"], ["b", "open"]]]]));
+    expect((await cmdUpdateStatus(file, "p1", "removed")).ok).toBe(true);
+    expect(loadPlan(file)!.phases[0]!.steps.map((s) => [s.id, s.status])).toEqual([["a", "complete"], ["b", "removed"]]);
   });
 
   it("rejects the whole call listing every in_progress step in plan order; nothing changes", async () => {
