@@ -12,6 +12,8 @@ import { queryInputSchema, queryOutputSchema } from "./query.js";
 import { createWithTemplateInputSchema, createWithTemplateOutputSchema } from "./create-with-template.js";
 import { upsertWithTemplateInputSchema, upsertWithTemplateOutputSchema } from "./upsert-with-template.js";
 import { listTemplatesInputSchema, listTemplatesOutputSchema } from "./list-templates.js";
+import { moveInputSchema, moveOutputSchema } from "./move.js";
+import { VALID_STATUSES } from "./core.js";
 
 // FR-HELP-0002 — per-subcommand schema dict, keyed by subcommand name
 export const planSubcommandSchemas = {
@@ -24,6 +26,7 @@ export const planSubcommandSchemas = {
   "create-with-template": { input: createWithTemplateInputSchema, output: createWithTemplateOutputSchema },
   "upsert-with-template": { input: upsertWithTemplateInputSchema, output: upsertWithTemplateOutputSchema },
   "list-templates": { input: listTemplatesInputSchema, output: listTemplatesOutputSchema },
+  move: { input: moveInputSchema, output: moveOutputSchema },
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -36,7 +39,7 @@ const planSummarySchema = {
   description: "Plan name, derived status, and backup path after write",
   properties: {
     name: { type: "string" as const },
-    status: { type: "string" as const, enum: ["open", "in_progress", "complete", "blocked", "failed"] as const },
+    status: { type: "string" as const, enum: VALID_STATUSES },
     previous_version: { type: ["string", "null"] as const }, // ... (FR-PLAN-0040)
   },
 };
@@ -64,10 +67,10 @@ const planPhaseSummarySchema = {
   },
 };
 
-// PlanWriteResult — shared by all 4 write subcommands (create, upsert, create-with-template, upsert-with-template) (FR-PLAN-0040)
+// PlanWriteResult — shared by all 5 write subcommands (create, upsert, create-with-template, upsert-with-template, move) (FR-PLAN-0040)
 const planWriteResultSchema = {
   type: "object" as const,
-  description: "Compact plan snapshot returned by all write subcommands (create, upsert, create-with-template, upsert-with-template)",
+  description: "Compact plan snapshot returned by all write subcommands (create, upsert, create-with-template, upsert-with-template, move)",
   properties: {
     plan: { $ref: "PlanSummary" as const },
     phases: { type: "array" as const, items: { $ref: "PlanPhaseSummary" as const } },
@@ -118,6 +121,7 @@ const planStatusTotalsSchema = {
     complete: { type: "integer" as const },
     blocked: { type: "integer" as const },
     failed: { type: "integer" as const },
+    removed: { type: "integer" as const },
     total: { type: "integer" as const },
     progress_pct: { type: "number" as const },
   },
@@ -179,7 +183,7 @@ const planSchema = {
   properties: {
     name: { type: "string" as const },
     description: { type: "string" as const },
-    status: { type: "string" as const, enum: ["open", "in_progress", "complete", "blocked", "failed"] as const },
+    status: { type: "string" as const, enum: VALID_STATUSES },
     created_at: { type: "string" as const },
     updated_at: { type: "string" as const },
     previous_version: { type: ["string", "null"] as const },
@@ -234,6 +238,7 @@ const planNextResultSchema = {
     OverallBlockedCount: { type: "integer" as const },
     OverallFailedCount: { type: "integer" as const },
     OverallCompleteCount: { type: "integer" as const },
+    OverallRemovedCount: { type: "integer" as const },
   },
 };
 
@@ -263,8 +268,9 @@ export const planSchemasDict: Record<string, unknown> = {
   PlanCreateWithTemplateInput: createWithTemplateInputSchema,
   PlanUpsertWithTemplateInput: upsertWithTemplateInputSchema,
   PlanListTemplatesInput: listTemplatesInputSchema,
+  PlanMoveInput: moveInputSchema,
   // Result schemas keyed by exported type name
-  PlanWriteResult: planWriteResultSchema,       // shared by all 4 write subcommands
+  PlanWriteResult: planWriteResultSchema,       // shared by all 5 write subcommands
   PlanNextResult: planNextResultSchema,
   PlanUpdateStatusResult: updateStatusOutputSchema,
   PlanShowStatusResult: showStatusOutputSchema,
