@@ -603,3 +603,19 @@ describe("planHelpContent — removed status and move", () => {
     expect(Object.keys(moveInput.properties)).toEqual(["plan_file", "target_id", "before", "after"]);
   });
 });
+
+// FR-PLAN-0042 / FR-PLAN-0016 — an in_progress step in a phase waiting on its phase depends_on is waiting, not stuck
+describe("planHelpContent — in_progress step in a gated phase", () => {
+  it("recover note says it is waiting, not stuck, and must not be reset", () => {
+    const note = planNotes.find((n) => n.startsWith("recover blocked, failed, or stuck steps"))!;
+    expect(note).toContain("waiting, not stuck");
+    expect(note).toContain("do not reset it");
+    expect(note).toContain("finish the dependency phase first");
+  });
+
+  it("next_steps_for_ai says the same", () => {
+    const nsfa = planHelpContent.next_steps_for_ai as string;
+    expect(nsfa).toContain("waiting, not stuck");
+    expect(nsfa).toContain("do not reset it");
+  });
+});

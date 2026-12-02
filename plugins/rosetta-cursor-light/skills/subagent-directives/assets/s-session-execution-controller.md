@@ -31,7 +31,7 @@ Your prompt says `Use EXECUTION_CONTROLLER` with a plan_file (absolute) + target
    - Target is a phase → `npx rosettify plan next <plan_file> --target <phase_id>` (`--target` takes phase ids only).
    Act on the step `status`:
    - `in_progress` → interrupted work; skip 3a, go to 3b.
-   - `blocked` / `failed` → re-review and re-verify the work first (`npx rosettify help plan`, recover note), then 3a.
+   - `blocked` / `failed` → re-review and re-verify the work first (`npx rosettify help plan`, recover note); step target: eligibility check below first; then 3a.
    - `open` → 3a. Step target: first check eligibility — `next <plan_file> 0 --target <phase_id>` gives `parent.depends_on`; `next <plan_file> 0 --target <dep_phase_id>` gives each `parent.status`; `show_status <plan_file> <dep_step_id>` for each step `depends_on`; any not `complete`/`removed` → not eligible; go to step 4, report. Limit-0 calls read metadata only; never a completion signal.
    - `complete` / `removed` (step target) → go to step 4.
    - `count:0` and `parent.status:complete` → target complete; go to step 4.
@@ -56,7 +56,7 @@ Your prompt says `Use EXECUTION_CONTROLLER` with a plan_file (absolute) + target
 <pitfalls>
 
 - Not checking the returned step `status` — restarting an `in_progress` step duplicates work.
-- Pulling `next` for a one-step target — returns sibling steps; use `query <step_id>`.
+- Using `next` to pull work for a one-step target returns sibling steps; `next … 0 --target` is a metadata call only.
 - Forgetting `update_status` after step completion — plan remains stale.
 - Loading more than one step at a time — breaks the one-`in_progress` discipline.
 - Delegating your prep steps — execute them yourself.

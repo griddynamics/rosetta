@@ -38,7 +38,7 @@ export const planNotes: string[] = [
   // Three outcomes of a next call (FR-PLAN-0042)
   "three outcomes of a next call: if count is greater than 0, work the returned steps; if count is 0 and the scope is complete (parent.status complete under --target, otherwise plan_status complete), the scope is done; if count is 0 but blocked or failed steps remain, stop looping and recover them; under --target, count is also 0 while a phase in parent.depends_on is not done (complete or removed) — that phase waits, so stop and report",
   // Recover blocked/failed/stuck steps (FR-PLAN-0042)
-  "recover blocked, failed, or stuck steps: when OverallBlockedCount or OverallFailedCount is non-zero, or OverallInProgressCount does not fall across calls (a stuck in_progress step), call show_status with --target <phase id> to list every step with its status — it has no limit, so it scales to any number of steps — then for each blocked, failed, or stuck step call query <step_id> for full detail, re-review and re-verify the work, and retry it by resetting its status with update_status <step_id> open (or in_progress) so next surfaces it again; do not finish the phase while any blocked or failed step remains",
+  "recover blocked, failed, or stuck steps: when OverallBlockedCount or OverallFailedCount is non-zero, or OverallInProgressCount does not fall across calls (a stuck in_progress step), call show_status with --target <phase id> to list every step with its status — it has no limit, so it scales to any number of steps — then for each blocked, failed, or stuck step call query <step_id> for full detail, re-review and re-verify the work, and retry it by resetting its status with update_status <step_id> open (or in_progress) so next surfaces it again; do not finish the phase while any blocked or failed step remains; an in_progress step in a phase that waits on its phase depends_on is counted in OverallInProgressCount but not returned by next — it is waiting, not stuck: do not reset it, finish the dependency phase first",
   // Remove work (FR-PLAN-0042 / FR-PLAN-0046)
   "remove work that is no longer needed: update_status <step_id> removed drops one step; update_status <phase_id> removed sets removed on every step of that phase that is not complete; complete steps stay complete. Removed steps stay in the file, never appear in next, satisfy any depends_on that names them, and count as complete for phase and plan status. An in_progress step cannot be removed — finish it or set it to another status first. A removed step returns to work with update_status <step_id> open",
   // Reorder (FR-PLAN-0042 / FR-PLAN-0045)
@@ -315,5 +315,6 @@ export const planHelpContent = {
     "re-review and re-verify the work, then reset status with update_status <step_id> open (or in_progress) " +
     "so next surfaces it again. " +
     "Under --target, count = 0 also while a phase in parent.depends_on is not done (complete or removed) — " +
-    "that phase waits; stop and report, do not recover its steps.",
+    "that phase waits; stop and report, do not recover its steps. An in_progress step in such a phase is waiting, not stuck: " +
+    "do not reset it; finish the dependency phase first.",
 };
