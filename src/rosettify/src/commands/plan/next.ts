@@ -17,6 +17,7 @@ import {
   buildStepStatusMap,
   depsSatisfied,
   normalizePlan,
+  stepsOf,
 } from "./core.js";
 
 export const nextInputSchema = {
@@ -82,7 +83,7 @@ export async function cmdNext(
 
     for (const phase of phasesToScan) {
       // Complete and removed steps match no group and never appear in next (FR-PLAN-0011)
-      for (const step of phase.steps) {
+      for (const step of stepsOf(phase)) {
         const st = step.status ?? "open";
 
         if (st === "in_progress") {
@@ -171,7 +172,7 @@ function computeOverallCounts(phases: Phase[]): {
 } {
   let open = 0, inProgress = 0, blocked = 0, failed = 0, complete = 0, removed = 0;
   for (const phase of phases) {
-    for (const step of phase.steps) {
+    for (const step of stepsOf(phase)) {
       const st: Status = step.status ?? "open";
       if (st === "open") open++;
       else if (st === "in_progress") inProgress++;

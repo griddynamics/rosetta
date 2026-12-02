@@ -16,6 +16,7 @@ import {
   findPhase,
   findStep,
   normalizePlan,
+  stepsOf,
 } from "./core.js";
 
 export const showStatusInputSchema = {
@@ -76,7 +77,7 @@ export async function cmdShowStatus(
 
     if (!targetId || targetId === "entire_plan") {
       const allStepStatuses = plan.phases.flatMap((p) =>
-        p.steps.map((s) => s.status ?? ("open" as Status)),
+        stepsOf(p).map((s) => s.status ?? ("open" as Status)),
       );
       const phaseStatuses = plan.phases.map((p) => p.status);
 
@@ -89,7 +90,7 @@ export async function cmdShowStatus(
           id: p.id,
           name: p.name,
           status: p.status,
-          steps: p.steps.map((s) => ({
+          steps: stepsOf(p).map((s) => ({
             id: s.id,
             name: s.name,
             status: s.status ?? "open",
@@ -107,7 +108,7 @@ export async function cmdShowStatus(
         id: phase.id,
         name: phase.name,
         status: phase.status,
-        steps: phase.steps.map((s) => ({
+        steps: stepsOf(phase).map((s) => ({
           id: s.id,
           name: s.name,
           status: s.status ?? "open",

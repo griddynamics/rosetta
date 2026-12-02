@@ -200,8 +200,8 @@ describe("a plan stored by an earlier version, without status, depends_on or ste
     expect(result.ok).toBe(true);
 
     const plan = loadPlan(file)!;
-    // FR-PLAN-0003 — the stored phase gets no defaults beyond its derived status and the [] steps shape
-    expect(plan.phases[0]).toEqual({ id: "p-empty", name: "Empty", status: "complete", steps: [] });
+    // FR-PLAN-0003 — the stored phase gets no defaults; only its status is derived (no steps = complete)
+    expect(plan.phases[0]).toEqual({ id: "p-empty", name: "Empty", status: "complete" });
     expect(plan.phases[1]!.steps).toEqual([
       { id: "s1", name: "S1", prompt: "x" },
       { status: "open", depends_on: [], id: "s-new", name: "New", prompt: "Do it" },

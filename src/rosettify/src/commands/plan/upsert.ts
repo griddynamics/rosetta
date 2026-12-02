@@ -21,6 +21,7 @@ import {
   findPhase,
   findStep,
   normalizePlan,
+  stepsOf,
 } from "./core.js";
 import { buildPlanWriteResult, type PlanWriteResult } from "./output.js";
 
@@ -70,15 +71,18 @@ function stripStatusFields(
 
 // FR-PLAN-0001 — phases and steps the patch adds get the same defaults as in create.
 // Items already in the file (storedIds) are left as they are.
-// FR-PLAN-0015 — a null (removed) phases or steps array is stored as [], so the file keeps its shape;
-// phase status is derived afterwards by propagateStatuses (FR-PLAN-0003).
+// A stored phase without a steps key keeps that shape (its status is still derived, FR-PLAN-0003);
+// an added phase sent with steps null gets steps []. A null phases/steps in the patch itself is
+// turned into [] by applyEntirePlanPatch / applyPhasePatch (FR-PLAN-0015).
 function fillDefaults(plan: Plan, storedIds: Set<string>): void {
-  if (!Array.isArray(plan.phases)) plan.phases = [];
   plan.phases = plan.phases.map((merged) => {
-    const phase = storedIds.has(merged.id) ? merged : ({ status: "open", depends_on: [], steps: [], ...(merged as Partial<Phase>) } as Phase);
-    phase.steps = Array.isArray(phase.steps)
-      ? phase.steps.map((s) => (storedIds.has(s.id) ? s : ({ status: "open", depends_on: [], ...(s as Partial<Step>) } as Step)))
-      : [];
+    const stored = storedIds.has(merged.id);
+    const phase = stored ? merged : ({ status: "open", depends_on: [], steps: [], ...(merged as Partial<Phase>) } as Phase);
+    if (Array.isArray(phase.steps)) {
+      phase.steps = phase.steps.map((s) => (storedIds.has(s.id) ? s : ({ status: "open", depends_on: [], ...(s as Partial<Step>) } as Step)));
+    } else if (!stored) {
+      phase.steps = [];
+    }
     return phase;
   });
 }
@@ -126,7 +130,7 @@ export async function cmdUpsert(
       (plan) => {
         normalizePlan(plan);
         let mutated = plan;
-        const storedIds = new Set(plan.phases.flatMap((p) => [p.id, ...p.steps.map((s) => s.id)]));
+        const storedIds = new Set(plan.phases.flatMap((p) => [p.id, ...stepsOf(p).map((s) => s.id)]));
 
         if (resolvedTargetId === "entire_plan") {
           const idCheck = validateImmutableId(cleanData["id"] as string | undefined, resolvedTargetId);
@@ -158,6 +162,7 @@ export async function cmdUpsert(
                 const parentPhase = findPhase(mutated, phaseId);
                 if (!parentPhase) return { ok: false, error: "phase_not_found" };
                 const newStep: Step = { status: "open", depends_on: [], ...(cleanData as Partial<Step>), id: resolvedTargetId } as Step;
+                parentPhase.steps = stepsOf(parentPhase);
                 parentPhase.steps.push(newStep);
               } else {
                 const newPhase: Phase = { status: "open", depends_on: [], steps: [], name: resolvedTargetId, description: "", ...(cleanData as Partial<Phase>), id: resolvedTargetId } as Phase;
@@ -206,7 +211,10 @@ function applyPhasePatch(phase: Phase, cleanData: Record<string, unknown>): { ph
     merged.steps = mergedSteps as unknown as Step[];
     return { phase: merged };
   }
-  return { phase: mergePatch(phase as unknown as Record<string, unknown>, cleanData) as unknown as Phase };
+  const merged = mergePatch(phase as unknown as Record<string, unknown>, cleanData) as unknown as Phase;
+  // FR-PLAN-0015 — a null steps in the patch leaves the phase with steps []
+  if (cleanData["steps"] === null) merged.steps = [];
+  return { phase: merged };
 }
 
 function applyEntirePlanPatch(plan: Plan, cleanData: Record<string, unknown>): Plan {
@@ -230,5 +238,8 @@ function applyEntirePlanPatch(plan: Plan, cleanData: Record<string, unknown>): P
     merged.phases = mergedPhases;
     return merged;
   }
-  return mergePatch(plan as unknown as Record<string, unknown>, cleanData) as unknown as Plan;
+  const merged = mergePatch(plan as unknown as Record<string, unknown>, cleanData) as unknown as Plan;
+  // FR-PLAN-0015 — a null phases in the patch leaves the plan with phases []
+  if (cleanData["phases"] === null) merged.phases = [];
+  return merged;
 }

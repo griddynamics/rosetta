@@ -269,16 +269,19 @@ export function propagateStatuses(plan: Plan): void {
   plan.status = computeStatusFromChildren(phaseStatuses, "open");
 }
 
-// FR-PLAN-0003 / FR-PLAN-0015 / FR-PLAN-0017 — absent or null phases/steps become [] in memory,
-// then phase and plan statuses are derived from the stored steps. Used after every read and at the
-// start of every write, so a stale stored status or a missing array never drives behavior.
+// FR-PLAN-0003 / FR-PLAN-0017 — an absent or null phases array becomes [], then phase and plan
+// statuses are derived from the stored steps. Used after every read and at the start of every
+// write, so a stale stored status never drives behavior. A phase's absent steps are read as []
+// through stepsOf() and are not added to the stored phase.
 export function normalizePlan(plan: Plan): Plan {
   if (!Array.isArray(plan.phases)) plan.phases = [];
-  for (const phase of plan.phases) {
-    if (!Array.isArray(phase.steps)) phase.steps = [];
-  }
   propagateStatuses(plan);
   return plan;
+}
+
+// FR-PLAN-0003 — a phase with steps absent (or null) is read as a phase with no steps
+export function stepsOf(phase: Phase): Step[] {
+  return phase.steps ?? [];
 }
 
 export function findPhase(plan: Plan, id: string): Phase | undefined {

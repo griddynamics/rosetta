@@ -113,7 +113,7 @@ describe("core — removed counts as complete (FR-PLAN-0003)", () => {
     expect(plan.status).toBe("complete");
   });
 
-  it("normalizePlan turns null or absent phases and steps into []", () => {
+  it("normalizePlan turns null or absent phases into []; absent steps are read as [] without being added", () => {
     const plan = { name: "X", phases: null } as unknown as Plan;
     normalizePlan(plan);
     expect(plan.phases).toEqual([]);
@@ -121,7 +121,7 @@ describe("core — removed counts as complete (FR-PLAN-0003)", () => {
 
     const p2 = { name: "Y", phases: [{ id: "p1", steps: null }, { id: "p2" }] } as unknown as Plan;
     normalizePlan(p2);
-    expect(p2.phases.map((p) => p.steps)).toEqual([[], []]);
+    expect(p2.phases.map((p) => p.steps)).toEqual([null, undefined]);
     expect(p2.phases.map((p) => p.status)).toEqual(["complete", "complete"]);
   });
 
@@ -379,6 +379,20 @@ describe("upsert with null phases or steps (FR-PLAN-0015)", () => {
     const stored = loadPlan(file)!;
     expect(stored.phases.map((p) => [p.id, p.steps, p.status])).toEqual([["p1", [], "complete"], ["p2", [], "complete"]]);
     expect(stored.status).toBe("complete");
+  });
+
+  it("writes keep a stored phase without a steps key in that shape, with its status derived", async () => {
+    const plan = buildPlan([["p-empty", []], ["p1", [["a", "open"]]]]) as unknown as { phases: Record<string, unknown>[] };
+    delete plan.phases[0]!["steps"];
+    const file = writeRaw(plan);
+    expect((await cmdUpdateStatus(file, "p-empty", "removed")).ok).toBe(true);
+    expect((await cmdUpsert(file, "p1", { name: "Renamed" })).ok).toBe(true);
+    const stored = loadPlan(file)!.phases[0]!;
+    expect("steps" in stored).toBe(false);
+    expect(stored.status).toBe("complete");
+    // a new step added to that phase creates its steps array
+    expect((await cmdUpsert(file, "s-new", { name: "N", prompt: "n" }, "step", "p-empty")).ok).toBe(true);
+    expect(loadPlan(file)!.phases[0]!.steps.map((s) => s.id)).toEqual(["s-new"]);
   });
 
   it("upsert reaches a step in a file stored without phases array", async () => {

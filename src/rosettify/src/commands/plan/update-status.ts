@@ -16,6 +16,7 @@ import {
   findPhase,
   findStep,
   normalizePlan,
+  stepsOf,
 } from "./core.js";
 import { ERR_CANNOT_REMOVE_IN_PROGRESS } from "./errors.js";
 
@@ -65,7 +66,7 @@ export async function cmdUpdateStatus(
         if (!phase && !found) return { ok: false, error: "target_not_found" };
 
         // FR-PLAN-0046 — a phase id cascades removed to every step; a step id changes that step only
-        const steps = phase ? phase.steps : [found!.step];
+        const steps = phase ? stepsOf(phase) : [found!.step];
         if (status === "removed") {
           // FR-PLAN-0046 — an in_progress step rejects the whole call before anything changes
           const inProgress = steps.filter((s) => s.status === "in_progress").map((s) => s.id);
