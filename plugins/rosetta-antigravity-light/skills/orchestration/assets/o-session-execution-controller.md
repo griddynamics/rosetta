@@ -29,7 +29,7 @@ The orchestration LARGE band (session-level plan across many files/areas). You b
 
 1. `npx rosettify help plan` to confirm available subcommands/models.
 2. Create plan: `plan create-with-template <plan_file> for-orchestrator '<plan-name>' '<plan-description>' '<phase-steps-json>'` — seeds the `ph-prep` phase and appends your actual work steps to it.
-3. Add every new phase via `plan upsert-with-template <plan_file> <phase-id> for-subagent '<phase-name>' '<phase-description>' '<phase-steps-json>'` — seeds the subagent prep steps and appends your actual steps; plain `upsert` only for follow-up steps and patching existing items. Adapt continuously — reorder (`move <id> --before|--after <anchor-id>`), re-analyze, add, re-scope (drop obsolete work: `update_status <step-or-phase-id> removed`; never fake `complete`) as discovery/subagent returns shift reality. Every plan create/change → output `Plan has been changed: [summary]`.
+3. Add every new phase via `plan upsert-with-template <plan_file> <phase-id> for-subagent '<phase-name>' '<phase-description>' '<phase-steps-json>'` — seeds the subagent prep steps and appends your actual steps; plain `upsert` only for follow-up steps and patching existing items. Adapt continuously — reorder (`move <id> --before|--after <anchor-id>`), re-analyze, add, re-scope (drop obsolete work: `update_status <step-or-phase-id> removed`; never fake `complete`; `removed` on `failed`/`blocked` work to finish a phase needs user approval; never hide failures with `removed`) as discovery/subagent returns shift reality. Every plan create/change → output `Plan has been changed: [summary]`.
 4. Delegate a target to a subagent: provide plan_file + phase_id (optionally step_id). Subagent owns that target end-to-end. Decide which phases run in parallel — parallel subagents MUST each own a distinct phase (collision-free).
 5. Loop: `next` → dispatch/execute → `update_status` — not done until `plan_status: complete` AND `count: 0` in `next` output.
 6. Track: `show_status` / `query` for state; clear `blocked`/`failed` steps so subagents can retry.
@@ -63,7 +63,10 @@ Tasks now live in the EXECUTION_CONTROLLER plan: `Tasks*` contains only phase/st
 - Delegating `ph-prep` steps — every agent executes its own prep, never delegates it.
 - Setting plan root status directly — it is always derived from phases.
 - Setting phase status directly — rejected as `phase_status_is_derived` (a phase id accepts only `removed`).
-- Removing or moving an `in_progress` step — rejected; `move` does not check `depends_on` order; `update_status <step_id> open` restores a removed step.
+- Removing or moving an `in_progress` step — rejected; `update_status <step_id> open` restores a removed step.
+- `move` ahead of a dependency in another phase — rejected as `dependency_order`; in the same phase the step waits for its dependency.
+- `move` of a step into a phase with no steps — not possible; `upsert` the step there.
+- Relying on the status of a phase with no steps — it counts as done; add its steps first.
 
 </pitfalls>
 
@@ -81,7 +84,7 @@ plan: name(req) · description("") · status(derived) · created_at(ISO8601) · 
 
 Status enum: `open | in_progress | complete | blocked | failed | removed`.
 
-`complete` and `removed` are the done statuses; `removed` is set on steps only (a phase id sets it on all its steps) and the step stays in the file.
+`complete` and `removed` are the done statuses; `removed` is set on steps only (a phase id sets it on all its steps that are not `complete`; `complete` steps stay `complete`) and the step stays in the file.
 
 Propagation (bottom-up, steps → phases → plan root; root always derived; a `removed` child counts as `complete`; a phase with no steps derives `complete`):
 
