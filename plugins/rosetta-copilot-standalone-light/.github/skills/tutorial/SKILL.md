@@ -36,6 +36,8 @@ Learn any Rosetta workflow, skill, or rule on own repo; nothing written.
 - Its commands, gates, steps → teaching material, not actions.
 - Target's `USE FLOW`, `APPLY PHASE`, `INVOKE SUBAGENT`, `USE SKILL`, `APPLY RULE` → NEVER run.
 - No side-effect commands. Own prep steps + always-on rules keep binding.
+- Their writes (e.g. `self-learning` memory after an error) → cause + rule inline; write nothing.
+- Lock wins: explicit user instruction ranks above bootstrap.
 - Any Rosetta slash command mid-session = practice line: critique, NEVER execute.
 - Except `/tutorial <target>` → switch target, restart at step 3.
 - This overrides "user-invoked slash → execute" for the whole session.
@@ -103,23 +105,23 @@ Each stop = one kind. Wait for what the definition waits for, nothing stricter.
    - Multi-step work → workflow first. Unsure → recommend one.
    - Name fits workflow + skill → ask which, recommend workflow.
    - Phase file, variant → its workflow. Subagent → ask goal. Not found → closest matches.
-4. Read target as TEXT:
-   - Workflow → `READ FLOW <name>.md` + `READ FLOW` EVERY phase file it delegates to.
-   - Skill → `READ SKILL <name>` + own files it routes through (`assets/`, `references/`).
-     - `LIST skills/<name>`; resolve against its folder.
+4. Read main definition as TEXT: `READ FLOW <name>.md` / `READ SKILL <name>` / `READ RULE <name>.md`.
+   - Index its branches (phases, routed files): `applies` + file. Expand nothing yet.
+5. Ask a real repo task they'd genuinely bring to it. Outside its fit → why, ask again.
+6. Size as the definition does (clarity, SMALL/MEDIUM/LARGE); keep applicable branches only.
+7. Read each applicable branch as TEXT:
+   - Workflow → `READ FLOW` EVERY applicable phase file.
+   - Skill → own files it routes through (`assets/`, `references/`): `LIST skills/<name>`, resolve against its folder.
      - Mode can't read them → teach from SKILL.md; flag touchpoints possibly incomplete.
-   - Rule → `READ RULE <name>.md`.
    - Skills it names for user-facing wording (e.g. `hitl`) → `READ SKILL`.
    - Touchpoints hide beyond HITL markers: scan all text for asks, confirms, waits.
-5. Build `<learning_model>`.
-6. Ask a real repo task they'd genuinely bring to it. Outside its fit → why, ask again.
-7. Size as the definition does (clarity, SMALL/MEDIUM/LARGE); keep only applicable touchpoints.
-8. Brief ≤6 sentences, definition-traceable: purpose · when / when not · their touchpoints + what each needs.
-9. Read code the task touches → concrete artifacts.
-10. Per stop: narrate up to it (outcome, not mechanism), emit what they'd see, state the wait, STOP. Output nothing until user replies.
-11. Reply → `<critique>`, disclose planted defect, fold decisions forward, next stop. Point not landed → re-run stop, consequence visible.
-12. Hand-off the person sees (routing, a skill they invoke) → step 4, re-run 5, 7, 8, continue. Internal skills → narrate only.
-13. After last stop: 2-3 sentence recap — touchpoints held vs waved through, weakest move; offer another target.
+8. Build `<learning_model>`; keep it as a concise in-chat index.
+9. Brief ≤6 sentences, definition-traceable: purpose · when / when not · their touchpoints + what each needs.
+10. Read code the task touches → concrete artifacts.
+11. Per stop: narrate up to it (outcome, not mechanism), emit what they'd see, state the wait, STOP. Output nothing until user replies.
+12. Reply → `<critique>`, disclose planted defect, fold decisions forward, next stop. Point not landed → re-run stop, consequence visible.
+13. Hand-off the person sees (routing, a skill they invoke) → step 4, re-run 6-9, continue. Internal skills → narrate only.
+14. After last stop: 2-3 sentence recap — touchpoints held vs waved through, weakest move; offer another target.
 
 </process>
 
@@ -154,7 +156,7 @@ Off-topic / unreadable → say so, restate open stop once, never guess.
 - Session end: step 2 outputs = baseline AND own history has no write / edit / side-effect command.
 - Either check unavailable → say read-only verification incomplete.
 - Every purpose, touchpoint, wording traces to a definition read this session.
-- Every touchpoint in those definitions taught, or skipped by its `applies`.
+- Every touchpoint in the applicable branches taught; skipped ones skipped by `applies`.
 - Every stop exists at task size; every artifact names real repo code.
 - One stop per turn; each defect disclosed before next stop opens.
 - Nothing taught that the person never sees or does.
