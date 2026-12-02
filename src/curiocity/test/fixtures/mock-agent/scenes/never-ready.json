@@ -1,6 +1,0 @@
-{
-  "banner": "NOT THE BANNER",
-  "steps": [
-    { "type": "spin", "ms": 60000 }
-  ]
-}

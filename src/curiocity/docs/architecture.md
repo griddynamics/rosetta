@@ -91,7 +91,7 @@ src/curiocity/
 **Tooling:** TypeScript (strict), ESM, Node ≥ 20. `tsx` for dev (`npm run dev`), `tsup` to build `dist/`, `vitest` for tests. Scripts: `dev`, `build`, `test`, `test:integration`, `lint`, `smoke` (mock-agent end-to-end, no tokens).
 
 **Dependency rules (enforced by convention + review):**
-- `agents/ evaluators/ stats/ reporters/` import only from `shared/`, `results/` types and constants, + their registry types. Core never imports a concrete adapter except through a registry.
+- `agents/ evaluators/ stats/ reporters/` import only from `shared/` + their registry types. Core never imports a concrete adapter except through a registry.
 - `orchestrator/` talks to `curion/` **only** via IPC message types in `shared/ipc.ts`.
 - `cli/` is the only module that reads argv; `config/` is the only module that reads config files.
 
@@ -148,7 +148,7 @@ interface AgentProfile {                 // from top-level config `codingagents`
   command: string; args: string[];       // template vars: {prompt}, {sessionId}, {workspace}, {ctrlDir}
   envRemove: string[];                   // glob patterns stripped from agent PTY env — except ANTHROPIC_API_KEY/OPENAI_API_KEY, exempt via the global AGENT_API_KEY_ALLOWLIST (§4)
   envSet?: Record<string, string>;
-  agentModel?: string;                   // model the agent CLI itself runs (claude: --model X; codex: -m X); D13-mergeable, per-case override via agentModels map, CLI --agent-model <agent>=<model>. Cost policy: cheap tier for the majority of testing (claude: Sonnet 5.5 at LOW reasoning effort — supports auto permission mode, unlike Haiku; codex: gpt-6-luna); smarter/full-effort models only for final validation runs.
+  agentModel?: string;                   // model the agent CLI itself runs (claude: --model X; codex: -m X); D13-mergeable, per-case override via agentModels map, CLI --agent-model <agent>=<model>. Cost policy: cheap tier for the majority of testing (claude: Sonnet 5 at LOW reasoning effort — supports auto permission mode, unlike Haiku; codex: gpt-5.4-mini); smarter/full-effort models only for final validation runs.
   agentEffort?: string;                  // reasoning effort — a SEPARATE dimension from the model, same D13/agentEfforts-map/CLI plumbing as agentModel. Rendered per adapter: codex `-c model_reasoning_effort="<v>"`; claude via its effort surface (verify mechanism empirically against the installed CLI; the Stop-hook payload reports `effort`, so record requested vs observed like agentModel). Adapter lacking an effort surface: warn + omit, never fail the trial.
   strategy: 'json-only' | 'screen-reader' | 'hybrid';
   readiness: { bannerPattern?: string; quietMs: number };  // TUI ready-for-input signal
@@ -157,7 +157,6 @@ interface AgentProfile {                 // from top-level config `codingagents`
   freeze: { windowMs: number };          // default 10_000 — zero screen+transcript change → fail-safe (§6)
   dialogPatterns?: DialogRule[];         // deterministic screen patterns → keystrokes (trust/theme dialogs)
   models?: Partial<ModelRoles>;          // per-agent tier override
-  captureStatusLine?: boolean;           // claude-code only: status-line JSON (live session cost) → <ctrlDir>/statusline.json on each UI render
 }
 
 interface AgentAdapter {
@@ -184,9 +183,6 @@ interface AgentAdapter {
   classifyTurn(signal: CanonicalStopSignal): 'question' | 'done' | 'working';
   /** Detect a pending structured question in the trajectory tail (null if agent has none). */
   detectStructuredQuestion(events: TrajectoryEvent[]): StructuredQuestion | null;
-  /** Optional: usage events for the whole session (main trajectory + responses the CLI writes elsewhere,
-   *  e.g. Claude Code subagent transcripts). Without it the engine counts the main trajectory's usage events. */
-  usageEvents?(events: TrajectoryEvent[], transcriptPath: string): TrajectoryEvent[];
   /** Extract the agent's own token usage from the trajectory (cost accounting). */
   extractUsage(events: TrajectoryEvent[]): AgentUsage;
   /** How to end the session cleanly (e.g. type `/exit`, send key). */
@@ -283,9 +279,9 @@ Stats run per `(case × agent)` group and suite-wide. Built-ins and definitions 
 ```ts
 type Role = 'fast' | 'workhorse' | 'judge';            // judge defaults to workhorse
 interface ModelRouter {
-  generateText(role: Role, req): Promise<{ text; usage; costUsd?; runnerVersion? }>;
-  generateObject<T>(role: Role, req, schema: z.ZodType<T>): Promise<{ object: T; usage; costUsd?; runnerVersion? }>;
-}   // costUsd/runnerVersion: only from a CLI-backed provider (claude-cli) — the runner's own bill
+  generateText(role: Role, req): Promise<{ text; usage }>;
+  generateObject<T>(role: Role, req, schema: z.ZodType<T>): Promise<{ object: T; usage }>;
+}
 ```
 
 Backed by Vercel AI SDK; details, keys, pricing, cost meter in §12.
@@ -321,48 +317,21 @@ Every answered exchange is appended to the QnA log `{type: 'structured'|'free-te
 
 **Safety caps:** per-trial max turns + max wall-clock inside the child, in addition to the parent's timeout kill.
 
-**Case controller.** A case may set `controller: {command, args?, timeoutSec?=28800}` (`interaction/controller.ts`). The engine then runs that program once per event — a new process each time, cwd = the case folder, its own process group, a JSON object on stdin, a JSON object on stdout — and keeps no state for it (the controller keeps its memory in a file, e.g. `<ctrlDir>/controller-state.json`).
-- **Events.** `stop`: every Stop with a non-empty final message, in order, one call each (an empty one stays `working`, no call). `idle`: the first freeze window (after a pending menu, if any, went to the workhorse). `usage`: the reply to the controller's own `usage` action.
-- **Input.** `{event, turn, lastMessage, backgroundTasks, sessionId, transcriptPath, workspacePath, ctrlDir, caseDir, qna[], timing{agentPureMs, harnessReactMs, elapsedMs}, harnessCostUsd, usageScreen?}`. `backgroundTasks` is the agent's running subagents/shells from the Stop payload (Claude Code `background_tasks`).
-- **Actions.** `send {text, kind: answer|method-step|hidden-check|follow-up|post-prompt, meta?}`: type the text, close the turn, log it in the QnA log as `type: "harness"` with `kind`/`meta`. `wait`: type nothing, keep the turn open (the call time goes to the turn's `harnessPausedMs`). `end {status?}`: `/exit`, outcome `done`, `status` kept in `trial.controller.status`. `usage`: the adapter captures its usage screen (claude-code: `/usage`, Esc), then the controller is called again with `event: "usage"`. Every action may carry `costUsd` (the controller's own LLM cost) → `cost.controllerCostUsd`, `trial.controller.calls[]` keeps each call's event, action and duration.
-- **What it replaces.** With a controller, final-message Stops never reach the fast classifier, the completion marker or the free-text workhorse, and a screen is never classified. AskUserQuestion menus still go to the workhorse + `qna.md`; their answers reach the controller in `qna[]`.
-- **Watchdog.** After every controller call the change monitor and the episode flags reset, so controller time never counts as idle and a long call never ends in `agent-hung`. `maxTurns` stays the backstop.
-- **Failure.** A nonzero exit, output that is not one valid action, or a call over `timeoutSec` ends the session; the trial is `eval-error` with `controller.error`, and the evaluators do not run. A call still running at the soft deadline is killed with its whole process group (its helpers included), and the trial ends `timeout`.
-- **No controller:** the engine behaves exactly as before.
-
-**Soft trial deadline.** The parent SIGKILLs the child process tree at `timeoutSec` (status `timeout`, no artifacts). Before that, the turn loop stops at `timeoutSec − grace` (`teardownGraceSec`, default 600 s, capped at a quarter of `timeoutSec`): it ends the agent with outcome `timeout`, evaluators are skipped, teardown runs and the child writes `trial.json` and the artifacts. The soft deadline covers readiness and the interaction; setup and teardown longer than the grace still meet the hard kill. It applies to cases that do not set `teardownGraceSec` too; `teardownGraceSec: 0` keeps the interaction running up to the hard kill.
-
-**Exit escalation.** After `terminate()`, the engine waits a grace period, then signals the agent (SIGHUP), and after another grace period sends SIGKILL. A CLI in a modal state can ignore the softer signals: Claude Code 2.1.305 in its "Background work is running" exit dialog ignores SIGTERM; the claude-code adapter's `terminate()` confirms that dialog with Enter (option 1, "Exit and stop tasks").
-
 ---
 
 ## 7. Trial Lifecycle & Statuses
 
 Per Curion, in order:
 
-1. `workspace` — mkdtemp; unzip `src.zip` (`extract-zip`; strip `__MACOSX`); ephemeral cases may start empty. **Fixed workspace** (case `workspace.path`, `~`/`$HOME` expanded, relative to the case folder, must be an existing directory): the trial runs in that directory as is — no unzip, no source snapshot, `workspace.diff` holds the note `fixed workspace: not computed`, and the directory is never deleted. Cells that share a path run one at a time (the orchestrator chains them; other cells keep the pool's concurrency).
+1. `workspace` — mkdtemp; unzip `src.zip` (`extract-zip`; strip `__MACOSX`); ephemeral cases may start empty.
 2. `setup` — run concatenated setup scripts (top-level then case) via execa, `cwd=workspace`, env += `CURIOCITY_WORKSPACE, CURIOCITY_CASE, CURIOCITY_AGENT, CURIOCITY_REPEAT, CURIOCITY_CTRL_DIR`. Script paths resolve relative to the file that declared them. Non-zero exit → **`setup-error`**, skip to teardown.
 3. `provision` + 4. `launch` — the **standard launch pipeline** (§5.2): core builds ctrlDir + `CanonicalHookSpec` + merged `ProvisionSpec`; adapter `prepare()` runs `renderHooks → renderProvisioning → buildLaunch`; core applies the merged `LaunchPlan` (write files, run commands, spawn PTY) → readiness. Identical sequence for every agent.
 5. `interact` — §6 turn loop to completion.
 6. `collect` — final trajectory (normalized events), workspace diff, QnA log, usage, timings; screen snapshots kept as fallback evidence.
-7. `evaluate` — evaluator pipeline + combiner (not run when evaluation is off).
+7. `evaluate` — evaluator pipeline + combiner (skipped when evaluation off).
 8. `teardown` — always runs (even after any failure above); then workspace deleted unless `--keep-workspace` or the trial failed (failed-trial workspaces kept, path recorded in trial.json).
 
-**Statuses:** `passed | failed | setup-error | launch-error | eval-error | timeout | agent-hung | agent-crash | skipped`. Only `passed/failed` carry verdicts; error statuses are reported separately and **never enter score statistics** (D14). `eval-error` = the trial completed interact+collect but ≥1 evaluator **threw** (infra error, e.g. judge key `insufficient_quota`) — never validly judged, verdict absent, per-evaluator records kept (the errored one flagged), excluded from score statistics exactly like `setup-error`, and it drives exit `3` (§13). Their effect on exit codes: §13. When evaluation is not run (D9 inline default or `--no-evaluate`), a trial that completes interact+collect cleanly gets status `passed` with **no verdict** (`verdict` absent); score-based gates then evaluate vacuously and only statuses drive the exit code.
-
-Two different "not run" cases carry two names:
-
-| Name | Where | Meaning | Persisted as |
-|---|---|---|---|
-| **not-run trial** (`NOT_RUN_STATUS`) | `results/schema.ts`, set by `orchestrator/run.ts` | the matrix cell was never attempted: no runnable spec could be built (e.g. an agent id with neither a built-in default nor a `codingagents` entry). No workspace, agent or evaluation. | trial status `skipped` (on-disk spelling kept for compatibility with stored runs and `curiocity report`) |
-| **evaluation not run** (`EvaluationOutcome.status: 'not-evaluated'`) | `curion/evaluate.ts` (internal) | the trial ran, but the evaluator pipeline was off or had no evaluators | trial status `passed`, no `verdict` |
-
-**Status sets.** Two sets classify the non-`passed`/`failed` statuses, on purpose differently:
-
-- `INFRA_ERROR_STATUSES` (`results/schema.ts`) = `setup-error | launch-error | eval-error | timeout | agent-hung | agent-crash` — the trial was attempted and infra broke. Drives the gate's exit `3` (§13).
-- `UNCOMPLETED_STATUSES` (`stats/types.ts`) = `INFRA_ERROR_STATUSES` + the not-run `skipped` — every status other than `passed`/`failed`. Drives the report's `errors` count (`pass-rate`, §12).
-
-A not-run trial counts as a report error (a planned trial yielded no result) but not as a gate error (nothing in the infra failed; it is a configuration outcome). It is non-fatal at the gate while other trials ran; an all-not-run suite exits `2` ("no runnable trials").
+**Statuses:** `passed | failed | setup-error | launch-error | eval-error | timeout | agent-hung | agent-crash | skipped`. Only `passed/failed` carry verdicts; error statuses are reported separately and **never enter score statistics** (D14). `eval-error` = the trial completed interact+collect but ≥1 evaluator **threw** (infra error, e.g. judge key `insufficient_quota`) — never validly judged, verdict absent, per-evaluator records kept (the errored one flagged), excluded from score statistics exactly like `setup-error`, and it drives exit `3` (§13). Their effect on exit codes: §13. When evaluation is skipped (D9 inline default or `--no-evaluate`), a trial that completes interact+collect cleanly gets status `passed` with **no verdict** (`verdict` absent); score-based gates then evaluate vacuously and only statuses drive the exit code.
 
 ---
 
@@ -376,7 +345,7 @@ A not-run trial counts as a report error (a planned trial yielded no result) but
 | `config.json` | Case config: agents, timeouts, repeats, evaluators, provisioning, setup/teardown (§9). |
 | `qna.md` | Q&A policy for answering the agent's questions — approvals, denials, and a hard "if unsure, abort" fallback. Consumed only by the QnA workhorse calls. |
 | `evaluation.md` | Pure-prose rubric for the LLM judge, passed **verbatim** (the harness never interprets criteria). Deterministic checks do NOT live here — they are structured `evaluators` entries in `config.json`. |
-| `src.zip` | Source archive unzipped into the workspace before launch. "From scratch" tasks ship a minimal/empty-but-present zip. Not required when `config.json` sets `workspace.path` (fixed workspace, §7). |
+| `src.zip` | Source archive unzipped into the workspace before launch. "From scratch" tasks ship a minimal/empty-but-present zip. |
 
 **Inline (ephemeral) case (D7):** `--prompt <file|text>` (+ optional `--qna`, `--eval`, `--src <zip|dir>`, `--agent`) builds the same case object in memory — no folder, no discovery, same pipeline. Missing pieces get neutral defaults (empty workspace; permissive qna policy with the abort fallback; no evaluators unless `--evaluate` + `--eval` given).
 
@@ -393,10 +362,10 @@ A not-run trial counts as a report error (a planned trial yielded no result) but
 ```jsonc
 {
   "codingagents": { "claude-code": { /* AgentProfile */ }, "codex": { /* AgentProfile */ } },
-  "models": { "fast": "anthropic/claude-haiku-5-5", "workhorse": "anthropic/claude-sonnet-5-5" },
+  "models": { "fast": "anthropic/claude-haiku-4-5", "workhorse": "anthropic/claude-sonnet-5" },
   "pricing": {                                          // optional; enables $ in cost-rollup (§12)
-    "anthropic/claude-haiku-5-5":  { "inputPer1M": 0.10, "outputPer1M": 0.50 },
-    "anthropic/claude-sonnet-5-5": { "inputPer1M": 2.00, "outputPer1M": 10.00 }
+    "anthropic/claude-haiku-4-5":  { "inputPer1M": 1.00, "outputPer1M": 5.00 },
+    "anthropic/claude-sonnet-5": { "inputPer1M": 3.00, "outputPer1M": 15.00 }
   },
   "provision": { "mcps": [], "plugins": [] },           // defaults; case merges by name; P11 applies
   "setup": ["./scripts/install-rosetta-hook.sh"],       // D14: concatenated before case setup
@@ -413,9 +382,6 @@ A not-run trial counts as a report error (a planned trial yielded no result) but
 {
   "agents": ["claude-code", "codex"],
   "timeoutSec": 1800,
-  "teardownGraceSec": 600,                     // optional; soft deadline = timeoutSec − min(this, timeoutSec/4) (§6)
-  "workspace": { "path": "~/my-workspace" },   // optional; fixed workspace instead of src.zip (§7)
-  "controller": { "command": "node", "args": ["controller.mjs"], "timeoutSec": 28800 },  // optional (§6)
   "maxTurns": 100,
   "repeats": 1,
   "provision": { "mcps": [], "plugins": [] },
@@ -430,7 +396,7 @@ A not-run trial counts as a report error (a planned trial yielded no result) but
     { "use": "llm-judge", "rubric": "evaluation.md", "artifacts": ["plans/**/*.md"], "weight": 1.0 }
   ],
   "combiner": "gated-mean",
-  "models": { "judge": "anthropic/claude-sonnet-5-5" }
+  "models": { "judge": "anthropic/claude-sonnet-5" }
 }
 ```
 
@@ -456,15 +422,13 @@ Both v1 adapters are **renderers of the same canonical specs** (§5.2 standard l
   - strip `CLAUDECODE` + all `CLAUDE_CODE*` — else claude runs as a *nested child session* and never persists its transcript;
   - strip `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL` — else the agent silently picks up a harness-internal auth/endpoint override;
   - `ANTHROPIC_API_KEY` is **deliberately not** in `envRemove` — its forwarding is governed solely by the global `AGENT_API_KEY_ALLOWLIST` (§4): the harness must forward it so the agent can authenticate in CI (no interactive OAuth session), and the same key also serves the harness's own judge/QnA calls; listing it in `envRemove` would be a no-op;
-  - `CLAUDE_CONFIG_DIR` is unset by default — transcripts go to `~/.claude`; claude's own auth is its stored config (P9). A profile may set it through `envSet` (`~`/`$HOME` expanded, like every `envSet` value and the profile `command`); the P10 preflight then probes that dir and the computed transcript fallback becomes `<CLAUDE_CONFIG_DIR>/projects/<encoded-cwd>/<sid>.jsonl`.
+  - leave `CLAUDE_CONFIG_DIR` unset — transcripts must go to `~/.claude`; claude's own auth is its stored config (P9).
 - **Provisioning (P11):** MCPs render into a workspace `.mcp.json` (unchanged). Plugins render as a `--plugin-dir <path>` launch flag per plugin (`renderProvisioning`) — session-scoped, so `~/.claude` is never mutated; a plugin config item without a `path` fails with a clear `ConfigError` rather than silently doing nothing. (Previously plugin provisioning was rejected outright with `PROVISION_UNSUPPORTED`.) The codex adapter still has no plugin-provisioning path.
 - **Session id:** fresh `randomUUID()` per run — reuse exits instantly with "Session ID already in use".
 - **Transcript:** live-appended (≤ ~1 s latency) to the path from the `SessionStart` payload (authoritative). **Fallback (validated):** computed path `~/.claude/projects/<encoded-cwd>/<session-id>.jsonl` where `<encoded-cwd>` = `realpath(cwd)` with every `/` → `-` (macOS temp dirs resolve through `/private`). Tail via `fs.watch`.
 - **Not usable:** `--output-format stream-json` is headless-only (P1 forbids); `--debug`/`--debug-file` never logs the transcript path — useful only as a per-run failure-diagnostics log (auth/hook/MCP errors).
 - **Structured questions:** `AskUserQuestion` tool_use in the trajectory tail → `detectStructuredQuestion`.
-- **Dialect:** Claude session JSONL → `TrajectoryEvent`; usage from per-message `usage` fields. Each usage event carries the `model` and `messageId` of its API response.
-- **Subagent usage:** Claude Code writes each subagent's API responses to `<transcript dir>/<session id>/subagents/agent-*.jsonl`, never to the main transcript. `usageEvents` adds them (usage only; their text and tool calls stay out of the trajectory) and counts each response once by `message.id` across all files. The count is still a floor: Claude Code also bills side requests it writes to no transcript (they re-read the main conversation from the prompt cache; −4.1% cache read on a 21-turn session, more on short ones). The CLI's own `/usage` screen includes them.
-- **Status line (`captureStatusLine: true`):** the `--settings` layer adds `statusLine: {type: "command", command: "cat > <ctrlDir>/statusline.json"}`. The file holds `cost.total_cost_usd` (no per-model split) and updates only on a UI render, so it can lag the real cost while the agent is idle.
+- **Dialect:** Claude session JSONL → `TrajectoryEvent`; usage from per-message `usage` fields.
 - **Known startup dialogs:** trust folder / theme / MCP consent — deterministic `dialogPatterns`.
 
 ### 10.2 `codex` (hook contract verified per docs/hooks/codex.md; CLI flags observed live 2026-07-02 on codex-cli 0.142.2)
@@ -495,7 +459,7 @@ Built-in evaluators (all params zod-validated at config load):
 | `file-exists` | Globs that must / must-not exist in the final workspace. Typically `gate:true`. |
 | `command` | Run build/test/lint via execa in the workspace; assert exit code. Optional `timeoutSec` bounds execution (default 60 seconds); a timeout is a failed evaluator result. Typically `gate:true`. |
 | `trajectory-check` | Assert `tool_call` events matching a pattern occurred — the "did our plugin actually run" gate. `toolPattern` is either one regex or a **per-agent map** (tool vocabularies differ across agents; a single pattern would produce false failures on cross-agent suites). |
-| `hook-transcript-check` | Proves a Claude Code **plugin's own hooks** fired during the run — distinct from Curiocity's always-present capture hooks. **Version-agnostic:** derives the expected hook events dynamically from whatever the live, checked-in `plugins/rosetta-claude/hooks/hooks.json` declares — today just `SessionStart`, so the check verifies `SessionStart` fired the plugin's own command; if the plugin later declares `PreToolUse`/`PostToolUse`/etc., the check adapts automatically with no code or config change. It then scans the run's raw native transcript (`system` entries whose `subtype` ends `_hook_summary`; `hookInfos[].command` lists the commands that ran) and confirms each expected event both fired **and** ran the plugin's own command for it (matched by `.js` script basename, or a `hookSpecificOutput` token for printf-style `SessionStart` hooks). Params: `pluginManifest` (path to `hooks.json`; relative → resolved against `caseDir`), `ignoreEvents` (default `["PostCompact"]` — fires only on compaction), `requireCommands` (default `true`). Emits metrics `hook_events_{declared,checked,fired,plugin_matched}`. The event→subtype mapping (`eventToSubtype`) itself is empirically confirmed **only** for `Stop` → `stop_hook_summary`; other declared event names fall back to the same snake_case + `_hook_summary` pattern. If the transcript yields zero recognizable `*_hook_summary` entries, it fails **loud** with a clear message — a deliberate guard against silently reporting every event as "did not fire" when the transcript's hook-capture shape differs from the assumed one. |
+| `hook-transcript-check` | Proves a Claude Code **plugin's own hooks** fired during the run — distinct from Curiocity's always-present capture hooks. **Version-agnostic:** derives the expected hook events dynamically from whatever the live, checked-in `plugins/core-claude/hooks/hooks.json` declares — today just `SessionStart`, so the check verifies `SessionStart` fired the plugin's own command; if the plugin later declares `PreToolUse`/`PostToolUse`/etc., the check adapts automatically with no code or config change. It then scans the run's raw native transcript (`system` entries whose `subtype` ends `_hook_summary`; `hookInfos[].command` lists the commands that ran) and confirms each expected event both fired **and** ran the plugin's own command for it (matched by `.js` script basename, or a `hookSpecificOutput` token for printf-style `SessionStart` hooks). Params: `pluginManifest` (path to `hooks.json`; relative → resolved against `caseDir`), `ignoreEvents` (default `["PostCompact"]` — fires only on compaction), `requireCommands` (default `true`). Emits metrics `hook_events_{declared,checked,fired,plugin_matched}`. The event→subtype mapping (`eventToSubtype`) itself is empirically confirmed **only** for `Stop` → `stop_hook_summary`; other declared event names fall back to the same snake_case + `_hook_summary` pattern. If the transcript yields zero recognizable `*_hook_summary` entries, it fails **loud** with a clear message — a deliberate guard against silently reporting every event as "did not fire" when the transcript's hook-capture shape differs from the assumed one. |
 | `llm-judge` | Judge-role model scores 0–100 with rationale via `generateObject`. **Input (fixed contract):** [1] `evaluation.md` verbatim, [2] distilled trajectory (tool steps, trimmed results, assistant text), [3] produced artifacts — `workspaceDiff` **plus only** files matching the evaluator's `artifacts` globs, each size-capped with explicit truncation markers (never the unbounded workspace), [4] QnA log. The harness interprets no criteria. The judge's output schema additionally requires `confidenceLevel` (0–100, §5.4) — **self-reported, always present**: the model's own estimate of how reliable its verdict is (verbalized confidence — a heuristic, imperfectly calibrated, but provider-independent; expected to track verdict reproducibility across repeats, untested). `perplexityLevel` (0–100, §5.4) is **measured, never asked**: computed from token logprobs over the judge's whole generated output when the provider exposes them (JSON/schema boilerplate tokens dilute the signal — known, accepted limitation); the Anthropic API exposes no logprobs, so with such judge models the field is absent, with a warning once per model per run — never an error (same warn-never-abort posture as P7). |
 | `external` | **Pluggable deterministic evaluator, hook-style contract.** Params: `{command, args?, timeoutSec?}`. The harness runs the command with a **JSON object string on stdin**: `{workspacePath, workspaceDiffPath, trajectoryPath (normalized JSONL), rawTranscriptPath, qnaLogPath, caseDir, agentId, agentModel, sessionId}` (paths, not blobs — like hooks). The command prints a JSON object on stdout whose full shape is `{"values": [{"name": "<metric>", "value": <0-100>, "confidenceLevel": <0-100>, "perplexityLevel": <0-100>}]}` — per value entry `name` and `value` are required, `confidenceLevel` and `perplexityLevel` are optional (§5.4 semantics), every number is **normalized to 0–100**, and any out-of-range number → evaluator error. Each value is recorded as a named metric on the trial and rolled up per metric name across repeats/groups (mean/min/max/stddev), per model context like all stats. Scoring integration (all optional): `scoreMetric` designates one value as this evaluator's score; `passThreshold` derives pass from it; `gate`/`weight` behave as for any evaluator; with none set, metrics are informational only. Non-zero exit / invalid JSON / timeout / out-of-range number → the evaluator **throws**: its record is flagged `error:true` and the trial becomes status `eval-error` (§7) — an infra failure, never a clean gate-aware low score. |
 
@@ -506,25 +470,24 @@ Combiner (§5.4 `gated-mean` default) produces the per-trial verdict `{pass, sco
 ## 12. LLM Layer, Cost & Keys
 
 - **Roles → models:** config maps `fast` / `workhorse` / `judge` (defaults to workhorse) to `"provider/model"` strings; a small provider map in `llm/providers.ts` resolves the prefix to an `@ai-sdk/*` factory. Adding a provider = add dependency + one map entry. Per-agent and per-case `models` overrides merge per D13, with the per-agent `AgentProfile.models` rung sitting between top-level `models` and case `models`: `top-level < agent profile < case < CLI`.
-- **Canonical current Anthropic model ids (avoid inventing variants):** Haiku 5.5 = `claude-haiku-5-5`, Sonnet 5.5 = `claude-sonnet-5-5`, Opus 5.5 = `claude-opus-5-5`. Harness-role strings (`fast`/`workhorse`/`judge`) take the `anthropic/` provider prefix, e.g. `anthropic/claude-sonnet-5-5`; `AgentProfile.agentModel` takes the bare id, e.g. `claude-sonnet-5-5`.
-- **Keyless `claude-cli` provider:** `claude-cli/<model>` bypasses the AI SDK. `llm/claude-cli.ts` runs one `claude -p` per call with the user's Claude Code login: `--setting-sources "" --strict-mcp-config --disable-slash-commands --no-session-persistence --model <m> --output-format json [--system-prompt <system>] [--json-schema <schema>] --tools ""`, prompt on stdin, an empty temp cwd, env without `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN`/`CLAUDE_CONFIG_DIR`/`CLAUDECODE`/`CLAUDE_CODE*`. Usage = `modelUsage[<m>]` (side requests on other models stay in `raw`); cost = `total_cost_usd`, recorded per role as `cost.roleCostUsd` (cost source `runner`) with `cost.runnerVersions` (`claude --version`). `cost-rollup` prices such a row with the runner cost, not the `pricing` map.
+- **Canonical current Anthropic model ids (avoid inventing variants):** Haiku 4.5 = `claude-haiku-4-5`, Sonnet 5 = `claude-sonnet-5`, Opus 4.8 = `claude-opus-4-8`. Harness-role strings (`fast`/`workhorse`/`judge`) take the `anthropic/` provider prefix, e.g. `anthropic/claude-sonnet-5`; `AgentProfile.agentModel` takes the bare id, e.g. `claude-sonnet-5`.
 - **Keys:** resolved once at orchestrator startup — `CURIOCITY_<PROVIDER>_KEY` env, falling back to provider-standard vars, or a `.env` file; typically injected by the CI secret store. Held in memory, shipped to Curions via IPC only (§4 secrets mechanism), masked in logs, never on disk.
 - **Cost meter:** every router call records `{role, model, usage}`; adapter `extractUsage` adds the agent's own tokens from the trajectory. Token counts are always reported. **Dollar amounts are computed only from the config `pricing` map** (`provider/model → {inputPer1M, outputPer1M}`); models missing from the map report tokens-only with a warning. Over configured budget → warn, never abort (P7).
-- **Usage schema (full breakdown, maximal collection):** every usage record — harness-side and agent-side — carries `{ input, output, reasoning, cacheWrite, cacheRead, total }` (fields 0 when the provider doesn't report them) **plus `raw`**, a passthrough of the provider's native usage object so nothing is ever dropped. Sources: Anthropic reports `cache_creation_input_tokens`/`cache_read_input_tokens` (thinking tokens are included in output); OpenAI/Codex report `reasoning_output_tokens` and `cached_input_tokens`; the Claude transcript's per-message `usage` and Codex's `event_msg:token_count` carry the same fields — adapters map ALL of them, not just input/output. Itemization is always **per model × per source** (the agent's own models, and each harness role fast/workhorse/judge). The agent's usage is split per model in `cost.agentByModel` when the adapter reports a model per response (Claude Code: main agent + subagents); `cost-rollup` then prices each model with its own entry, else it prices `cost.agent` as `models.agent`, rolled up per trial → per (case×agent) group → suite. `pricing` optionally prices cache tiers (`cacheWritePer1M`, `cacheReadPer1M`, `reasoningPer1M` — falling back to `outputPer1M` for reasoning and `inputPer1M` discounts absent); unpriced components report tokens-only with a warning, never silently. Reporters render the full matrix (suite.md: one table row per model × source with all token classes + $).
+- **Usage schema (full breakdown, maximal collection):** every usage record — harness-side and agent-side — carries `{ input, output, reasoning, cacheWrite, cacheRead, total }` (fields 0 when the provider doesn't report them) **plus `raw`**, a passthrough of the provider's native usage object so nothing is ever dropped. Sources: Anthropic reports `cache_creation_input_tokens`/`cache_read_input_tokens` (thinking tokens are included in output); OpenAI/Codex report `reasoning_output_tokens` and `cached_input_tokens`; the Claude transcript's per-message `usage` and Codex's `event_msg:token_count` carry the same fields — adapters map ALL of them, not just input/output. Itemization is always **per model × per source** (the agent's own model, and each harness role fast/workhorse/judge), rolled up per trial → per (case×agent) group → suite. `pricing` optionally prices cache tiers (`cacheWritePer1M`, `cacheReadPer1M`, `reasoningPer1M` — falling back to `outputPer1M` for reasoning and `inputPer1M` discounts absent); unpriced components report tokens-only with a warning, never silently. Reporters render the full matrix (suite.md: one table row per model × source with all token classes + $).
 
 **Stats built-ins (definitions):**
 
 | Stat | Definition |
 |---|---|
 | `score-stats` | min / max / mean / median / stddev of scores per `(case×agent)` group (repeats > 1) |
-| `pass-rate` | passed / (passed + failed); uncompleted trials excluded (D14) and counted as `errors` = infra-error statuses + not-run `skipped` (`UNCOMPLETED_STATUSES`, §7) |
+| `pass-rate` | passed / (passed + failed); error-status trials excluded (D14) |
 | `stability` | classification per group: **stable-pass** (pass-rate ≥ threshold, tight spread), **flaky** (mixed or wide spread), **stable-fail**. A tight high band beats a wide one with the same mean. |
 | `cost-rollup` | tokens (+$ if priced) itemized: agent usage vs harness `fast`/`workhorse`/`judge`, by model — makes visible *what drives cost* (cheap agent needing many interventions vs expensive one-shot agent) |
 | `time-rollup` | full time decomposition (see below): total wall + per-phase + pure-vs-reaction split |
 
 **Time decomposition (measured, not derived by subtraction):** each trial records
 - `totalMs` — trial wall clock (lifecycle start → end) — plus per-phase walls: `workspaceMs, setupMs, provisionMs, launchMs (spawn→ready), interactMs, collectMs, evaluateMs, teardownMs`;
-- a **per-turn timeline** inside interact: `turnStart` (prompt/answer submitted) → `stopAt` (Stop signal) → `reactionDoneAt` (harness reply typed), plus `harnessPausedMs` (case-controller calls inside a turn the controller kept open with `wait`). From it: **`agentPureMs` = Σ(stopAt − turnStart − harnessPausedMs)** — the agent's own execution time, excluding ALL harness reaction — and `harnessReactMs` = Σ(reactionDoneAt − stopAt + harnessPausedMs), itemized into `harnessLlmMs` (fast/workhorse call durations) vs `harnessOverheadMs` (detection windows, typing, bookkeeping);
+- a **per-turn timeline** inside interact: `turnStart` (prompt/answer submitted) → `stopAt` (Stop signal) → `reactionDoneAt` (harness reply typed). From it: **`agentPureMs` = Σ(stopAt − turnStart)** — the agent's own execution time, excluding ALL harness reaction — and `harnessReactMs` = Σ(reactionDoneAt − stopAt), itemized into `harnessLlmMs` (fast/workhorse call durations) vs `harnessOverheadMs` (detection windows, typing, bookkeeping);
 - **every record is keyed by concrete model id, not just role**: each usage record AND each LLM duration record carries the exact `provider/model` that served it (roles are labels; the model is the unit of account). `harnessLlmMs` therefore also itemizes per model, exactly like tokens/$ — so if fast=haiku and judge=sonnet, time, tokens, and cost each break down by model consistently across trial → group → suite;
 - inside evaluate: `checksMs` (deterministic) vs `judgeLlmMs`;
 - **turn metrics** (from the same per-turn timeline): `turnsTotal` (all turns), `questionTurns` (turns where the harness answered ≥1 question — counted once per turn regardless of how many questions it contained: "how many times the agent asked"), and `interruptions` (maximal runs of CONSECUTIVE question-turns collapsed to one — the choppiness measure: 3 questions back-to-back = 1 interruption; 3 questions spread across the run = 3). Recorded per trial, rolled up per group/suite.
@@ -568,10 +531,10 @@ Key `run` options (all override config; every one usable in CI):
 
 | Code | Meaning |
 |---|---|
-| `0` | all groups pass all gates; no infra-error trials (not-run `skipped` trials alongside runnable ones are allowed) |
+| `0` | all groups pass all gates; no error-status trials |
 | `1` | gate failure (score / pass-rate / flakiness) |
-| `2` | config error or total infrastructure failure (invalid config, no runnable trials — including a suite whose every trial is not-run `skipped` — or preflight failed) |
-| `3` | partial infrastructure failure: some trials ended in an infra-error status (`INFRA_ERROR_STATUSES`: `setup-error`/`launch-error`/`eval-error`/`timeout`/`agent-hung`/`agent-crash`; not `skipped`) but every gate on completed trials passes — distinguishable in CI from both "all good" and "benchmark failed" |
+| `2` | config error or total infrastructure failure (invalid config, no runnable trials, preflight failed) |
+| `3` | partial infrastructure failure: some trials ended in an error status (`setup-error`/`launch-error`/`eval-error`/`timeout`/`agent-hung`/`agent-crash`) but every gate on completed trials passes — distinguishable in CI from both "all good" and "benchmark failed" |
 
 (Gate failure takes precedence over partial-infra: if both occur, exit `1`; suite.json carries the full detail.)
 
@@ -602,7 +565,7 @@ Per-trial reported fields include: agent, case, repeat, status, verdict + score 
 - **Unit (vitest):** trajectory dialect parsers (recorded fixtures incl. real transcript samples under `docs/hooks/`), stall detector, config precedence merge, evaluators, combiner, stats, cost meter/pricing. LLM router mocked.
 - **Integration:** full `run` against mock-agent cases — fork (env-scrubbed), PTY, readiness, dialog patterns, prompt submit, structured + free-text question round-trips, transcript tail, evaluation, results-dir shape, exit codes. Deterministic, token-free, runs in CI. This is `npm run smoke`.
 - **Adapter contract tests:** per real adapter, the hook-coexistence assertion (§5.2) and a capture smoke (hooks fire, ctrl files appear, transcript tails) against the locally installed CLI. Codex additionally preflights its launch flags (§10.2).
-- **Live E2E (tagged, manual/nightly):** `tests/e2e-tests/` ships three live cases isolating prompt value from plugin value — `coding-vanilla` (plain Claude Code, bare prompt; control), `coding-vanilla-full` (plain Claude Code, prompt that explicitly asks to discover/build/run/validate) and `coding-rosetta` (Claude Code + the live, checked-in `plugins/rosetta-claude` plugin, referenced via a relative `../../../plugins/rosetta-claude` path and loaded via `--plugin-dir`) — all running the same health-endpoint coding task through the full gated lifecycle; `coding-rosetta` additionally gates on `hook-transcript-check` (§11). Each case's `src.zip` is the maintainer-provided fixture archive copied verbatim from `test-library/` (`coding-vanilla`/`coding-vanilla-full`: `spring-boot-react-mysql-not-initialized.zip`; `coding-rosetta`: `spring-boot-react-mysql-initialized.zip`, a Rosetta-pre-initialized workspace) — the archives are used as-is, never reprocessed — against the base config `tests/e2e-tests/curiocity.e2e.json`. `tests/e2e-tests/build-src-zip.mjs` is a manual-only utility for deriving a fresh fixture locally and is not part of this path. Driven by the manual `workflow_dispatch` workflow `.github/workflows/e2e-testing.yml` (verifies the live plugin is present, stages the fixtures, runs Curiocity, uploads all evidence). Requires authenticated CLIs + unsandboxed run (P10). Not part of default CI.
+- **Live E2E (tagged, manual/nightly):** `tests/e2e-tests/` ships three live cases isolating prompt value from plugin value — `coding-vanilla` (plain Claude Code, bare prompt; control), `coding-vanilla-full` (plain Claude Code, prompt that explicitly asks to discover/build/run/validate) and `coding-rosetta` (Claude Code + the live, checked-in `plugins/core-claude` plugin, referenced via a relative `../../../plugins/core-claude` path and loaded via `--plugin-dir`) — all running the same health-endpoint coding task through the full gated lifecycle; `coding-rosetta` additionally gates on `hook-transcript-check` (§11). Each case's `src.zip` is the maintainer-provided fixture archive copied verbatim from `test-library/` (`coding-vanilla`/`coding-vanilla-full`: `spring-boot-react-mysql-not-initialized.zip`; `coding-rosetta`: `spring-boot-react-mysql-initialized.zip`, a Rosetta-pre-initialized workspace) — the archives are used as-is, never reprocessed — against the base config `tests/e2e-tests/curiocity.e2e.json`. `tests/e2e-tests/build-src-zip.mjs` is a manual-only utility for deriving a fresh fixture locally and is not part of this path. Driven by the manual `workflow_dispatch` workflow `.github/workflows/e2e-testing.yml` (verifies the live plugin is present, stages the fixtures, runs Curiocity, uploads all evidence). Requires authenticated CLIs + unsandboxed run (P10). Not part of default CI.
 - **Results history (compare over time):** run output lands in the gitignored `tests/e2e-tests/.runtime/results/`; to keep a durable, comparable record, `node tests/e2e-tests/snapshot-run.mjs [<run-dir>]` copies a completed run's own artifacts **verbatim** (no hand-authored summaries) into the git-tracked `tests/e2e-tests/results-history/<run-stamp>/`, plus a factual `snapshot-meta.json` provenance stamp (source path, curiocity version, git commit + dirty flag, timestamps). Default source is the most recent run under `.runtime/results/`. Committing the snapshot is manual. Diff `suite.md`/`trial.json` across stamps to see how gates, judge scores, Manual-QA, hook coverage, tokens and cost moved; see `tests/e2e-tests/results-history/README.md`.
 
 ---
@@ -637,7 +600,6 @@ Node built-ins otherwise (`crypto.randomUUID`, `fs.watch`, `child_process.fork`)
 | **a reporter** | module in `reporters/` + register; select via `--reporter`. |
 | **a model provider** | `npm i @ai-sdk/<provider>`; one entry in `llm/providers.ts`; use `"<provider>/<model>"` in config (+ optional `pricing` entry). |
 | **a verdict policy** | new combiner + register; `"combiner"` in case config. |
-| **a scripted conversation** | a case `controller` program (§6): JSON in, one action out per event; no core changes. |
 
 ---
 

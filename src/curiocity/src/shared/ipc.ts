@@ -26,14 +26,6 @@ export const trialSpecSchema = z.object({
   caseName: z.string(),
   repeat: z.number().int().positive(),
   timeoutSec: z.number().int().positive(),
-  /** Seconds before `timeoutSec` at which the interaction stops (soft deadline). */
-  teardownGraceSec: z.number().int().nonnegative().optional(),
-  /** Fixed workspace directory (no unzip, no snapshot, never deleted). */
-  workspacePath: z.string().optional(),
-  /** Case controller (§6), run with cwd = `caseDir`. */
-  controller: z
-    .object({ command: z.string(), args: z.array(z.string()), timeoutSec: z.number().int().positive() })
-    .optional(),
   maxTurns: z.number().int().positive().optional(),
   /** Task prompt (launch argument, D15). */
   prompt: z.string(),

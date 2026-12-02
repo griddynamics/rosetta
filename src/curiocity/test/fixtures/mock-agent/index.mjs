@@ -70,12 +70,11 @@ function writeSessionStart() {
   writeFileSync(sessionStartPath, JSON.stringify(payload));
 }
 
-function appendStop(message, backgroundTasks) {
+function appendStop(message) {
   const payload = {
     session_id: sessionId,
     transcript_path: transcriptPath,
     last_assistant_message: message,
-    ...(backgroundTasks ? { background_tasks: backgroundTasks } : {}),
   };
   ensureDir(stopPath);
   appendFileSync(stopPath, `${JSON.stringify(payload)}\n`);
@@ -117,7 +116,7 @@ async function runStep(step) {
       if (step.message) appendTranscript({ type: 'assistant', text: step.message });
       // A `task_complete` marker (like Codex's) makes done deterministic (no LLM).
       if (step.complete) appendTranscript({ type: 'lifecycle', name: 'task_complete' });
-      appendStop(step.message ?? '', step.backgroundTasks);
+      appendStop(step.message ?? '');
       break;
     case 'spin': {
       const frames = ['|', '/', '-', '\\'];
@@ -137,14 +136,6 @@ async function runStep(step) {
     case 'sleep':
       await sleep(step.ms ?? 0);
       break;
-    case 'usage':
-      appendTranscript({
-        type: 'usage',
-        inputTokens: step.inputTokens ?? 0,
-        outputTokens: step.outputTokens ?? 0,
-        ...(step.model ? { model: step.model } : {}),
-      });
-      break;
     case 'exit':
       appendTranscript({ type: 'usage', inputTokens: 100, outputTokens: 50 });
       process.exit(step.code ?? 0);
@@ -155,15 +146,10 @@ async function runStep(step) {
 }
 
 async function idleUntilTerminated() {
-  // Wait for the harness's terminate() (`/exit`) after the scene completes. A scene
-  // with `"ignoreExit": true` ignores `/exit`, SIGHUP and SIGTERM (only SIGKILL ends it).
-  if (scene.ignoreExit) {
-    process.on('SIGHUP', () => {});
-    process.on('SIGTERM', () => {});
-  }
+  // Wait for the harness's terminate() (`/exit`) after the scene completes.
   for (;;) {
     const line = await readLine();
-    if (line.trim() === '/exit' && !scene.ignoreExit) {
+    if (line.trim() === '/exit') {
       appendTranscript({ type: 'usage', inputTokens: 100, outputTokens: 50 });
       process.exit(0);
     }

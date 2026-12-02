@@ -95,20 +95,6 @@ describe('runSuite (orchestrator)', () => {
     expect(loaded.suite.gate?.exitCode).toBe(ExitCode.OK);
   });
 
-  it('usage served by several models → trial cost.agentByModel per model; cost.agent is the total', async () => {
-    const inputs = buildInputs({
-      profiles: { mock: mockProfile('usage-by-model.json') },
-      cases: [{ name: 'models', agents: ['mock'] }],
-    });
-    const res = await runSuite(inputs);
-    expect(res.trials.map((t) => t.status)).toEqual(['passed']);
-    const cost = loadRun(res.runDir).trials[0]!.cost!;
-    expect(cost.agentByModel?.['mock-main']).toMatchObject({ input: 1010, output: 202 });
-    expect(cost.agentByModel?.['mock-sub']).toMatchObject({ input: 300, output: 40 });
-    // The mock's exit line carries no model: it counts in the total only.
-    expect(cost.agent).toMatchObject({ input: 1410, output: 292 });
-  });
-
   it('setup-error trial → excluded from gates, vacuous pass + error status → exit 3', async () => {
     const inputs = buildInputs({
       profiles: { mock: mockProfile('clean.json') },

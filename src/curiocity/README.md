@@ -90,7 +90,7 @@ curiocity validate --source <dir>             # discovery dry-run + P10 prefligh
 | `config.json` | Agents, timeout, repeats, evaluators, provisioning, setup/teardown. |
 | `qna.md` | Policy for answering the agent's genuine questions — approvals, denials, and a hard "if unsure, abort". Consumed only by the answering LLM. |
 | `evaluation.md` | Prose rubric for the LLM judge, passed verbatim. Deterministic checks do NOT live here. |
-| `src.zip` | Source archive unzipped into the workspace before launch. "From scratch" tasks ship a minimal/empty zip. Not needed when `config.json` sets `workspace.path`. |
+| `src.zip` | Source archive unzipped into the workspace before launch. "From scratch" tasks ship a minimal/empty zip. |
 
 **Inline case:** `--prompt <file|text>` (+ optional `--qna`, `--eval`, `--src`, `--agent`) builds the same case in memory. Missing pieces get neutral defaults; evaluation is off unless `--evaluate` + `--eval`.
 
@@ -103,7 +103,7 @@ An evaluator that **throws** (e.g. the judge's model key returns `insufficient_q
 - **`file-exists`** — globs that must / must-not exist in the final workspace.
 - **`command`** — run a build/test/lint string via shell; assert the exit code. Optional `timeoutSec` bounds execution (default 60 seconds); a timeout is reported as a failed evaluator result.
 - **`trajectory-check`** — assert `tool_call` events matched a pattern (the "did our plugin actually run" gate). `toolPattern` is one regex or a per-agent map.
-- **`hook-transcript-check`** — proves a Claude Code **plugin's own hooks** fired, distinct from Curiocity's always-present capture hooks. Version-agnostic: derives the expected hook events dynamically from whatever the live, checked-in `plugins/rosetta-claude/hooks/hooks.json` declares — today just `SessionStart`, so the check verifies `SessionStart` fired the plugin's own command; if the plugin later declares `PreToolUse`/`PostToolUse`/etc., the check adapts automatically, no doc or code change needed. It then scans the run's raw transcript for `system` entries whose `subtype` ends `_hook_summary` and confirms each expected event both fired and ran the plugin's own command (matched by `.js` script basename, or a `hookSpecificOutput` token for printf-style `SessionStart` hooks). Params: `pluginManifest`, `ignoreEvents` (default `["PostCompact"]`), `requireCommands` (default `true`); emits `hook_events_{declared,checked,fired,plugin_matched}` metrics. The event→subtype mapping itself is empirically confirmed only for `Stop` → `stop_hook_summary`; other event names fall back to the same snake_case + `_hook_summary` pattern — which is why it fails loud, rather than silently passing, if the transcript has zero recognizable `*_hook_summary` entries.
+- **`hook-transcript-check`** — proves a Claude Code **plugin's own hooks** fired, distinct from Curiocity's always-present capture hooks. Version-agnostic: derives the expected hook events dynamically from whatever the live, checked-in `plugins/core-claude/hooks/hooks.json` declares — today just `SessionStart`, so the check verifies `SessionStart` fired the plugin's own command; if the plugin later declares `PreToolUse`/`PostToolUse`/etc., the check adapts automatically, no doc or code change needed. It then scans the run's raw transcript for `system` entries whose `subtype` ends `_hook_summary` and confirms each expected event both fired and ran the plugin's own command (matched by `.js` script basename, or a `hookSpecificOutput` token for printf-style `SessionStart` hooks). Params: `pluginManifest`, `ignoreEvents` (default `["PostCompact"]`), `requireCommands` (default `true`); emits `hook_events_{declared,checked,fired,plugin_matched}` metrics. The event→subtype mapping itself is empirically confirmed only for `Stop` → `stop_hook_summary`; other event names fall back to the same snake_case + `_hook_summary` pattern — which is why it fails loud, rather than silently passing, if the transcript has zero recognizable `*_hook_summary` entries.
 - **`llm-judge`** — judge model scores 0–100 from `evaluation.md` + distilled trajectory + produced artifacts (`artifacts` globs, size-capped) + QnA log. The result also carries `confidenceLevel` (0–100, self-reported — the judge's own estimate of how solid its verdict is, required in its output schema) and `perplexityLevel` (0–100, measured from token logprobs over the generated output when the provider exposes them; absent otherwise, e.g. Anthropic models — warned once per model per run, never an error).
 - **`external`** — run any program that reads a JSON object (file **paths**, not blobs) on stdin and prints this object on stdout:
 
@@ -132,15 +132,6 @@ Example (from [`demo/cases/healthcheck/config.json`](./demo/cases/healthcheck/co
 
 The default combiner `gated-mean`: every `gate:true` result must pass (else the trial fails with score capped), then the verdict score is the weighted mean of scored results vs `passThreshold` (default 60).
 
-More case fields:
-
-- **`workspace: { "path": "~/dir" }`** — run in this existing directory (`~`/`$HOME` expanded; a relative path resolves against the case folder) instead of a fresh temp dir with `src.zip`. No source snapshot or diff is made (`workspace.diff` says `fixed workspace: not computed`), and the directory is never deleted. Cells that share the path run one at a time.
-- **`teardownGraceSec`** (default 600, capped at a quarter of `timeoutSec`) — the interaction stops this long before `timeoutSec` (status `timeout`), so teardown runs and the trial's artifacts are written before the hard kill. This also applies to existing cases that do not set it (a 1800 s trial now ends its interaction at 1350 s); `"teardownGraceSec": 0` keeps the interaction running up to the hard kill.
-
-- **`controller: { "command", "args"?, "timeoutSec"? }`** — a program that drives the conversation: it gets every final-message Stop (`event: "stop"`) and the first freeze window (`event: "idle"`) as JSON on stdin (cwd = the case folder) and answers one action: `send` (type a message), `wait`, `end`, or `usage` (capture the CLI's usage screen, then call again with `event: "usage"`). The fast classifier and the free-text workhorse are then not used; menus still go to the workhorse. A failed call makes the trial `eval-error`. Details: [`docs/architecture.md` §6](docs/architecture.md#6-interaction-engine).
-
-Profile `command` and `envSet` values also take a leading `~`/`$HOME`. For `claude-code`, an `envSet.CLAUDE_CONFIG_DIR` moves the preflight check and the transcript fallback to that dir.
-
 ## Configuration
 
 Precedence, lowest to highest: **built-in defaults < top-level config (`--config`, default `./curiocity.config.json`) < case `config.json` < CLI flags.** Provisioning merges by name (same name overrides, new adds). Setup/teardown arrays concatenate (top-level first).
@@ -150,10 +141,10 @@ Top-level config sketch:
 ```jsonc
 {
   "codingagents": { "claude-code": { /* profile */ }, "codex": { /* profile */ } },
-  "models":  { "fast": "anthropic/claude-haiku-5-5", "workhorse": "anthropic/claude-sonnet-5-5" },
+  "models":  { "fast": "anthropic/claude-haiku-4-5", "workhorse": "anthropic/claude-sonnet-5" },
   "pricing": {                                      // optional; enables $ in cost-rollup
-    "anthropic/claude-haiku-5-5":  { "inputPer1M": 0.10, "outputPer1M": 0.50 },
-    "anthropic/claude-sonnet-5-5": { "inputPer1M": 2.0, "outputPer1M": 10.0 }
+    "anthropic/claude-haiku-4-5":  { "inputPer1M": 1.0, "outputPer1M": 5.0 },
+    "anthropic/claude-sonnet-5": { "inputPer1M": 3.0, "outputPer1M": 15.0 }
   },
   "provision": { "mcps": [], "plugins": [] },
   "setup": [], "teardown": [],
@@ -169,17 +160,15 @@ Top-level config sketch:
 
 ## Models, effort & cost
 
-Three harness roles map to `"provider/model"` strings: `fast` (high-frequency classification), `workhorse` (question replies), `judge` (defaults to workhorse). Providers: `anthropic`, `openai` (add one = dependency + a line in `llm/providers.ts`), and the keyless `claude-cli`.
+Three harness roles map to `"provider/model"` strings: `fast` (high-frequency classification), `workhorse` (question replies), `judge` (defaults to workhorse). Providers: `anthropic`, `openai` (add one = dependency + a line in `llm/providers.ts`).
 
-**`claude-cli/<model>`** (e.g. `claude-cli/claude-opus-5-5`) needs no API key: each call runs one `claude -p` on PATH with the user's own Claude Code login. The call is isolated: no settings sources, no MCP servers, no slash commands, no tools, no session file, an empty temp cwd, and an env without `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CONFIG_DIR`, `CLAUDECODE` and `CLAUDE_CODE*` (so an API key forwarded for the agent never switches it to API billing). A role's system text goes to `--system-prompt`; a structured call adds `--json-schema` and validates the reply. Tokens are the requested model's `modelUsage` entry. The dollar cost is the CLI's own `total_cost_usd` (cost source `runner`), stored per role in `cost.roleCostUsd`, together with the `claude --version` in `cost.runnerVersions`; `cost-rollup` uses it instead of the `pricing` map. Each call takes a few seconds.
-
-**Canonical current Anthropic model ids** (use these exactly; don't invent variants): Haiku 5.5 = `claude-haiku-5-5`, Sonnet 5.5 = `claude-sonnet-5-5`, Opus 5.5 = `claude-opus-5-5`. Curiocity's harness-role strings take an `anthropic/` provider prefix (e.g. `anthropic/claude-sonnet-5-5`); the agent's own `agentModel` field takes the bare id (e.g. `claude-sonnet-5-5`).
+**Canonical current Anthropic model ids** (use these exactly; don't invent variants): Haiku 4.5 = `claude-haiku-4-5`, Sonnet 5 = `claude-sonnet-5`, Opus 4.8 = `claude-opus-4-8`. Curiocity's harness-role strings take an `anthropic/` provider prefix (e.g. `anthropic/claude-sonnet-5`); the agent's own `agentModel` field takes the bare id (e.g. `claude-sonnet-5`).
 
 The **agent's own model/effort** is a separate dimension from the harness roles: set `agentModel`/`agentEffort` on the profile, per-case, or via `--agent-model`/`--agent-effort`.
 
 **Cost policy — track and warn, never abort.** Aborting mid-suite contaminates benchmark results.
-- Cheap tier is the default for the bulk of testing: Claude Code on **Sonnet at low reasoning effort** (supports auto permission mode; Haiku does not), Codex on **gpt-6-luna**. Reserve smarter/full-effort models for final validation.
-- Token counts are always reported. Dollar amounts come from the config `pricing` map, or for `claude-cli` roles from the CLI's own reported cost; unpriced models report tokens-only with a warning.
+- Cheap tier is the default for the bulk of testing: Claude Code on **Sonnet at low reasoning effort** (supports auto permission mode; Haiku does not), Codex on **gpt-5.4-mini**. Reserve smarter/full-effort models for final validation.
+- Token counts are always reported. Dollar amounts come only from the config `pricing` map; unpriced models report tokens-only with a warning.
 - An optional `budgetUsd` over-budget warns once and keeps going.
 
 **Keys.** Resolved once at startup, held in memory, shipped to workers over IPC, masked in logs, never written to disk. Per provider, precedence is `CURIOCITY_<PROVIDER>_KEY` then the provider-standard var (e.g. `ANTHROPIC_API_KEY`), checked first in the environment, then in a `.env` file in the current working directory. A provider with no key is fine unless a role actually needs it.
@@ -195,7 +184,7 @@ Computed per `(case × agent)` group and suite-wide, from stored trial JSON (so 
 - **`score-stats`** — min/max/mean/median/stddev of scores (repeats > 1).
 - **`pass-rate`** — passed / (passed + failed); error-status trials excluded.
 - **`stability`** — stable-pass / flaky / stable-fail per group.
-- **`cost-rollup`** — tokens (+$ if priced) itemized per model × per source (agent vs harness fast/workhorse/judge). Only the `$` total is additive across models. For Claude Code the agent's tokens include its subagents' transcripts and are split per model, so a subagent on another model is priced at that model's rate.
+- **`cost-rollup`** — tokens (+$ if priced) itemized per model × per source (agent vs harness fast/workhorse/judge). Only the `$` total is additive across models.
 - **`time-rollup`** — measured decomposition: total wall + per-phase walls, plus `agentPureMs` (agent execution, excluding all harness reaction) vs `harnessReactMs` (LLM time per model vs overhead), and turn metrics (`turnsTotal`, `questionTurns`, `interruptions`).
 
 ## Exit codes
@@ -234,7 +223,7 @@ npm run smoke      # integration only: full fork+PTY loop against the mock agent
 
 Contract tests against your locally installed CLIs: `npm run contract:claude`, `npm run contract:codex`. Live E2E is manual/nightly and needs authenticated CLIs.
 
-**E2E suite** (`tests/e2e-tests/`): two live cases — `coding-vanilla` (plain Claude Code, control) and `coding-rosetta` (Claude Code + the live, checked-in `plugins/rosetta-claude` plugin, referenced via a relative `../../../plugins/rosetta-claude` path and loaded via `--plugin-dir`) — both run the same health-endpoint coding task through the full gated lifecycle; `coding-rosetta` additionally gates on `hook-transcript-check`. Each case's `src.zip` is the maintainer-provided fixture archive copied verbatim from `test-library/`: `coding-vanilla` uses `spring-boot-react-mysql-not-initialized.zip`, `coding-rosetta` uses `spring-boot-react-mysql-initialized.zip` (a Rosetta-pre-initialized workspace) — neither archive is reprocessed. Both run against the base config `tests/e2e-tests/curiocity.e2e.json`. `tests/e2e-tests/build-src-zip.mjs` is a manual-only utility for deriving a fresh fixture locally; it is not used by the workflow or any automated path. The manual `.github/workflows/e2e-testing.yml` workflow (`workflow_dispatch`) verifies the live plugin is present, stages the fixtures, runs Curiocity, and uploads all evidence.
+**E2E suite** (`tests/e2e-tests/`): two live cases — `coding-vanilla` (plain Claude Code, control) and `coding-rosetta` (Claude Code + the live, checked-in `plugins/core-claude` plugin, referenced via a relative `../../../plugins/core-claude` path and loaded via `--plugin-dir`) — both run the same health-endpoint coding task through the full gated lifecycle; `coding-rosetta` additionally gates on `hook-transcript-check`. Each case's `src.zip` is the maintainer-provided fixture archive copied verbatim from `test-library/`: `coding-vanilla` uses `spring-boot-react-mysql-not-initialized.zip`, `coding-rosetta` uses `spring-boot-react-mysql-initialized.zip` (a Rosetta-pre-initialized workspace) — neither archive is reprocessed. Both run against the base config `tests/e2e-tests/curiocity.e2e.json`. `tests/e2e-tests/build-src-zip.mjs` is a manual-only utility for deriving a fresh fixture locally; it is not used by the workflow or any automated path. The manual `.github/workflows/e2e-testing.yml` workflow (`workflow_dispatch`) verifies the live plugin is present, stages the fixtures, runs Curiocity, and uploads all evidence.
 
 ### Known `npm audit` findings
 

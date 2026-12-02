@@ -2,8 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { AgentProfile, TopLevelConfig } from '../config/schema';
-import { claudeConfigDir } from '../agents/claude-code/transcript-path';
+import type { TopLevelConfig } from '../config/schema';
 import { resolveAgentProfile } from './profile';
 
 /**
@@ -13,9 +12,8 @@ import { resolveAgentProfile } from './profile';
  * expensive-to-diagnose failure mode). `run` and `validate` therefore fail fast, with
  * a clear message, when the home an adapter needs is not writeable.
  *
- * - `claude-code` writes its transcript/history under its config dir — the profile's
- *   `envSet.CLAUDE_CONFIG_DIR` when set, else `~/.claude` (P9) — so that dir (or, when
- *   it does not exist yet, `$HOME` for the default dir) must be writeable.
+ * - `claude-code` writes its transcript/history under `~/.claude` (P9), so that dir
+ *   (or `$HOME` when it does not exist yet) must be writeable.
  * - `codex` runs under a per-trial throwaway `CODEX_HOME` created under the OS temp
  *   dir (§10.2), so temp must be writeable (the "create the throwaway home" check).
  *
@@ -58,16 +56,16 @@ function probeTempCreatable(): string | null {
 }
 
 /**
- * Resolve the profiles for a set of agent ids (via the D13 profile merge), so
- * preflight checks each real agent's home once. Unknown / unconfigured agents are
- * ignored here (they surface as `skipped` cells at matrix build).
+ * Resolve the distinct adapter ids for a set of agent ids (via the D13 profile merge),
+ * so preflight checks each real agent's home exactly once. Unknown / unconfigured
+ * agents are ignored here (they surface as `skipped` cells at matrix build).
  */
-function profilesFor(agentIds: string[], topLevel: TopLevelConfig): AgentProfile[] {
-  const out: AgentProfile[] = [];
+function adapterIdsFor(agentIds: string[], topLevel: TopLevelConfig): Set<string> {
+  const out = new Set<string>();
   for (const id of new Set(agentIds)) {
     try {
       const profile = resolveAgentProfile(id, topLevel);
-      if (profile) out.push(profile);
+      if (profile) out.add(profile.adapter);
     } catch {
       // A profile that fails to resolve is a config error surfaced elsewhere; the
       // preflight does not need to check a home for it.
@@ -77,25 +75,18 @@ function profilesFor(agentIds: string[], topLevel: TopLevelConfig): AgentProfile
 }
 
 export function preflightAgentHomes(agentIds: string[], topLevel: TopLevelConfig): PreflightResult {
-  const real = profilesFor(agentIds, topLevel).filter((p) => p.adapter !== 'mock');
+  const adapters = adapterIdsFor(agentIds, topLevel);
+  const real = [...adapters].filter((a) => a !== 'mock');
   if (real.length === 0) return { ok: true, skipped: true, errors: [] };
 
   const errors: string[] = [];
-  const checked = new Set<string>();
-  for (const profile of real) {
-    if (profile.adapter === 'claude-code') {
-      const defaultHome = join(homedir(), '.claude');
-      const configDir = claudeConfigDir(homedir(), profile.envSet);
-      if (checked.has(`claude-code ${configDir}`)) continue;
-      checked.add(`claude-code ${configDir}`);
-      // The default dir may not exist yet (claude creates it): then $HOME must be
-      // writeable. A configured dir must exist and be writeable.
-      const target = configDir === defaultHome && !existsSync(defaultHome) ? homedir() : configDir;
-      const err = probeWriteable(target, false);
-      if (err) errors.push(`claude-code: agent home not writeable — ${err} (P10: the harness must run unsandboxed so claude can persist its transcript under ${configDir})`);
-    } else if (profile.adapter === 'codex') {
-      if (checked.has('codex')) continue;
-      checked.add('codex');
+  for (const adapter of real) {
+    if (adapter === 'claude-code') {
+      const claudeHome = join(homedir(), '.claude');
+      const target = existsSync(claudeHome) ? claudeHome : homedir();
+      const err = probeWriteable(target, target === claudeHome);
+      if (err) errors.push(`claude-code: agent home not writeable — ${err} (P10: the harness must run unsandboxed so claude can persist its transcript under ~/.claude)`);
+    } else if (adapter === 'codex') {
       const err = probeTempCreatable();
       if (err) errors.push(`codex: ${err} (P10: the harness must run unsandboxed so codex can write its per-trial CODEX_HOME + rollout transcript)`);
     }

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { ConfigError } from '../../shared/errors';
@@ -17,7 +17,7 @@ import type {
   TranscriptSource,
   TrialContext,
 } from '../types';
-import { claudeConfigDir, computeTranscriptPath } from './transcript-path';
+import { computeTranscriptPath } from './transcript-path';
 import { CLAUDE_CODE_DEFAULT_PROFILE } from './profile';
 import {
   renderConversation,
@@ -43,16 +43,6 @@ import {
 
 /** Filename of the `--settings` layer written into the ctrl dir (see `renderHooks`). */
 const SETTINGS_FILENAME = 'settings.json';
-/** Claude Code's `/usage` panel is up (2.1.305 shows "Usage by model" / "Total cost"). */
-const USAGE_PANEL_RE = /Usage by model|Total cost/;
-const USAGE_PANEL_WAIT_MS = 15_000;
-const USAGE_PANEL_SETTLE_MS = 2_000;
-/** Claude Code's exit confirmation while background work runs (2.1.305). */
-const EXIT_DIALOG_RE = /Background work is running/;
-/** How long `terminate` watches for that dialog after typing `/exit`. */
-const EXIT_DIALOG_WAIT_MS = 3000;
-/** Filename of the status-line capture in the ctrl dir (profile `captureStatusLine`). */
-export const STATUSLINE_FILENAME = 'statusline.json';
 
 function currentEnv(): Record<string, string> {
   const out: Record<string, string> = {};
@@ -69,7 +59,7 @@ function num(v: unknown): number {
 // --- Claude session-JSONL dialect (grounded in real transcripts) ------------
 // Each line is one JSON object. Lines of interest:
 //   { type:'user',      message:{ role, content: string | ContentItem[] }, timestamp, … }
-//   { type:'assistant', message:{ id, role, content: ContentItem[], usage }, timestamp, … }
+//   { type:'assistant', message:{ role, content: ContentItem[], usage }, timestamp, … }
 // ContentItem: { type:'text', text } | { type:'thinking', … } |
 //              { type:'tool_use', id, name, input } | { type:'tool_result', tool_use_id, content }
 // Assistant `message.usage` carries `input_tokens`/`output_tokens` (+ cache fields).
@@ -91,8 +81,6 @@ interface ClaudeUsage {
   cache_creation_input_tokens?: number;
 }
 interface ClaudeMessage {
-  id?: string;
-  model?: string;
   role?: string;
   content?: string | ClaudeContentItem[];
   usage?: ClaudeUsage;
@@ -139,7 +127,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
    * (docs/hooks/claude-code.md: `args` omitted → shell form) and stays POSIX-only.
    */
   async renderHooks(spec: CanonicalHookSpec, ctx: TrialContext): Promise<LaunchFragment> {
-    const settings: Record<string, unknown> = {
+    const settings = {
       hooks: {
         SessionStart: [
           { hooks: [{ type: 'command', command: `cat > '${spec.sessionStart.writeTo}'` }] },
@@ -149,16 +137,6 @@ export class ClaudeCodeAdapter implements AgentAdapter {
         ],
       },
     };
-    // Profile `captureStatusLine`: Claude Code pipes its status-line JSON (session
-    // `cost.total_cost_usd`, model, context window) to this command on each UI render.
-    // The file is a live cost readout; it updates only on a render, so it can lag the
-    // session's real cost while the agent is idle.
-    if (ctx.profile.captureStatusLine === true) {
-      settings.statusLine = {
-        type: 'command',
-        command: `cat > '${join(ctx.ctrlDir, STATUSLINE_FILENAME)}'`,
-      };
-    }
     return {
       files: [{ path: join(ctx.ctrlDir, SETTINGS_FILENAME), content: JSON.stringify(settings, null, 2) }],
     };
@@ -218,25 +196,19 @@ export class ClaudeCodeAdapter implements AgentAdapter {
     const vars = templateVars(ctx);
     const modelArgs = ctx.profile.agentModel ? ['--model', ctx.profile.agentModel] : [];
     const effortArgs = ctx.profile.agentEffort ? ['--effort', ctx.profile.agentEffort] : [];
-    const base = currentEnv();
-    const env = filterAgentEnv(base, ctx.profile.envRemove, ctx.profile.envSet);
-    if (base.CURIOCITY_CLAUDE_CI_OAUTH === '1' && base.CLAUDE_CODE_OAUTH_TOKEN) {
-      env.CLAUDE_CODE_OAUTH_TOKEN = base.CLAUDE_CODE_OAUTH_TOKEN;
-    }
     return {
       args: [...ctx.profile.args.map((a) => applyTemplate(a, vars)), ...modelArgs, ...effortArgs],
       // Read the LIVE process env (not the ctx): stripping CLAUDECODE/CLAUDE_CODE* here
       // is exactly what lets a claude launched from inside a Claude Code session persist
       // its own transcript instead of running as a nested child (§10.1).
-      env,
+      env: filterAgentEnv(currentEnv(), ctx.profile.envRemove, ctx.profile.envSet),
     };
   }
 
   /**
    * Resolve the transcript source: the `SessionStart` payload's `transcript_path` is
-   * authoritative (§10.1); the computed `<config dir>/projects/<encoded-cwd>/<sid>.jsonl`
-   * is the fallback (used when the ctrl file never appeared). The config dir is the
-   * profile's `envSet.CLAUDE_CONFIG_DIR` when set, else `~/.claude`.
+   * authoritative (§10.1); the computed `~/.claude/projects/<encoded-cwd>/<sid>.jsonl`
+   * is the fallback (used when the ctrl file never appeared).
    */
   async locateTranscript(ctx: TrialContext): Promise<TranscriptSource> {
     const startPath = join(ctx.ctrlDir, 'session-start.json');
@@ -250,14 +222,11 @@ export class ClaudeCodeAdapter implements AgentAdapter {
         // fall through to the computed fallback
       }
     }
-    const home = homedir();
-    const configDir = claudeConfigDir(home, ctx.profile.envSet);
-    return { path: computeTranscriptPath(home, ctx.workspace, ctx.sessionId, configDir), kind: 'fallback' };
+    return { path: computeTranscriptPath(homedir(), ctx.workspace, ctx.sessionId), kind: 'fallback' };
   }
 
   parseEvents(raw: string): TrajectoryEvent[] {
     const events: TrajectoryEvent[] = [];
-    const usageByMessageId = new Map<string, TrajectoryEvent>();
     for (const line of raw.split('\n')) {
       const trimmed = line.trim();
       if (trimmed === '') continue;
@@ -297,33 +266,18 @@ export class ClaudeCodeAdapter implements AgentAdapter {
           // cache tiers (cache read/creation are reported separately), and thinking
           // is folded INTO `output_tokens` (no separate reasoning class). So the
           // classes are already disjoint — map straight across; `raw` keeps the
-          // native object. `model` and `messageId` key the per-model split and the
-          // dedup across the main and subagent transcripts (`usageEvents`).
-          const usageEvent: TrajectoryEvent = {
+          // native object.
+          events.push({
             ts,
             kind: 'usage',
-            payload: {
-              ...makeUsage({
-                input: num(u.input_tokens),
-                output: num(u.output_tokens),
-                cacheRead: num(u.cache_read_input_tokens),
-                cacheWrite: num(u.cache_creation_input_tokens),
-                raw: u,
-              }),
-              ...(typeof msg.model === 'string' && msg.model !== '' ? { model: msg.model } : {}),
-              ...(typeof msg.id === 'string' ? { messageId: msg.id } : {}),
-            },
-          };
-          // Claude Code writes one line per content block of an API response. Those
-          // lines share `message.id` and each repeats the response's `usage`, so keep
-          // ONE usage event per id (the last copy) — else a response is counted once
-          // per block. A line without an id still counts on its own.
-          if (typeof msg.id === 'string') {
-            const earlier = usageByMessageId.get(msg.id);
-            if (earlier !== undefined) events.splice(events.lastIndexOf(earlier), 1);
-            usageByMessageId.set(msg.id, usageEvent);
-          }
-          events.push(usageEvent);
+            payload: makeUsage({
+              input: num(u.input_tokens),
+              output: num(u.output_tokens),
+              cacheRead: num(u.cache_read_input_tokens),
+              cacheWrite: num(u.cache_creation_input_tokens),
+              raw: u,
+            }),
+          });
         }
       } else if (obj.type === 'user') {
         const content = msg.content;
@@ -358,7 +312,6 @@ export class ClaudeCodeAdapter implements AgentAdapter {
       transcript_path?: string;
       last_assistant_message?: string | null;
       effort?: { level?: unknown };
-      background_tasks?: unknown;
     };
     try {
       obj = JSON.parse(trimmed);
@@ -375,9 +328,6 @@ export class ClaudeCodeAdapter implements AgentAdapter {
       ...(obj.transcript_path !== undefined ? { transcriptPath: obj.transcript_path } : {}),
       lastAssistantMessage: obj.last_assistant_message ?? null,
       ...(effort !== undefined ? { effort } : {}),
-      // Running subagents/shells at this Stop (verified on 2.1.305: `background_tasks:
-      // [{id, type: "subagent"|"shell", status, description, …}]`).
-      ...(Array.isArray(obj.background_tasks) ? { backgroundTasks: obj.background_tasks } : {}),
     };
   }
 
@@ -505,50 +455,6 @@ export class ClaudeCodeAdapter implements AgentAdapter {
     await session.write('\r'); // Enter selects the highlighted option
   }
 
-  /**
-   * Usage events to count for the session: the main transcript's plus every subagent
-   * transcript's. Claude Code writes each subagent's API responses to
-   * `<transcript dir>/<session id>/subagents/agent-*.jsonl`, never to the main file, so
-   * the main file alone misses the subagents' tokens. Each response is counted once
-   * by `message.id` across all files.
-   *
-   * The result is still a floor: Claude Code also bills side requests that it writes
-   * to no transcript (they re-read the main conversation from the prompt cache). The
-   * runner's own `/usage` totals include them.
-   */
-  usageEvents(events: TrajectoryEvent[], transcriptPath: string): TrajectoryEvent[] {
-    const out: TrajectoryEvent[] = [];
-    const seen = new Set<string>();
-    const take = (list: TrajectoryEvent[]): void => {
-      for (const e of list) {
-        if (e.kind !== 'usage') continue;
-        const id = (e.payload as { messageId?: unknown } | undefined)?.messageId;
-        if (typeof id === 'string') {
-          if (seen.has(id)) continue;
-          seen.add(id);
-        }
-        out.push(e);
-      }
-    };
-    take(events);
-    if (!transcriptPath.endsWith('.jsonl')) return out;
-    const dir = join(transcriptPath.slice(0, -'.jsonl'.length), 'subagents');
-    let names: string[] = [];
-    try {
-      names = readdirSync(dir).filter((n) => n.startsWith('agent-') && n.endsWith('.jsonl')).sort();
-    } catch {
-      return out; // no subagents directory: the session spawned no subagent
-    }
-    for (const name of names) {
-      try {
-        take(this.parseEvents(readFileSync(join(dir, name), 'utf8')));
-      } catch {
-        // an unreadable subagent file is skipped; the others still count
-      }
-    }
-    return out;
-  }
-
   extractUsage(events: TrajectoryEvent[]): AgentUsage {
     const usage = zeroUsage();
     for (const e of events) {
@@ -557,48 +463,9 @@ export class ClaudeCodeAdapter implements AgentAdapter {
     return usage;
   }
 
-  /**
-   * Capture Claude Code's `/usage` screen (session cost, tokens per model) while the
-   * agent is idle: type `/usage`, let the slash menu settle, Enter, wait for the panel
-   * (its "Usage by model" block, or up to a timeout), take the rendered screen, Esc.
-   * While the panel is open Claude Code holds background-task updates, so it stays
-   * open only for the capture.
-   */
-  async captureUsageScreen(session: TerminalSession): Promise<string> {
-    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    await session.write('/usage');
-    await sleep(800);
-    await session.write('\r');
-    const deadline = Date.now() + USAGE_PANEL_WAIT_MS;
-    let screen = session.snapshot();
-    while (Date.now() < deadline && !USAGE_PANEL_RE.test(screen)) {
-      await sleep(250);
-      screen = session.snapshot();
-    }
-    await sleep(USAGE_PANEL_SETTLE_MS); // the per-model lines render after the header
-    screen = session.snapshot();
-    await session.write('\x1b');
-    await sleep(500);
-    return screen;
-  }
-
-  /**
-   * End the session cleanly (§10.1): type the `/exit` slash command. While background
-   * work runs (subagents, shells), Claude Code first asks "Background work is
-   * running" (1. Exit and stop tasks — the highlighted default, 2. Move to background
-   * and exit, 3. Stay): Enter confirms option 1. The engine's exit wait escalates to
-   * SIGKILL if the CLI still does not exit.
-   */
+  /** End the session cleanly (§10.1): type the `/exit` slash command. */
   async terminate(session: TerminalSession): Promise<void> {
     await session.write('/exit\r');
-    const deadline = Date.now() + EXIT_DIALOG_WAIT_MS;
-    while (!session.hasExited && Date.now() < deadline) {
-      if (EXIT_DIALOG_RE.test(session.snapshot())) {
-        await session.write('\r');
-        return;
-      }
-      await new Promise((r) => setTimeout(r, 100));
-    }
   }
 
   /**

@@ -22,10 +22,6 @@ export interface CostRecord {
   usage: Usage;
   /** Wall-clock spent in this router call (ms); feeds the `harnessLlmMs` breakdown. */
   durationMs: number;
-  /** Cost the runner reported for the call (CLI-backed providers), in USD. */
-  costUsd?: number;
-  /** Version of the runner that served the call. */
-  runnerVersion?: string;
 }
 
 /** The harness LLM roles that carry token/cost accounting (§12). */
@@ -38,38 +34,8 @@ export { zeroUsage } from '../shared/trajectory';
 export class CostMeter {
   readonly records: CostRecord[] = [];
 
-  record(
-    role: Role,
-    model: string,
-    usage: Usage,
-    durationMs = 0,
-    runner: { costUsd?: number; runnerVersion?: string } = {},
-  ): void {
-    this.records.push({
-      role,
-      model,
-      usage: makeUsage(usage),
-      durationMs,
-      ...(runner.costUsd !== undefined ? { costUsd: runner.costUsd } : {}),
-      ...(runner.runnerVersion !== undefined ? { runnerVersion: runner.runnerVersion } : {}),
-    });
-  }
-
-  /** Runner-reported USD per role (only roles with at least one such call appear). */
-  runnerCostByRole(): Partial<Record<Role, number>> {
-    const out: Partial<Record<Role, number>> = {};
-    for (const r of this.records) {
-      if (r.costUsd === undefined) continue;
-      out[r.role] = (out[r.role] ?? 0) + r.costUsd;
-    }
-    return out;
-  }
-
-  /** Runner version per model, for models served by a CLI-backed provider. */
-  runnerVersions(): Record<string, string> {
-    const out: Record<string, string> = {};
-    for (const r of this.records) if (r.runnerVersion !== undefined) out[r.model] = r.runnerVersion;
-    return out;
+  record(role: Role, model: string, usage: Usage, durationMs = 0): void {
+    this.records.push({ role, model, usage: makeUsage(usage), durationMs });
   }
 
   /** Total wall-clock spent in all router calls (ms) — the `harnessLlmMs` total. */

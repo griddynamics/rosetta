@@ -136,23 +136,19 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
   try {
     // --- Step 1: workspace ---------------------------------------------------
     const workspaceStart = Date.now();
-    // A fixed workspace (`spec.workspacePath`) is used as is: no unzip, no snapshot,
-    // and it is never deleted (see retention below).
-    workspace = spec.workspacePath ?? createWorkspace();
+    workspace = createWorkspace();
     ctrlDir = createCtrlDir();
     scriptEnv.workspace = workspace;
     scriptEnv.ctrlDir = ctrlDir;
-    if (spec.workspacePath === undefined) {
-      try {
-        if (spec.srcZipPath) await unzipSource(spec.srcZipPath, workspace);
-        else if (spec.srcDir) copySource(spec.srcDir, workspace);
-      } catch (err) {
-        status = 'launch-error';
-        log('workspace prep failed', { error: (err as Error).message });
-        throw new LifecycleHandled();
-      }
-      snapshot = snapshotSource(workspace);
+    try {
+      if (spec.srcZipPath) await unzipSource(spec.srcZipPath, workspace);
+      else if (spec.srcDir) copySource(spec.srcDir, workspace);
+    } catch (err) {
+      status = 'launch-error';
+      log('workspace prep failed', { error: (err as Error).message });
+      throw new LifecycleHandled();
     }
+    snapshot = snapshotSource(workspace);
     phases.workspaceMs = Date.now() - workspaceStart;
 
     // --- Step 2: setup -------------------------------------------------------
@@ -233,24 +229,10 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
       router,
       qnaPolicy: spec.qna,
       maxWallClockMs: opts.maxWallClockMs ?? spec.timeoutSec * 1000 + 10_000,
-      // Soft deadline (C2): the interaction ends here (outcome `timeout`), so teardown
-      // and the artifacts run before the parent's hard kill at `timeoutSec`.
-      deadlineAt: softDeadlineAt(startedAt, spec.timeoutSec, spec.teardownGraceSec),
       ...(spec.maxTurns !== undefined ? { maxTurns: spec.maxTurns } : {}),
       ...(opts.pollIntervalMs !== undefined ? { pollIntervalMs: opts.pollIntervalMs } : {}),
       ...(opts.onQna ? { onQna: opts.onQna } : {}),
       ...(spawnedAt !== undefined ? { spawnedAt } : {}),
-      ...(spec.controller
-        ? {
-            controller: {
-              config: spec.controller,
-              // The controller's relative paths resolve against its case folder.
-              cwd: spec.caseDir ?? process.cwd(),
-              env: opts.baseEnv,
-            },
-          }
-        : {}),
-      harnessCostUsd: () => Object.values(meter.runnerCostByRole()).reduce((s, v) => s + (v ?? 0), 0),
       log,
     });
     const interactStart = Date.now();
@@ -269,11 +251,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
 
     // --- Step 6: collect -----------------------------------------------------
     const collectStart = Date.now();
-    const diff = snapshot
-      ? await computeDiff(snapshot, workspace)
-      : spec.workspacePath !== undefined
-        ? FIXED_WORKSPACE_DIFF_NOTE
-        : '';
+    const diff = snapshot ? await computeDiff(snapshot, workspace) : '';
     artifacts.trajectory = interaction.events;
     const rawTranscript = readIfExists(interaction.transcriptPath);
     if (rawTranscript !== undefined) artifacts.rawTranscript = rawTranscript;
@@ -292,15 +270,8 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     }
     phases.collectMs = Date.now() - collectStart;
 
-    // A failed case controller (§6) ends the run without a valid judgement: the
-    // trial is `eval-error` and the evaluators are not run.
-    if (interaction.controller?.error !== undefined) {
-      evalError = true;
-      log('controller failed: trial is eval-error', { error: interaction.controller.error });
-    }
-
     // --- Step 7: evaluate (§11 pipeline + combiner) --------------------------
-    if (interaction.outcome === 'done' && spec.evaluate && !evalError) {
+    if (interaction.outcome === 'done' && spec.evaluate) {
       const evalStart = Date.now();
       const evalOut = await runEvaluatorPipeline({
         enabled: true,
@@ -374,18 +345,15 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
   // `totalMs` (Part 3.3 sanity: this cleanup used to fall OUTSIDE every phase).
   const retentionStart = Date.now();
   let workspacePath: string | undefined;
-  const keep = shouldKeepWorkspace(status, spec.keepWorkspace);
-  if (spec.workspacePath !== undefined) {
-    workspacePath = spec.workspacePath; // fixed workspace: never deleted
-  } else if (workspace) {
-    if (keep) {
+  if (workspace) {
+    if (shouldKeepWorkspace(status, spec.keepWorkspace)) {
       workspacePath = workspace;
     } else {
       removeDir(workspace);
     }
   }
   if (snapshot) removeDir(snapshot);
-  if (ctrlDir && !keep) removeDir(ctrlDir);
+  if (ctrlDir && !workspacePath) removeDir(ctrlDir);
   phases.teardownMs += Date.now() - retentionStart;
 
   // Cost block (§12): agent usage + harness usage itemized per role, each keyed to a
@@ -393,22 +361,14 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
   // the agent's own model where the CLI reported it (SessionStart payload).
   const harness = meter.byRole();
   const harnessModels = meter.modelsByRole();
-  const roleCostUsd = meter.runnerCostByRole();
-  const runnerVersions = meter.runnerVersions();
   const models: Record<string, string> = { ...harnessModels };
   if (interaction?.agentModel) models.agent = interaction.agentModel;
   const cost: TrialResultInput['cost'] = {
     agent: agentUsage,
-    ...(interaction?.usageByModel ? { agentByModel: interaction.usageByModel } : {}),
     ...(harness.fast ? { fast: harness.fast } : {}),
     ...(harness.workhorse ? { workhorse: harness.workhorse } : {}),
     ...(harness.judge ? { judge: harness.judge } : {}),
     ...(Object.keys(models).length > 0 ? { models } : {}),
-    ...(Object.keys(roleCostUsd).length > 0 ? { roleCostUsd } : {}),
-    ...(Object.keys(runnerVersions).length > 0 ? { runnerVersions } : {}),
-    ...(interaction?.controller && interaction.controller.costUsd > 0
-      ? { controllerCostUsd: interaction.controller.costUsd }
-      : {}),
   };
 
   // Time decomposition (§12): agentPureMs is MEASURED from the per-turn timeline (not
@@ -447,7 +407,6 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     ...(turnMetrics ? { turnMetrics } : {}),
     qna,
     cost,
-    ...(interaction?.controller ? { controller: interaction.controller } : {}),
     ...(agentModelRecord ? { agentModel: agentModelRecord } : {}),
     ...(agentEffortRecord ? { agentEffort: agentEffortRecord } : {}),
     ...(transcriptSourceLabel ? { transcriptSource: transcriptSourceLabel } : {}),
@@ -476,23 +435,6 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
   };
 
   return { result: trialResultSchema.parse(resultInput), artifacts };
-}
-
-/** Default reserve before the hard kill for an orderly end (teardown + artifacts). */
-export const DEFAULT_TEARDOWN_GRACE_SEC = 600;
-
-/** Note written as `workspace.diff` for a fixed workspace (no source snapshot exists). */
-export const FIXED_WORKSPACE_DIFF_NOTE = 'fixed workspace: not computed\n';
-
-/**
- * Soft trial deadline (epoch ms): the instant the interaction must stop so teardown
- * and the trial artifacts still run before the parent's hard kill at `timeoutSec`.
- * The grace is `teardownGraceSec` (default 600 s), capped at a quarter of `timeoutSec`
- * so a short trial keeps most of its time for the agent.
- */
-export function softDeadlineAt(startedAt: number, timeoutSec: number, teardownGraceSec?: number): number {
-  const graceSec = Math.min(teardownGraceSec ?? DEFAULT_TEARDOWN_GRACE_SEC, Math.floor(timeoutSec / 4));
-  return startedAt + (timeoutSec - graceSec) * 1000;
 }
 
 /** Internal control-flow marker: a lifecycle step already set a terminal status. */

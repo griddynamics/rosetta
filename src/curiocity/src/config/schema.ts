@@ -54,9 +54,6 @@ export const agentProfileSchema = z.object({
   freeze: freezeSchema.default({ windowMs: 10_000 }),
   dialogPatterns: z.array(dialogRuleSchema).optional(),
   models: partialModelRolesSchema.optional(),
-  /** claude-code only: write the CLI's status-line JSON (live session cost) to
-   *  `<ctrlDir>/statusline.json` on each UI render. Other adapters ignore it. */
-  captureStatusLine: z.boolean().optional(),
 });
 export type AgentProfile = z.infer<typeof agentProfileSchema>;
 
@@ -137,34 +134,10 @@ export const topLevelConfigSchema = z.object({
 });
 export type TopLevelConfig = z.infer<typeof topLevelConfigSchema>;
 
-// --- Case controller (§6) ----------------------------------------------------
-/** External program that drives the conversation per event (see interaction/controller.ts). */
-export const controllerConfigSchema = z.object({
-  command: z.string().min(1),
-  args: z.array(z.string()).default([]),
-  /** Per-call cap (default 8 h); a running call is also killed at the soft deadline. */
-  timeoutSec: z.number().int().positive().default(28_800),
-});
-export type ControllerConfig = z.infer<typeof controllerConfigSchema>;
-
 // --- Case config.json (§9) ---------------------------------------------------
 export const caseConfigSchema = z.object({
-  agents: z.array(z.string().min(1)).min(1).refine(
-    (agents) => new Set(agents).size === agents.length,
-    { message: 'agent IDs must be unique' },
-  ),
+  agents: z.array(z.string().min(1)).min(1),
   timeoutSec: z.number().int().positive().optional(),
-  /** Seconds reserved before `timeoutSec` for an orderly end: the interaction stops
-   *  this long before the hard kill so teardown and the trial artifacts still run.
-   *  Default 600, capped at a quarter of `timeoutSec`. */
-  teardownGraceSec: z.number().int().nonnegative().optional(),
-  /** Fixed workspace: run in this existing directory (`~`/`$HOME` expanded) instead of
-   *  a fresh temp dir with `src.zip` unzipped. No `src.zip`, no source snapshot, no
-   *  diff; the directory is never deleted. Cells sharing a path run one at a time. */
-  workspace: z.object({ path: z.string().min(1) }).optional(),
-  /** Case controller (§6): every final-message Stop and the first freeze window go to
-   *  this program (cwd = case folder) instead of the fast classifier and workhorse. */
-  controller: controllerConfigSchema.optional(),
   maxTurns: z.number().int().positive().optional(),
   repeats: z.number().int().positive().optional(),
   provision: provisionSchema.optional(),

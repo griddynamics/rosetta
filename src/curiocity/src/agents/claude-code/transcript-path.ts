@@ -1,7 +1,6 @@
 import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { expandHome } from '../../shared/paths';
 
 /**
  * Computed-fallback transcript path for the `claude-code` adapter (§10.1).
@@ -31,21 +30,9 @@ export function encodeCwd(cwd: string): string {
   return resolved.replace(/\//g, '-');
 }
 
-/**
- * Claude Code's config dir for a session: `CLAUDE_CONFIG_DIR` from the profile's
- * `envSet` (home-expanded) when set, else `<home>/.claude`.
- */
-export function claudeConfigDir(home: string, envSet?: Record<string, string>): string {
-  const set = envSet?.['CLAUDE_CONFIG_DIR'];
-  return set !== undefined && set !== '' ? expandHome(set, home) : join(home, '.claude');
-}
-
-/**
- * Compute `<config dir>/projects/<encoded-cwd>/<session-id>.jsonl` (§10.1 fallback).
- * The config dir is `configDir` when given, else `<home>/.claude`.
- */
-export function computeTranscriptPath(home: string, cwd: string, sessionId: string, configDir?: string): string {
-  return join(configDir ?? join(home, '.claude'), 'projects', encodeCwd(cwd), `${sessionId}.jsonl`);
+/** Compute `~/.claude/projects/<encoded-cwd>/<session-id>.jsonl` (§10.1 fallback). */
+export function computeTranscriptPath(home: string, cwd: string, sessionId: string): string {
+  return join(home, '.claude', 'projects', encodeCwd(cwd), `${sessionId}.jsonl`);
 }
 
 /** Convenience overload using the current user's home. */

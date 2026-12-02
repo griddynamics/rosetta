@@ -170,11 +170,11 @@ export RUN="$SB/runs/small-storage-conditions/claude-code/rosetta-flow"   # this
 **Step 2. Start from the zips and open the report** (terminal 2):
 
 ```bash
-{ [[ "$(node -v 2>/dev/null)" == v24.* ]] || nvm use 24; } &&
+nvm use 24 &&
 $B from-zips && $B setup && $B start && sleep 60 && $B health &&
 rm -rf "$RUN" && mkdir -p "$RUN" && cp "$SB/templates/run-report-small.md" "$RUN/report.md" &&
-sed -i.bak -e 's|^run_id:.*|run_id: S-CC-06|' -e 's|^method:.*|method: rosetta|' -e 's|^runner:.*|runner: claude-code|' \
-  -e 's|^model:.*|model: claude-sonnet-5-5|' -e 's|^start_tag:.*|start_tag: rosetta-v1|' -e 's|^setup_mark:.*|setup_mark: official|' "$RUN/report.md" && rm "$RUN/report.md.bak"
+sed -i '' -e 's|^run_id:.*|run_id: S-CC-06|' -e 's|^method:.*|method: rosetta|' -e 's|^runner:.*|runner: claude-code|' \
+  -e 's|^model:.*|model: claude-sonnet-5-5|' -e 's|^start_tag:.*|start_tag: rosetta-v1|' -e 's|^setup_mark:.*|setup_mark: official|' "$RUN/report.md"
 ```
 
 **Step 3. Isolation check** (terminal 2):
@@ -183,8 +183,7 @@ sed -i.bak -e 's|^run_id:.*|run_id: S-CC-06|' -e 's|^method:.*|method: rosetta|'
 { echo "CLAUDE_CONFIG_DIR=$CLAUDE_CONFIG_DIR"; claude --version; node -v; cat "$CLAUDE_CONFIG_DIR/settings.json"
   claude plugin list; claude mcp list; ls "$CLAUDE_CONFIG_DIR/skills" 2>/dev/null || echo "(no skills dir)"
   for p in "$CLAUDE_CONFIG_DIR"/CLAUDE.md "$CLAUDE_CONFIG_DIR"/agents "$CLAUDE_CONFIG_DIR"/commands "$CLAUDE_CONFIG_DIR"/hooks; do [ -e "$p" ] && echo "user-level: $p"; done
-  grep -o '"sandbox": *{[^}]*}' "$CLAUDE_CONFIG_DIR/settings.json" || echo "sandbox: NOT SET"
-  for policy in "/Library/Application Support/ClaudeCode/managed-settings.json" /etc/claude-code/managed-settings.json /etc/claude-code/managed-settings.d/*.json; do [ -f "$policy" ] && echo "managed settings present: $policy"; done
+  grep -o '"sandbox": *{[^}]*}' "$CLAUDE_CONFIG_DIR/settings.json" || echo "sandbox: NOT SET"; [ -e "/Library/Application Support/ClaudeCode/managed-settings.json" ] && echo "managed settings present: /Library/Application Support/ClaudeCode/managed-settings.json"
   RULES="$SB/baseline-instructions.md"   # the team rules file (BENCHMARKS.md 3.3)
   for r in saleor saleor-dashboard react-storefront; do
     cmp -s "$RULES" "$BENCH_DIR/$r/CLAUDE.md" && echo "$r: CLAUDE.md = baseline rules" || echo "$r: CLAUDE.md DIFFERS"

@@ -2,7 +2,6 @@ import { accessSync, constants, statSync } from 'node:fs';
 import { delimiter, isAbsolute, join } from 'node:path';
 import { minimatch } from './minimatch';
 import { AGENT_API_KEY_ALLOWLIST } from '../orchestrator/env';
-import { expandHome } from '../shared/paths';
 import type { AgentAdapter, CanonicalHookSpec, LaunchFragment, LaunchPlan, TrialContext } from './types';
 
 /**
@@ -31,8 +30,7 @@ export function templateVars(ctx: TrialContext): Record<string, string> {
 
 /**
  * Build the agent PTY env from a base env by applying `envRemove` glob patterns
- * (stripped) then `envSet` (added/overridden; a value starting with `~`/`$HOME` is
- * home-expanded, since no shell expands config JSON). This is the ONLY env the agent
+ * (stripped) then `envSet` (added/overridden). This is the ONLY env the agent
  * process sees; the base is already the Curion's allow-listed env (§4), so secrets
  * cannot reach the agent even by accident.
  *
@@ -56,7 +54,7 @@ export function filterAgentEnv(
     out[key] = value;
   }
   if (envSet) {
-    for (const [key, value] of Object.entries(envSet)) out[key] = expandHome(value);
+    for (const [key, value] of Object.entries(envSet)) out[key] = value;
   }
   return out;
 }
@@ -111,8 +109,7 @@ function mergeFragments(command: string, fragments: LaunchFragment[]): LaunchPla
 
 /**
  * The standard `prepare()` body (§5.2): renderHooks → renderProvisioning →
- * buildLaunch, merged in that order. The command is the templated `profile.command`,
- * home-expanded (`~/…`, `$HOME/…`).
+ * buildLaunch, merged in that order. The command is the templated `profile.command`.
  */
 export async function composeLaunchPlan(
   adapter: AgentAdapter,
@@ -122,6 +119,6 @@ export async function composeLaunchPlan(
   const hooks = await adapter.renderHooks(hookSpec, ctx);
   const provisioning = await adapter.renderProvisioning(ctx.provision, ctx);
   const launch = adapter.buildLaunch(ctx);
-  const command = expandHome(applyTemplate(ctx.profile.command, templateVars(ctx)));
+  const command = applyTemplate(ctx.profile.command, templateVars(ctx));
   return mergeFragments(command, [hooks, provisioning, launch]);
 }

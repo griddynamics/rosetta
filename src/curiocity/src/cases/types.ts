@@ -18,10 +18,8 @@ export interface CaseDefinition {
   qna: string;
   /** Judge rubric text, verbatim; undefined when evaluation is off (§8). */
   evaluation?: string;
-  /** Path to `src.zip` for discovered cases (absent for a fixed workspace). */
+  /** Path to `src.zip` for discovered cases. */
   srcZipPath?: string;
-  /** Fixed workspace directory (`config.workspace.path`, home-expanded). */
-  workspacePath?: string;
   /** Inline `--src <dir>` source directory (ephemeral cases). */
   srcDir?: string;
   /** Validated case config. */

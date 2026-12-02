@@ -25,38 +25,6 @@ export const trialStatusSchema = z.enum([
 ]);
 export type TrialStatus = z.infer<typeof trialStatusSchema>;
 
-/**
- * The trial status persisted as `skipped` means **not run**: the matrix cell was never
- * attempted because no runnable spec could be built for it (e.g. an agent id with
- * neither a built-in default nor a `codingagents` entry). No workspace, no agent, no
- * evaluation. It is NOT "evaluation skipped" — a trial that ran but was not evaluated
- * (`--no-evaluate`, no evaluators) is persisted as `passed` with no verdict (§7).
- *
- * The on-disk spelling stays `skipped` (trial.json / suite.json / reports read by
- * `curiocity report` on older runs); code refers to it through this name.
- */
-export const NOT_RUN_STATUS = 'skipped' satisfies TrialStatus;
-
-/**
- * Infra-error statuses: the trial was ATTEMPTED and the harness/infra broke before a
- * valid verdict (setup, launch, evaluator crash, timeout, hang, crash). Any of these
- * drives the gatekeeper's partial-infra exit code 3 (§13).
- *
- * The not-run status (`skipped`, see `NOT_RUN_STATUS`) is deliberately absent: a cell
- * that was never attempted is a configuration outcome, not an infrastructure failure.
- * It stays non-fatal at the gate when other trials ran; an all-not-run suite exits 2
- * ("no runnable trials"). Compare `UNCOMPLETED_STATUSES` (stats/types.ts), the
- * report's `errors` count, which DOES include not-run trials.
- */
-export const INFRA_ERROR_STATUSES: ReadonlySet<TrialStatus> = new Set<TrialStatus>([
-  'setup-error',
-  'launch-error',
-  'eval-error',
-  'timeout',
-  'agent-hung',
-  'agent-crash',
-]);
-
 /** One named metric emitted by an evaluator (§11 `external`): value normalized 0-100.
  *  `confidenceLevel`/`perplexityLevel` are optional per-metric fields (§5.4), each 0-100. */
 export const evalMetricSchema = z.object({
@@ -131,10 +99,6 @@ export type Verdict = z.infer<typeof verdictSchema>;
 export const costBlockSchema = z
   .object({
     agent: usageSchema.optional(),
-    /** The agent's usage split per model that served it (main agent + subagents may
-     *  run different models). When present, `cost-rollup` prices each model with its
-     *  own pricing entry instead of pricing `agent` as `models.agent`. */
-    agentByModel: z.record(usageSchema).optional(),
     fast: usageSchema.optional(),
     workhorse: usageSchema.optional(),
     judge: usageSchema.optional(),
@@ -142,14 +106,6 @@ export const costBlockSchema = z
     /** Resolved model string per source (`agent` + each harness role) — the model is
      *  the unit of account for $/token/time itemization (§12). */
     models: z.record(z.string()).optional(),
-    /** USD per harness role as reported by the serving runner itself (CLI-backed
-     *  providers such as `claude-cli`; cost source "runner"). `cost-rollup` uses it
-     *  for that role instead of pricing its tokens. */
-    roleCostUsd: z.record(z.number()).optional(),
-    /** Runner version per harness model (e.g. `claude --version` for `claude-cli/*`). */
-    runnerVersions: z.record(z.string()).optional(),
-    /** USD the case controller reported for its own LLM calls (cost source "runner"). */
-    controllerCostUsd: z.number().nonnegative().optional(),
   })
   .passthrough();
 
@@ -161,29 +117,8 @@ export const turnTimingSchema = z.object({
   /** True when the harness answered ≥1 question this turn (a "question turn", §12).
    *  Drives the turn metrics; optional so pre-M6.6 timelines still validate. */
   question: z.boolean().optional(),
-  /** Harness time spent inside this open turn (controller calls that answered `wait`):
-   *  subtracted from the agent's time, added to the harness's (§12). */
-  harnessPausedMs: z.number().nonnegative().optional(),
 });
 export type TurnTiming = z.infer<typeof turnTimingSchema>;
-
-/** Case-controller record (§6): every call with its duration, the controller's own
- *  end status (e.g. `infra-fail`) and its failure, if any. */
-export const controllerRecordSchema = z.object({
-  calls: z.array(
-    z.object({
-      event: z.string(),
-      action: z.string(),
-      kind: z.string().optional(),
-      startedAt: z.number(),
-      ms: z.number().nonnegative(),
-      costUsd: z.number().nonnegative().optional(),
-    }),
-  ),
-  status: z.string().optional(),
-  error: z.string().optional(),
-  costUsd: z.number().nonnegative(),
-});
 
 /**
  * Full time decomposition (§12) — every leg MEASURED, not derived by subtraction.
@@ -235,8 +170,6 @@ export const trialResultSchema = z.object({
   turnMetrics: turnMetricsSchema.optional(),
   qna: z.array(qnaEntrySchema).default([]),
   cost: costBlockSchema.optional(),
-  /** Case-controller record (§6), when the case has a controller. */
-  controller: controllerRecordSchema.optional(),
   timings: timeBlockSchema.optional(),
   /** Requested-vs-observed agent-CLI model + mismatch flag (§5.2, M6.6). */
   agentModel: agentModelRecordSchema.optional(),

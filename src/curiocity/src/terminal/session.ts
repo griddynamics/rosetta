@@ -219,11 +219,10 @@ export class TerminalSession {
     return this.pane.snapshot();
   }
 
-  /** Signal the agent process (default: node-pty's default, SIGHUP). */
-  kill(signal?: NodeJS.Signals): void {
+  kill(): void {
     if (this.exited) return;
     try {
-      this.pty.kill(signal);
+      this.pty.kill();
     } catch {
       // Process already gone; ignore.
     }

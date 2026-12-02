@@ -30,8 +30,6 @@ export interface CanonicalStopSignal {
    *  live, docs/hooks/claude-code.md); adapters without it leave this undefined. Recorded
    *  as `agentEffort.observed` and compared against the requested value like agentModel. */
   effort?: string;
-  /** Background tasks still running at this Stop (Claude Code `background_tasks`). */
-  backgroundTasks?: unknown[];
 }
 
 export interface FileToWrite {
@@ -151,23 +149,10 @@ export interface AgentAdapter {
     question: StructuredQuestion,
     answer: string,
   ): Promise<void>;
-  /**
-   * Optional: the usage events to count for the whole session, given the main
-   * trajectory and its transcript path. An adapter whose CLI writes some API
-   * responses outside the main transcript (Claude Code subagent transcripts) adds
-   * them here. Without it the engine counts the main trajectory's usage events.
-   */
-  usageEvents?(events: TrajectoryEvent[], transcriptPath: string): TrajectoryEvent[];
   /** Extract the agent's own token usage from the trajectory (cost accounting). */
   extractUsage(events: TrajectoryEvent[]): AgentUsage;
   /** End the session cleanly (e.g. type `/exit`, send key). */
   terminate(session: TerminalSession): Promise<void>;
-  /**
-   * Optional: open the CLI's own usage screen while the agent is idle, return its
-   * rendered text, and close it (Claude Code `/usage`). Used by the case controller's
-   * `usage` action for the runner's own token and cost totals.
-   */
-  captureUsageScreen?(session: TerminalSession): Promise<string>;
 
   /**
    * Build human-readable transcript "views" from this agent's OWN raw transcript

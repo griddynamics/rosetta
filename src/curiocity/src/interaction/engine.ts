@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import type { AgentProfile, ControllerConfig } from '../config/schema';
+import type { AgentProfile } from '../config/schema';
 import type { ModelRouter } from '../shared/model-router';
-import { usageByModel, type QnaEntry, type TrajectoryEvent, type Usage } from '../shared/trajectory';
+import type { QnaEntry, TrajectoryEvent, Usage } from '../shared/trajectory';
 import type { AgentAdapter, CanonicalStopSignal, TrialContext } from '../agents/types';
 import type { TerminalSession } from '../terminal/session';
 import { ChangeMonitor } from './change-monitor';
@@ -13,14 +13,6 @@ import {
   composeStructuredAnswer,
 } from './classify';
 import { extractJsonObjectStrings } from './stop-reader';
-import {
-  ControllerDeadlineError,
-  ControllerError,
-  runController,
-  type ControllerCall,
-  type ControllerEvent,
-  type ControllerOutput,
-} from './controller';
 
 /**
  * Interaction engine (§6) — the Curion-side turn loop / state machine
@@ -44,18 +36,6 @@ export interface TurnTiming {
   stopAt: number;
   reactionDoneAt: number;
   question: boolean;
-  /** Controller time inside this open turn (calls that answered `wait`), §12. */
-  harnessPausedMs?: number;
-}
-
-/** What the case controller did in this interaction (§6). */
-export interface ControllerRecord {
-  calls: ControllerCall[];
-  /** The controller's own end status (`end.status`), e.g. `infra-fail`. */
-  status?: string;
-  /** Set when a controller call failed (nonzero exit, bad JSON, timeout). */
-  error?: string;
-  costUsd: number;
 }
 
 export interface InteractionResult {
@@ -64,9 +44,6 @@ export interface InteractionResult {
   qna: QnaEntry[];
   events: TrajectoryEvent[];
   usage: Usage;
-  /** The same usage split per model that served it (adapters that report a model per
-   *  response, e.g. Claude Code). Absent when no usage event carries a model. */
-  usageByModel?: Record<string, Usage>;
   /** Rendered snapshots captured at key moments (evidence, §7 collect). */
   screens: string[];
   transcriptPath: string;
@@ -84,8 +61,6 @@ export interface InteractionResult {
   /** Reasoning effort the CLI reported running at (latest Stop-hook `effort`), when any
    *  turn's stop payload carried it (§5.2). Undefined for adapters with no effort surface. */
   agentEffort?: string;
-  /** Present when the case has a controller. */
-  controller?: ControllerRecord;
 }
 
 export interface EngineDeps {
@@ -97,9 +72,6 @@ export interface EngineDeps {
   qnaPolicy: string;
   maxTurns?: number;
   maxWallClockMs?: number;
-  /** Absolute soft deadline (epoch ms, same clock as `now`): past it the turn loop
-   *  ends the agent with outcome `timeout` (C2). */
-  deadlineAt?: number;
   pollIntervalMs?: number;
   now?: () => number;
   onQna?: (entry: QnaEntry) => void;
@@ -112,16 +84,9 @@ export interface EngineDeps {
    *  `run()` when the caller doesn't know a precise spawn instant (e.g. a bare unit
    *  test constructing the engine directly). */
   spawnedAt?: number;
-  /** Case controller (§6): with it, every final-message Stop and the first freeze
-   *  window go to this program instead of the fast classifier / workhorse. */
-  controller?: { config: ControllerConfig; cwd: string; env?: NodeJS.ProcessEnv };
-  /** Runner-reported harness LLM cost so far (USD), passed to the controller. */
-  harnessCostUsd?: () => number;
 }
 
 const DEFAULT_POLL_MS = 25;
-/** A controller may ask for the usage screen at most this many times in a row. */
-const MAX_USAGE_SNAPSHOTS_IN_A_ROW = 3;
 export const DEFAULT_MAX_TURNS = 100;
 const TERMINATE_GRACE_MS = 2000;
 
@@ -143,25 +108,13 @@ export class InteractionEngine {
   private readonly qnaPolicy: string;
   private readonly maxTurns: number;
   private readonly maxWallClockMs: number;
-  private readonly deadlineAt: number | undefined;
   private readonly pollMs: number;
   private readonly now: () => number;
   private readonly onQna: ((entry: QnaEntry) => void) | undefined;
   private readonly log: (msg: string, fields?: Record<string, unknown>) => void;
   private readonly spawnedAt: number | undefined;
-  private readonly controller: EngineDeps['controller'];
-  private readonly harnessCostUsd: () => number;
 
   private readonly qna: QnaEntry[] = [];
-  // --- Case controller state (§6) ---------------------------------------------
-  private readonly controllerCalls: ControllerCall[] = [];
-  private controllerStatus: string | undefined;
-  private controllerError: string | undefined;
-  private controllerCostUsd = 0;
-  /** Controller time spent inside the current open turn (`wait` answers). */
-  private pendingPausedMs = 0;
-  private lastStopMessage: string | null = null;
-  private lastBackgroundTasks: unknown[] = [];
   private readonly screens: string[] = [];
   private readonly firedDialogs = new Set<string>();
   private readonly stopPath: string;
@@ -185,14 +138,7 @@ export class InteractionEngine {
    *  `answered` (we typed a reply to a question) both marks this a question turn (§12
    *  turn metrics) and advances the next turn's start — the two always coincide. */
   private recordTurn(stopAt: number, reactionDoneAt: number, answered: boolean): void {
-    this.timeline.push({
-      turnStart: this.currentTurnStart,
-      stopAt,
-      reactionDoneAt,
-      question: answered,
-      ...(this.pendingPausedMs > 0 ? { harnessPausedMs: this.pendingPausedMs } : {}),
-    });
-    this.pendingPausedMs = 0;
+    this.timeline.push({ turnStart: this.currentTurnStart, stopAt, reactionDoneAt, question: answered });
     if (answered) this.currentTurnStart = reactionDoneAt;
   }
 
@@ -205,14 +151,11 @@ export class InteractionEngine {
     this.qnaPolicy = deps.qnaPolicy;
     this.maxTurns = deps.maxTurns ?? DEFAULT_MAX_TURNS;
     this.maxWallClockMs = deps.maxWallClockMs ?? 10 * 60_000;
-    this.deadlineAt = deps.deadlineAt;
     this.pollMs = deps.pollIntervalMs ?? DEFAULT_POLL_MS;
     this.now = deps.now ?? Date.now;
     this.onQna = deps.onQna;
     this.log = deps.log ?? (() => {});
     this.spawnedAt = deps.spawnedAt;
-    this.controller = deps.controller;
-    this.harnessCostUsd = deps.harnessCostUsd ?? (() => 0);
     this.stopPath = join(this.ctx.ctrlDir, 'stop.jsonl');
   }
 
@@ -334,30 +277,16 @@ export class InteractionEngine {
   }
 
   /** Await PTY exit up to a grace, then hard-kill. */
-  /**
-   * Wait up to `graceMs` for the agent to exit after `terminate()`; then signal it
-   * (SIGHUP), and if it is still alive after another `graceMs`, SIGKILL it. A CLI in
-   * a modal state can ignore the softer signals (observed: Claude Code 2.1.305 in its
-   * "Background work is running" exit dialog ignores SIGTERM).
-   */
   private async awaitExit(graceMs: number): Promise<void> {
-    const waitFor = async (ms: number): Promise<void> => {
-      const deadline = this.now() + ms;
-      while (!this.session.hasExited && this.now() < deadline) {
-        await this.sleep(this.pollMs);
-      }
-    };
-    await waitFor(graceMs);
-    if (this.session.hasExited) return;
-    this.session.kill();
-    await waitFor(graceMs);
-    if (this.session.hasExited) return;
-    this.log('agent ignored the exit signal: SIGKILL');
-    this.session.kill('SIGKILL');
+    const deadline = this.now() + graceMs;
+    while (!this.session.hasExited && this.now() < deadline) {
+      await this.sleep(this.pollMs);
+    }
+    if (!this.session.hasExited) this.session.kill();
   }
 
   // --- Readiness (launching → ready) -----------------------------------------
-  private async waitForReadiness(): Promise<'ready' | 'agent-crash' | 'timeout'> {
+  private async waitForReadiness(): Promise<'ready' | 'agent-crash'> {
     const monitor = new ChangeMonitor();
     const banner = this.profile.readiness.bannerPattern;
     const bannerRe = banner ? new RegExp(banner) : null;
@@ -365,9 +294,6 @@ export class InteractionEngine {
     for (;;) {
       if (this.session.hasExited) return 'agent-crash';
       if (this.now() - start > this.maxWallClockMs) return 'agent-crash';
-      // The soft deadline covers readiness too: a CLI that never becomes ready still
-      // ends with an orderly `timeout` (teardown + artifacts), not the hard kill.
-      if (this.deadlineAt !== undefined && this.now() >= this.deadlineAt) return 'timeout';
       const snapshot = this.session.snapshot();
       this.processDialogPatterns(snapshot);
       if (bannerRe && bannerRe.test(snapshot)) {
@@ -403,13 +329,6 @@ export class InteractionEngine {
     // row 4 (deterministic): a `working` continuation is NOT a turn boundary — the
     // agent is still executing, so we don't close the turn (currentTurnStart holds).
     if (base === 'working') return 'keep-waiting';
-    // Case controller (§6): it classifies and answers every final-message Stop; no
-    // fast classifier, no completion marker, no workhorse here.
-    if (this.controller) {
-      this.lastStopMessage = signal.lastAssistantMessage;
-      this.lastBackgroundTasks = signal.backgroundTasks ?? [];
-      return this.applyController('stop', stopAt);
-    }
     if (base === 'done') {
       this.recordTurn(stopAt, this.now(), false); // row 3 (deterministic)
       return 'terminate';
@@ -485,9 +404,8 @@ export class InteractionEngine {
         return { action: 'answered' };
       }
     }
-    // Row 5: screen-reader/hybrid only — classify the settled screen. A case controller
-    // owns completion and free-text replies, so the screen is never classified then.
-    if (!this.controller && (this.profile.strategy === 'screen-reader' || this.profile.strategy === 'hybrid')) {
+    // Row 5: screen-reader/hybrid only — classify the settled screen.
+    if (this.profile.strategy === 'screen-reader' || this.profile.strategy === 'hybrid') {
       const kind = await classifyScreen(this.router, snapshot);
       if (kind === 'input-prompt') {
         const answer = await composeFreeTextAnswer(this.router, this.qnaPolicy, snapshot, snapshot);
@@ -511,19 +429,15 @@ export class InteractionEngine {
     let agentPureMs = 0;
     let harnessReactMs = 0;
     for (const t of this.timeline) {
-      const paused = t.harnessPausedMs ?? 0;
-      agentPureMs += Math.max(0, t.stopAt - t.turnStart - paused);
-      harnessReactMs += Math.max(0, t.reactionDoneAt - t.stopAt) + paused;
+      agentPureMs += Math.max(0, t.stopAt - t.turnStart);
+      harnessReactMs += Math.max(0, t.reactionDoneAt - t.stopAt);
     }
-    const usageEvents = this.adapter.usageEvents?.(events, this.transcriptPath) ?? events;
-    const byModel = usageByModel(usageEvents);
     return {
       outcome,
       turnCount: this.turnCount,
       qna: this.qna,
       events,
-      usage: this.adapter.extractUsage(usageEvents),
-      ...(Object.keys(byModel).length > 0 ? { usageByModel: byModel } : {}),
+      usage: this.adapter.extractUsage(events),
       screens: this.screens,
       transcriptPath: this.transcriptPath,
       transcriptSource: this.transcriptSource,
@@ -533,137 +447,7 @@ export class InteractionEngine {
       readyMs: this.readyMs,
       ...(this.agentModel !== undefined ? { agentModel: this.agentModel } : {}),
       ...(this.agentEffort !== undefined ? { agentEffort: this.agentEffort } : {}),
-      ...(this.controller
-        ? {
-            controller: {
-              calls: this.controllerCalls,
-              ...(this.controllerStatus !== undefined ? { status: this.controllerStatus } : {}),
-              ...(this.controllerError !== undefined ? { error: this.controllerError } : {}),
-              costUsd: this.controllerCostUsd,
-            },
-          }
-        : {}),
     };
-  }
-
-  // --- Case controller (§6) ---------------------------------------------------
-
-  /**
-   * End the session after a controller call failed: the soft deadline cut it →
-   * outcome `timeout`; a controller error (nonzero exit, bad JSON, call timeout) →
-   * outcome `done` with `controller.error` set (the lifecycle marks the trial
-   * `eval-error`). Returns undefined for any other error (rethrown by the caller).
-   */
-  private async endOnControllerFailure(err: unknown): Promise<InteractionResult | undefined> {
-    if (!(err instanceof ControllerDeadlineError) && !(err instanceof ControllerError)) return undefined;
-    this.log(err instanceof ControllerDeadlineError ? 'soft deadline reached during a controller call' : 'controller failed', {
-      error: (err as Error).message,
-    });
-    this.screens.push(this.session.snapshot());
-    await this.adapter.terminate(this.session);
-    await this.awaitExit(TERMINATE_GRACE_MS);
-    return this.buildResult(err instanceof ControllerDeadlineError ? 'timeout' : 'done');
-  }
-
-  private timingSoFar(): { agentPureMs: number; harnessReactMs: number; elapsedMs: number } {
-    let agentPureMs = 0;
-    let harnessReactMs = 0;
-    for (const t of this.timeline) {
-      const paused = t.harnessPausedMs ?? 0;
-      agentPureMs += Math.max(0, t.stopAt - t.turnStart - paused);
-      harnessReactMs += Math.max(0, t.reactionDoneAt - t.stopAt) + paused;
-    }
-    return { agentPureMs, harnessReactMs, elapsedMs: Math.max(0, this.now() - (this.spawnedAt ?? this.now())) };
-  }
-
-  /** One controller call, recorded with its duration. Throws on failure. */
-  private async callController(event: ControllerEvent, usageScreen?: string): Promise<ControllerOutput> {
-    const ctl = this.controller!;
-    const startedAt = this.now();
-    try {
-      const out = await runController(
-        ctl.config,
-        {
-          event,
-          turn: this.turnCount,
-          lastMessage: this.lastStopMessage,
-          backgroundTasks: this.lastBackgroundTasks,
-          sessionId: this.ctx.sessionId,
-          transcriptPath: this.transcriptPath,
-          workspacePath: this.ctx.workspace,
-          ctrlDir: this.ctx.ctrlDir,
-          caseDir: ctl.cwd,
-          qna: this.qna,
-          timing: this.timingSoFar(),
-          harnessCostUsd: this.harnessCostUsd(),
-          ...(usageScreen !== undefined ? { usageScreen } : {}),
-        },
-        {
-          cwd: ctl.cwd,
-          ...(ctl.env ? { env: ctl.env } : {}),
-          ...(this.deadlineAt !== undefined ? { deadlineAt: this.deadlineAt } : {}),
-          now: this.now,
-        },
-      );
-      if (out.costUsd !== undefined) this.controllerCostUsd += out.costUsd;
-      this.controllerCalls.push({
-        event,
-        action: out.action,
-        ...(out.action === 'send' ? { kind: out.kind } : {}),
-        startedAt,
-        ms: this.now() - startedAt,
-        ...(out.costUsd !== undefined ? { costUsd: out.costUsd } : {}),
-      });
-      return out;
-    } catch (err) {
-      this.controllerCalls.push({ event, action: 'error', startedAt, ms: this.now() - startedAt });
-      if (err instanceof ControllerError) this.controllerError = err.message;
-      throw err;
-    }
-  }
-
-  /**
-   * Ask the controller about `event`, serving its `usage` requests (capture the CLI's
-   * usage screen, call again with `event: "usage"`), then apply the final action.
-   * `stopAt` is when the agent stopped (or, for `idle`, when the call began).
-   */
-  private async applyController(event: ControllerEvent, stopAt: number): Promise<'answered' | 'terminate' | 'keep-waiting'> {
-    let out = await this.callController(event);
-    for (let n = 0; out.action === 'usage'; n += 1) {
-      if (n >= MAX_USAGE_SNAPSHOTS_IN_A_ROW) {
-        this.controllerError = `controller asked for the usage screen more than ${MAX_USAGE_SNAPSHOTS_IN_A_ROW} times in a row`;
-        throw new ControllerError(this.controllerError);
-      }
-      const screen = this.adapter.captureUsageScreen ? await this.adapter.captureUsageScreen(this.session) : '';
-      out = await this.callController('usage', screen);
-    }
-    switch (out.action) {
-      case 'send': {
-        const entry: QnaEntry = {
-          type: 'harness',
-          question: this.lastStopMessage ?? '',
-          answer: out.text,
-          ts: new Date().toISOString(),
-          kind: out.kind,
-          ...(out.meta !== undefined ? { meta: out.meta } : {}),
-        };
-        this.qna.push(entry);
-        this.onQna?.(entry);
-        await this.session.submitLine(out.text);
-        this.recordTurn(stopAt, this.now(), true);
-        return 'answered';
-      }
-      case 'wait':
-        // The turn stays open; the call itself is harness time, not agent time.
-        this.pendingPausedMs += Math.max(0, this.now() - stopAt);
-        return 'keep-waiting';
-      case 'end':
-        if (out.status !== undefined) this.controllerStatus = out.status;
-        this.recordTurn(stopAt, this.now(), false);
-        return 'terminate';
-      default:
-        return 'keep-waiting';
-    }
   }
 
   async run(): Promise<InteractionResult> {
@@ -682,13 +466,6 @@ export class InteractionEngine {
     const ready = await this.waitForReadiness();
     this.readyMs = Math.max(0, this.now() - readyStart);
     if (ready === 'agent-crash') return this.buildResult('agent-crash');
-    if (ready === 'timeout') {
-      this.log('soft deadline reached before the agent was ready: ending the agent');
-      this.screens.push(this.session.snapshot());
-      await this.adapter.terminate(this.session);
-      await this.awaitExit(TERMINATE_GRACE_MS);
-      return this.buildResult('timeout');
-    }
 
     const located = await this.adapter.locateTranscript(this.ctx);
     this.transcriptPath = located.path;
@@ -708,8 +485,7 @@ export class InteractionEngine {
         return this.buildResult('agent-crash');
       }
       const now = this.now();
-      if (now - start > this.maxWallClockMs || (this.deadlineAt !== undefined && now >= this.deadlineAt)) {
-        if (this.deadlineAt !== undefined && now >= this.deadlineAt) this.log('soft deadline reached: ending the agent');
+      if (now - start > this.maxWallClockMs) {
         this.screens.push(this.session.snapshot());
         await this.adapter.terminate(this.session);
         await this.awaitExit(TERMINATE_GRACE_MS);
@@ -743,14 +519,7 @@ export class InteractionEngine {
       if (stops.length > 0) {
         let terminate = false;
         for (const sig of stops) {
-          let action: 'answered' | 'terminate' | 'keep-waiting';
-          try {
-            action = await this.handleStop(sig, snapshot, events);
-          } catch (err) {
-            const ended = await this.endOnControllerFailure(err);
-            if (ended) return ended;
-            throw err;
-          }
+          const action = await this.handleStop(sig, snapshot, events);
           if (action === 'terminate') {
             terminate = true;
             break;
@@ -781,35 +550,6 @@ export class InteractionEngine {
       if (unchanged >= windowMs && !freezeWindow1Logged) {
         freezeWindow1Logged = true;
         this.log('freeze watchdog: first window', { unchangedMs: unchanged });
-        if (this.controller) {
-          // A pending menu still goes to the workhorse first (row 1); otherwise the
-          // controller decides about the quiet agent (`event: "idle"`).
-          let answered = false;
-          if (!checksRanThisEpisode) {
-            checksRanThisEpisode = true;
-            answered = (await this.runChecks(snapshot, events)).action === 'answered';
-          }
-          if (!answered) {
-            let action: 'answered' | 'terminate' | 'keep-waiting';
-            try {
-              action = await this.applyController('idle', this.now());
-            } catch (err) {
-              const ended = await this.endOnControllerFailure(err);
-              if (ended) return ended;
-              throw err;
-            }
-            if (action === 'terminate') {
-              this.screens.push(this.session.snapshot());
-              await this.adapter.terminate(this.session);
-              await this.awaitExit(TERMINATE_GRACE_MS);
-              return this.buildResult('done');
-            }
-          }
-          // Controller time never counts as idle: restart the freeze episode.
-          monitor.reset();
-          freezeWindow1Logged = false;
-          continue;
-        }
         // Row 6: run the checks once. Unified with the stall escalation below via
         // `checksRanThisEpisode` so the same static screen is never checked twice.
         if (!checksRanThisEpisode) {

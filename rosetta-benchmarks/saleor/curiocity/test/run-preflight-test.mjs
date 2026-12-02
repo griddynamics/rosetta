@@ -6,7 +6,6 @@
 // this test silently pass or fail for the wrong reason).
 //
 // Usage: node test/run-preflight-test.mjs
-import { helperEnv } from '../lib/claude-helper.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync, chmodSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -35,12 +34,6 @@ try {
   // ================= 1. preflightModelEffortOk =================
   const claudeDir = join(dir, 'claude');
   mkdirSync(claudeDir, { recursive: true });
-  const auth = { CLAUDE_CODE_OAUTH_TOKEN: 'fixture-token', CLAUDE_CODE_SESSION_ID: 'nested', ANTHROPIC_API_KEY: 'test' };
-  check('local helpers use their login', helperEnv(auth).CLAUDE_CODE_OAUTH_TOKEN === undefined);
-  const hosted = helperEnv({ ...auth, CURIOCITY_CLAUDE_CI_OAUTH: '1' });
-  check('hosted helpers and nested judge keep only the subscription credential',
-    hosted.CLAUDE_CODE_OAUTH_TOKEN === 'fixture-token' && !hosted.CLAUDE_CODE_SESSION_ID && !hosted.ANTHROPIC_API_KEY);
-
   const writeSettings = (obj) => writeFileSync(join(claudeDir, 'settings.json'), JSON.stringify(obj));
 
   writeSettings({ model: 'claude-sonnet-5-5', effortLevel: 'medium' });
