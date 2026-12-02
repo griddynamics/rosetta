@@ -646,17 +646,23 @@ describe("CLI — output and startup", () => {
   // 64 KiB pipe buffer, so agents reading through a pipe got truncated, unparseable JSON.
   it("delivers a payload larger than 64 KiB through a pipe in full (FR-CLI-0004)", async () => {
     const file = planFile();
-    const prompt = "p".repeat(2_000);
+    const prompt = "p".repeat(900);
     const phases = Array.from({ length: 10 }, (_, i) => ({
       id: `ph${i}`,
       name: `Phase ${i}`,
       steps: Array.from({ length: 10 }, (_, j) => ({ id: `ph${i}-s${j}`, name: `Step ${j}`, prompt })),
     }));
-    expect(run(["plan", "create", file, JSON.stringify({ name: "big", phases })]).status).toBe(0);
+    // The plan travels as one argv entry. Linux caps a single argument at 128 KiB
+    // (MAX_ARG_STRLEN, E2BIG), so keep it under that while the output still exceeds the
+    // 64 KiB pipe buffer.
+    const data = JSON.stringify({ name: "big", phases });
+    expect(Buffer.byteLength(data)).toBeLessThan(120 * 1024);
+    const created = run(["plan", "create", file, data]);
+    expect(created.status, created.stderr).toBe(0);
 
     const r = await runAsync(["plan", "query", file]);
     expect(r.status).toBe(0);
-    expect(Buffer.byteLength(r.stdout)).toBeGreaterThan(128 * 1024);
+    expect(Buffer.byteLength(r.stdout)).toBeGreaterThan(80 * 1024);
     const plan = r.json as { phases: { steps: unknown[] }[] };
     expect(plan.phases).toHaveLength(10);
     expect(plan.phases.every((phase) => phase.steps.length === 10)).toBe(true);
