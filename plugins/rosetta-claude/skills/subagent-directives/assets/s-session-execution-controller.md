@@ -16,7 +16,7 @@ Your prompt says `Use EXECUTION_CONTROLLER` with a plan_file (absolute) + target
 
 - EXECUTION_CONTROLLER = CLI: `npx rosettify plan <subcommand> <plan_file>`; fails → blocked, report to orchestrator.
 - Always use full absolute paths for the plan file.
-- Status enum: `open | in_progress | complete | blocked | failed`.
+- Status enum: `open | in_progress | complete | blocked | failed | removed`.
 - `next` returns four groups: in_progress (`resume=true`) · open eligible · blocked (`previously_blocked=true`) · failed (`previously_failed=true`).
 - `npx rosettify help plan` if more information is required.
 - The plan changes outside your view — always pull fresh `next`; never cache steps.

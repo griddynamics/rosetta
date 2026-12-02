@@ -16,11 +16,11 @@ The orchestration LARGE band (session-level plan across many files/areas). You b
 
 - EXECUTION_CONTROLLER = CLI: `npx rosettify plan <subcommand> <plan_file>`; if it fails MUST FALLBACK to built-in todo tasks — see `<todo-tasks-fallback>`.
 - Always use full absolute paths for the plan file.
-- Subcommands: `create`, `next`, `update_status`, `show_status`, `query`, `upsert`, `create-with-template`, `upsert-with-template`, `list-templates`.
+- Subcommands: `create`, `next`, `update_status`, `show_status`, `query`, `upsert`, `move`, `create-with-template`, `upsert-with-template`, `list-templates`.
 - Help: `npx rosettify help plan` provides full help JSON — run first to learn which subcommands each model supports.
-- Phases are sequential: steps from a later phase do not appear until all steps in earlier phases are complete.
+- Phases are sequential: steps from a later phase do not appear until all steps in earlier phases are `complete` or `removed`.
 - Status propagation: bottom-up only (steps → phases → plan); plan root status is always derived, never set directly.
-- `upsert` follows RFC 7396: null removes keys, nested objects merge (not replace), scalars replace; status fields in a patch are silently ignored — only `update_status` modifies status.
+- `upsert` follows RFC 7396: null removes keys (null `steps`/`phases` empties the array), nested objects merge (not replace), scalars replace; status fields in a patch are silently ignored — only `update_status` modifies status.
 - The plan changes outside your view (subagents, upserts) — always pull fresh `next`; never cache steps.
 
 </core_concepts>
@@ -29,7 +29,7 @@ The orchestration LARGE band (session-level plan across many files/areas). You b
 
 1. `npx rosettify help plan` to confirm available subcommands/models.
 2. Create plan: `plan create-with-template <plan_file> for-orchestrator '<plan-name>' '<plan-description>' '<phase-steps-json>'` — seeds the `ph-prep` phase and appends your actual work steps to it.
-3. Add every new phase via `plan upsert-with-template <plan_file> <phase-id> for-subagent '<phase-name>' '<phase-description>' '<phase-steps-json>'` — seeds the subagent prep steps and appends your actual steps; plain `upsert` only for follow-up steps and patching existing items. Adapt continuously — reorder, re-analyze, add, re-scope as discovery/subagent returns shift reality. Every plan create/change → output `Plan has been changed: [summary]`.
+3. Add every new phase via `plan upsert-with-template <plan_file> <phase-id> for-subagent '<phase-name>' '<phase-description>' '<phase-steps-json>'` — seeds the subagent prep steps and appends your actual steps; plain `upsert` only for follow-up steps and patching existing items. Adapt continuously — reorder (`move <id> --before|--after <anchor-id>`), re-analyze, add, re-scope (drop obsolete work: `update_status <step-or-phase-id> removed`; never fake `complete`) as discovery/subagent returns shift reality. Every plan create/change → output `Plan has been changed: [summary]`.
 4. Delegate a target to a subagent: provide plan_file + phase_id (optionally step_id). Subagent owns that target end-to-end. Decide which phases run in parallel — parallel subagents MUST each own a distinct phase (collision-free).
 5. Loop: `next` → dispatch/execute → `update_status` — not done until `plan_status: complete` AND `count: 0` in `next` output.
 6. Track: `show_status` / `query` for state; clear `blocked`/`failed` steps so subagents can retry.
@@ -62,7 +62,8 @@ Tasks now live in the EXECUTION_CONTROLLER plan: `Tasks*` contains only phase/st
 - Forgetting `update_status` after step completion — plan remains stale.
 - Delegating `ph-prep` steps — every agent executes its own prep, never delegates it.
 - Setting plan root status directly — it is always derived from phases.
-- Setting phase status directly — rejected as `phase_status_is_derived`.
+- Setting phase status directly — rejected as `phase_status_is_derived` (a phase id accepts only `removed`).
+- Removing or moving an `in_progress` step — rejected; `move` does not check `depends_on` order; `update_status <step_id> open` restores a removed step.
 
 </pitfalls>
 
@@ -78,9 +79,11 @@ plan: name(req) · description("") · status(derived) · created_at(ISO8601) · 
              · depends_on[step-id]([], cross-phase allowed) · subagent? · role? · model?
 ```
 
-Status enum: `open | in_progress | complete | blocked | failed`.
+Status enum: `open | in_progress | complete | blocked | failed | removed`.
 
-Propagation (bottom-up, steps → phases → plan root; root always derived):
+`complete` and `removed` are the done statuses; `removed` is set on steps only (a phase id sets it on all its steps) and the step stays in the file.
+
+Propagation (bottom-up, steps → phases → plan root; root always derived; a `removed` child counts as `complete`; a phase with no steps derives `complete`):
 
 | Children condition | Derived status |
 |---|---|
@@ -93,7 +96,7 @@ Propagation (bottom-up, steps → phases → plan root; root always derived):
 Dependencies:
 
 - `depends_on` step-level = step IDs (cross-phase allowed); phase-level = phase IDs.
-- A step/phase is eligible only when all `depends_on` IDs have `status: complete`.
+- A step/phase is eligible only when all `depends_on` IDs have `status: complete` or `removed`.
 - IDs unique across the entire plan (phases and steps share one namespace).
 
 Constants: max 100 phases/plan · 100 steps/phase · 50 deps/item · 20000 chars/string field · 256 chars/name field.
