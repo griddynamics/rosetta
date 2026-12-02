@@ -37,7 +37,7 @@ check('2.1 "Answer the question that was asked, in full" bullet is unchanged', q
 check('2.2 "Never change an answer already given" bullet is unchanged', qna.includes('**Never change an answer already given in a run.**'));
 check(
   "2.3 the scoped 'agent's own recommended option' bullet (already correctly manual-only) is unchanged",
-  qna.includes('**Questions in no table: the agent\'s own recommended option** (manual runs; automated runs: section 5, "Automated runs (bench-run.py)")'),
+  qna.includes('**Questions in no table: the agent\'s own recommended option** (manual runs; automated runs: section 5, "Automated runs (Curiocity)")'),
 );
 
 const prompt = buildPromptMd();

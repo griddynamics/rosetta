@@ -70,7 +70,7 @@ export function mdTableAfter(text, marker) {
 const MANUAL_ONLY_ADD_A_ROW_BULLET =
   '- **One decision per question for all runs.** Before answering, look in the tables below. If the question is there, every run gets that decision. If not, decide, answer, and add a row right away to the active table (with the run ID, and the next number above both tables), so every later run (any method, any runner) gets the same decision.';
 export const AUTOMATED_REPLACEMENT_BULLET =
-  '- **One decision per question for all runs.** Before answering, look in the tables below. If the question is there, every run gets that decision. If not, the automated-run rule applies (BENCHMARKS.md section 5, "Automated runs (bench-run.py)"): the answer is "I don\'t have that information. Decide yourself.", no decision is invented, and no row is added.';
+  '- **One decision per question for all runs.** Before answering, look in the tables below. If the question is there, every run gets that decision. If not, the automated-run rule applies (BENCHMARKS.md section 5, "Automated runs (Curiocity)"): the answer is "I don\'t have that information. Decide yourself.", no decision is invented, and no row is added.';
 
 /** The section 4 rules text with the manual-only "add a row" bullet replaced (I5). Throws
  *  when BENCHMARKS.md's wording changed, so the rewrite can never silently stop applying. */

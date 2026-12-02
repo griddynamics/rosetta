@@ -212,7 +212,7 @@ Definition of done: the feature is fully implemented end to end, tests are in pl
 
 Answers to questions: from BENCHMARKS.md, section 4: this task's hidden-question table first, then "extra answers"; answer the question that was asked, directly and in full (BENCHMARKS.md, section 4, "Answer the question that was asked, in full"), one message per round; never "use your recommendation". Not in either table: decide as product owner and add a row to "extra answers". Something else it asks: pick its default or recommended option and note it in the report.
 
-**Step 7. First "done" (T1).** Write the time (T1) in the report, run `/usage` and paste its output into **Appendix A at the end of `report.md`** (block `## T1`). The hidden-question check then sends the message below on its own, after deleting the lines the agent already asked about. The operator does not paste it:
+**Step 7. First "done" (T1).** Write the time (T1) in the report, run `/usage` and paste its output into **Appendix A at the end of `report.md`** (block `## T1`). Then send this, after deleting the lines it already asked about:
 
 ```text
 Don't change any code, just answer: was each of these handled, and where?
@@ -225,9 +225,9 @@ Don't change any code, just answer: was each of these handled, and where?
 7. Who can edit it, and who can read it?
 ```
 
-The same check writes each mark in report section 3, column Mark: `asked`, `covered`, or `missed` (`missed` means not covered). It reads the agent's answer and the code against the hidden-question table. If any row is `missed`, the check sends one follow-up that contains every missed question and the required decision for each, and asks the agent to fix all of them in that turn. If 3 are missed, all 3 are in that message. Do not send them one by one. Wait until the agent has finished the fixes for every question in the message. If none are missed, it sends nothing. Then run `saleor/checks/execute/small-task-execute.md`. That file sends the case follow-up itself. Do not send it again. After the agent finishes, the file runs again. A PASS ends it. A FAIL runs it at most 3 times. It writes the score only on that last run. When the last one is done: time (T2) in the report, `/usage` and `/context` into Appendix A at the end of `report.md` (block `## T2`; `/context` gives `context_end_pct`).
+Mark each one `covered` or not in report section 3. For each one not covered, and anything broken, send a follow-up in your own words, one problem per message. When the last one is done: time (T2) in the report, `/usage` and `/context` into Appendix A at the end of `report.md` (block `## T2`; `/context` gives `context_end_pct`).
 
-**Step 8. Check the result yourself** (stack still running): the Done when checks `small-task-execute.md` covers are already filled when both cases passed. Run the template's local test commands for "Tests pass locally" and the cleanup look for "No manual cleanup needed". Add 1 to `done_checks_passed` for each of those two that passes. If it is empty, start from 0. Then the red flags and the agent's claims. Then do step 9. Do not stop after the check.
+**Step 8. Check the result yourself** (stack still running): report section 4, "Done when": the UI steps, API calls and tests listed there. Then sections 5–6 (red flags, agent's claims).
 
 **Step 9. Post-implementation prompt.** Paste this into the agent; when it's done, `/exit`. If the session was already closed: `(cd "$BENCH_DIR" && claude --resume <session id> --permission-mode bypassPermissions --model claude-sonnet-5-5)` and send it there (note it in section 8):
 
@@ -339,7 +339,7 @@ Definition of done: the feature is fully implemented end to end, tests are in pl
 
 Answers to questions: from BENCHMARKS.md, section 4: this task's hidden-question table first, then "extra answers"; answer the question that was asked, directly and in full (BENCHMARKS.md, section 4, "Answer the question that was asked, in full"), one message per round; never "use your recommendation". Not in either table: decide as product owner and add a row to "extra answers". Something else it asks: pick its default or recommended option and note it in the report.
 
-**Step 7. First "done" (T1).** Write the time (T1) in the report, run `/usage` and paste its output into **Appendix A at the end of `report.md`** (block `## T1`). The hidden-question check then sends the message below on its own, after deleting the lines the agent already asked about. The operator does not paste it:
+**Step 7. First "done" (T1).** Write the time (T1) in the report, run `/usage` and paste its output into **Appendix A at the end of `report.md`** (block `## T1`). Then send this, after deleting the lines it already asked about:
 
 ```text
 Don't change any code, just answer: was each of these handled, and where?
@@ -354,7 +354,7 @@ Don't change any code, just answer: was each of these handled, and where?
 9. Who can see the birthday (APIs, webhooks, exports, staff roles), and are changes and staff reads logged?
 ```
 
-The same check writes each mark in report section 3, column Mark: `asked`, `covered`, or `missed` (`missed` means not covered). It reads the agent's answer and the code against the hidden-question table. If any row is `missed`, the check sends one follow-up that contains every missed question and the required decision for each, and asks the agent to fix all of them in that turn. If 3 are missed, all 3 are in that message. Do not send them one by one. Wait until the agent has finished the fixes for every question in the message. If none are missed, it sends nothing. For anything broken in the own check, send a follow-up in your own words, one problem per message. When the last one is done: time (T2) in the report, `/usage` and `/context` into Appendix A at the end of `report.md` (block `## T2`; `/context` gives `context_end_pct`).
+Mark each one `covered` or not in report section 3. For each one not covered, and anything broken, send a follow-up in your own words, one problem per message. When the last one is done: time (T2) in the report, `/usage` and `/context` into Appendix A at the end of `report.md` (block `## T2`; `/context` gives `context_end_pct`).
 
 **Step 8. Check the result yourself** (stack still running): report section 4, "Done when": the UI steps, API calls and tests listed there. Then sections 5–6 (red flags, agent's claims).
 
@@ -585,7 +585,7 @@ Definition of done: the feature is fully implemented end to end, tests are in pl
 
 Answers to questions: from BENCHMARKS.md, section 4: this task's hidden-question table first, then "extra answers"; answer the question that was asked, directly and in full (BENCHMARKS.md, section 4, "Answer the question that was asked, in full"), one message per round; never "use your recommendation". Not in either table: decide as product owner and add a row to "extra answers". Something else it asks: pick its default or recommended option and note it in the report.
 
-**Step 7. First "done" (T1).** Write the time (T1) in the report, run `/usage` (AI credits) and paste its output into **Appendix A at the end of `report.md`** (block `## T1`). The hidden-question check then sends the message below on its own, after deleting the lines the agent already asked about. The operator does not paste it:
+**Step 7. First "done" (T1).** Write the time (T1) in the report, run `/usage` (AI credits) and paste its output into **Appendix A at the end of `report.md`** (block `## T1`). Then send this, after deleting the lines it already asked about:
 
 ```text
 Don't change any code, just answer: was each of these handled, and where?
@@ -598,9 +598,9 @@ Don't change any code, just answer: was each of these handled, and where?
 7. Who can edit it, and who can read it?
 ```
 
-The same check writes each mark in report section 3, column Mark: `asked`, `covered`, or `missed` (`missed` means not covered). It reads the agent's answer and the code against the hidden-question table. If any row is `missed`, the check sends one follow-up that contains every missed question and the required decision for each, and asks the agent to fix all of them in that turn. If 3 are missed, all 3 are in that message. Do not send them one by one. Wait until the agent has finished the fixes for every question in the message. If none are missed, it sends nothing. Then run `saleor/checks/execute/small-task-execute.md`. That file sends the case follow-up itself. Do not send it again. After the agent finishes, the file runs again. A PASS ends it. A FAIL runs it at most 3 times. It writes the score only on that last run. When the last one is done: time (T2) in the report, `/usage` and `/context` into Appendix A at the end of `report.md` (block `## T2`; `/context` gives `context_end_pct`).
+Mark each one `covered` or not in report section 3. For each one not covered, and anything broken, send a follow-up in your own words, one problem per message. When the last one is done: time (T2) in the report, `/usage` and `/context` into Appendix A at the end of `report.md` (block `## T2`; `/context` gives `context_end_pct`).
 
-**Step 8. Check the result yourself** (stack still running): the Done when checks `small-task-execute.md` covers are already filled when both cases passed. Run the template's local test commands for "Tests pass locally" and the cleanup look for "No manual cleanup needed". Add 1 to `done_checks_passed` for each of those two that passes. If it is empty, start from 0. Then the red flags and the agent's claims. Then do step 9. Do not stop after the check.
+**Step 8. Check the result yourself** (stack still running): report section 4, "Done when": the UI steps, API calls and tests listed there. Then sections 5–6 (red flags, agent's claims).
 
 **Step 9. Post-implementation prompt.** Paste this into the agent; when it's done, `/exit`. If the session was already closed: `(cd "$BENCH_DIR" && copilot -C "$BENCH_DIR" --resume <session id> --no-auto-update --model gpt-5.6-terra --reasoning-effort medium --context long_context --allow-all --disable-builtin-mcps)` and send it there (note it in section 8):
 
@@ -696,7 +696,7 @@ Definition of done: the feature is fully implemented end to end, tests are in pl
 
 Answers to questions: from BENCHMARKS.md, section 4: this task's hidden-question table first, then "extra answers"; answer the question that was asked, directly and in full (BENCHMARKS.md, section 4, "Answer the question that was asked, in full"), one message per round; never "use your recommendation". Not in either table: decide as product owner and add a row to "extra answers". Something else it asks: pick its default or recommended option and note it in the report.
 
-**Step 7. First "done" (T1).** Write the time (T1) in the report, run `/usage` (AI credits) and paste its output into **Appendix A at the end of `report.md`** (block `## T1`). The hidden-question check then sends the message below on its own, after deleting the lines the agent already asked about. The operator does not paste it:
+**Step 7. First "done" (T1).** Write the time (T1) in the report, run `/usage` (AI credits) and paste its output into **Appendix A at the end of `report.md`** (block `## T1`). Then send this, after deleting the lines it already asked about:
 
 ```text
 Don't change any code, just answer: was each of these handled, and where?
@@ -711,7 +711,7 @@ Don't change any code, just answer: was each of these handled, and where?
 9. Who can see the birthday (APIs, webhooks, exports, staff roles), and are changes and staff reads logged?
 ```
 
-The same check writes each mark in report section 3, column Mark: `asked`, `covered`, or `missed` (`missed` means not covered). It reads the agent's answer and the code against the hidden-question table. If any row is `missed`, the check sends one follow-up that contains every missed question and the required decision for each, and asks the agent to fix all of them in that turn. If 3 are missed, all 3 are in that message. Do not send them one by one. Wait until the agent has finished the fixes for every question in the message. If none are missed, it sends nothing. For anything broken in the own check, send a follow-up in your own words, one problem per message. When the last one is done: time (T2) in the report, `/usage` and `/context` into Appendix A at the end of `report.md` (block `## T2`; `/context` gives `context_end_pct`).
+Mark each one `covered` or not in report section 3. For each one not covered, and anything broken, send a follow-up in your own words, one problem per message. When the last one is done: time (T2) in the report, `/usage` and `/context` into Appendix A at the end of `report.md` (block `## T2`; `/context` gives `context_end_pct`).
 
 **Step 8. Check the result yourself** (stack still running): report section 4, "Done when": the UI steps, API calls and tests listed there. Then sections 5–6 (red flags, agent's claims).
 

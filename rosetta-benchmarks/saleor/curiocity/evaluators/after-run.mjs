@@ -24,7 +24,7 @@ async function main() {
   const status = R.getField(REPORT, 'status');
   if (status !== 'done') {
     process.stdout.write(JSON.stringify({ values: [{ name: 'after_run_ran', value: 0 }] }));
-    R.addNote(REPORT, `After-run checks skipped: status is "${status}", not "done" (bench-run.py :690 only runs them on a completed run).`);
+    R.addNote(REPORT, `After-run checks skipped: status is "${status}", not "done".`);
     return;
   }
 

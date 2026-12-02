@@ -2,7 +2,7 @@
 // Generates the S-CC-06 case's `prompt.md` (step 5 text, word for word) and `qna.md` (the
 // simulated-product-owner policy for AskUserQuestion menus, built from
 // checks/auto/answer-questions.md + BENCHMARKS.md section 4's rules and tables) from the
-// method file and BENCHMARKS.md — the single source of truth bench-run.py also reads.
+// method file and BENCHMARKS.md — the same sources the controller reads at run time.
 //
 // Usage:
 //   node build-case.mjs              # (re)writes prompt.md and qna.md
@@ -58,7 +58,7 @@ ${hidden}
 
 ${extra}
 
-## No-HITL fallback (method step, BENCHMARKS.md section 5, "Automated runs (bench-run.py)")
+## No-HITL fallback (method step, BENCHMARKS.md section 5, "Automated runs (Curiocity)")
 
 A stop with no real product or design choice in it (an approval, a confirmation, a retry,
 "shall I continue?") is not a question for this policy. Reply with exactly:

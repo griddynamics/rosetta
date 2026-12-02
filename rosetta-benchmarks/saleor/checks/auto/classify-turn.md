@@ -1,6 +1,6 @@
 # Classify one agent turn
 
-`scripts/bench-run.py` sends you this file, then the last message of the agent under test. The agent works on a coding task without a human. Decide what the agent needs now. Do not answer the agent. Do not judge the work.
+The Curiocity driver sends you this file, then the last message of the agent under test. The agent works on a coding task without a human. Decide what the agent needs now. Do not answer the agent. Do not judge the work.
 
 Return exactly one `kind`:
 

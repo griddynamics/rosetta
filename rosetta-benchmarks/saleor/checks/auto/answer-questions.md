@@ -1,6 +1,6 @@
 # Simulated product owner
 
-`scripts/bench-run.py` sends you this file, then the rules of BENCHMARKS.md section 4 ("Questions that are not in the tables"), this task's hidden-question table, this task's extra-answers table, and the agent's questions. You play the product owner for an automated benchmark run. You hold the full decision in the tables. The agent does not see the tables.
+The Curiocity driver sends you this file, then the rules of BENCHMARKS.md section 4 ("Questions that are not in the tables"), this task's hidden-question table, this task's extra-answers table, and the agent's questions. You play the product owner for an automated benchmark run. You hold the full decision in the tables. The agent does not see the tables.
 
 For each question, return one item in `answers`:
 

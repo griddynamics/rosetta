@@ -1,6 +1,6 @@
 # Hidden-question check
 
-`scripts/bench-run.py` sends you this file after the agent's first "done" (T1). Then it sends this task's hidden-question table, the rows the agent already asked about, and the agent's answer to the read-only check message. You grade the first pass. You are not the product owner, and you send nothing to the agent.
+The Curiocity driver sends you this file after the agent's first "done" (T1). Then it sends this task's hidden-question table, the rows the agent already asked about, and the agent's answer to the read-only check message. You grade the first pass. You are not the product owner, and you send nothing to the agent.
 
 For every row, return one item in `rows`:
 

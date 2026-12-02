@@ -135,7 +135,7 @@ function agentSessionId() {
 export function reportAlreadyDone() {
   if (existsSync(REPORT_MARKER)) return true;
   // Reports written before the separate marker contain this evaluator's signature.
-  return existsSync(REPORT) && readFileSync(REPORT, 'utf8').includes('- Automated run (Curiocity S-CC-06, not bench-run.py)');
+  return existsSync(REPORT) && /^- Automated run \(Curiocity S-CC-06(?:, not bench-run\.py)?\):/m.test(readFileSync(REPORT, 'utf8'));
 }
 
 function isoNowMin(d = new Date()) {
@@ -305,7 +305,7 @@ export function runReportFinish(status, extCtx = {}) {
 
   R.addNote(
     REPORT,
-    'Automated run (Curiocity S-CC-06, not bench-run.py): PTY session via the `claude-cli` controller ' +
+    'Automated run (Curiocity S-CC-06): PTY session via the `claude-cli` controller ' +
       '(`controller.mjs`), not a headless `claude -p` stream-json session. Usage at T1/T2 is the typed ' +
       '`/usage` screen (D12), parsed from its rounded values (e.g. "287.0k"); see the rounding note below. ' +
       '`total_min` follows the protocol\'s gap-free-time rule exactly ("Time without the operator\'s ' +

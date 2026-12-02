@@ -29,7 +29,7 @@ async function main() {
     REPORT, 'Helper sessions',
     `(${HELPER_MODEL}: classifier, simulated product owner, hidden-question grader, operator ` +
       `check, after-run checks) cost $${Math.round(((state.helperCostUsd || 0) + afterRunCost) * 100) / 100} in total. Not part of ` +
-      'this run\'s usage (same rule as bench-run.py §8).', ' ',
+      'this run\'s usage.', ' ',
   );
 
   // R7 + judge re-publish: see lib/publish-summary.mjs (the judge evaluator calls it again).

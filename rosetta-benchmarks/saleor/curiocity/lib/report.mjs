@@ -1,12 +1,4 @@
-// Report-editing helpers: a faithful Node port of bench-run.py's report-editing functions
-// (`Run.row`/`flush_rows`, `set_fields`, `get_field`, `write_hidden_table`, `write_usage`,
-// `add_note`, `usage_totals`). Shared by `controller.mjs` (timeline rows as they happen,
-// §6/plan row 24) and the `save`/`report` evaluators (the rest of bench-run.py's
-// `finish_report`, plan row 26). NOTE (S6b): these report-writing rules now exist twice —
-// here, and in bench-run.py (rosetta-light, rosetta-skills still use it) — until bench-run.py
-// retires (BENCHMARKS.md section 5 note; `checks/*.md` stay shared either way).
-//
-// No dependencies (D6).
+// Report helpers shared by the S-CC-06 controller and evaluators.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 function esc(x) {
