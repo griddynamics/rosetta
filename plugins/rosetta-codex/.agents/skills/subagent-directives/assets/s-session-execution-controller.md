@@ -26,11 +26,11 @@ Your prompt says `Use EXECUTION_CONTROLLER` with a plan_file (absolute) + target
 <process>
 
 1. Receive `plan_file` (absolute) + target (phase_id, optionally step_id) from your prompt.
-2. `npx rosettify plan next <plan_file> --target <phase_id>` (target = your phase, or step id if the prompt scopes to one) — pull the next step.
+2. `npx rosettify plan next <plan_file> --target <phase_id>` (`--target` takes phase ids only; prompt scopes to one step → target its phase, execute only that step) — pull the next step.
    - `resume:true` → step is already `in_progress`; skip 3a, go to 3b.
    - `previously_blocked:true` / `previously_failed:true` → orchestrator cleared the path; verify preconditions carefully first, then 3a.
    - open → 3a.
-   - `count:0` and `plan_status:complete` → target complete; go to step 4.
+   - `count:0` and `parent.status:complete` → target complete; go to step 4.
 3. For the returned step — ONE at a time:
    a. `npx rosettify plan update_status <plan_file> <step_id> in_progress`.
    b. Split the step's prompt into todo tasks (your own isolated list — invisible to other agents); order by dependencies; output `Tasks Created: [task ids]`; execute; close each on verifiable evidence.

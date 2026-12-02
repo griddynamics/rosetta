@@ -29,9 +29,9 @@ The orchestration LARGE band (session-level plan across many files/areas). You b
 
 1. `npx rosettify help plan` to confirm available subcommands/models.
 2. Create plan: `plan create-with-template <plan_file> for-orchestrator '<plan-name>' '<plan-description>' '<phase-steps-json>'` — seeds the `ph-prep` phase and appends your actual work steps to it.
-3. Add every new phase via `plan upsert-with-template <plan_file> <phase-id> for-subagent '<phase-name>' '<phase-description>' '<phase-steps-json>'` — seeds the subagent prep steps and appends your actual steps; plain `upsert` only for follow-up steps and patching existing items. Adapt continuously — reorder (`move <id> --before|--after <anchor-id>`), re-analyze, add, re-scope (drop obsolete work: `update_status <step-or-phase-id> removed`; never fake `complete`; `removed` on `failed`/`blocked` work to finish a phase needs user approval; never hide failures with `removed`) as discovery/subagent returns shift reality. Every plan create/change → output `Plan has been changed: [summary]`.
+3. Add every new phase via `plan upsert-with-template <plan_file> <phase-id> for-subagent '<phase-name>' '<phase-description>' '<phase-steps-json>'` — seeds the subagent prep steps and appends your actual steps; plain `upsert` only for follow-up steps and patching existing items. Adapt continuously — reorder (`move <id> --before|--after <anchor-id>`), re-analyze, add, re-scope (drop obsolete work: `update_status <step-or-phase-id> removed`; `removed` = de-scoping → apply the `hitl` scope-change gate in its active session mode; before removal, check surviving dependents (`removed` satisfies them); never fake `complete`; never hide failures with `removed`) as discovery/subagent returns shift reality. Every plan create/change → output `Plan has been changed: [summary]`.
 4. Delegate a target to a subagent: provide plan_file + phase_id (optionally step_id). Subagent owns that target end-to-end. Decide which phases run in parallel — parallel subagents MUST each own a distinct phase (collision-free).
-5. Loop: `next` → dispatch/execute → `update_status` — not done until `plan_status: complete` AND `count: 0` in `next` output.
+5. Loop: `next` → dispatch/execute → `update_status` — not done until `plan_status: complete` AND `count: 0` in `next` output; with `--target <phase_id>`, the phase is done when `count: 0` AND `parent.status: complete`.
 6. Track: `show_status` / `query` for state; clear `blocked`/`failed` steps so subagents can retry.
 7. Close: confirm the plan derives to `complete` (never set root directly), verify via `show_status`/`query`; keep the plan and core Rosetta files current as phases land.
 
@@ -65,7 +65,8 @@ Tasks now live in the EXECUTION_CONTROLLER plan: `Tasks*` contains only phase/st
 - Setting phase status directly — rejected as `phase_status_is_derived` (a phase id accepts only `removed`).
 - Removing or moving an `in_progress` step — rejected; `update_status <step_id> open` restores a removed step.
 - `move` ahead of a dependency in another phase — rejected as `dependency_order`; in the same phase the step waits for its dependency.
-- `move` of a step into a phase with no steps — not possible; `upsert` the step there.
+- Cross-phase `move` of a step already dispatched to a subagent — move only steps not yet dispatched, or re-dispatch the affected phase owner after the move.
+- `move` into a phase with no steps — not possible: `move` needs an anchor step; `upsert` adds NEW steps there; to relocate an existing step, add a step to that phase first, then `move` next to it.
 - Relying on the status of a phase with no steps — it counts as done; add its steps first.
 
 </pitfalls>
