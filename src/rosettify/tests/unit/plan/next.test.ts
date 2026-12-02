@@ -199,7 +199,8 @@ describe("cmdNext — status grouping", () => {
 describe("cmdNext — target_id scoping", () => {
   it("scopes to specified phase regardless of phase-1 state", async () => {
     const plan = fullPlan();
-    // Phase 2 is not yet unblocked (phase 1 incomplete), but target_id bypasses sequential check
+    // target_id bypasses the sequential check; p2 has no phase dependency here (FR-PLAN-0004 is covered below)
+    plan.phases[1]!.depends_on = [];
     // First mark s1 complete so s3's step dep is satisfied
     plan.phases[0]!.steps[0]!.status = "complete";
     // Phase 1 still not complete (s2 is open)

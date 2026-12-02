@@ -23,6 +23,7 @@ import {
   normalizePlan,
   stepsOf,
   validateArrayShapes,
+  validateStepsShape,
 } from "./core.js";
 import { buildPlanWriteResult, type PlanWriteResult } from "./output.js";
 
@@ -101,6 +102,13 @@ export async function cmdUpsert(
 ): Promise<RunEnvelope<PlanWriteResult>> {
   try {
     const resolvedTargetId = targetId ?? "entire_plan";
+
+    // FR-PLAN-0015 — every phases/steps element in the payload must be an object; checked before
+    // any other handling, so nothing is written and no backup is made
+    const payloadErr = resolvedTargetId === "entire_plan"
+      ? validateArrayShapes(data as unknown as Plan)
+      : Array.isArray(data["steps"]) ? validateStepsShape(data["steps"], resolvedTargetId) : null;
+    if (payloadErr) return err(payloadErr, true);
 
     // FR-PLAN-0015 — strip status fields silently before any file I/O
     const cleanData = stripStatusFields(data);

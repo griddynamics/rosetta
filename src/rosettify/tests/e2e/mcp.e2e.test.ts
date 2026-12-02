@@ -381,13 +381,13 @@ describe("MCP — plan next with target_id", () => {
             id: "p2",
             name: "Phase 2",
             description: "",
-            depends_on: ["p1"],
             steps: [{ id: "s2", name: "S2", prompt: "p" }],
           },
         ],
       },
     });
 
+    // target_id bypasses sequential ordering; p2 has no phase dependency (FR-PLAN-0004 gating is unit-tested)
     const r = await client.callTool("plan", {
       subcommand: "next",
       plan_file: file,

@@ -303,3 +303,14 @@ describe("cmdCreateWithTemplate — FR-PLAN-0043 phase-steps injection", () => {
     expect(result.error).toContain("duplicate_id");
   });
 });
+
+// FR-PLAN-0010 — a non-object element in phase-steps is reported at the caller's index, before seeded steps merge
+describe("cmdCreateWithTemplate — non-object phase-steps element", () => {
+  it("[null] → invalid_data: steps[0] of ph-prep, no file", async () => {
+    const file = path.join(tmpDir, "cwt-bad.json");
+    const result = await cmdCreateWithTemplate(file, "for-orchestrator", "P", "desc", "[null]");
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe("invalid_data: steps[0] of ph-prep must be an object");
+    expect(fs.existsSync(file)).toBe(false);
+  });
+});
