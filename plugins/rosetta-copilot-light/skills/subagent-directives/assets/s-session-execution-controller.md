@@ -32,7 +32,7 @@ Your prompt says `Use EXECUTION_CONTROLLER` with a plan_file (absolute) + target
    Act on the step `status`:
    - `in_progress` → interrupted work; skip 3a, go to 3b.
    - `blocked` / `failed` → re-review and re-verify the work first (`npx rosettify help plan`, recover note), then 3a.
-   - `open` → 3a. Step target: first check eligibility — `query <phase_id>`, then `query` each id in the phase `depends_on` and the step `depends_on`; any not `complete`/`removed` → not eligible; go to step 4, report.
+   - `open` → 3a. Step target: first check eligibility — `next <plan_file> 0 --target <phase_id>` gives `parent.depends_on`; `next <plan_file> 0 --target <dep_phase_id>` gives each `parent.status`; `query <dep_step_id>` for each step `depends_on`; any not `complete`/`removed` → not eligible; go to step 4, report. Limit-0 calls read metadata only; never a completion signal.
    - `complete` / `removed` (step target) → go to step 4.
    - `count:0` and `parent.status:complete` → target complete; go to step 4.
    - `count:0` and `parent.status` not complete → no eligible step (phase or step dependencies not done); go to step 4, report.
