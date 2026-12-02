@@ -103,19 +103,19 @@ The timeout and limit variables are listed in [Timeout and Limit Variables](#tim
 
 ### Timeout and Limit Variables
 
-All values are whole seconds. Every variable is optional. Unset or non-integer values fall back to the default. Numeric ranges are not validated uniformly: the table states what each consumer does with `0` and negative values.
+All values are whole seconds. Every variable is optional. Unset or non-integer values fall back to the default. Set each one to a positive integer. Non-positive values are not validated uniformly: each row states what `0` or a negative value does today.
 
 | Variable | Scope | Default | Notes |
 |----------|-------|---------|-------|
-| `ROSETTA_RAGFLOW_HTTP_TIMEOUT` | Runtime (all modes) | `60` | Timeout for HTTP calls to Rosetta Server (RAGFlow). `0` or negative falls back to `60`. In legacy compatibility login it is passed through without that check. |
-| `ROSETTA_TOOL_TIMEOUT` | Runtime (all modes) | `120` | Per-call ceiling for a tool call. Keep it above `ROSETTA_RAGFLOW_HTTP_TIMEOUT`. `0` or negative falls back to `120`. |
-| `ROSETTA_REDIS_SOCKET_TIMEOUT` | Runtime (HTTP, with `REDIS_URL`) | `5` | Redis `socket_timeout`. Added to `REDIS_URL` only when the URL does not already set it. Any integer is passed through. |
-| `ROSETTA_REDIS_SOCKET_CONNECT_TIMEOUT` | Runtime (HTTP, with `REDIS_URL`) | `2` | Redis `socket_connect_timeout`. Added to `REDIS_URL` only when the URL does not already set it. Any integer is passed through. |
-| `ROSETTA_REDIS_HEALTH_CHECK_INTERVAL` | Runtime (HTTP, with `REDIS_URL`) | `30` | Redis `health_check_interval`. Added to `REDIS_URL` only when the URL does not already set it. Any integer is passed through. |
-| `ROSETTA_INFLIGHT_WARN_THRESHOLD` | Runtime (HTTP) | `30` | A request still running after this many seconds is logged as a warning by the in-flight watchdog, which also dumps all thread stack traces once for that request. The watchdog polls every `max(5, threshold // 6)` seconds. |
-| `ROSETTA_HEALTHZ_RAGFLOW_TIMEOUT` | Runtime (HTTP) | `5` | Timeout of the Rosetta Server probe behind `/healthz`. On timeout `/healthz` answers `503`. Any integer is passed through. |
+| `ROSETTA_RAGFLOW_HTTP_TIMEOUT` | Runtime (all modes) | `60` | Connect and read timeout of each HTTP request to Rosetta Server (RAGFlow), applied separately to each phase. It is not a total deadline for the request. `0` or negative falls back to `60`, except in legacy compatibility login, where `0` or negative makes the login request fail. |
+| `ROSETTA_TOOL_TIMEOUT` | Runtime (all modes) | `120` | Bounds each blocking backend call run in a worker thread: RAGFlow retrieval, document listing and download, and the document-cache load. It does not bound a whole tool call, which can make several such calls and retries once on failure. Keep it above `ROSETTA_RAGFLOW_HTTP_TIMEOUT`. `0` or negative falls back to `120`. |
+| `ROSETTA_REDIS_SOCKET_TIMEOUT` | Runtime (HTTP, with `REDIS_URL`) | `5` | Redis client `socket_timeout`: how long a command waits on the socket before it fails. A `socket_timeout` query parameter in `REDIS_URL` wins over this value. `0` or negative makes every Redis command time out at once. |
+| `ROSETTA_REDIS_SOCKET_CONNECT_TIMEOUT` | Runtime (HTTP, with `REDIS_URL`) | `2` | Redis client `socket_connect_timeout`: how long opening a connection may take. A `socket_connect_timeout` query parameter in `REDIS_URL` wins over this value. `0` or negative makes every connection attempt time out at once. |
+| `ROSETTA_REDIS_HEALTH_CHECK_INTERVAL` | Runtime (HTTP, with `REDIS_URL`) | `30` | Redis client `health_check_interval`: a connection idle for longer than this is checked with `PING` before reuse, so a dead connection is dropped instead of failing a command. A `health_check_interval` query parameter in `REDIS_URL` wins over this value. `0` disables the check. A negative value sends `PING` before every command. |
+| `ROSETTA_INFLIGHT_WARN_THRESHOLD` | Runtime (HTTP) | `30` | A request still running after this many seconds is logged as a warning by the in-flight watchdog, which also dumps all thread stack traces once for that request. The watchdog polls every `max(5, threshold // 6)` seconds. `0` or negative warns about every in-flight request on every 5-second poll. |
+| `ROSETTA_HEALTHZ_RAGFLOW_TIMEOUT` | Runtime (HTTP) | `5` | Timeout of the Rosetta Server probe behind `/healthz`. On timeout `/healthz` answers `503`. `0` or negative makes the probe time out at once, so `/healthz` always answers `503` while Rosetta Server is configured. |
 | `ROSETTA_HEALTHZ_CACHE_TTL` | Runtime (HTTP) | `10` | How long a `/healthz` result is reused. `0` or negative never serves a cached result. |
-| `ROSETTA_OAUTH_HTTP_TIMEOUT` | Runtime (HTTP OAuth) | `10` | Timeout for the OIDC discovery, GitHub API and token introspection calls made during OAuth. Any integer is passed through. |
+| `ROSETTA_OAUTH_HTTP_TIMEOUT` | Runtime (HTTP OAuth) | `10` | Timeout for the OIDC discovery, GitHub API and token introspection calls made during OAuth. `0` or negative makes those calls fail. |
 
 ### Shared Variables (Both Modes)
 

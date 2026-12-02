@@ -217,44 +217,47 @@ def _install_loop_exception_logging(loop: asyncio.AbstractEventLoop) -> None:
 _install_process_exception_logging()
 
 
+def _build_redis_client(redis_url: str) -> Any:
+    """Build the redis.asyncio client with bounded socket deadlines (A5, DD-4, #349).
+
+    RedisStore(url=...) drops URL query params, so the client is built here and
+    handed to RedisStore(client=...). ``Redis.from_url`` keeps what the store's
+    own builder did: rediss:// selects TLS, username/password and db come from
+    the URL. The ROSETTA_REDIS_* settings are defaults only: a matching query
+    param in REDIS_URL wins (from_url merges URL options over keyword args).
+    """
+    from redis.asyncio import Redis
+
+    client = Redis.from_url(
+        redis_url,
+        socket_timeout=_CONFIG.redis_socket_timeout,
+        socket_connect_timeout=_CONFIG.redis_socket_connect_timeout,
+        health_check_interval=_CONFIG.redis_health_check_interval,
+    )
+    # RedisStore and the migrations expect str responses, as the store's builder forced.
+    client.connection_pool.connection_kwargs["decode_responses"] = True
+    return client
+
+
 def _build_redis_store() -> AsyncKeyValue | None:
     """Return a shared RedisStore if REDIS_URL is configured, else None.
 
-    A5 (DD-4): Append socket timeout query params to the URL when not already
-    present so the redis.asyncio client has bounded connection deadlines.
+    The store does not own a client passed in with ``client=``; ``_lifespan``
+    closes it on shutdown via ``_close_redis_client``.
     """
     if not _CONFIG.redis_url:
         return None
     try:
-        from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
-        parsed = urlparse(_CONFIG.redis_url)
-        params = parse_qs(parsed.query, keep_blank_values=True)
-        changed = False
-        for param, value in (
-            ("socket_timeout", str(_CONFIG.redis_socket_timeout)),
-            ("socket_connect_timeout", str(_CONFIG.redis_socket_connect_timeout)),
-            ("health_check_interval", str(_CONFIG.redis_health_check_interval)),
-        ):
-            if param not in params:
-                params[param] = [value]
-                changed = True
-        redis_url = _CONFIG.redis_url
-        if changed:
-            new_query = urlencode({k: v[0] for k, v in params.items()})
-            redis_url = urlunparse(parsed._replace(query=new_query))
         from key_value.aio.stores.redis import RedisStore
-        return RedisStore(url=redis_url)
     except ImportError:
         _logger.debug("[rosetta-mcp] py-key-value-aio[redis] not installed; falling back to in-memory stores")
         return None
+    try:
+        return RedisStore(client=_build_redis_client(_CONFIG.redis_url))
     except Exception as exc:
-        _logger.warning("[rosetta-mcp] Failed to build Redis store with timeout params: %s", exc)
-        # Fallback: build without timeout params rather than crash
-        try:
-            from key_value.aio.stores.redis import RedisStore
-            return RedisStore(url=_CONFIG.redis_url)
-        except ImportError:
-            return None
+        _logger.warning("[rosetta-mcp] Failed to build Redis client with timeout settings: %s", exc)
+        # Fallback: let the store build its own client (no timeouts) rather than crash.
+        return RedisStore(url=_CONFIG.redis_url)
 
 
 _REDIS_STORE = _build_redis_store()
@@ -378,14 +381,27 @@ else:
     PROMPT_SERVER_INSTRUCTIONS = PROMPT_SERVER_INSTRUCTIONS_HARD
     PROMPT_GET_CONTEXT_INSTRUCTIONS = PROMPT_GET_CONTEXT_INSTRUCTIONS_HARD
 
+async def _close_redis_client() -> None:
+    """Close the Redis client behind ``_REDIS_STORE``; log, never raise, on failure."""
+    if _REDIS_STORE is None:
+        return
+    try:
+        await _get_raw_redis_client(_REDIS_STORE).aclose()
+    except Exception as exc:
+        _logger.warning("[rosetta-mcp] Failed to close Redis client on shutdown: %s", exc)
+
+
 @asynccontextmanager
 async def _lifespan(app: object) -> AsyncIterator[None]:
-    """Run schema migrations on startup, before serving requests."""
-    if _REDIS_STORE is not None:
-        from rosetta_mcp.migrations import RosettaMigrations
-        migrations = RosettaMigrations(redis_client=_get_raw_redis_client(_REDIS_STORE))
-        await migrations.run()
-    yield
+    """Run schema migrations on startup; close the Redis client on shutdown."""
+    try:
+        if _REDIS_STORE is not None:
+            from rosetta_mcp.migrations import RosettaMigrations
+            migrations = RosettaMigrations(redis_client=_get_raw_redis_client(_REDIS_STORE))
+            await migrations.run()
+        yield
+    finally:
+        await _close_redis_client()
 
 
 mcp = FastMCP(
