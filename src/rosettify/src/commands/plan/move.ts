@@ -13,7 +13,6 @@ import {
   findStep,
   normalizePlan,
   stepsOf,
-  buildStepStatusMap,
   propagateStatuses,
   validateUniqueIds,
   validateDependencies,
@@ -95,7 +94,7 @@ function applyMove(plan: Plan, targetId: string, before?: string, after?: string
  * FR-PLAN-0045 — after the move, finds dependencies the moved item(s) would contradict across
  * phases: a step in an earlier phase than a step it depends on, or a phase before a phase it
  * depends on. Only pairs with a moved side are checked; order inside one phase is not checked;
- * a removed dependency sets no order. Returns the ids on the other side of each violated
+ * the status of either side does not matter (removed included). Returns the ids on the other side of each violated
  * dependency, in plan order.
  */
 function dependencyOrderViolations(plan: Plan, movedStepIds: Set<string>, movedPhaseId?: string): string[] {
@@ -105,13 +104,11 @@ function dependencyOrderViolations(plan: Plan, movedStepIds: Set<string>, movedP
     phaseIdx.set(p.id, i);
     for (const s of stepsOf(p)) stepPhaseIdx.set(s.id, i);
   });
-  const statusMap = buildStepStatusMap(plan);
   const others = new Set<string>();
 
   plan.phases.forEach((p, i) => {
     for (const s of stepsOf(p)) {
       for (const dep of s.depends_on ?? []) {
-        if (statusMap.get(dep) === "removed") continue;
         if ((stepPhaseIdx.get(dep) ?? -1) <= i) continue;
         if (movedStepIds.has(s.id) && !movedStepIds.has(dep)) others.add(dep);
         else if (movedStepIds.has(dep) && !movedStepIds.has(s.id)) others.add(s.id);

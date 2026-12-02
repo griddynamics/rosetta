@@ -205,10 +205,12 @@ describe("cmdMove — dependency order across phases (FR-PLAN-0045)", () => {
     await rejected([["p1", [["a"]]], ["p2", [["b", "open", ["a"]]]], ["p3", [["c"]]]], "a", undefined, "c", "dependency_order: b");
   });
 
-  it("a removed dependency sets no order: the same move succeeds", async () => {
-    const file = writePlan([["p1", [["a", "removed"]]], ["p2", [["b", "open", ["a"]]]], ["p3", [["c"]]]]);
-    expect((await cmdMove(file, "a", undefined, "c")).ok).toBe(true);
-    expect(stepIds(file)).toEqual([[], ["b"], ["c", "a"]]);
+  it("a removed dependency follows the same rule: the same move is rejected", async () => {
+    await rejected([["p1", [["a", "removed"]]], ["p2", [["b", "open", ["a"]]]], ["p3", [["c"]]]], "a", undefined, "c", "dependency_order: b");
+  });
+
+  it("a move inside one phase is rejected when the step already depends on a later phase", async () => {
+    await rejected([["p1", [["a", "open", ["x"]], ["b"]]], ["p2", [["x"]]]], "a", undefined, "b", "dependency_order: x");
   });
 
   it("p2 depends_on p1: move p2 --before p1 → dependency_order: p1; move p1 --after p2 → dependency_order: p2", async () => {

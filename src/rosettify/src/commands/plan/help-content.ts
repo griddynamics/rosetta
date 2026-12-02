@@ -44,7 +44,7 @@ export const planNotes: string[] = [
   // Reorder (FR-PLAN-0042 / FR-PLAN-0045)
   "reorder with move <id> --before <anchor_id> or move <id> --after <anchor_id>: a step moves next to another step, in the same or another phase; a phase moves, with its steps, next to another phase. Phase order is the order next works through. An in_progress step cannot be moved",
   // Move and depends_on (FR-PLAN-0042 / FR-PLAN-0045)
-  "move and depends_on: within a phase, a step moved ahead of a step it depends on waits — next holds it until that dependency is complete or removed; across phases, a move that puts a step before a step it depends on, or a phase before a phase it depends on, is rejected with dependency_order",
+  "move and depends_on: a move is rejected with dependency_order when it puts the moved step or phase ahead of a dependency in another phase, or after an item in another phase that depends on it — whatever the dependency's status, removed included; a move inside one phase is also rejected when the moved step already has a dependency in a later phase — move the whole phase instead. Inside one phase order is not checked: a step moved ahead of a same-phase dependency waits — next holds it until that dependency is complete or removed",
   // Move into an empty phase (FR-PLAN-0042)
   "a step cannot be moved into a phase with no steps (there is no anchor step there); use upsert to add the step to that phase",
   // Removal needs approval (FR-PLAN-0042)
