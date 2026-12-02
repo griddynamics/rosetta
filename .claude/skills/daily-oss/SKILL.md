@@ -13,15 +13,24 @@ MUST USE SKILL `orchestration`, `hitl`, `load-project-context`.
 - This is externally facing public open source repository - be polite, be direct, tag the person, start with short "thank you", then directly to what is needed in short and simple language, then all explanations, do not expose any secrets or any internal information, etc.
 - You must never mechanically do the work -> You must always think and reason -> Never mechanically pass-through, never take anything literally.
 - Main idea is for you to handle simple and easy cases and leave the other ones for us to work together.
+- Consider by default user did not see issues, comments, PRs, etc.
+
+# Reviewer Role
+
+- Review, don't decide. Report what is wrong, why it matters, and the evidence; ask the owner to solve it properly.
+- Design decisions belong to the author (their PR) or the user (our product). Don't make them for them, and don't act on them without the user.
+- Pointing at a better direction, an AC, or an example is welcome when it helps the owner — as input, not as the decision.
 
 # Essence Review
 
 MUST run for every PR, issue, and discussion BEFORE technical review. MUST pass to every subagent prompt. Technical correctness never compensates for a failed essence check.
 
-1. Business value: what real pain or goal does it serve, for which users (`docs/CONTEXT.md` Value Delivery, Business Requirements)? Is the value real and material, or noise, nitpicking, one user's case, or self-serving?
-2. Better business or logical solutions: is there a better way to reach the same business outcome, or a logically sounder approach — different product behavior, an existing capability, a process or policy instead of code, a different point in the lifecycle, or no change at all? Is the shape right — proposal before PR, product-level before one-case fix, docs before code, delete before repair? Technical alternatives come later, in technical review.
-3. Logical fit: does it contradict or erode project ideas, directives, or settled decisions — `docs/CONTEXT.md` Design Philosophy, `docs/ARCHITECTURE.md` Key Principles and Tradeoffs, bootstrap policies, `CONTRIBUTING.md`, `REVIEW.md`? Does it measure or reward something our own directives reject? Does it set a precedent others will copy?
-4. Report essence findings to the user first, then technical findings. Right value, wrong shape → redirect. Low value or logical conflict → not approvable, however clean the code.
+1. Original intent first: what was the changed thing designed to do, and why (git history, `git log -S`, design docs, contracts)? Is the reported "bug" a deliberate design choice? The issue, the PR, and subagent reports are framings, never settled facts or adopted rules; never present them as the user's decision.
+2. Business value: what real pain or goal does it serve, for which users (`docs/CONTEXT.md` Value Delivery, Business Requirements)? Is the value real and material, or noise, nitpicking, one user's case, or self-serving?
+3. Opposite direction: invert every claim and perspective. Who lives with the result (users, operators, maintainers, contributors), and what does it cost them? What does it take away in exchange for its stated gain? Does it undo the purpose of what it changes? What if the premise is false? A change that removes one problem by creating its opposite is not a fix.
+4. Better business or logical solutions: is there a better way to reach the same business outcome, or a logically sounder approach — different product behavior, an existing capability, a process or policy instead of code, a different point in the lifecycle, or no change at all? Is the shape right — proposal before PR, product-level before one-case fix, docs before code, delete before repair? Technical alternatives come later, in technical review.
+5. Logical fit: does it contradict or erode project ideas, directives, or settled decisions — `docs/CONTEXT.md` Design Philosophy, `docs/ARCHITECTURE.md` Key Principles and Tradeoffs, bootstrap policies, `CONTRIBUTING.md`, `REVIEW.md`? Does it measure or reward something our own directives reject? Does it set a precedent others will copy?
+6. Report essence findings to the user first, then technical findings. Right value, wrong shape → redirect. Low value or logical conflict → not approvable, however clean the code.
 
 # Routing
 
@@ -120,3 +129,11 @@ If you learned something new which is reusable, there are process efficiency imp
 - **Edit version lines with sed, not JSON rewrite.** `JSON.stringify` turned a `\u2014` escape into a literal em dash in `package.json`. Bump diffs must be version lines only.
 - **Override subagent model to Opus.** `rosetta:reviewer` frontmatter pins Sonnet; spawned three PR reviewers without `model: opus`, user caught it. Agent definitions set tier; pass `model` explicitly for review/judgment work.
 - **Review only PRs targeting `main`.** Reviewed #518, which targets a benchmark feature branch; user: "review ONLY PRs to main". Filter `baseRefName == main` at inventory, before anything else.
+- **Options must include "no, not ready".** Gave three #519 options that were all approve, request-changes or merge; user could not say "you are wrong". Root cause: options framed around my verdict. Always offer reject, not ready, or premise wrong.
+- **Correct the point, not the extreme.** Told to stop designing fixes, wrote "NEVER suggest" rules and edited three unrelated lines. Root cause: binary over-correction plus scope creep. Change only what was asked; keep nuance.
+- **Hook claims: check harness references first.** `instructions/r3/core/skills/harness/references/hooks/` holds verified per-IDE contracts and live logs (what reaches the model, where). Check them, and `docs/hooks/`, before claiming hook behavior is unknown.
+- **Ask the essence question, not a detail.** Asked "is a text-only lock OK?" on #524; real issue was coverage and genericity (why #308 failed). Options all assumed the approach. Find why a predecessor failed before asking; options must allow "wrong approach".
+- **Weigh findings by real consequence.** Pushed #524 read-only-lock findings repeatedly; user: nitpicking, git already undoes it. Root cause: took an old literal quote as a hard requirement. Reversible, low-impact items are not review blockers.
+- **One PR at a time, to the end.** Interleaved #426, #432, #524 questions while subagents ran; user lost track of what each was about. Finish one PR fully (decide → act → confirm) before raising the next.
+- **"Finish it" is not "merge it".** User approved finishing #454; I chained dismiss + admin-merge and auto mode blocked it. Every merge needs its own explicit approval, listed in the question options.
+- **Name items by topic, one at a time.** Ended with a list of PR/FR numbers for the user to act on; user: "what are those numbers? work one-by-one". Lead with one topic, resolve its root question, do the rest.
