@@ -21,13 +21,21 @@ import { enableVerboseLogging, logger } from "../shared/logger.js";
 import { VERSION } from "../shared/version.js";
 
 // FR-ARCH-0007 — all command output is valid JSON; FR-SHRD-0008 — dense (no indent)
-function writeResult(toolName: string, envelope: EnrichedEnvelope<unknown>): void {
+// FR-CLI-0004 — resolves only once the payload is flushed. A piped stdout is asynchronous, so a
+// process.exit() before the write callback drops every byte past the pipe buffer (64 KiB).
+function writeResult(toolName: string, envelope: EnrichedEnvelope<unknown>): Promise<void> {
   const output = extractOutput(envelope);
   if (!output.ok) {
     logFailure(logger, toolName, envelope.error ?? "unknown_error");
   }
   // FR-SHRD-0008 — dense JSON output (no indent, no whitespace between elements)
-  process.stdout.write(JSON.stringify(output.payload) + "\n");
+  return new Promise((resolve) => {
+    // A reader that closes early (EPIPE) fails the write callback first and emits 'error' on
+    // stdout afterwards. The listener stays attached to absorb that later event, so the process
+    // neither hangs nor dies with an unhandled-error stack trace (NFR-STAB).
+    process.stdout.once("error", () => resolve());
+    process.stdout.write(JSON.stringify(output.payload) + "\n", () => resolve());
+  });
 }
 
 /**
@@ -97,7 +105,7 @@ export function registerTranscriptSubs(parent: Command, run: (input: TranscriptI
 
 async function runTranscriptInput(input: TranscriptInput): Promise<void> {
   const envelope = await dispatch(transcriptToolDef, input);
-  writeResult(transcriptToolDef.name, envelope);
+  await writeResult(transcriptToolDef.name, envelope);
   await exitFlushed(envelope.ok ? 0 : 1);
 }
 
@@ -109,7 +117,7 @@ async function runTranscriptUnknown(input: TranscriptInput): Promise<void> {
   const enriched: EnrichedEnvelope<unknown> = envelope.include_help
     ? { ...envelope, help: (await helpToolDef.run({ subcommand: transcriptToolDef.name })).result ?? undefined }
     : envelope;
-  writeResult(transcriptToolDef.name, enriched);
+  await writeResult(transcriptToolDef.name, enriched);
   await exitFlushed(enriched.ok ? 0 : 1);
 }
 
@@ -158,7 +166,7 @@ export async function runCli(args: string[]): Promise<void> {
         data,
       };
       const envelope = await dispatch(planToolDef, input);
-      writeResult(planToolDef.name, envelope);
+      await writeResult(planToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     });
 
@@ -180,7 +188,7 @@ export async function runCli(args: string[]): Promise<void> {
         target_id: opts.target,
       };
       const envelope = await dispatch(planToolDef, input);
-      writeResult(planToolDef.name, envelope);
+      await writeResult(planToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     });
 
@@ -199,7 +207,7 @@ export async function runCli(args: string[]): Promise<void> {
         new_status: newStatus,
       };
       const envelope = await dispatch(planToolDef, input);
-      writeResult(planToolDef.name, envelope);
+      await writeResult(planToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     });
 
@@ -216,7 +224,7 @@ export async function runCli(args: string[]): Promise<void> {
         target_id: targetId,
       };
       const envelope = await dispatch(planToolDef, input);
-      writeResult(planToolDef.name, envelope);
+      await writeResult(planToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     });
 
@@ -233,7 +241,7 @@ export async function runCli(args: string[]): Promise<void> {
         target_id: targetId,
       };
       const envelope = await dispatch(planToolDef, input);
-      writeResult(planToolDef.name, envelope);
+      await writeResult(planToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     });
 
@@ -262,7 +270,7 @@ export async function runCli(args: string[]): Promise<void> {
           phase_id: opts.phase_id,
         };
         const envelope = await dispatch(planToolDef, input);
-        writeResult(planToolDef.name, envelope);
+        await writeResult(planToolDef.name, envelope);
         process.exit(envelope.ok ? 0 : 1);
       },
     );
@@ -287,7 +295,7 @@ export async function runCli(args: string[]): Promise<void> {
         "phase-steps": phaseSteps,
       };
       const envelope = await dispatch(planToolDef, input);
-      writeResult(planToolDef.name, envelope);
+      await writeResult(planToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     });
 
@@ -313,7 +321,7 @@ export async function runCli(args: string[]): Promise<void> {
         "phase-steps": phaseSteps,
       };
       const envelope = await dispatch(planToolDef, input);
-      writeResult(planToolDef.name, envelope);
+      await writeResult(planToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     });
 
@@ -335,7 +343,7 @@ export async function runCli(args: string[]): Promise<void> {
         after: opts.after,
       };
       const envelope = await dispatch(planToolDef, input);
-      writeResult(planToolDef.name, envelope);
+      await writeResult(planToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     });
 
@@ -348,7 +356,7 @@ export async function runCli(args: string[]): Promise<void> {
         subcommand: "list-templates",
       };
       const envelope = await dispatch(planToolDef, input);
-      writeResult(planToolDef.name, envelope);
+      await writeResult(planToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     });
 
@@ -356,18 +364,18 @@ export async function runCli(args: string[]): Promise<void> {
   planCmd.action(async (opts: { help?: boolean }, cmd: { args: string[] }) => {
     if (opts.help) {
       const envelope = await dispatch(helpToolDef, { subcommand: "plan" });
-      writeResult(helpToolDef.name, envelope);
+      await writeResult(helpToolDef.name, envelope);
       process.exit(0);
     } else if (cmd.args.length > 0) {
       // Unknown subcommand — pass to plan run delegate which returns structured error
       const input: PlanInput = { subcommand: cmd.args[0] };
       const envelope = await dispatch(planToolDef, input);
-      writeResult(planToolDef.name, envelope);
+      await writeResult(planToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     } else {
       // No subcommand -> plan help
       const envelope = await dispatch(planToolDef, {});
-      writeResult(planToolDef.name, envelope);
+      await writeResult(planToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     }
   });
@@ -545,7 +553,7 @@ export async function runCli(args: string[]): Promise<void> {
         : [];
       const input = row.buildInput(specsFile, rest, opts);
       const envelope = await dispatch(specsToolDef, input);
-      writeResult(specsToolDef.name, envelope);
+      await writeResult(specsToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     });
   }
@@ -565,18 +573,18 @@ export async function runCli(args: string[]): Promise<void> {
   specsCmd.action(async (opts: { help?: boolean }, cmd: { args: string[] }) => {
     if (opts.help) {
       const envelope = await dispatch(helpToolDef, { subcommand: "specs" });
-      writeResult(helpToolDef.name, envelope);
+      await writeResult(helpToolDef.name, envelope);
       process.exit(0);
     } else if (cmd.args.length > 0) {
       // Unknown subcommand — pass to specs run delegate, which returns a structured error
       const input: SpecInput = { subcommand: cmd.args[0] };
       const envelope = await dispatch(specsToolDef, input);
-      writeResult(specsToolDef.name, envelope);
+      await writeResult(specsToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     } else {
       // No subcommand -> specs help
       const envelope = await dispatch(specsToolDef, {});
-      writeResult(specsToolDef.name, envelope);
+      await writeResult(specsToolDef.name, envelope);
       process.exit(envelope.ok ? 0 : 1);
     }
   });
@@ -593,7 +601,7 @@ export async function runCli(args: string[]): Promise<void> {
   transcriptCmd.action(async (opts: { help?: boolean; topic?: string }, cmd: { args: string[] }) => {
     if (opts.help) {
       const envelope = await dispatch(helpToolDef, { subcommand: "transcript", ...(opts.topic !== undefined ? { topic: opts.topic } : {}) });
-      writeResult(helpToolDef.name, envelope);
+      await writeResult(helpToolDef.name, envelope);
       await exitFlushed(0);
     }
     if (cmd.args.length > 0) await runTranscriptUnknown({ subcommand: cmd.args[0] });
@@ -608,14 +616,14 @@ export async function runCli(args: string[]): Promise<void> {
     .option("--topic <name>", "Help topic of the command (for example schemas)")
     .action(async (subcommand: string | undefined, opts: { topic?: string }) => {
       const envelope = await dispatch(helpToolDef, { subcommand, ...(opts.topic !== undefined ? { topic: opts.topic } : {}) });
-      writeResult(helpToolDef.name, envelope);
+      await writeResult(helpToolDef.name, envelope);
       process.exit(0);
     });
 
   // Check for root-level --help before parsing
   if (args.includes("--help") && !args.some((a) => a !== "--help" && !a.startsWith("-"))) {
     const envelope = await dispatch(helpToolDef, {});
-    writeResult(helpToolDef.name, envelope);
+    await writeResult(helpToolDef.name, envelope);
     process.exit(0);
   }
 
@@ -629,7 +637,7 @@ export async function runCli(args: string[]): Promise<void> {
     )
   ) {
     const envelope = await dispatch(helpToolDef, { subcommand: "plan" });
-    writeResult(helpToolDef.name, envelope);
+    await writeResult(helpToolDef.name, envelope);
     process.exit(0);
   }
 
@@ -643,7 +651,7 @@ export async function runCli(args: string[]): Promise<void> {
     )
   ) {
     const envelope = await dispatch(helpToolDef, { subcommand: "specs" });
-    writeResult(helpToolDef.name, envelope);
+    await writeResult(helpToolDef.name, envelope);
     process.exit(0);
   }
 
@@ -661,7 +669,7 @@ export async function runCli(args: string[]): Promise<void> {
     const ti = args.indexOf("--topic");
     const topic = ti >= 0 ? args[ti + 1] : undefined;
     const envelope = await dispatch(helpToolDef, { subcommand: "transcript", ...(topic !== undefined ? { topic } : {}) });
-    writeResult(helpToolDef.name, envelope);
+    await writeResult(helpToolDef.name, envelope);
     await exitFlushed(0);
   }
 

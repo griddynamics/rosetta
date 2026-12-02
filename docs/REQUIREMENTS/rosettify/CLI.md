@@ -59,7 +59,9 @@ CLI frontend requirements for rosettify.
 - On success (ok=true): write the `result` field as JSON to stdout.
 - On failure (ok=false): write a sanitized JSON error payload to stdout containing the `error` string and, if present, the `help` field. The payload SHALL NOT include stack traces, internal paths, or security-sensitive details. The error message SHALL be sufficient for an AI agent to diagnose and correct its invocation. Failures are also logged to the log file via the shared logger (FR-SHRD-0007).
 
-Unexpected top-level errors (e.g., commander parse failures) go to stderr as a minimal JSON error object. No ANSI colors, no progress, no intermediate output. Only the CLI frontend writes to stdout — run delegates never do (FR-ARCH-0008).</statement>
+Unexpected top-level errors (e.g., commander parse failures) go to stderr as a minimal JSON error object. No ANSI colors, no progress, no intermediate output. Only the CLI frontend writes to stdout — run delegates never do (FR-ARCH-0008).
+
+The process SHALL NOT exit before the whole payload is flushed to stdout. When stdout is a pipe, a write is asynchronous, and an exit right after it drops every byte past the pipe buffer.</statement>
   <rationale>AI-first design. stdout is a clean channel for structured, consumer-ready results. The envelope is internal plumbing — exposing it forces consumers to unwrap a layer that is meaningless to them. Logging failures ensures traceability even when the consumer does not persist output.</rationale>
   <source>User</source>
   <ticketId>CTORNDGAIN-1333</ticketId>
@@ -70,7 +72,8 @@ Unexpected top-level errors (e.g., commander parse failures) go to stderr as a m
     <criteria>Given: successful plan create. When: CLI executes. Then: stdout is {plan_file, name, status} — no ok, error, or include_help fields.
 Given: plan_not_found error. When: CLI executes. Then: stdout is {error: "plan_not_found"} — no ok, result, or include_help fields. Exit code 1. Failure logged.
 Given: usage error with help. When: CLI executes. Then: stdout is {error: "...", help: {...}} — no envelope wrapper. Exit code 1. Failure logged.
-Given: any invocation. When: executed. Then: stdout is valid JSON parseable by JSON.parse(). No log lines or stack traces on stdout.</criteria>
+Given: any invocation. When: executed. Then: stdout is valid JSON parseable by JSON.parse(). No log lines or stack traces on stdout.
+Given: a payload larger than 64 KiB and stdout connected to a pipe. When: CLI executes. Then: the reader receives the complete payload and it parses with JSON.parse().</criteria>
   </acceptance>
 </req>
 
