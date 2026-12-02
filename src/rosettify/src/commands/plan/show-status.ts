@@ -15,6 +15,7 @@ import {
   type PlanStepDetail,
   findPhase,
   findStep,
+  normalizePlan,
 } from "./core.js";
 
 export const showStatusInputSchema = {
@@ -40,6 +41,7 @@ function computeTotals(statuses: Status[]): PlanStatusTotals {
     complete: 0,
     blocked: 0,
     failed: 0,
+    removed: 0,
     total: statuses.length,
     progress_pct: 0,
   };
@@ -48,9 +50,10 @@ function computeTotals(statuses: Status[]): PlanStatusTotals {
       (t as unknown as Record<string, number>)[s]++;
     }
   }
+  // FR-PLAN-0013 — progress counts the done statuses (complete + removed)
   t.progress_pct =
     statuses.length > 0
-      ? Math.round((t.complete / statuses.length) * 1000) / 10
+      ? Math.round(((t.complete + t.removed) / statuses.length) * 1000) / 10
       : 0;
   return t;
 }
@@ -68,25 +71,25 @@ export async function cmdShowStatus(
       return err(ERR_PLAN_FILE_CORRUPTED);
     }
     if (!plan) return err("plan_not_found");
+    // FR-PLAN-0003 — report statuses derived from the stored steps; the file is not written
+    normalizePlan(plan);
 
     if (!targetId || targetId === "entire_plan") {
-      const allStepStatuses = (plan.phases ?? []).flatMap((p) =>
-        (p.steps ?? []).map((s) => s.status ?? ("open" as Status)),
+      const allStepStatuses = plan.phases.flatMap((p) =>
+        p.steps.map((s) => s.status ?? ("open" as Status)),
       );
-      const phaseStatuses = (plan.phases ?? []).map(
-        (p) => p.status ?? ("open" as Status),
-      );
+      const phaseStatuses = plan.phases.map((p) => p.status);
 
       const result: ShowStatusPlanResult = {
         name: plan.name,
         status: plan.status,
         phases: computeTotals(phaseStatuses),
         steps: computeTotals(allStepStatuses),
-        phase_summary: (plan.phases ?? []).map((p) => ({
+        phase_summary: plan.phases.map((p) => ({
           id: p.id,
           name: p.name,
-          status: p.status ?? "open",
-          steps: (p.steps ?? []).map((s) => ({
+          status: p.status,
+          steps: p.steps.map((s) => ({
             id: s.id,
             name: s.name,
             status: s.status ?? "open",
@@ -103,8 +106,8 @@ export async function cmdShowStatus(
       const result: PlanPhaseSummary = {
         id: phase.id,
         name: phase.name,
-        status: phase.status ?? "open",
-        steps: (phase.steps ?? []).map((s) => ({
+        status: phase.status,
+        steps: phase.steps.map((s) => ({
           id: s.id,
           name: s.name,
           status: s.status ?? "open",

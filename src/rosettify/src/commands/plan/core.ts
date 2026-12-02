@@ -26,9 +26,15 @@ export const VALID_STATUSES = [
   "complete",
   "blocked",
   "failed",
+  "removed",
 ] as const;
 
 export type Status = (typeof VALID_STATUSES)[number];
+
+// FR-PLAN-0002 — complete and removed are the done statuses
+export function isDone(status: Status | undefined): boolean {
+  return status === "complete" || status === "removed";
+}
 
 // ---------------------------------------------------------------------------
 // Data Types
@@ -116,6 +122,7 @@ export interface PlanNextResult {
   OverallBlockedCount: number;
   OverallFailedCount: number;
   OverallCompleteCount: number;
+  OverallRemovedCount: number;
 }
 
 // FR-PLAN-0015 / FR-PLAN-0012 — update_status result (id, status, plan_status)
@@ -132,6 +139,7 @@ export interface PlanStatusTotals {
   complete: number;
   blocked: number;
   failed: number;
+  removed: number;
   total: number;
   progress_pct: number;
 }
@@ -238,27 +246,39 @@ export function mergeById<T extends Record<string, unknown>>(
 // Status Functions
 // ---------------------------------------------------------------------------
 
-export function computeStatusFromChildren(statuses: Status[]): Status {
-  if (!statuses.length) return "open";
-  if (statuses.every((s) => s === "complete")) return "complete";
-  if (statuses.some((s) => s === "failed")) return "failed";
-  if (statuses.some((s) => s === "blocked")) return "blocked";
-  if (statuses.some((s) => s === "in_progress" || s === "complete"))
+// FR-PLAN-0003 — a removed child counts as complete; whenEmpty is the status of a parent with no children
+// (complete for a phase, open for a plan).
+export function computeStatusFromChildren(statuses: Status[], whenEmpty: Status = "open"): Status {
+  if (!statuses.length) return whenEmpty;
+  const derived = statuses.map((s) => (s === "removed" ? "complete" : s));
+  if (derived.every((s) => s === "complete")) return "complete";
+  if (derived.some((s) => s === "failed")) return "failed";
+  if (derived.some((s) => s === "blocked")) return "blocked";
+  if (derived.some((s) => s === "in_progress" || s === "complete"))
     return "in_progress";
   return "open";
 }
 
+// FR-PLAN-0003 — phase and plan statuses are derived again on every call, also for empty parents
 export function propagateStatuses(plan: Plan): void {
   for (const phase of plan.phases ?? []) {
     const stepStatuses = (phase.steps ?? []).map((s) => s.status ?? "open");
-    if (stepStatuses.length) {
-      phase.status = computeStatusFromChildren(stepStatuses);
-    }
+    phase.status = computeStatusFromChildren(stepStatuses, "complete");
   }
-  const phaseStatuses = (plan.phases ?? []).map((p) => p.status ?? "open");
-  if (phaseStatuses.length) {
-    plan.status = computeStatusFromChildren(phaseStatuses);
+  const phaseStatuses = (plan.phases ?? []).map((p) => p.status);
+  plan.status = computeStatusFromChildren(phaseStatuses, "open");
+}
+
+// FR-PLAN-0003 / FR-PLAN-0015 / FR-PLAN-0017 — absent or null phases/steps become [] in memory,
+// then phase and plan statuses are derived from the stored steps. Used after every read and at the
+// start of every write, so a stale stored status or a missing array never drives behavior.
+export function normalizePlan(plan: Plan): Plan {
+  if (!Array.isArray(plan.phases)) plan.phases = [];
+  for (const phase of plan.phases) {
+    if (!Array.isArray(phase.steps)) phase.steps = [];
   }
+  propagateStatuses(plan);
+  return plan;
 }
 
 export function findPhase(plan: Plan, id: string): Phase | undefined {
@@ -298,7 +318,8 @@ export function depsSatisfied(
   item: { depends_on: string[] },
   statusMap: Map<string, Status>,
 ): boolean {
-  return (item.depends_on ?? []).every((d) => statusMap.get(d) === "complete");
+  // FR-PLAN-0004 — a dependency is satisfied when it is done (complete or removed)
+  return (item.depends_on ?? []).every((d) => isDone(statusMap.get(d)));
 }
 
 // ---------------------------------------------------------------------------

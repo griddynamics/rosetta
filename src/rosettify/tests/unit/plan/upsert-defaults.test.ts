@@ -128,11 +128,12 @@ describe("cmdUpsert — FR-PLAN-0001 defaults on a new step", () => {
     });
     expect(result.ok).toBe(true);
     expect(loadPlan(file)!.phases).toEqual([
-      { status: "open", depends_on: [], steps: [], id: "p-empty", name: "Empty" },
+      // FR-PLAN-0003 — a phase with no steps derives complete
+      { status: "complete", depends_on: [], steps: [], id: "p-empty", name: "Empty" },
       { status: "open", depends_on: [], steps: [{ status: "open", depends_on: [], id: "s-new", name: "New", prompt: "Do it" }], id: "p-new", name: "P" },
     ]);
     expect(result.result!.phases).toEqual([
-      { id: "p-empty", name: "Empty", status: "open", steps: [] },
+      { id: "p-empty", name: "Empty", status: "complete", steps: [] },
       { id: "p-new", name: "P", status: "open", steps: [{ id: "s-new", name: "New", status: "open" }] },
     ]);
   });
@@ -165,8 +166,9 @@ describe("cmdUpsert — FR-PLAN-0001 defaults on a new phase", () => {
     const file = writePlan();
     const result = await cmdUpsert(file, "entire_plan", { phases: [{ id: "p-empty", name: "Empty" }, { id: "p-last", name: "Last", steps: [newStep] }] });
     expect(result.ok).toBe(true);
-    expect(findPhase(loadPlan(file)!, "p-empty")).toEqual({ status: "open", depends_on: [], steps: [], id: "p-empty", name: "Empty" });
-    expect(result.result!.phases.find((p) => p.id === "p-empty")).toEqual({ id: "p-empty", name: "Empty", status: "open", steps: [] });
+    // FR-PLAN-0003 / FR-PLAN-0015 — an added phase with no steps derives complete
+    expect(findPhase(loadPlan(file)!, "p-empty")).toEqual({ status: "complete", depends_on: [], steps: [], id: "p-empty", name: "Empty" });
+    expect(result.result!.phases.find((p) => p.id === "p-empty")).toEqual({ id: "p-empty", name: "Empty", status: "complete", steps: [] });
 
     // a step in a later phase stays reachable
     const status = await cmdUpdateStatus(file, "s-new", "complete");
@@ -198,7 +200,8 @@ describe("a plan stored by an earlier version, without status, depends_on or ste
     expect(result.ok).toBe(true);
 
     const plan = loadPlan(file)!;
-    expect(plan.phases[0]).toEqual({ id: "p-empty", name: "Empty" });
+    // FR-PLAN-0003 — the stored phase gets no defaults beyond its derived status and the [] steps shape
+    expect(plan.phases[0]).toEqual({ id: "p-empty", name: "Empty", status: "complete", steps: [] });
     expect(plan.phases[1]!.steps).toEqual([
       { id: "s1", name: "S1", prompt: "x" },
       { status: "open", depends_on: [], id: "s-new", name: "New", prompt: "Do it" },
@@ -207,7 +210,7 @@ describe("a plan stored by an earlier version, without status, depends_on or ste
 
     // FR-PLAN-0040 — summaries carry a status for stored items that have none
     expect(result.result!.phases).toEqual([
-      { id: "p-empty", name: "Empty", status: "open", steps: [] },
+      { id: "p-empty", name: "Empty", status: "complete", steps: [] },
       { id: "p1", name: "P1", status: "open", steps: [{ id: "s1", name: "S1", status: "open" }, { id: "s-new", name: "New", status: "open" }] },
     ]);
   });
@@ -216,6 +219,7 @@ describe("a plan stored by an earlier version, without status, depends_on or ste
     const file = writeStoredPlan();
     const result = await cmdUpdateStatus(file, "s1", "complete");
     expect(result.error).toBeNull();
-    expect(result.result).toEqual({ id: "s1", status: "complete", plan_status: "in_progress" });
+    // FR-PLAN-0003 — the phase without steps derives complete, so the plan is complete
+    expect(result.result).toEqual({ id: "s1", status: "complete", plan_status: "complete" });
   });
 });

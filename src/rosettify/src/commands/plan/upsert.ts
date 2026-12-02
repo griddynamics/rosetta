@@ -20,6 +20,7 @@ import {
   propagateStatuses,
   findPhase,
   findStep,
+  normalizePlan,
 } from "./core.js";
 import { buildPlanWriteResult, type PlanWriteResult } from "./output.js";
 
@@ -69,13 +70,15 @@ function stripStatusFields(
 
 // FR-PLAN-0001 — phases and steps the patch adds get the same defaults as in create.
 // Items already in the file (storedIds) are left as they are.
+// FR-PLAN-0015 — a null (removed) phases or steps array is stored as [], so the file keeps its shape;
+// phase status is derived afterwards by propagateStatuses (FR-PLAN-0003).
 function fillDefaults(plan: Plan, storedIds: Set<string>): void {
-  if (!Array.isArray(plan.phases)) return;
+  if (!Array.isArray(plan.phases)) plan.phases = [];
   plan.phases = plan.phases.map((merged) => {
     const phase = storedIds.has(merged.id) ? merged : ({ status: "open", depends_on: [], steps: [], ...(merged as Partial<Phase>) } as Phase);
-    if (Array.isArray(phase.steps)) {
-      phase.steps = phase.steps.map((s) => (storedIds.has(s.id) ? s : ({ status: "open", depends_on: [], ...(s as Partial<Step>) } as Step)));
-    }
+    phase.steps = Array.isArray(phase.steps)
+      ? phase.steps.map((s) => (storedIds.has(s.id) ? s : ({ status: "open", depends_on: [], ...(s as Partial<Step>) } as Step)))
+      : [];
     return phase;
   });
 }
@@ -121,8 +124,9 @@ export async function cmdUpsert(
     const writeResult = await atomicWriteWithBackup<Plan, PlanWriteResult>(
       planFile,
       (plan) => {
+        normalizePlan(plan);
         let mutated = plan;
-        const storedIds = new Set((plan.phases ?? []).flatMap((p) => [p.id, ...(p.steps ?? []).map((s) => s.id)]));
+        const storedIds = new Set(plan.phases.flatMap((p) => [p.id, ...p.steps.map((s) => s.id)]));
 
         if (resolvedTargetId === "entire_plan") {
           const idCheck = validateImmutableId(cleanData["id"] as string | undefined, resolvedTargetId);
@@ -154,11 +158,9 @@ export async function cmdUpsert(
                 const parentPhase = findPhase(mutated, phaseId);
                 if (!parentPhase) return { ok: false, error: "phase_not_found" };
                 const newStep: Step = { status: "open", depends_on: [], ...(cleanData as Partial<Step>), id: resolvedTargetId } as Step;
-                parentPhase.steps = parentPhase.steps ?? [];
                 parentPhase.steps.push(newStep);
               } else {
                 const newPhase: Phase = { status: "open", depends_on: [], steps: [], name: resolvedTargetId, description: "", ...(cleanData as Partial<Phase>), id: resolvedTargetId } as Phase;
-                mutated.phases = mutated.phases ?? [];
                 mutated.phases.push(newPhase);
               }
             }

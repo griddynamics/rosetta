@@ -52,6 +52,10 @@ export interface CommandInput {
   "phase-steps"?: string;
   /** FR-PLAN-0030 / FR-PLAN-0031 — template name to look up in the kind-scoped registry. */
   template?: string;
+  /** FR-PLAN-0045 — move anchor: place target_id immediately before this id. */
+  before?: string;
+  /** FR-PLAN-0045 — move anchor: place target_id immediately after this id. */
+  after?: string;
 
   // specs command fields (FR-SPECS-*) — additive, mirrors plan's extension style.
   /** Path to the specs document JSON file (FR-SPECS-0071). */

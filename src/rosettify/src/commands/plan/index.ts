@@ -14,6 +14,7 @@ import { cmdUpsert } from "./upsert.js";
 import { cmdCreateWithTemplate } from "./create-with-template.js";
 import { cmdUpsertWithTemplate } from "./upsert-with-template.js";
 import { cmdListTemplates } from "./list-templates.js";
+import { cmdMove } from "./move.js";
 import { planHelpContent } from "./help-content.js";
 import { ERR_MISSING_TEMPLATE_PARAM } from "./errors.js";
 
@@ -28,6 +29,7 @@ const VALID_SUBCOMMANDS = [
   "create-with-template",
   "upsert-with-template",
   "list-templates",
+  "move",
 ] as const;
 
 const VALID_SUBCOMMANDS_STR = VALID_SUBCOMMANDS.join(", ");
@@ -49,6 +51,8 @@ async function runPlan(input: PlanInput): Promise<RunEnvelope<unknown>> {
     "phase-name": phaseName,
     "phase-description": phaseDescription,
     "phase-steps": phaseSteps,
+    before,
+    after,
   } = input;
 
   // FR-PLAN-0022 — no subcommand returns help content
@@ -141,6 +145,13 @@ async function runPlan(input: PlanInput): Promise<RunEnvelope<unknown>> {
       return cmdListTemplates();
     }
 
+    // FR-PLAN-0045 — move a step or phase before or after an anchor of the same kind
+    case "move": {
+      if (!plan_file) return err("missing plan_file", true);
+      if (!target_id) return err("missing target_id", true);
+      return cmdMove(plan_file, target_id, before, after);
+    }
+
     default:
       return err(`unknown_command: ${subcommand}`, true);
   }
@@ -148,7 +159,7 @@ async function runPlan(input: PlanInput): Promise<RunEnvelope<unknown>> {
 
 export const planToolDef: ToolDef<PlanInput, unknown> = {
   name: "plan",
-  brief: "Manage execution plans (create, query, update, upsert, templates)",
+  brief: "Manage execution plans (create, query, update, upsert, move, templates)",
   description:
     "Manages two-level execution plans stored as JSON files. " +
     `Subcommands: ${VALID_SUBCOMMANDS_STR}.`,
@@ -175,7 +186,7 @@ export const planToolDef: ToolDef<PlanInput, unknown> = {
       },
       new_status: {
         type: "string",
-        description: "Status value: open | in_progress | complete | blocked | failed",
+        description: "Status value: open | in_progress | complete | blocked | failed | removed (removed also accepts a phase ID)",
       },
       limit: {
         type: "integer",
@@ -214,6 +225,15 @@ export const planToolDef: ToolDef<PlanInput, unknown> = {
       "phase-description": {
         type: "string",
         description: "Value for [phase-description] placeholder",
+      },
+      // FR-PLAN-0045 — move anchors: exactly one of before and after
+      before: {
+        type: "string",
+        description: "Anchor ID for move: place target_id immediately before it",
+      },
+      after: {
+        type: "string",
+        description: "Anchor ID for move: place target_id immediately after it",
       },
       // FR-PLAN-0043 — phase-steps array injection (not a placeholder)
       "phase-steps": {

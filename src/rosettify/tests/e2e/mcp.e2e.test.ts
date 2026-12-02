@@ -756,3 +756,39 @@ describe("MCP — specs add -> get round trip", () => {
     expect((r.payload as { error: string }).error).toContain("unknown_command");
   });
 });
+
+describe("MCP — plan remove and move (FR-PLAN-0045 / FR-PLAN-0046)", () => {
+  async function seed(): Promise<string> {
+    const file = planFile();
+    await client.callTool("plan", {
+      subcommand: "create",
+      plan_file: file,
+      data: { name: "RM", phases: [{ id: "p1", name: "P1", steps: [{ id: "a", name: "A", prompt: "a" }, { id: "b", name: "B", prompt: "b" }, { id: "c", name: "C", prompt: "c" }] }] },
+    });
+    return file;
+  }
+
+  it("tools/list plan schema declares before and after", async () => {
+    const resp = await client.send("tools/list", {});
+    const tools = (resp.result as { tools: { name: string; inputSchema: { properties: Record<string, unknown> } }[] }).tools;
+    const plan = tools.find((t) => t.name === "plan")!;
+    expect(plan.inputSchema.properties).toHaveProperty("before");
+    expect(plan.inputSchema.properties).toHaveProperty("after");
+  });
+
+  it("move {target_id: c, before: a} matches the CLI form", async () => {
+    const file = await seed();
+    const r = await client.callTool("plan", { subcommand: "move", plan_file: file, target_id: "c", before: "a" });
+    expect(r.isError).toBe(false);
+    expect((r.payload as { phases: { steps: { id: string }[] }[] }).phases[0]!.steps.map((s) => s.id)).toEqual(["c", "a", "b"]);
+  });
+
+  it("update_status removed on a step is stored and excluded from next", async () => {
+    const file = await seed();
+    const r = await client.callTool("plan", { subcommand: "update_status", plan_file: file, target_id: "a", new_status: "removed" });
+    expect(r.isError).toBe(false);
+    expect(r.payload).toEqual({ id: "a", status: "removed", plan_status: "in_progress" });
+    const next = await client.callTool("plan", { subcommand: "next", plan_file: file });
+    expect((next.payload as { next: { id: string }[] }).next.map((s) => s.id)).toEqual(["b", "c"]);
+  });
+});
