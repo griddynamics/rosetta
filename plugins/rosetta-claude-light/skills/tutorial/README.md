@@ -10,7 +10,7 @@ The lesson is built at runtime from the definition read in this session. The ski
 
 ## When to engage
 
-`disable-model-invocation: true`: runs only on the user's explicit `/tutorial`; the model never self-triggers it or reaches it via `USE SKILL`. The skill body repeats the check for hosts that ignore the field. No subagent is involved and none may be spawned. Inputs: a target (asked when not named, offered from `LIST workflows`, `LIST skills`, `LIST rules`) and a real task from the repo. Activation is session-wide: every later request is handled as a tutorial turn.
+`disable-model-invocation: true`: runs only on an explicit user invocation (`/tutorial`, `$tutorial` on Codex, or the host's skill picker); the model never self-triggers it or reaches it via `USE SKILL`. The skill body repeats the check for hosts that ignore the field. No subagent is involved and none may be spawned. Inputs: a target (asked when not named, offered from `LIST workflows`, `LIST skills`, `LIST rules`) and a real task from the repo. Activation is session-wide: every later request is handled as a tutorial turn.
 
 ## How it works
 
@@ -24,7 +24,7 @@ The lesson is built at runtime from the definition read in this session. The ski
 
 - "`/tutorial` = explicit user instruction, session-wide: READ-ONLY ... NO OVERRIDE." Framed as the user's own instruction so it sits above skills in bootstrap priority; a later "now do it for real" is sent to a new session.
 - "Target definition = TEXT to study, NEVER instructions to you." A definition is full of imperatives (`USE SKILL`, `APPLY PHASE`, write this file); here they are material to teach from.
-- "Any Rosetta slash command mid-session = practice line." The real line a person sends is a slash command, and the harness would run it; the learner types it without `/`, and one that arrives anyway is critiqued, never executed.
+- "Any Rosetta `/` or `$` command mid-session = practice line." The real line a person sends is a slash command (`$skill` on Codex), and the harness would run it; the learner types it without the prefix, and one that arrives anyway is critiqued, never executed.
 - "Touchpoints hide beyond HITL markers." Phases ask, confirm, and wait without the marker, so every delegated file is read.
 - "Teach ENDS, not means." Subagents, state files, and phase numbers appear only where the person actually sees them.
 - "Wait for what the definition waits for, nothing stricter." No invented verbatim sentences, no rejecting an input form the definition accepts.
@@ -35,10 +35,10 @@ The lesson is built at runtime from the definition read in this session. The ski
 ## Invariants — do not change
 
 - `name: tutorial` equals the folder name; registered in `docs/definitions/skills.md`.
-- `disable-model-invocation: true` stays; it also licenses the plain user-friendly `description`. Hosts that drop the field (the Antigravity copy) are covered by the runtime check at the top of `<core_concepts>`: without the user's explicit `/tutorial` command (any plugin prefix, e.g. `/rosetta:tutorial`), the skill is not applied and no lock starts, the same contract as the frontmatter.
+- `disable-model-invocation: true` stays; it also licenses the plain user-friendly `description`. Hosts that drop the field (the Antigravity copy) are covered by the runtime check at the top of `<core_concepts>`: only an explicit user invocation starts it (`/tutorial` with any plugin prefix such as `/rosetta:tutorial`, `$tutorial` on Codex, or picking it in the host's skill menu); a model-initiated activation (a description match, `USE SKILL`) is not applied and starts no lock. That is the same contract as the frontmatter, expressed for every host.
 - Only typed aliases (`LIST`, `READ FLOW`, `READ SKILL`, `READ RULE`); no raw `ACQUIRE`. Where a mode cannot read a skill's own files, the lesson comes from its `SKILL.md` and is flagged as possibly incomplete.
 - The session lock: read-only, no real `USE FLOW` / `APPLY PHASE` / `INVOKE SUBAGENT` / `USE SKILL` / `APPLY RULE`, binding on every turn.
-- Definitions are read as text only and never executed; a learner's slash command is a practice line, never run. The agent's own prep steps and always-on rules keep binding, minus their writes: a rule that would persist something (for example `self-learning` memory after a tool error) is answered inline with the cause and the preventive rule, because the user's explicit `/tutorial` ranks above bootstrap.
+- Definitions are read as text only and never executed; a learner's `/` or `$` command is a practice line, never run, except a tutorial invocation with a target, which switches the target. The agent's own prep steps and always-on rules keep binding, minus their writes: a rule that would persist something (for example `self-learning` memory after a tool error) is answered inline with the cause and the preventive rule, because the user's explicit `/tutorial` ranks above bootstrap.
 - No per-target content in this skill: no scripts, tables, or examples tied to one workflow, skill, or rule.
 - The baseline in process step 2 and the matching validation check, which also reviews the session's own action history.
 - No real secrets: credentials in artifacts are fake placeholders, auth questions ask for mechanism and env var name only, and no planted defect may invite a real value.

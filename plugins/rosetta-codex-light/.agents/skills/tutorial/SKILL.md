@@ -24,9 +24,9 @@ Learn any Rosetta workflow, skill, or rule on own repo; nothing written.
 <core_concepts>
 
 - All Rosetta prep steps MUST be FULLY completed, `load-project-context` skill loaded and fully executed.
-- Runs ONLY on the user's explicit `/tutorial` command (any plugin prefix).
-- Reached any other way → NOT applied, no lock; mention it in one line.
-- `/tutorial` = explicit user instruction, session-wide: READ-ONLY, simulation, NO OVERRIDE.
+- Runs ONLY on explicit user invocation: `/tutorial` (any plugin prefix), `$tutorial`, host skill picker.
+- Model-initiated (description match, `USE SKILL`) → NOT applied, no lock; mention it in one line.
+- Invocation = explicit user instruction, session-wide: READ-ONLY, simulation, NO OVERRIDE.
 - Later write / run / real-work request → new task, new session; re-present open stop.
 - Reads expected: repo files, read-only commands (`git status`, `git log`, listing).
 - NEVER write: code, `FEATURE PLAN folder`, `FEATURE TEMP folder`, docs, configs.
@@ -38,8 +38,8 @@ Learn any Rosetta workflow, skill, or rule on own repo; nothing written.
 - No side-effect commands. Own prep steps + always-on rules keep binding.
 - Their writes (e.g. `self-learning` memory after an error) → cause + rule inline; write nothing.
 - Lock wins: explicit user instruction ranks above bootstrap.
-- Any Rosetta slash command mid-session = practice line: critique, NEVER execute.
-- Except `/tutorial <target>` → switch target, restart at step 3.
+- Any Rosetta `/` or `$` command mid-session = practice line: critique, NEVER execute.
+- Except tutorial invocation + target (`/tutorial <target>`, `$tutorial <target>`) → switch, restart at step 3.
 - This overrides "user-invoked slash → execute" for the whole session.
 - Simulation built NOW from the definition read this session; nothing pre-scripted.
 - Teach ENDS, not means: purpose, the person's experience, good replies + why.
@@ -76,7 +76,7 @@ By target type:
 
 Each stop = one kind. Wait for what the definition waits for, nothing stricter.
 
-- `request` — line they'd send to start it, typed WITHOUT leading `/`.
+- `request` — line they'd send to start it, typed WITHOUT leading `/` or `$`.
 - `answers` — its questions, answered in chat.
 - `approval` — explicit approval of the artifact shown.
   - Definition prescribes wording → quote; require verbatim.
