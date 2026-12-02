@@ -10,7 +10,6 @@ export const REPO = join(SB, '..', '..'); // the rosetta checkout
 export const BENCHMARKS_MD = join(SB, '..', 'BENCHMARKS.md');
 export const AUTO = join(SB, 'checks', 'auto');
 export const EXECUTE = join(SB, 'checks', 'execute', 'small-task-execute.md');
-export const TEMPLATES = join(SB, 'templates');
 
 export const RUNNER_LABEL = { 'claude-code': 'Claude Code', copilot: 'Copilot' };
 export const TASK_TITLE = { small: 'Task 1 (small)', large: 'Task 2 (large)' };

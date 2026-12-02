@@ -147,10 +147,6 @@ export function usageMeasured(u) {
   return u && Object.values(R.usageTotals(u)).some(value => value !== '');
 }
 
-export function usageTotalsOrEmpty(u) {
-  return R.usageTotals(normalizedUsage(u) || {});
-}
-
 /** Count Task and Agent calls in the normalized trajectory for the report's subagents field. */
 function countSubagentCalls(trajectoryPath) {
   if (!trajectoryPath || !existsSync(trajectoryPath)) return 0;

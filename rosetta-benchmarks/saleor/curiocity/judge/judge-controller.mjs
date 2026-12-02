@@ -71,11 +71,6 @@ function readScore(path, method) {
   }
 }
 
-export function jsonTotalsReady(path, method, afterMs) {
-  const score = readScore(path, method);
-  return Boolean(score && (afterMs == null || score.mtimeMs > afterMs));
-}
-
 export function loadState(jPath) {
   const p = statePath(jPath);
   const attempt = process.env.BENCH_JUDGE_ATTEMPT;
