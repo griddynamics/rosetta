@@ -1,8 +1,4 @@
-// Core logic shared by the `save`/`report` evaluators and the teardown fallback: a Node
-// port of bench-run.py's step-10 save ( :681-684) and `finish_report` ( :547-583). Kept in
-// `lib/` (not inline in the evaluator scripts) so the teardown fallback — invoked as a
-// case `teardown` shell line, with env vars, not the `external` evaluator's JSON-stdin
-// contract — can call the same functions directly.
+// Artifact saving and report generation shared by the evaluators and the teardown fallback.
 //
 // The controller captures gap-free time and context usage at the protocol boundaries.
 // Unavailable measurements remain empty.
@@ -43,10 +39,7 @@ export function saveAlreadyDone() {
   return missingRequired(process.env.BENCH_DIR_OVERRIDE || methodVars().BENCH_DIR).length === 0;
 }
 
-/** Step 10 (bench-run.py :681-684, rosetta-flow.md step 10): copy `run-output/`, run
- *  `session-usage.py`, copy workspace-root files. Idempotent once COMPLETE (a marker file; a
- *  second call is then a no-op so the teardown fallback never double-runs it); an incomplete
- *  save writes no marker and is retried by the next call. */
+/** Save step 10 artifacts. Write the marker only after a complete save so teardown can retry. */
 export function runSave() {
   if (saveAlreadyDone()) return { skipped: true };
   const v = methodVars();
@@ -134,8 +127,9 @@ function agentSessionId() {
 
 export function reportAlreadyDone() {
   if (existsSync(REPORT_MARKER)) return true;
-  // Reports written before the separate marker contain this evaluator's signature.
-  return existsSync(REPORT) && /^- Automated run \(Curiocity S-CC-06(?:, not bench-run\.py)?\):/m.test(readFileSync(REPORT, 'utf8'));
+  // Older reports may include a driver annotation after the case ID and lack the marker file.
+  const note = /^- Automated run \(Curiocity S-CC-06(?:, [^()\r\n]+)?\): PTY session via the `claude-cli` controller/m;
+  return existsSync(REPORT) && note.test(readFileSync(REPORT, 'utf8'));
 }
 
 function isoNowMin(d = new Date()) {
@@ -157,9 +151,7 @@ export function usageTotalsOrEmpty(u) {
   return R.usageTotals(normalizedUsage(u) || {});
 }
 
-/** Count of `Task`/`Agent` tool_call events in a normalized trajectory.jsonl (the
- *  `subagents` data-block field; bench-run.py counted the same tool_use names on the
- *  headless stream, `agent.task_calls`). Best-effort: absent/unreadable -> 0. */
+/** Count Task and Agent calls in the normalized trajectory for the report's subagents field. */
 function countSubagentCalls(trajectoryPath) {
   if (!trajectoryPath || !existsSync(trajectoryPath)) return 0;
   let n = 0;
@@ -206,9 +198,8 @@ function helperClaudeVersion(env) {
   }
 }
 
-/** Port of `finish_report` (bench-run.py :547-583): fills the data block from the
- *  controller's state + the T1/T2 `/usage` snapshots, writes the usage table + Appendix A,
- *  and adds the §8 notes this plan's S6b bullet asks for. `extCtx` is the `external`
+/** Fill the report, usage table and section 8 notes from controller state and T1/T2 snapshots.
+ *  `extCtx` is the `external`
  *  evaluator's own stdin contract object (trajectoryPath, agentModel, sessionId, …), when
  *  called from `evaluators/report.mjs`; omit it from the teardown fallback (best-effort:
  *  none of those paths are guaranteed to still exist after a hard kill). */
@@ -275,9 +266,7 @@ export function runReportFinish(status, extCtx = {}) {
     questions_total: (state.questions || []).length,
     questions_hidden: (state.questions || []).filter((q) => q.source === 'hidden').length,
     questions_extra: (state.questions || []).filter((q) => q.source !== 'hidden').length,
-    // S6 fix round item 6: the hidden-check fix and the operator-check retries are counted
-    // separately in state (independent caps); the report field is their total, as
-    // bench-run.py's single `run.followups` counter always was.
+    // Hidden-question fixes and operator-check retries have separate caps but share one report field.
     followups: (state.hiddenFixFollowups || 0) + (state.operatorFollowups || 0),
     retries: 0,
     hidden_asked: count('asked'),

@@ -1,9 +1,5 @@
 #!/usr/bin/env node
-// `external` evaluator: the §8 helper-cost note (bench-run.py :696-697) + collect-results.py
-// (bench-run.py :698 / rosetta-flow.md step 10's "check that your run shows up"). Last in
-// the evaluator order (plan "Evaluators: side effects by design").
-//
-// No dependencies (D6).
+// Record helper costs in report section 8 and publish the run in the summary table.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as bs from '../lib/bench-source.mjs';

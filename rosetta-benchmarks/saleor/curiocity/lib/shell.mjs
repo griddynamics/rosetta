@@ -1,8 +1,4 @@
-// Shell helpers shared by setup.mjs and (indirectly) the controller/evaluators: run a bash
-// script the same way bench-run.py does (`bash -c NVM + script`, NVM sourced first so `claude`/
-// `node` resolve the same as an interactive terminal), and read the method-file step 1
-// variables out of the environment it sets. Faithful port of bench-run.py's `base_env`,
-// `bash` and `method_vars`. No dependencies (D6).
+// Run the method's shell blocks with nvm and read the benchmark paths set by step 1.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -22,10 +18,7 @@ export function pinnedClaudeBinDir() {
   return join(homedir(), 'saleor-benchmark', 'envs', 'rosetta', 'cli', 'node_modules', '.bin');
 }
 
-/** bench-run.py's `base_env`: PATH with nvm's node 24 on it; CLAUDE_CONFIG_DIR unset (helpers
- *  use the user's own login; the agent gets the method's dir via its own envSet). The pinned
- *  `claude` bin dir (see `pinnedClaudeBinDir`) goes first on PATH, when it exists, so every
- *  shell step that calls plain `claude` resolves to the same binary the agent itself runs. */
+/** Use the pinned Claude binary and nvm's Node 24 for shell steps. Helpers use the operator's login. */
 export function baseEnv() {
   const r = spawnSync('bash', ['-c', NVM + 'printf %s "$PATH"'], { encoding: 'utf8' });
   const path = (r.stdout || '').trim() || process.env.PATH;
@@ -38,9 +31,7 @@ export function baseEnv() {
 
 export class ShellStepError extends Error {}
 
-/** Run a shell script (method-file block) the way bench-run.py's `bash()` does: cwd = the
- *  rosetta checkout, nvm sourced first. Throws ShellStepError on a non-zero exit unless
- *  `check:false`. */
+/** Run a method block in Bash with nvm loaded. Throw on failure unless check is false. */
 export function bash(script, env, { cwd, check = true, capture = false } = {}) {
   const r = spawnSync('bash', ['-c', NVM + script], {
     cwd,
@@ -83,7 +74,7 @@ export function splitSetupStep(step2) {
   return { prep, sleepSec, rest };
 }
 
-/** Port of bench-run.py's `method_vars`: run step 1, then print the six variables it sets. */
+/** Read the six benchmark paths exported by step 1. */
 export function methodVars(step1, env, cwd) {
   const script = step1 + '\nprintf "%s\\n" "$SB" "$BENCH_DIR" "$ENV_DIR" "$CLAUDE_CONFIG_DIR" "$B" "$RUN"';
   const r = bash(script, env, { cwd, capture: true });

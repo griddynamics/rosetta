@@ -1,11 +1,4 @@
-// Isolated `claude -p` helper calls, a faithful Node port of bench-run.py's `Helpers.ask`
-// and `Helpers.session`. Used by `controller.mjs` for every `checks/*.md` call
-// (classify-turn, answer-questions, hidden-check, the operator-check session) — the
-// plan's "one product owner" and "one classifier", same model, same clean config, as
-// bench-run.py. The binary is overridable via `BENCH_CLAUDE_BIN` so offline tests can point
-// it at a fake script (plan hard limits: never invoke a real/paid `claude -p` from a test).
-//
-// No dependencies (D6).
+// Isolated Claude sessions for S-CC-06 helper calls. Tests select a fake CLI via BENCH_CLAUDE_BIN.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -25,9 +18,7 @@ function claudeBin(env) {
   return (env && env.BENCH_CLAUDE_BIN) || process.env.BENCH_CLAUDE_BIN || 'claude';
 }
 
-/** Env for an isolated helper call: the method's CLAUDE_CONFIG_DIR, CLAUDECODE and
- *  CLAUDE_CODE* stripped so the helper uses the operator's own PATH-claude login, never the
- *  agent's config (bench-run.py `base_env`: helpers use the user's own login). */
+/** Use the operator's login and clear the agent session's Claude environment. */
 export function helperEnv(baseEnv) {
   const env = { ...baseEnv };
   delete env.CLAUDE_CONFIG_DIR;

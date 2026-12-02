@@ -1,13 +1,5 @@
 #!/usr/bin/env node
-// `external` evaluator: the after-run checks (bench-run.py :689-695 / checks/auto/after-run.md)
-// — tests, cleanup, red flags, the agent's claims, size of the change, the dashboard
-// type-check deficiency note. Third in the evaluator order, after `report` (so report.md's
-// data block and notes already exist for after-run.md's own edits to build on).
-//
-// bench-run.py only ran these when `status == "done"`; this evaluator does the same,
-// reading the `status` field `report.mjs` just wrote.
-//
-// No dependencies (D6).
+// After report.mjs records a completed run, apply checks/auto/after-run.md to its artifacts.
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import * as bs from '../lib/bench-source.mjs';

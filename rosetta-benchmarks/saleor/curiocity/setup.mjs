@@ -1,12 +1,6 @@
 #!/usr/bin/env node
-// Preflight for S-CC-06 (rosetta-flow, Claude Code, small): runs the method file's steps
-// 1-4 exactly as bench-run.py does (zips, setup, start, health, report.md from the
-// template, the isolation check, the step-4 cleanup), then the isolation-problems check
-// (D6/S6a: plus an explicit "no MCP servers" check and the D15 folder-trust check) and the
-// `ANTHROPIC_API_KEY`-unset guard. It does NOT start the agent or run Curiocity itself
-// (that is `curiocity run`, invoked separately, and is outside this script's dangerous-action
-// budget per the plan's hard limits) — it only gets the fixed workspace (`~/saleor-benchmark`)
-// and the run folder ready for it.
+// Prepare the S-CC-06 workspace and report folder, verify isolation and folder trust,
+// and check the API key is unset before Curiocity starts the agent.
 //
 // Usage:
 //   node setup.mjs             # run steps 1-4 and the checks for real
@@ -110,8 +104,7 @@ function main() {
   const env = baseEnv();
   const v = methodVars(step1, env, bs.REPO);
 
-  // Dirty-run-folder guard (plan row 31 / Parity matrix): replaces the `--replace` CLI flag
-  // bench-run.py takes, since this script has no CLI flags of its own beyond --plan.
+  // Require an explicit override before replacing a run with uncommitted changes.
   const dirty = spawnSync('git', ['status', '--porcelain', '--', v.RUN], { cwd: bs.REPO, encoding: 'utf8' }).stdout;
   if (dirty.trim() && process.env.BENCH_REPLACE !== '1') {
     throw new Error(`${v.RUN} has uncommitted changes. Commit it first (it stays in git history), or set BENCH_REPLACE=1.`);
@@ -194,9 +187,7 @@ function main() {
   // since §10.1's default option is "No, exit" and the workspace must be pre-trusted).
   checkFolderTrust(v.CLAUDE_CONFIG_DIR, expandHome('~/saleor-benchmark'));
 
-  // Step 4 cleanup (bench-run.py :638-640): old session logs for this workspace, and any
-  // run-output left from a previous manual run, so session-usage.py / the `save` evaluator
-  // read only this run's log.
+  // Clear earlier workspace logs and run-output so the save evaluator reads this run's artifacts.
   const projectsDir = join(v.CLAUDE_CONFIG_DIR, 'projects');
   if (existsSync(projectsDir)) {
     for (const entry of readDirSafe(projectsDir)) {

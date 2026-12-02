@@ -1,8 +1,5 @@
 #!/usr/bin/env node
-// `external` evaluator: finish_report (bench-run.py :547-583) + the §8 notes this plan's
-// S6b bullet asks for (Curiocity run, local-package label, helper `claude --version`,
-// helper+controller cost, operator-check verdict, the `/usage` rounding note). Second in
-// the evaluator order, after `save` (plan "Evaluators: side effects by design").
+// After save, fill report.md with the controller state, T1/T2 usage and operator-check verdict.
 //
 // stdin contract (src/evaluators/external.ts): {workspacePath, workspaceDiffPath,
 // trajectoryPath, rawTranscriptPath, qnaLogPath, caseDir, agentId, agentModel, sessionId}.

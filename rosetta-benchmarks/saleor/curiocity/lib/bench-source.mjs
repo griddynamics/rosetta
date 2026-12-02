@@ -1,9 +1,4 @@
-// Shared reader for the method file and BENCHMARKS.md. Faithful Node port of the regex-based
-// helpers in rosetta-benchmarks/saleor/scripts/bench-run.py (run_section, step_block,
-// md_table_after, task_tables, hidden_rows). Used by both build-case.mjs (to generate
-// prompt.md/qna.md at case-authoring time) and controller.mjs (to read the same tables at
-// run time, so both paths are driven by the one source of truth: the method file and
-// BENCHMARKS.md). No dependencies (D6).
+// Read the method and BENCHMARKS.md for case generation and the controller's live prompts and answer tables.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

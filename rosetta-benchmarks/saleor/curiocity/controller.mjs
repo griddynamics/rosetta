@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 // Case controller for S-CC-06 (rosetta-flow, Claude Code, small). One process per event
 // (spec E, docs/architecture.md §6): reads one ControllerInput object on stdin, prints one
-// ControllerOutput object on stdout, exits 0. It drives the whole protocol bench-run.py drove
-// directly (classify, answer, hidden-check, operator-check, T1/T2 usage, post prompt, end) —
-// but, unlike bench-run.py, it never touches the agent's PTY itself: it only returns one
-// action per call, and the engine performs the actual typing/`/exit`/`/usage`.
+// ControllerOutput object on stdout, then exits. The engine executes the returned action in the agent's PTY.
 //
 // STATE: a controller is a fresh process every call and gets no state from the engine
 // (spec E). Curiocity's own ctrl dir (`ctrlDir`) is NOT usable here for state that must
@@ -157,9 +154,7 @@ export function readContextEndPct(ctrlDir) {
   return null;
 }
 
-/** classify-turn.md, once per stop (bench-run.py's single classifier call per turn). D13:
- *  `backgroundTasks` from the Stop payload is folded into the payload text so the model has
- *  the same "still working in the background" signal bench-run.py inferred from prose alone. */
+/** Classify each stop once. Include running background tasks so the classifier can distinguish waiting from completion. */
 function classify(input, env, state) {
   const bg = input.backgroundTasks && input.backgroundTasks.length
     ? `\n\nRunning background tasks (from the agent's Stop payload): ${JSON.stringify(input.backgroundTasks)}`
@@ -196,11 +191,7 @@ function composeAnswerReply(answers, state) {
   return parts.join('\n\n');
 }
 
-/** hidden-check.md: grade the agent's answer to the T1 read-only check message directly, no
- *  classification (bench-run.py :472-509). `v` (S6 fix round item 7): the method's own
- *  variables (`methodVars()`), threaded through instead of reading `process.env.BENCH_DIR`
- *  or a hardcoded `~/saleor-benchmark` literal — `v.BENCH_DIR` is already the expanded,
- *  authoritative path this run actually uses. */
+/** Grade the answer to the T1 read-only check against the code in the workspace selected by methodVars(). */
 function gradeHiddenCheck(answerText, askedRows, env, state, v) {
   const { hidden } = bs.taskTables(TASK);
   const rows = bs.hiddenRows(hidden);
@@ -228,8 +219,7 @@ function gradeHiddenCheck(answerText, askedRows, env, state, v) {
   return marks;
 }
 
-/** One round of the operator check (bench-run.py's `operator_check`, one call to
- *  small-task-execute.md in driver mode). Returns {verdict: 'pass'|'fail'|'blocked'|'incomplete'|'retry', followupText?}. */
+/** Run one round of small-task-execute.md in driver mode and collect its verdict and follow-up. */
 function operatorCheckRound(v, followupsSoFar, env, state) {
   const mcpConfigPath = join(RUN, 'session', 'playwright-mcp.json');
   mkdirSync(join(RUN, 'session'), { recursive: true });
@@ -387,8 +377,7 @@ function handleUsage(input, state, v) {
     });
     state.stage = 'hidden-check-graded-pending';
     if (keep.length <= 1) {
-      // every hidden row was already asked: bench-run.py sends nothing here (same "(all
-      // hidden questions were asked; no check message sent)" shortcut, :488-489).
+      // Every hidden question was asked during the run, so grading can start immediately.
       return gradeAndAdvance('(all hidden questions were asked; no check message sent)', state, v);
     }
     const msg = keep.join('\n');
@@ -458,7 +447,6 @@ function gradeAndAdvance(answerText, state, v) {
     R.addRow(REPORT, { kind: 'follow-up', what: `Missed hidden questions ${JSON.stringify(missed)}: one follow-up`, text: fix });
     return emit('send', { text: fix, kind: 'follow-up', meta: { missed }, costUsd: costDelta(state) });
   }
-  // No missed rows: proceed straight to the operator check (bench-run.py :660-664).
   return runOperatorCheckStep(state, v);
 }
 
@@ -568,8 +556,7 @@ function handleStop(input, state, env, v) {
   recordTurnEnd(input, state, true);
   tagMenuAnswers(input.qna, state, env);
 
-  // Grading the stop right after the controller's own hidden-check message is done WITHOUT
-  // classification (bench-run.py :472-487, spec E exception).
+  // A reply to the hidden check goes directly to the grader.
   if (state.stage === 'hidden-check-graded-pending' || state.stage === 'hidden-check-sent') {
     return gradeAndAdvance(input.lastMessage || '', state, v);
   }
@@ -578,11 +565,7 @@ function handleStop(input, state, env, v) {
   if (c.kind === 'done') return handleDoneTransition(input, state);
 
   if (c.kind === 'waiting') {
-    // "waiting" never counts toward the reply cap (bench-run.py `replies -= 1` on a
-    // pending-turn continuation) and is not answered: the engine's own turn stays open
-    // (it called us only because this Stop carried a non-empty final message; here we
-    // simply `wait`, which keeps the turn open per spec E, so the agent's own background
-    // work is never interrupted).
+    // Keep the turn open while background work finishes. Waiting does not consume a reply.
     return emit('wait', { costUsd: costDelta(state) });
   }
 

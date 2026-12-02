@@ -1,7 +1,4 @@
-// Port of bench-run.py's `isolation_problems` (step 3 check on isolation.txt), extended per
-// the plan (S6a) with an explicit "no MCP servers" check: bench-run.py's own version never
-// checked that (it only re-verified it via the headless session's `init` event, which this
-// PTY-based case has no equivalent of), so setup.mjs checks it directly on isolation.txt.
+// Check the method's isolation.txt before the S-CC-06 agent starts.
 import { REPOS } from './shell.mjs';
 
 /** Parses the `claude plugin list` output pasted into isolation.txt under its
@@ -58,10 +55,7 @@ export function isolationProblems(text, section, startTag, plugin, allowVersion)
     const extra = enabled.filter((p) => p.name !== wanted);
     if (extra.length) problems.push(`other plugin(s) enabled besides ${wanted}: ${extra.map((p) => p.name).join(', ')}`);
   }
-  // S6a addition (not in bench-run.py): the method config dir's `claude mcp list` output
-  // must show no MCP servers. bench-run.py relied on the headless session's `init` event for
-  // this (init_problems); the PTY case has no such event before launch, so it is checked here
-  // on isolation.txt instead, against the CLI's known "no servers" message.
+  // The method's `claude mcp list` output must confirm that no servers are configured.
   if (!/No MCP servers/i.test(text)) {
     problems.push("isolation output does not show 'No MCP servers' from `claude mcp list` (unexpected MCP server, or an unrecognized CLI message format)");
   }

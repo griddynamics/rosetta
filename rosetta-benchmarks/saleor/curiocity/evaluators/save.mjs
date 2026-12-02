@@ -1,9 +1,6 @@
 #!/usr/bin/env node
-// `external` evaluator: step 10 (bench-run.py :681-684 / rosetta-flow.md step 10) — save
-// run-output, run session-usage.py, copy workspace-root files. First in the evaluator
-// order (plan "Evaluators: side effects by design"): `save` -> `report` -> `after-run` ->
-// `finalize`. Idempotent (lib/finish-report.mjs's marker file), so the teardown fallback
-// calling it again after a non-`done` end is a safe no-op.
+// Run method step 10 to save run-output, token usage and workspace files. The teardown
+// fallback can retry an incomplete save.
 //
 // stdin contract (src/evaluators/external.ts): {workspacePath, workspaceDiffPath,
 // trajectoryPath, rawTranscriptPath, qnaLogPath, caseDir, agentId, agentModel, sessionId}.
