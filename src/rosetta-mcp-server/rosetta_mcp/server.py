@@ -247,7 +247,7 @@ def _redis_known_url_params(scheme: str) -> set[str]:
     return known
 
 
-def _prepare_redis_url(redis_url: str) -> tuple[str, dict[str, str]]:
+def _prepare_redis_url(redis_url: str) -> tuple[str, str | None, str | None]:
     """Split REDIS_URL into a URL safe for ``Redis.from_url`` and raw credentials.
 
     - Username and password are returned exactly as written, not percent-decoded,
@@ -259,11 +259,8 @@ def _prepare_redis_url(redis_url: str) -> tuple[str, dict[str, str]]:
     from urllib.parse import parse_qsl, urlencode, urlparse
 
     parsed = urlparse(redis_url)
-    credentials = {
-        key: value
-        for key, value in (("username", parsed.username), ("password", parsed.password))
-        if value
-    }
+    username = parsed.username or None
+    password = parsed.password or None
     netloc = parsed.netloc.rpartition("@")[2]
     query = parsed.query
     if query:
@@ -273,7 +270,7 @@ def _prepare_redis_url(redis_url: str) -> tuple[str, dict[str, str]]:
         if dropped:
             _logger.warning("[rosetta-mcp] Ignoring unsupported REDIS_URL query params: %s", ", ".join(dropped))
             query = urlencode([(name, value) for name, value in pairs if name in allowed])
-    return parsed._replace(netloc=netloc, query=query).geturl(), credentials
+    return parsed._replace(netloc=netloc, query=query).geturl(), username, password
 
 
 def _build_redis_client(redis_url: str) -> Any:
@@ -288,14 +285,15 @@ def _build_redis_client(redis_url: str) -> Any:
     """
     from redis.asyncio import Redis
 
-    url, credentials = _prepare_redis_url(redis_url)
+    url, username, password = _prepare_redis_url(redis_url)
     return Redis.from_url(
         url,
         decode_responses=True,
         socket_timeout=_CONFIG.redis_socket_timeout,
         socket_connect_timeout=_CONFIG.redis_socket_connect_timeout,
         health_check_interval=_CONFIG.redis_health_check_interval,
-        **credentials,
+        username=username,
+        password=password,
     )
 
 
