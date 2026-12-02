@@ -34,7 +34,20 @@ on:
           - vanilla
           - vanilla-full
           - rosetta
+          - saleor-benchmark
         default: all
+      benchmark_rosetta_flow:
+        description: 'Saleor only: Rosetta Flow, small task, Claude Code, Sonnet 5.5 Medium, one trial'
+        type: boolean
+        default: true
+      benchmark_mode:
+        description: 'Saleor only: check runner readiness without model calls, or execute one paid trial'
+        type: choice
+        required: true
+        default: check
+        options:
+          - check
+          - execute
       trials:
         description: 'Repeats per case (--repeats)'
         type: string
@@ -78,6 +91,7 @@ concurrency:
 
 jobs:
   e2e:
+    if: inputs.suite != 'saleor-benchmark'
     runs-on: ubuntu-latest
     # Covers the default matrix: 3 cases x trials(1) x timeout_sec(1800s) = 90m of
     # trial budget, plus setup/build/upload. Raise it for larger trials/timeout_sec.
@@ -396,3 +410,131 @@ jobs:
       - name: Reflect Curiocity gate outcome
         if: always()
         run: exit "${CURIOCITY_EXIT:-1}"
+
+  saleor_check:
+    if: inputs.suite == 'saleor-benchmark'
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: rosetta-benchmarks/saleor/curiocity
+    name: Offline benchmark checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Validate benchmark selection
+        working-directory: .
+        env:
+          ROSETTA_FLOW: ${{ inputs.benchmark_rosetta_flow }}
+          AGENT: ${{ inputs.agent }}
+        run: |
+          if [[ "$ROSETTA_FLOW" != true || "$AGENT" != claude-code ]]; then
+            echo "::error::Select Rosetta Flow and agent=claude-code for the Saleor benchmark."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check the case and method
+        run: |
+          node build-case.mjs --check
+          node setup.mjs --plan > "$RUNNER_TEMP/scc06-plan.json"
+          jq -e '.run_id == "S-CC-06" and .model == "claude-sonnet-5-5" and .start_tag == "rosetta-v1"' \
+            "$RUNNER_TEMP/scc06-plan.json"
+          jq -e '.agents == ["claude-code"] and .repeats == 1' cases/S-CC-06-rosetta-flow/config.json
+          jq -e '.codingagents["claude-code"].args | index("--model") as $i |
+            $i != null and .[$i + 1] == "claude-sonnet-5-5"' curiocity.json
+      - name: Run offline suites
+        run: |
+          for suite in test/run-*.mjs; do
+            node "$suite"
+          done
+
+  saleor_benchmark:
+    name: Hosted Saleor setup / ${{ inputs.benchmark_mode }}
+    needs: saleor_check
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: rosetta-benchmarks/saleor/curiocity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check required hosted scripts
+        env:
+          MODE: ${{ inputs.benchmark_mode }}
+        run: |
+          scripts=(ci/prepare-ubuntu.sh)
+          if [[ "$MODE" == execute ]]; then scripts+=(ci/verify-run.py); fi
+          missing=()
+          for script in "${scripts[@]}"; do
+            [[ -r "$script" ]] || missing+=("$script")
+          done
+          if (( ${#missing[@]} )); then
+            echo "::error::Missing hosted benchmark scripts: ${missing[*]}"
+            echo "Hosted benchmark unavailable. Missing: ${missing[*]}" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - name: Prepare the hosted runner
+        run: |
+          export CURIOCITY_CLI="$HOME/saleor-benchmark/envs/curiocity/node_modules/curiocity/dist/cli.js"
+          echo "CURIOCITY_CLI=$CURIOCITY_CLI" >> "$GITHUB_ENV"
+          bash ci/prepare-ubuntu.sh
+      - name: Validate both Curiocity cases
+        run: |
+          node "$CURIOCITY_CLI" validate --config curiocity.json --source cases
+          (cd judge && node "$CURIOCITY_CLI" validate --config judge.json --source cases)
+          node "$CURIOCITY_CLI" run --config curiocity.json --source cases \
+            --case S-CC-06-rosetta-flow --agent claude-code --repeats 1 --dry-run
+      - name: Check Claude authentication without sending a prompt
+        if: inputs.benchmark_mode == 'execute'
+        env:
+          CURIOCITY_CLAUDE_CI_OAUTH: '1'
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.SCC06_CLAUDE_OAUTH_TOKEN }}
+        run: |
+          : "${CLAUDE_CODE_OAUTH_TOKEN:?Set the SCC06_CLAUDE_OAUTH_TOKEN Actions secret}"
+          bash ci/prepare-ubuntu.sh --check-auth
+      - name: Set up the Saleor stack and check isolation
+        run: |
+          node setup.mjs > "$RUNNER_TEMP/scc06-setup.log" 2>&1 || {
+            cat "$RUNNER_TEMP/scc06-setup.log"
+            exit 1
+          }
+          tail -n 1 "$RUNNER_TEMP/scc06-setup.log" | grep -E '^setup OK:'
+      - name: Run S-CC-06 once
+        id: trial
+        if: inputs.benchmark_mode == 'execute'
+        env:
+          CURIOCITY_CLAUDE_CI_OAUTH: '1'
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.SCC06_CLAUDE_OAUTH_TOKEN }}
+        run: |
+          node "$CURIOCITY_CLI" run --config curiocity.json --source cases \
+            --case S-CC-06-rosetta-flow --agent claude-code --repeats 1 \
+            --out "$RUNNER_TEMP/scc06-engine" > "$RUNNER_TEMP/scc06-engine.log" 2>&1
+      - name: Verify the current trial and stage its evidence
+        id: verify
+        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
+        run: |
+          python3 ci/verify-run.py --engine-out "$RUNNER_TEMP/scc06-engine" \
+            --engine-log "$RUNNER_TEMP/scc06-engine.log" --artifact-dir "$RUNNER_TEMP/scc06-evidence"
+      - name: Upload current trial evidence
+        if: ${{ !cancelled() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure') }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: S-CC-06-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/scc06-evidence/
+          if-no-files-found: error
