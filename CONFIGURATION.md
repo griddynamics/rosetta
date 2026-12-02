@@ -27,7 +27,7 @@ Work through these five steps once per repository.
 
 ### Step 1 — Capture business context in `CONTEXT.md`
 
-Ask Opus-class model or GPT-5.5 to help you with:
+Ask Opus-class model or GPT-6.1-sol to help you with:
 
 ```
 Read and record the non-technical and engineering behavior facts about the project in `docs/CONTEXT.md`:
@@ -55,7 +55,7 @@ Audience: AI like you.
 
 ### Step 2 — Capture technical context in `ARCHITECTURE.md`
 
-Similarly, ask Opus-class model or GPT-5.5 to help you with:
+Similarly, ask Opus-class model or GPT-6.1-sol to help you with:
 
 ```
 Read and record the technical facts about the project in `docs/ARCHITECTURE.md`:
@@ -192,7 +192,7 @@ Setup actions:
 - Initialize Rosetta (see [Quick Start](QUICKSTART.md)).
 
 <details>
-<summary><b>Detailed examples what should be in RefSrc folder</b></summary>
+<summary><b>Detailed examples what should be in refsrc folder</b></summary>
 
 1. Example what integration or e2e testing repository needs:
 
@@ -402,3 +402,5 @@ The old code in `refsrc/` keeps its own `docs/CONTEXT.md` and `docs/ARCHITECTURE
 
 - Use `/requirements-authoring-flow` or `Allium` to generate specs from the existing old code.
 - Use `/coding-flow` for unit tests and `/ui-aqa-flow` for e2e tests to cover the old code before you change it.
+
+For migration principles, red flags, process, and start prompt templates, see [Modernization Guide](docs/MODERNIZATION.md). For the Rosetta phase workflow, see [Modernization Flow](https://griddynamics.github.io/rosetta/docs/modernization-flow/).

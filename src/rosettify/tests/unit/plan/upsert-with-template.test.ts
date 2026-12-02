@@ -357,3 +357,17 @@ describe("cmdUpsertWithTemplate — FR-PLAN-0043 phase-steps injection", () => {
     expect(result.error).toContain("duplicate_id");
   });
 });
+
+// FR-PLAN-0015 — a non-object element in phase-steps is reported at the caller's index, before seeded steps merge
+describe("cmdUpsertWithTemplate — non-object phase-steps element", () => {
+  it.each(["[null]", "[5]", '[{"id":"ok","name":"OK","prompt":"p"},[]]'])("%s → invalid_data at the caller's index, no write", async (steps) => {
+    const file = planFile();
+    await createPlanFile(file);
+    const before = fs.readFileSync(file);
+    const result = await cmdUpsertWithTemplate(file, "p9", "for-subagent", "P9", "desc", steps);
+    expect(result.ok).toBe(false);
+    const idx = steps.startsWith('[{"id"') ? 1 : 0;
+    expect(result.error).toBe(`invalid_data: steps[${idx}] of p9 must be an object`);
+    expect(fs.readFileSync(file)).toEqual(before);
+  });
+});

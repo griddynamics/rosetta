@@ -156,6 +156,38 @@ function planFile(name = "plan.json"): string {
   return path.join(tmpDir, name);
 }
 
+describe("MCP — plan create refuses an existing file (FR-PLAN-0010)", () => {
+  it.each(["create", "create-with-template"])("%s fails with plan_already_exists and leaves the latest plan untouched", async (subcommand) => {
+    const file = planFile();
+    expect((await client.callTool("plan", { subcommand: "create", plan_file: file, data: { name: "Original", phases: [
+      { id: "p1", name: "P1", steps: [{ id: "s1", name: "S1", prompt: "do" }] },
+    ] } })).isError).toBe(false);
+    expect((await client.callTool("plan", { subcommand: "update_status", plan_file: file, target_id: "s1", new_status: "complete" })).isError).toBe(false);
+    const before = fs.readFileSync(file);
+    const entries = fs.readdirSync(path.dirname(file)).sort();
+    const result = await client.callTool("plan", subcommand === "create"
+      ? { subcommand, plan_file: file, data: { name: "Replacement" } }
+      : { subcommand, plan_file: file, template: "for-orchestrator", "plan-name": "Replacement", "plan-description": "desc", "phase-steps": "[]" });
+    expect(result.isError).toBe(true);
+    expect((result.payload as { error: string }).error).toBe("plan_already_exists");
+    expect(fs.readFileSync(file)).toEqual(before);
+    expect(fs.readdirSync(path.dirname(file)).sort()).toEqual(entries);
+  });
+
+  it("create fails the same way on a corrupted file, and upsert first create still links null", async () => {
+    const file = planFile();
+    fs.writeFileSync(file, "corrupted");
+    const result = await client.callTool("plan", { subcommand: "create", plan_file: file, data: { name: "Recovered" } });
+    expect(result.isError).toBe(true);
+    expect((result.payload as { error: string }).error).toBe("plan_already_exists");
+    expect(fs.readFileSync(file, "utf8")).toBe("corrupted");
+    expect(fs.existsSync(file + ".bak000")).toBe(false);
+    const first = await client.callTool("plan", { subcommand: "upsert", plan_file: planFile("new.json"), target_id: "entire_plan", data: { name: "First" } });
+    expect(first.isError).toBe(false);
+    expect((first.payload as { plan: { previous_version: null } }).plan.previous_version).toBeNull();
+  });
+});
+
 // ---------------------------------------------------------------------------
 // tools/list
 // ---------------------------------------------------------------------------
@@ -349,13 +381,13 @@ describe("MCP — plan next with target_id", () => {
             id: "p2",
             name: "Phase 2",
             description: "",
-            depends_on: ["p1"],
             steps: [{ id: "s2", name: "S2", prompt: "p" }],
           },
         ],
       },
     });
 
+    // target_id bypasses sequential ordering; p2 has no phase dependency (FR-PLAN-0004 gating is unit-tested)
     const r = await client.callTool("plan", {
       subcommand: "next",
       plan_file: file,
@@ -722,5 +754,41 @@ describe("MCP — specs add -> get round trip", () => {
     const r = await client.callTool("specs", { subcommand: "bogus", specs_file: specsFile() });
     expect(r.isError).toBe(true);
     expect((r.payload as { error: string }).error).toContain("unknown_command");
+  });
+});
+
+describe("MCP — plan remove and move (FR-PLAN-0045 / FR-PLAN-0046)", () => {
+  async function seed(): Promise<string> {
+    const file = planFile();
+    await client.callTool("plan", {
+      subcommand: "create",
+      plan_file: file,
+      data: { name: "RM", phases: [{ id: "p1", name: "P1", steps: [{ id: "a", name: "A", prompt: "a" }, { id: "b", name: "B", prompt: "b" }, { id: "c", name: "C", prompt: "c" }] }] },
+    });
+    return file;
+  }
+
+  it("tools/list plan schema declares before and after", async () => {
+    const resp = await client.send("tools/list", {});
+    const tools = (resp.result as { tools: { name: string; inputSchema: { properties: Record<string, unknown> } }[] }).tools;
+    const plan = tools.find((t) => t.name === "plan")!;
+    expect(plan.inputSchema.properties).toHaveProperty("before");
+    expect(plan.inputSchema.properties).toHaveProperty("after");
+  });
+
+  it("move {target_id: c, before: a} matches the CLI form", async () => {
+    const file = await seed();
+    const r = await client.callTool("plan", { subcommand: "move", plan_file: file, target_id: "c", before: "a" });
+    expect(r.isError).toBe(false);
+    expect((r.payload as { phases: { steps: { id: string }[] }[] }).phases[0]!.steps.map((s) => s.id)).toEqual(["c", "a", "b"]);
+  });
+
+  it("update_status removed on a step is stored and excluded from next", async () => {
+    const file = await seed();
+    const r = await client.callTool("plan", { subcommand: "update_status", plan_file: file, target_id: "a", new_status: "removed" });
+    expect(r.isError).toBe(false);
+    expect(r.payload).toEqual({ id: "a", status: "removed", plan_status: "in_progress" });
+    const next = await client.callTool("plan", { subcommand: "next", plan_file: file });
+    expect((next.payload as { next: { id: string }[] }).next.map((s) => s.id)).toEqual(["b", "c"]);
   });
 });

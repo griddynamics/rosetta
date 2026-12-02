@@ -4,7 +4,7 @@ Target agent: **Cursor** (Agent / Cmd-K chat + Tab inline completions; shared `h
 
 Exact input/output contract for Cursor lifecycle hooks. Facts only, sourced from Cursor's hooks reference.
 
-**Status: COMPLETE** — grounded in Cursor's hooks reference (R1) AND empirically verified by live-hook runs (Cursor 3.9.16, Runs 1–4, 2026-06-29/30; cleaned excerpts `docs/hooks/cursor-logs.txt` [Runs 1–2], `docs/hooks/cursor-run3-logs.txt` [Run 3], `docs/hooks/cursor-run4-logs.txt` [Run 4]), sealed 2026-06-30. Run 2 (fresh conversation) added `sessionStart`. Run 3 (`beforeShellExecution` deny isolated from `preToolUse` via a distinct match string) confirmed the `agent_message` deny channel across a SECOND independent mechanism and surfaced several previously-undocumented fields/behaviors (see Practical Conclusions 4, 6, 7, 8). Run 4 (targeted exit-code/`ask`/`failClosed`/subagent/file-edit/`env` probes) promoted most remaining 📄 items to ✅ — see Practical Conclusions 9–12. The hook protocol is **model-independent** — verified behaviors are contract facts, not model quirks. Still 📄 (no MCP server / session-close available in the test harness): `beforeMCPExecution`/`afterMCPExecution`, `updated_mcp_tool_output`, `sessionEnd` (input shape only — fired once incidentally, Run 4, but its content wasn't targeted), `beforeReadFile` deny.
+**Status: COMPLETE** — grounded in Cursor's hooks reference (R1) AND empirically verified by live-hook runs (Cursor 3.9.16, Runs 1–4, 2026-06-29/30; cleaned excerpts `docs/hooks/cursor-logs.txt` [Runs 1–2], `docs/hooks/cursor-run3-logs.txt` [Run 3], `docs/hooks/cursor-run4-logs.txt` [Run 4]), sealed 2026-06-30. Run 2 (fresh conversation) added `sessionStart`. Run 3 (`beforeShellExecution` deny isolated from `preToolUse` via a distinct match string) confirmed the `agent_message` deny channel across a SECOND independent mechanism and surfaced several previously-undocumented fields/behaviors (see Practical Conclusions 4, 6, 7, 8). Run 4 (targeted exit-code/`ask`/`failClosed`/subagent/file-edit/`env` probes) promoted most remaining 📄 items to ✅ — see Practical Conclusions 9–12. The hook protocol is **model-independent** — verified behaviors are contract facts, not model quirks. Still 📄 (no MCP server / session-close available in the test harness): `beforeMCPExecution`/`afterMCPExecution`, `updated_mcp_tool_output`, `sessionEnd` (input shape only — fired once incidentally, Run 4, but its content wasn't targeted). A later check with the Cursor CLI agent (`cursor-agent` 2026.11.11-b912975, headless, macOS, default model; 2026-11-11, PR #426; one run per case, not repeated in the IDE app; hook outputs carried `permission:"allow"`) recorded the `beforeReadFile` deny path, and that `additional_context` reached the model on `preToolUse` but not on `beforeReadFile` — rows marked "CLI check".
 
 ---
 
@@ -33,7 +33,7 @@ Findings NOT obvious from the per-event tables below — and where Cursor genuin
 
 ## Capability Matrix (Cursor)
 
-Verification status per hook capability. ✅ = confirmed by live-hook run (Run 1); 📄 = documented (R1), not yet exercised.
+Verification status per hook capability. ✅ = confirmed by a live-hook run (Runs 1–4, Cursor 3.9.16; "CLI check" = Cursor CLI agent, see Status); 📄 = documented (R1), not yet exercised.
 
 | Capability | Status |
 |---|---|
@@ -44,6 +44,7 @@ Verification status per hook capability. ✅ = confirmed by live-hook run (Run 1
 | `preToolUse` — `updated_input` rewrite (args replaced before exec) | ✅ `echo` rewritten before exec |
 | `preToolUse` — `permission:"ask"` (schema-accepted, NOT enforced) | 📄 |
 | `postToolUse` — inject `additional_context` (reaches model) | ✅ recalled (CURSOR-PTU-9f2a / CPT2) |
+| `preToolUse` — `additional_context` returned with `permission:"allow"` (reaches model) | ✅ CLI check (PR #426): on a repeat `Read`, delivered to the model with the tool result. Delivery WITHOUT `permission` not exercised (📄) |
 | `postToolUse` — `updated_mcp_tool_output` (MCP only) | 📄 (no MCP server in test harness) |
 | `postToolUseFailure` — fires on deny (`failure_type:"permission_denied"`, `error_message`) | ✅ fired for denies via BOTH `preToolUse` (Run 1) and `beforeShellExecution` (Run 3); `error_message` wrapper text differs by denying hook (see Practical Conclusion 4) |
 | `stop` — `followup_message` auto-submits as next turn (once-guarded) | ✅ model replied STOP-FOLLOWUP-RECEIVED |
@@ -54,7 +55,8 @@ Verification status per hook capability. ✅ = confirmed by live-hook run (Run 1
 | `sessionStart` — inject `additional_context` (reaches model) | ✅ recalled (CURSOR-SS-3c4d / CSS1), Run 2 fresh conversation |
 | `sessionStart` — set session `env` vars | ✅ propagates to later HOOK SCRIPT invocations' env (Run 4); does NOT reach the agent's own shell (Practical Conclusion 13) |
 | `beforeReadFile` — fires (input `file_path`/`content`/`attachments`) | ✅ fires (Run 3 — confirmed alongside `preToolUse` for the same Read call) |
-| `beforeReadFile` — `permission` allow/deny | 📄 fires, but no deny triggered yet (Run 3's Read didn't match the deny target) |
+| `beforeReadFile` — `permission` allow/deny | ✅ CLI check (PR #426): `deny` blocked the `Read`; `postToolUseFailure` followed with `failure_type:"permission_denied"`; the `user_message` text reached the model. Not repeated in the IDE app |
+| `beforeReadFile` — `additional_context` (returned with `permission:"allow"`) | Not delivered — CLI check (PR #426): the read proceeded and the model reported no message. Not an R1 output field for this event; put an advisory file-read guard on `preToolUse` |
 | `beforeMCPExecution` / `afterMCPExecution` — `permission` + messages | 📄 (no MCP server in test harness) |
 | `subagentStart` / `subagentStop` (`followup_message`) | ✅ fired (Run 4); `subagent_type:"general-purpose"` observed; `modified_files`/`summary` absent on this run (Practical Conclusion 14). `followup_message` itself not exercised (📄) |
 | `afterFileEdit` | ✅ fired (Run 4); `edits:[]` for a brand-new file (Practical Conclusion 14) |
@@ -239,6 +241,7 @@ Input is delivered as snake_case JSON on stdin. `tool_input` (where present) is 
 | `user_message` | string | R1 | optional; **(!) shown to the USER when denied — NOT seen by the model** |
 | `agent_message` | string | R1 | optional; **(!) fed to the AGENT/model when denied — use this for a model-facing reason** |
 | `updated_input` | object | R1 | optional; replaces the tool input before execution |
+| `additional_context` | string | Observed | not in the R1 shape above. **CLI check (PR #426): delivered to the model with the tool result when returned with `permission:"allow"`. Without `permission`: not exercised.** |
 
 ---
 
@@ -359,7 +362,7 @@ Fire-and-forget. No output fields.
 | `content` | string | R1 | file content. **Observed (Run 3): full file content as a string.** |
 | `attachments` | `[{type:"file"\|"rule", file_path}]` | R1 | attached files/rules. **Observed (Run 3): `[]` when none.** |
 
-> **(!) Observed (Run 3): FIRES — confirmed alongside `preToolUse` for the same Read call** (same generic+granular double-fire pattern as Shell, Practical Conclusion 2). Deny path NOT yet exercised (this run's Read didn't match the deny target).
+> **(!) Observed (Run 3): FIRES — confirmed alongside `preToolUse` for the same Read call** (same generic+granular double-fire pattern as Shell, Practical Conclusion 2). Order observed for one Read call: `preToolUse` (Read), then `beforeReadFile` (Run 3 and the CLI check, PR #426). Deny path: ✅ CLI check — see Capability Matrix.
 
 ### Output (R1)
 
@@ -367,6 +370,7 @@ Fire-and-forget. No output fields.
 |---|---|---|---|
 | `permission` | `"allow"` \| `"deny"` | R1 | allow/deny only (no `ask`) |
 | `user_message` | string | R1 | optional; shown to the user on deny |
+| `additional_context` | string | Observed | not in R1. **CLI check (PR #426): NOT delivered** — returned with `permission:"allow"`, the model saw nothing |
 
 ---
 

@@ -361,7 +361,7 @@ Base keys in [`src/helm-charts/rosetta-mcp-server/values.yaml`](../../src/helm-c
 
 | Key | Default | Description |
 |---|---|---|
-| `ports` | `[8000]` | Container/service port |
+| `ports` | `[8000]` | Container/service ports; the probes and the server port (`ROSETTA_HTTP_PORT`) follow the first entry unless set explicitly |
 | `image.repository` | `griddynamics/rosetta-mcp` | Container image; Deployment uses `image.tag` or falls back to Chart `appVersion` when tag is unset |
 | `replicaCount` | `1` | Static replicas when HPA disabled |
 | `autoscaling.enabled` | `false` | HPA toggle |
@@ -424,6 +424,7 @@ Users must re-authenticate and in-flight plans are lost after any of these. Plan
 | `ROSETTA_OAUTH_BASE_URL` | `https://rosetta-dev.example.com` | Public URL of Rosetta MCP |
 | `ROSETTA_JWT_SIGNING_KEY` | | Secret for signing FastMCP JWTs |
 | `ROSETTA_OAUTH_REVOCATION_ENDPOINT` | `https://idp.example.com/realms/<realm>/protocol/openid-connect/revoke` | *(optional)* Token revocation URL |
+| `ROSETTA_OAUTH_CALLBACK_PATH` | `/auth/callback` | *(optional)* Callback path (default: `/auth/callback`) |
 | `ROSETTA_OAUTH_REQUIRED_SCOPES` | `offline_access` | *(optional)* Scopes required on tokens; **must** include `offline_access` |
 | `ROSETTA_OAUTH_VALID_SCOPES` | | *(optional)* Scopes advertised in `.well-known`; leave empty to derive from `REQUIRED_SCOPES` |
 | `ROSETTA_OAUTH_EXTRA_SCOPES` | `openid email profile offline_access` | *(optional)* Scopes forwarded to IdP authorize endpoint |
@@ -439,6 +440,7 @@ The `offline_access` scope is critical: it enables refresh tokens so users authe
 | `ROSETTA_OAUTH_CLIENT_SECRET` | | IdP client secret |
 | `ROSETTA_OAUTH_BASE_URL` | `https://rosetta-dev.example.com` | Public URL of Rosetta MCP |
 | `ROSETTA_JWT_SIGNING_KEY` | | Secret for signing FastMCP JWTs |
+| `ROSETTA_OAUTH_CALLBACK_PATH` | `/auth/callback` | *(optional)* Callback path (default: `/auth/callback`) |
 | `ROSETTA_OAUTH_REQUIRED_SCOPES` | `offline_access` | *(optional)* Scopes required on tokens |
 | `ROSETTA_OAUTH_EXTRA_SCOPES` | `openid email profile offline_access` | *(optional)* Scopes forwarded to IdP authorize endpoint |
 
@@ -450,6 +452,7 @@ The `offline_access` scope is critical: it enables refresh tokens so users authe
 | `ROSETTA_OAUTH_CLIENT_SECRET` | | GitHub OAuth App Client Secret |
 | `ROSETTA_OAUTH_BASE_URL` | `https://rosetta.example.com` | Public URL of Rosetta MCP (HTTPS required) |
 | `ROSETTA_JWT_SIGNING_KEY` | | Secret for signing FastMCP JWTs |
+| `ROSETTA_OAUTH_CALLBACK_PATH` | `/auth/callback` | *(optional)* Callback path (default: `/auth/callback`) |
 | `ROSETTA_OAUTH_REQUIRED_SCOPES` | `user` | *(optional)* Required GitHub scopes (default: `user`) |
 
 GitHub endpoints are hardcoded. Create a GitHub OAuth App at [github.com/settings/developers](https://github.com/settings/developers) and set the callback URL to `<ROSETTA_OAUTH_BASE_URL>/auth/callback`.
@@ -500,7 +503,6 @@ values-prod.yaml     # Prod environment overrides
 
 Key differences between environments:
 
-- **Namespaces:** `ims-dev` vs `ims-prod`
 - **Namespaces:** `<dev-namespace>` vs `<prod-namespace>`
 - **Ingress hosts:** `rosetta-dev.example.com` vs `rosetta.example.com`
 - **Keycloak realms:** `<dev-realm>` vs `<prod-realm>`
