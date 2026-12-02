@@ -1,6 +1,6 @@
 // CLI frontend for rosettify.
 // Implements FR-CLI-0001 (standard CLI), FR-SHRD-0008 (dense JSON output).
-// All new plan subcommands: create-with-template, upsert-with-template, list-templates.
+// All new plan subcommands: create-with-template, upsert-with-template, list-templates, move.
 
 import { Command, Option } from "commander";
 import { registry } from "../registry/index.js";
@@ -100,7 +100,7 @@ export async function runCli(args: string[]): Promise<void> {
     .command("update_status")
     .description("Update step status")
     .argument("<plan_file>", "Path to plan file")
-    .argument("<target_id>", "Step ID")
+    .argument("<target_id>", "Step ID, or phase ID with status removed")
     .argument("<new_status>", "New status")
     .action(async (planFile: string, targetId: string, newStatus: string) => {
       const input: PlanInput = {
@@ -222,6 +222,28 @@ export async function runCli(args: string[]): Promise<void> {
         "phase-name": phaseName,
         "phase-description": phaseDescription,
         "phase-steps": phaseSteps,
+      };
+      const envelope = await dispatch(planToolDef, input);
+      writeResult(planToolDef.name, envelope);
+      process.exit(envelope.ok ? 0 : 1);
+    });
+
+  // FR-PLAN-0045 — plan move <plan_file> <id> --before <anchor> | --after <anchor>
+  // Both options pass through to the run delegate, which returns missing_anchor / conflicting_anchors.
+  planCmd
+    .command("move")
+    .description("Move a step or phase before or after another item of the same kind")
+    .argument("<plan_file>", "Path to plan file")
+    .argument("<id>", "Step or phase ID to move")
+    .option("--before <anchor_id>", "Place the item immediately before this ID")
+    .option("--after <anchor_id>", "Place the item immediately after this ID")
+    .action(async (planFile: string, targetId: string, opts: { before?: string; after?: string }) => {
+      const input: PlanInput = {
+        subcommand: "move",
+        plan_file: planFile,
+        target_id: targetId,
+        before: opts.before,
+        after: opts.after,
       };
       const envelope = await dispatch(planToolDef, input);
       writeResult(planToolDef.name, envelope);

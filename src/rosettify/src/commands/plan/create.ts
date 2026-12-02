@@ -12,6 +12,7 @@ import {
   validateUniqueIds,
   validateDependencies,
   validateSizeLimits,
+  validateArrayShapes,
   propagateStatuses,
   savePlan,
 } from "./core.js";
@@ -42,6 +43,10 @@ export async function cmdCreate(
 ): Promise<RunEnvelope<PlanWriteResult>> {
   try {
     const now = new Date().toISOString();
+
+    // FR-PLAN-0010 / FR-PLAN-0015 — phases and steps are arrays, absent, or null; anything else is invalid_data
+    const shapeErr = validateArrayShapes(data as unknown as Plan);
+    if (shapeErr) return err(shapeErr, true);
 
     const rawPhases = Array.isArray(data["phases"])
       ? (data["phases"] as Record<string, unknown>[])

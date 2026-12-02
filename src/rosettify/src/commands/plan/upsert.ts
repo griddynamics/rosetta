@@ -20,6 +20,9 @@ import {
   propagateStatuses,
   findPhase,
   findStep,
+  normalizePlan,
+  stepsOf,
+  validateArrayShapes,
 } from "./core.js";
 import { buildPlanWriteResult, type PlanWriteResult } from "./output.js";
 
@@ -69,15 +72,24 @@ function stripStatusFields(
 
 // FR-PLAN-0001 — phases and steps the patch adds get the same defaults as in create.
 // Items already in the file (storedIds) are left as they are.
-function fillDefaults(plan: Plan, storedIds: Set<string>): void {
-  if (!Array.isArray(plan.phases)) return;
+// A stored phase without a steps key keeps that shape (its status is still derived, FR-PLAN-0003);
+// an added phase sent with steps null gets steps []. A null phases/steps in the patch itself is
+// turned into [] by applyEntirePlanPatch / applyPhasePatch (FR-PLAN-0015).
+// FR-PLAN-0015 — a phases or steps value in the patch that is neither an array nor null is invalid_data.
+function fillDefaults(plan: Plan, storedIds: Set<string>): string | null {
+  const shapeErr = validateArrayShapes(plan);
+  if (shapeErr) return shapeErr;
   plan.phases = plan.phases.map((merged) => {
-    const phase = storedIds.has(merged.id) ? merged : ({ status: "open", depends_on: [], steps: [], ...(merged as Partial<Phase>) } as Phase);
+    const stored = storedIds.has(merged.id);
+    const phase = stored ? merged : ({ status: "open", depends_on: [], steps: [], ...(merged as Partial<Phase>) } as Phase);
     if (Array.isArray(phase.steps)) {
       phase.steps = phase.steps.map((s) => (storedIds.has(s.id) ? s : ({ status: "open", depends_on: [], ...(s as Partial<Step>) } as Step)));
+    } else if (!stored) {
+      phase.steps = [];
     }
     return phase;
   });
+  return null;
 }
 
 export async function cmdUpsert(
@@ -108,7 +120,7 @@ export async function cmdUpsert(
       if (idCheck) return { ok: false as const, error: idCheck };
       plan = applyEntirePlanPatch(plan, cleanData);
       if ("error" in plan) return { ok: false as const, error: (plan as unknown as { error: string }).error };
-      fillDefaults(plan, new Set());
+      const shapeErr = fillDefaults(plan, new Set()); if (shapeErr) return { ok: false as const, error: shapeErr };
       const uniqueErr = validateUniqueIds(plan); if (uniqueErr) return { ok: false as const, error: uniqueErr };
       const depsErr = validateDependencies(plan); if (depsErr) return { ok: false as const, error: depsErr };
       const sizeErr = validateSizeLimits(plan); if (sizeErr) return { ok: false as const, error: sizeErr };
@@ -121,8 +133,10 @@ export async function cmdUpsert(
     const writeResult = await atomicWriteWithBackup<Plan, PlanWriteResult>(
       planFile,
       (plan) => {
+        const shapeErr = normalizePlan(plan);
+        if (shapeErr) return { ok: false, error: shapeErr };
         let mutated = plan;
-        const storedIds = new Set((plan.phases ?? []).flatMap((p) => [p.id, ...(p.steps ?? []).map((s) => s.id)]));
+        const storedIds = new Set(plan.phases.flatMap((p) => [p.id, ...stepsOf(p).map((s) => s.id)]));
 
         if (resolvedTargetId === "entire_plan") {
           const idCheck = validateImmutableId(cleanData["id"] as string | undefined, resolvedTargetId);
@@ -154,18 +168,17 @@ export async function cmdUpsert(
                 const parentPhase = findPhase(mutated, phaseId);
                 if (!parentPhase) return { ok: false, error: "phase_not_found" };
                 const newStep: Step = { status: "open", depends_on: [], ...(cleanData as Partial<Step>), id: resolvedTargetId } as Step;
-                parentPhase.steps = parentPhase.steps ?? [];
+                parentPhase.steps = stepsOf(parentPhase);
                 parentPhase.steps.push(newStep);
               } else {
                 const newPhase: Phase = { status: "open", depends_on: [], steps: [], name: resolvedTargetId, description: "", ...(cleanData as Partial<Phase>), id: resolvedTargetId } as Phase;
-                mutated.phases = mutated.phases ?? [];
                 mutated.phases.push(newPhase);
               }
             }
           }
         }
 
-        fillDefaults(mutated, storedIds);
+        const fillErr = fillDefaults(mutated, storedIds); if (fillErr) return { ok: false, error: fillErr };
         const uniqueErr = validateUniqueIds(mutated); if (uniqueErr) return { ok: false, error: uniqueErr };
         const depsErr = validateDependencies(mutated); if (depsErr) return { ok: false, error: depsErr };
         const sizeErr = validateSizeLimits(mutated); if (sizeErr) return { ok: false, error: sizeErr };
@@ -204,7 +217,10 @@ function applyPhasePatch(phase: Phase, cleanData: Record<string, unknown>): { ph
     merged.steps = mergedSteps as unknown as Step[];
     return { phase: merged };
   }
-  return { phase: mergePatch(phase as unknown as Record<string, unknown>, cleanData) as unknown as Phase };
+  const merged = mergePatch(phase as unknown as Record<string, unknown>, cleanData) as unknown as Phase;
+  // FR-PLAN-0015 — a null steps in the patch leaves the phase with steps []
+  if (cleanData["steps"] === null) merged.steps = [];
+  return { phase: merged };
 }
 
 function applyEntirePlanPatch(plan: Plan, cleanData: Record<string, unknown>): Plan {
@@ -228,5 +244,8 @@ function applyEntirePlanPatch(plan: Plan, cleanData: Record<string, unknown>): P
     merged.phases = mergedPhases;
     return merged;
   }
-  return mergePatch(plan as unknown as Record<string, unknown>, cleanData) as unknown as Plan;
+  const merged = mergePatch(plan as unknown as Record<string, unknown>, cleanData) as unknown as Plan;
+  // FR-PLAN-0015 — a null phases in the patch leaves the plan with phases []
+  if (cleanData["phases"] === null) merged.phases = [];
+  return merged;
 }
