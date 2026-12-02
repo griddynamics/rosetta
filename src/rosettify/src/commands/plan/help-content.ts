@@ -313,5 +313,7 @@ export const planHelpContent = {
     "(3) count = 0 but blocked or failed steps remain — stop looping and recover: call show_status --target <phase id> " +
     "to list every step with its status, call query <step_id> for full detail on each blocked or failed step, " +
     "re-review and re-verify the work, then reset status with update_status <step_id> open (or in_progress) " +
-    "so next surfaces it again.",
+    "so next surfaces it again. " +
+    "Under --target, count = 0 also while a phase in parent.depends_on is not done (complete or removed) — " +
+    "that phase waits; stop and report, do not recover its steps.",
 };

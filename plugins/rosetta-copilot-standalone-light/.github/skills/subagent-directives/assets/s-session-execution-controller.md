@@ -33,9 +33,9 @@ Your prompt says `Use EXECUTION_CONTROLLER` with a plan_file (absolute) + target
    - `in_progress` → interrupted work; skip 3a, go to 3b.
    - `blocked` / `failed` → re-review and re-verify the work first (`npx rosettify help plan`, recover note), then 3a.
    - `open` → 3a.
-   - `complete` (step target) → go to step 4.
+   - `complete` / `removed` (step target) → go to step 4.
    - `count:0` and `parent.status:complete` → target complete; go to step 4.
-   - `count:0` and `parent.status` not complete → phase waits on `parent.depends_on`; go to step 4, report.
+   - `count:0` and `parent.status` not complete → no eligible step (phase or step dependencies not done); go to step 4, report.
 3. For the returned step — ONE at a time:
    a. `npx rosettify plan update_status <plan_file> <step_id> in_progress`.
    b. Split the step's prompt into todo tasks (your own isolated list — invisible to other agents); order by dependencies; output `Tasks Created: [task ids]`; execute; close each on verifiable evidence.
