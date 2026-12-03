@@ -140,6 +140,36 @@ describe('dangerous-actions: Windows dot segments', () => {
     expect(ruleId(p)).toBe(id);
   });
 
+  // A dot segment followed by spaces is the same reference: Windows drops the trailing spaces,
+  // so `.. ` is `..` and `. ` is `.`.
+  test.each([
+    [String.raw`C:\Users\u\.kube\x\.. \config`,             'kube-config'],
+    [String.raw`C:\Users\u\.aws\. \credentials`,            'aws-credentials'],
+    [String.raw`C:\Users\u\.aws\x\.. \credentials`,         'aws-credentials'],
+    [String.raw`C:\Users\u\.ssh\x\..  \id_rsa`,             'ssh-private-key'],
+    [String.raw`C:\Users\u\.ssh\.\ \id_rsa`,                'ssh-private-key'],
+    [String.raw`C:\Users\u\.kube\x\.. \config.`,            'kube-config'],
+  ])('dot segment followed by spaces resolves before matching: %s → %s', (p, id) => {
+    expect(ruleId(p)).toBe(id);
+  });
+
+  test('a dot segment followed by spaces matches the rule of its canonical form', () => {
+    expect(ruleId(String.raw`C:\Users\u\.kube\x\.. \config`)).toBe(ruleId(String.raw`C:\Users\u\.kube\config`));
+    expect(ruleId(String.raw`C:\Users\u\.aws\. \credentials`)).toBe(ruleId(String.raw`C:\Users\u\.aws\credentials`));
+  });
+
+  test('a single dot followed by a space does not climb, so it stays on its own directory', () => {
+    // `x\. \credentials` opens `.aws\x\credentials`, which is not the credentials file.
+    expect(ruleId(String.raw`C:\Users\u\.aws\x\. \credentials`)).toBeNull();
+  });
+
+  test.each([
+    String.raw`C:\Users\u\Documents\.. \notes.txt`,
+    String.raw`C:\proj\src\.. \app.ts`,
+  ])('dot-space segments leading to an ordinary path %s → null', (p) => {
+    expect(ruleId(p)).toBeNull();
+  });
+
   test('a dot-segment path matches the rule of its canonical form', () => {
     expect(ruleId(String.raw`C:\Users\u\.kube\cache\..\config`)).toBe(ruleId(String.raw`C:\Users\u\.kube\config`));
     expect(ruleId(String.raw`C:\Users\u\.aws\x\..\credentials`)).toBe(ruleId(String.raw`C:\Users\u\.aws\credentials`));
@@ -171,5 +201,10 @@ describe('dangerous-actions: Windows dot segments', () => {
     expect(ruleId('/home/u/.kube/cache/../config')).toBeNull();
     expect(ruleId('/home/u/.aws/x/../credentials')).toBeNull();
     expect(ruleId('/home/u/.aws/credentials')).toBe('aws-credentials');
+  });
+
+  test('POSIX paths with a dot segment followed by a space stay as they were', () => {
+    expect(ruleId('/home/u/.kube/x/.. /config')).toBeNull();
+    expect(ruleId('/home/u/.aws/x/. /credentials')).toBeNull();
   });
 });
