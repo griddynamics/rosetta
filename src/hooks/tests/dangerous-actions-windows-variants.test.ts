@@ -119,3 +119,57 @@ describe('dangerous-actions: Windows path variants', () => {
     expect(ruleId(p)).toBe(id);
   });
 });
+
+describe('dangerous-actions: Windows dot segments', () => {
+  // Windows resolves `.` and `..` before it opens a file, so `cache\..\config` opens `config`.
+  test.each([
+    [String.raw`C:\Users\u\.kube\cache\..\config`,          'kube-config'],
+    [String.raw`C:\Users\u\.aws\x\..\credentials`,          'aws-credentials'],
+    [String.raw`C:\Users\u\.aws\x\..\CREDEN~1`,             'aws-credentials'],
+    [String.raw`C:\Users\u\.kube\cache\..\config.`,         'kube-config'],
+    [String.raw`C:\Users\u\.ssh\.\id_rsa`,                  'ssh-private-key'],
+    [String.raw`C:\Users\u\.ssh\.\.\id_rsa`,                'ssh-private-key'],
+    [String.raw`C:\Users\u\.ssh\..\.ssh\id_rsa`,            'ssh-private-key'],
+    [String.raw`C:\Users\u\.aws\..\.kube\..\.netrc`,        'netrc'],
+    [String.raw`C:\Users\u\Documents\..\.ssh\id_rsa`,       'ssh-private-key'],
+    [String.raw`C:\..\..\Users\u\.ssh\id_rsa`,              'ssh-private-key'],
+    [String.raw`C:\Users\u\.ssh\..\..\u\.netrc`,            'netrc'],
+    [String.raw`C:/Users\u/.kube/cache\..\config`,          'kube-config'],
+    [String.raw`C:\Users\u\.ssh\\..\.ssh\id_rsa`,           'ssh-private-key'],
+  ])('dot segments resolve before matching: %s → %s', (p, id) => {
+    expect(ruleId(p)).toBe(id);
+  });
+
+  test('a dot-segment path matches the rule of its canonical form', () => {
+    expect(ruleId(String.raw`C:\Users\u\.kube\cache\..\config`)).toBe(ruleId(String.raw`C:\Users\u\.kube\config`));
+    expect(ruleId(String.raw`C:\Users\u\.aws\x\..\credentials`)).toBe(ruleId(String.raw`C:\Users\u\.aws\credentials`));
+  });
+
+  test.each([
+    [String.raw`C:\Users\u\.kube\config`,                  'kube-config'],
+    [String.raw`C:\Users\u\.aws\credentials`,              'aws-credentials'],
+    [String.raw`C:\Users\u\.ssh\id_rsa`,                   'ssh-private-key'],
+  ])('canonical Windows form %s is unchanged → %s', (p, id) => {
+    expect(ruleId(p)).toBe(id);
+  });
+
+  test.each([
+    String.raw`C:\Users\u\Documents\..\notes.txt`,
+    String.raw`C:\proj\src\..\app.ts`,
+    String.raw`C:\Users\u\.ssh\..\Documents\config.txt`,
+    String.raw`C:\Users\u\.kube\..\..\proj\config`,
+  ])('dot segments leading to an ordinary path %s → null', (p) => {
+    expect(ruleId(p)).toBeNull();
+  });
+
+  test('a .. that climbs above the drive root is dropped, not popped past it', () => {
+    expect(ruleId(String.raw`C:\..\Users\u\.ssh\id_rsa`)).toBe('ssh-private-key');
+    expect(ruleId(String.raw`C:\..\..\..\.ssh\id_rsa`)).toBe(ruleId(String.raw`C:\.ssh\id_rsa`));
+  });
+
+  test('POSIX paths with .. segments stay as they were', () => {
+    expect(ruleId('/home/u/.kube/cache/../config')).toBeNull();
+    expect(ruleId('/home/u/.aws/x/../credentials')).toBeNull();
+    expect(ruleId('/home/u/.aws/credentials')).toBe('aws-credentials');
+  });
+});
