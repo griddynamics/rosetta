@@ -87,23 +87,145 @@ function matchPatterns(
   return null;
 }
 
+/** 8.3 short-name basename, after lowercasing: `creden~1`, `id_ed2~1.jso`, `applic~1`. */
+const SHORT_NAME_RE = /^([^~]{1,6})~\d+(\.[^.]*)?$/;
+
 /**
- * DANGEROUS_PATHS patterns are written with `/` separators. Windows paths
- * (`C:\Users\u\.ssh\id_rsa`, or mixed `C:/Users\u/.ssh\id_rsa`, or UNC `\\host\share\...`)
- * are folded to `/` once here so the same rules apply. A backslash is a legal character in
- * a POSIX file name, so only paths that are Windows-style (drive letter or UNC prefix) are
- * folded; every POSIX path is matched exactly as written.
+ * Leaf names that a Windows 8.3 short name may stand for. A short name is expanded only
+ * against these, so the expansion stays conservative. Keep in step with the DANGEROUS_PATHS
+ * basenames in `patterns.ts`.
  */
-function matchDangerousPath(filePath: string): DangerPattern | null {
-  const isWindowsStyle = /^[A-Za-z]:/.test(filePath) || filePath.startsWith('\\\\');
-  const separated = isWindowsStyle ? filePath.replace(/\\/g, '/') : filePath;
-  const normalizedPath = separated.replace(/\/+$/, '');
+const SHORT_NAME_LEAVES: readonly string[] = [
+  'credentials',
+  'config',
+  'id_rsa',
+  'id_ed25519',
+  'id_ecdsa',
+  'id_dsa',
+  'application_default_credentials.json',
+  '.netrc',
+  '.pgpass',
+];
+
+/** Leading `.` or `_` are ignored when comparing a leaf name with a short-name prefix. */
+const stripLeadingDotOrUnderscore = (name: string): string => name.replace(/^[._]+/, '');
+
+/** Trailing dots and spaces are ignored by Windows (`config.` is `config`). A segment made only
+ *  of dots (`.`, `..`) is a real relative reference and is left unchanged. A segment made of
+ *  dots and spaces (`.. `, `. `) is the same reference once its spaces are dropped, so it
+ *  resolves as `..` or `.`. Any other all-dot or all-space segment is left unchanged. */
+function stripTrailingDotsAndSpaces(segment: string): string {
+  const stripped = segment.replace(/[. ]+$/, '');
+  if (stripped !== '') return stripped;
+  const dotsOnly = segment.replace(/ +/g, '');
+  return /^\.{1,2}$/.test(dotsOnly) ? dotsOnly : segment;
+}
+
+/** A bare drive letter segment (`C:`), which is kept as is. */
+const DRIVE_SEGMENT_RE = /^[A-Za-z]:$/;
+
+/**
+ * NTFS alternate data streams: `id_rsa::$DATA` and `id_rsa:stream` name the same file as
+ * `id_rsa`. The segment is cut at its first `:`, so the rules see the file that Windows opens.
+ */
+function stripAlternateDataStream(segment: string): string {
+  const colon = segment.indexOf(':');
+  return colon === -1 ? segment : segment.slice(0, colon);
+}
+
+/**
+ * Number of leading segments that form the root of a canonical Windows path and are never
+ * removed by `..`: the drive letter (`c:`), or `//server/share` for a UNC path.
+ */
+function windowsRootLength(segments: readonly string[]): number {
+  if (DRIVE_SEGMENT_RE.test(segments[0] ?? '')) return 1;
+  if (segments[0] === '' && segments[1] === '') return Math.min(4, segments.length);
+  return 0;
+}
+
+/**
+ * Windows resolves `.` and `..` segments before it opens a file, so `C:\Users\u\.kube\cache\..\config`
+ * opens `C:\Users\u\.kube\config`. A `.` segment is dropped and a `..` segment removes the segment
+ * before it. The root is never removed, and a `..` that would climb above it is dropped. Empty
+ * segments from doubled separators are dropped too, as Windows collapses them.
+ */
+function resolveWindowsDotSegments(canonicalPath: string): string {
+  const segments = canonicalPath.split('/');
+  const rootLength = windowsRootLength(segments);
+  const resolved = segments.slice(0, rootLength);
+  for (const segment of segments.slice(rootLength)) {
+    if (segment === '' || segment === '.') continue;
+    if (segment === '..') {
+      if (resolved.length > rootLength) resolved.pop();
+      continue;
+    }
+    resolved.push(segment);
+  }
+  return resolved.join('/');
+}
+
+/**
+ * Brings a Windows-style path into the form the DANGEROUS_PATHS rules expect: `/` separators,
+ * no trailing separator, no alternate data stream suffix, no trailing dots or spaces on any
+ * segment, `.` and `..` segments resolved, and lowercase (NTFS is case-insensitive). A drive
+ * letter is kept as the first segment.
+ */
+function canonicalizeWindowsPath(filePath: string): string {
+  const segments = filePath
+    .replace(/\\/g, '/')
+    .replace(/\/+$/, '')
+    .split('/')
+    .map((segment, index) => {
+      if (index === 0 && DRIVE_SEGMENT_RE.test(segment)) return segment;
+      return stripTrailingDotsAndSpaces(stripAlternateDataStream(segment));
+    });
+  return resolveWindowsDotSegments(segments.join('/').toLowerCase());
+}
+
+/** Tests the rules against a normalised path and against its basename. */
+function matchNormalizedPath(normalizedPath: string): DangerPattern | null {
   const basename = normalizedPath.split('/').pop() ?? normalizedPath;
   for (const p of DANGEROUS_PATHS) {
     if (p.re.test(normalizedPath)) return p;
     if (p.re.test(basename)) return p;
   }
   return null;
+}
+
+/**
+ * For a canonical Windows path whose basename is an 8.3 short name (`CREDEN~1`), builds the
+ * long-name candidates from SHORT_NAME_LEAVES that share its prefix and tests the rules on
+ * each. The directory part is kept, and the short name's extension is ignored.
+ */
+function matchShortNameCandidates(canonicalPath: string): DangerPattern | null {
+  const slash = canonicalPath.lastIndexOf('/');
+  const directory = canonicalPath.slice(0, slash + 1);
+  const leaf = canonicalPath.slice(slash + 1);
+  const short = SHORT_NAME_RE.exec(leaf);
+  if (!short) return null;
+  const prefix = stripLeadingDotOrUnderscore(short[1]);
+  if (prefix === '') return null;
+  for (const name of SHORT_NAME_LEAVES) {
+    if (!stripLeadingDotOrUnderscore(name).startsWith(prefix)) continue;
+    const hit = matchNormalizedPath(directory + name);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/**
+ * DANGEROUS_PATHS patterns are written with `/` separators. Windows paths
+ * (`C:\Users\u\.ssh\id_rsa`, or mixed `C:/Users\u/.ssh\id_rsa`, or UNC `\\host\share\...`)
+ * are canonicalised once here (separators, trailing dots and spaces, case) and then tested, and
+ * their 8.3 short names are expanded to candidate long names. A backslash is a legal character
+ * in a POSIX file name, so only paths that are Windows-style (drive letter or UNC prefix) get
+ * any of this; every POSIX path is matched exactly as written.
+ */
+function matchDangerousPath(filePath: string): DangerPattern | null {
+  const isWindowsStyle = /^[A-Za-z]:/.test(filePath) || filePath.startsWith('\\\\');
+  if (!isWindowsStyle) return matchNormalizedPath(filePath.replace(/\/+$/, ''));
+  const canonical = canonicalizeWindowsPath(filePath);
+  return matchNormalizedPath(canonical) ?? matchShortNameCandidates(canonical);
 }
 
 /**
