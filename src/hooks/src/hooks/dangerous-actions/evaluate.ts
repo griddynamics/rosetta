@@ -118,17 +118,32 @@ function stripTrailingDotsAndSpaces(segment: string): string {
   return stripped === '' ? segment : stripped;
 }
 
+/** A bare drive letter segment (`C:`), which is kept as is. */
+const DRIVE_SEGMENT_RE = /^[A-Za-z]:$/;
+
+/**
+ * NTFS alternate data streams: `id_rsa::$DATA` and `id_rsa:stream` name the same file as
+ * `id_rsa`. The segment is cut at its first `:`, so the rules see the file that Windows opens.
+ */
+function stripAlternateDataStream(segment: string): string {
+  const colon = segment.indexOf(':');
+  return colon === -1 ? segment : segment.slice(0, colon);
+}
+
 /**
  * Brings a Windows-style path into the form the DANGEROUS_PATHS rules expect: `/` separators,
- * no trailing separator, no trailing dots or spaces on any segment, and lowercase (NTFS is
- * case-insensitive).
+ * no trailing separator, no alternate data stream suffix, no trailing dots or spaces on any
+ * segment, and lowercase (NTFS is case-insensitive). A drive letter is kept as the first segment.
  */
 function canonicalizeWindowsPath(filePath: string): string {
   return filePath
     .replace(/\\/g, '/')
     .replace(/\/+$/, '')
     .split('/')
-    .map(stripTrailingDotsAndSpaces)
+    .map((segment, index) => {
+      if (index === 0 && DRIVE_SEGMENT_RE.test(segment)) return segment;
+      return stripTrailingDotsAndSpaces(stripAlternateDataStream(segment));
+    })
     .join('/')
     .toLowerCase();
 }

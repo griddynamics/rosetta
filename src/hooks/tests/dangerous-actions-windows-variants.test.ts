@@ -61,6 +61,39 @@ describe('dangerous-actions: Windows path variants', () => {
   });
 
   test.each([
+    [String.raw`C:\Users\u\.ssh\id_rsa::$DATA`,          'ssh-private-key'],
+    [String.raw`C:\Users\u\.ssh\ID_RSA::$DATA`,          'ssh-private-key'],
+    [String.raw`C:\Users\u\.ssh\id_ed25519:stream`,      'ssh-private-key'],
+    [String.raw`C:\Users\u\.kube\config::$DATA`,         'kube-config'],
+    [String.raw`C:\Users\u\.netrc::$DATA`,               'netrc'],
+    [String.raw`C:\Users\u\.pgpass:$DATA`,               'pgpass'],
+    [String.raw`C:\Users\u\.aws\credentials::$DATA`,     'aws-credentials'],
+    [String.raw`C:\Users\u\.aws:stream\credentials`,     'aws-credentials'],
+    [String.raw`C:\Users\u\.aws\credentials.:$DATA`,     'aws-credentials'],
+  ])('alternate data stream suffix: %s → %s', (p, id) => {
+    expect(ruleId(p)).toBe(id);
+  });
+
+  test.each([
+    [String.raw`C:\Users\u\.ssh\id_rsa::$DATA`,          String.raw`C:\Users\u\.ssh\id_rsa`],
+    [String.raw`C:\Users\u\.kube\config::$DATA`,         String.raw`C:\Users\u\.kube\config`],
+    [String.raw`C:\Users\u\.netrc::$DATA`,               String.raw`C:\Users\u\.netrc`],
+    [String.raw`C:\Users\u\.pgpass:$DATA`,               String.raw`C:\Users\u\.pgpass`],
+    [String.raw`C:\Users\u\.aws\credentials::$DATA`,     String.raw`C:\Users\u\.aws\credentials`],
+  ])('alternate data stream %s matches its plain path %s', (ads, plain) => {
+    expect(ruleId(ads)).not.toBeNull();
+    expect(ruleId(ads)).toBe(ruleId(plain));
+  });
+
+  test.each([
+    String.raw`C:\Users\u\Documents\notes.txt::$DATA`,
+    String.raw`C:\proj\src\app.ts:Zone.Identifier`,
+    String.raw`C:\Users\u\.ssh\known_hosts:$DATA`,
+  ])('ordinary Windows path with a stream suffix %s → null', (p) => {
+    expect(ruleId(p)).toBeNull();
+  });
+
+  test.each([
     String.raw`C:\Users\u\Documents\config.txt`,
     String.raw`C:\Users\u\Documents\CONFIG~1.TXT`,
     String.raw`C:\Users\u\.ssh\known_hosts`,
@@ -78,6 +111,8 @@ describe('dangerous-actions: Windows path variants', () => {
     ['/home/u/.ssh/ID_RSA',                       null],
     ['/home/u/.ssh/id_ed2~1',                     null],
     ['/home/u/.netrc ',                           null],
+    ['/home/u/.ssh/id_rsa::$DATA',                null],
+    ['/home/u/.aws:stream/credentials',           null],
     ['/home/u/.aws/credentials',                  'aws-credentials'],
     ['/home/u/.ssh/id_rsa',                       'ssh-private-key'],
   ] as const)('POSIX %s → %s (unchanged)', (p, id) => {
