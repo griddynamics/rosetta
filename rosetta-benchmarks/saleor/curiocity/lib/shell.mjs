@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 export const REPOS = ['saleor', 'saleor-dashboard', 'react-storefront'];
-const NVM = 'source "$HOME/.nvm/nvm.sh" >/dev/null 2>&1; nvm use 24 >/dev/null 2>&1; export PATH="$HOME/saleor-benchmark/envs/rosetta/cli/node_modules/.bin:$PATH"; ';
+const NVM = 'if [[ "$(node -v 2>/dev/null)" != v24.* && -s "$HOME/.nvm/nvm.sh" ]]; then source "$HOME/.nvm/nvm.sh" >/dev/null && nvm use 24 >/dev/null; fi; export PATH="$HOME/saleor-benchmark/envs/rosetta/cli/node_modules/.bin:$PATH"; ';
 
 // R1: the method file's step 1 pins `ENV_DIR="$HOME/saleor-benchmark/envs/rosetta"`, and
 // curiocity.json's `claude-code` profile launches the agent from
@@ -68,8 +68,13 @@ export function splitSetupStep(step2) {
     );
   }
   const sleepSec = Number(/sleep (\d+)/.exec(lines[idx])[1]);
-  const prep = [...lines.slice(0, idx), '$B from-zips && $B setup && $B start'].join('\n');
-  const rest = lines.slice(idx + 1).join('\n');
+  // The documented manual command uses nvm and BSD sed. CI already selects Node 24
+  // and uses GNU sed, so retain the method's work while adapting those commands.
+  const prefix = lines.slice(0, idx).map((line) =>
+    line.replace(/^nvm use 24\s*&&\s*$/, '[[ "$(node -v)" == v24.* ]] &&'));
+  const prep = [...prefix, '$B from-zips && $B setup && $B start'].join('\n');
+  const rest = lines.slice(idx + 1).join('\n').replace(/^sed -i '' /m,
+    process.platform === 'linux' ? 'sed -i ' : "sed -i '' ");
   if (!/rm -rf "\$RUN"/.test(rest)) throw new Error('step 2 of the method file has no `rm -rf "$RUN"` line after the stack chain; update splitSetupStep()');
   return { prep, sleepSec, rest };
 }

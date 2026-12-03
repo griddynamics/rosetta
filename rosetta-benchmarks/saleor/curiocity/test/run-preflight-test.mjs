@@ -159,11 +159,11 @@ try {
     mkdirSync(runDir);
     writeFileSync(join(runDir, 'report.md'), 'previous run\n');
     for (const failing of ['from-zips', 'setup', 'start']) {
-      const r = spawnSync('bash', ['-c', 'nvm() { :; }\n' + prep], { env: { ...process.env, B: stub, FAIL: failing, RUN: runDir }, encoding: 'utf8' });
+      const r = spawnSync('bash', ['-c', 'node() { echo v24.0.0; }\n' + prep], { env: { ...process.env, B: stub, FAIL: failing, RUN: runDir }, encoding: 'utf8' });
       check(`6.6 ${failing} fails -> prep exits non-zero`, r.status !== 0, `status=${r.status}`);
       check(`6.7 ${failing} fails -> previous run folder untouched`, existsSync(join(runDir, 'report.md')) && readFileSync(join(runDir, 'report.md'), 'utf8') === 'previous run\n');
     }
-    const ok = spawnSync('bash', ['-c', 'nvm() { :; }\n' + prep], { env: { ...process.env, B: stub, FAIL: 'none', RUN: runDir }, encoding: 'utf8' });
+    const ok = spawnSync('bash', ['-c', 'node() { echo v24.0.0; }\n' + prep], { env: { ...process.env, B: stub, FAIL: 'none', RUN: runDir }, encoding: 'utf8' });
     check('6.8 all sub-steps ok -> prep exits 0', ok.status === 0, `status=${ok.status}`);
   } finally {
     rmSync(w, { recursive: true, force: true });

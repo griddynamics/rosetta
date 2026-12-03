@@ -7,6 +7,13 @@ import { readFileSync } from 'node:fs';
 import { verificationSchema, summarizeStructuredVerification, legacyChecklistVerification } from '../lib/verification.mjs';
 import { parseVerificationTable, summarizeVerification, verificationChecklist } from '../lib/judge.mjs';
 import * as H from '../lib/claude-helper.mjs';
+
+const oauthFixture = { CLAUDE_CODE_OAUTH_TOKEN: 'test-token', CLAUDE_CODE_OTHER: 'remove', ANTHROPIC_API_KEY: 'remove' };
+assert.equal(H.helperEnv(oauthFixture).CLAUDE_CODE_OAUTH_TOKEN, undefined);
+const ciEnv = H.helperEnv({ ...oauthFixture, CURIOCITY_CLAUDE_CI_OAUTH: '1' });
+assert.equal(ciEnv.CLAUDE_CODE_OAUTH_TOKEN, 'test-token');
+assert.equal(ciEnv.CLAUDE_CODE_OTHER, undefined);
+assert.equal(ciEnv.ANTHROPIC_API_KEY, undefined);
 import { fileURLToPath } from 'node:url';
 const reply = readFileSync(new URL('./fixtures/scc06-20261202-verification-reply.md', import.meta.url), 'utf8');
 const expected = [
