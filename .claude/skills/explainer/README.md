@@ -42,7 +42,7 @@ Try the video pipeline:
 S=.claude/skills/explainer/scripts
 venv/bin/python $S/explainer.py check
 venv/bin/python $S/explainer.py plan .claude/skills/explainer/examples/spec.json
-venv/bin/python $S/explainer.py render .claude/skills/explainer/examples/spec.json --tts say
+venv/bin/python $S/explainer.py render .claude/skills/explainer/examples/spec.json --tts say --out /tmp/explainer-example/plugin-delivery.mp4
 ```
 
 ## Key decisions (keep them)
