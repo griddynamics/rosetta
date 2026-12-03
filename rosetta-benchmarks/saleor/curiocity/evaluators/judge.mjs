@@ -111,28 +111,32 @@ async function main() {
     const { runId } = bs.runSection(METHOD, RUNNER, TASK);
     const dir = J.judgeDir();
 
-    // §6 step 0.3: verification subagent, the template text unchanged (D20) -- see
-    // lib/judge.mjs's step03Prompt() doc comment for exactly what the automation fills in.
+    // §6 step 0.3: schema-constrained verification with a fixed checklist denominator.
     const replyPath = join(RUN, 'session', 'step03-verification-reply.md');
+    const structuredPath = join(RUN, 'session', 'step03-verification.json');
     R.setFields(REPORT, { verified_in_code: '' });
+    rmSync(structuredPath, { force: true });
     rmSync(replyPath, { force: true });
     R.replaceNote(REPORT, 'Step 0.3', '');
     let verified = '';
     try {
       const target = J.prepVerificationFolder(dir, runId, RUN);
       const prompt = J.step03Prompt(dir, runId, RUN, TASK);
-      const { result } = H.session(prompt, [], [target, RUN], env, { effort: 'high', timeoutMs: 2 * 3600_000 });
+      const { result, structuredOutput, raw } = H.session(prompt, [], [target, RUN], env, { effort: 'high', timeoutMs: 2 * 3600_000, schema: J.verificationSchema() });
       // Keep the raw reply (the helper runs with --no-session-persistence, so it is otherwise
       // lost): a failed parse can then be reproduced and re-parsed without another LLM call.
       mkdirSync(join(RUN, 'session'), { recursive: true });
       writeFileSync(replyPath, result);
-      verified = J.summarizeVerification(result);
+      writeFileSync(join(RUN, 'session', 'step03-verification-response.json'), JSON.stringify(raw, null, 2) + '\n');
+      writeFileSync(structuredPath, JSON.stringify(structuredOutput ?? null, null, 2) + '\n');
+      const validation = J.summarizeStructuredVerification(structuredOutput, J.verificationChecklist(TASK));
+      verified = validation.value;
       if (verified) R.setFields(REPORT, { verified_in_code: verified });
-      const unrecognized = J.verificationUnrecognizedRows(result);
-      const outcome = verified ? `verified_in_code=${verified}`
-        : unrecognized.length ? `verified_in_code empty. Unrecognized rows: ${unrecognized.join(' / ')}`
-        : 'verified_in_code empty. No applicable checklist rows.';
-      R.replaceNote(REPORT, 'Step 0.3', `${outcome} Raw reply saved at ${replyPath}.`);
+      const outcome = validation.errors.length
+        ? `verified_in_code empty. Invalid structured verification: ${validation.errors.join('; ')}`
+        : verified ? `verified_in_code=${verified} (task checklist only)`
+          : 'verified_in_code empty. No applicable checklist items.';
+      R.replaceNote(REPORT, 'Step 0.3', `${outcome} Raw reply saved at ${replyPath}; structured result at ${structuredPath}.`);
     } catch (err) {
       R.replaceNote(REPORT, 'Step 0.3', `Verification failed: ${err.message}.`);
     }

@@ -274,7 +274,7 @@ function validatorLog(dir, at, completedAt = at + 1) {
 
     copyFileSync(TEMPLATE, join(runDir, 'report.md'));
     const prompt = J.step03Prompt(judgeDir, 'S-CC-06', runDir, 'small');
-    check('4.3 step03Prompt text is unchanged from BENCHMARKS.md', prompt.includes('You are verifying a coding-agent run. Do not change any code.'));
+    check('4.3 step03Prompt keeps the verification task', prompt.includes('You are verifying a coding-agent run. Do not change any code.'));
     check('4.4 step03Prompt includes the task checklist', prompt.includes('Checklist:'));
 
     const reply = '| item | status | evidence |\n| --- | --- | --- |\n| A | implemented | saleor.diff:1 |\n| B | not implemented | none |\n';
@@ -388,7 +388,7 @@ function validatorLog(dir, at, completedAt = at + 1) {
 
   function runEvaluator(extraEnv) {
     // R6: BENCH_JUDGE_JSON_DIR always set here, never left to the real `bs.SB/judge` default.
-    const env = { ...process.env, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_JUDGE_JSON_DIR: judgeJsonDir, BENCH_JUDGE_CASE_DIR: judgeCaseCopy, BENCH_CLAUDE_JSON: join(judgeJsonDir, 'fake-claude.json'), BENCH_COLLECT_RESULTS_OUT: join(judgeJsonDir, 'summary.md'), BENCH_COLLECT_RESULTS_CSV: join(judgeJsonDir, 'runs.csv'), ...extraEnv };
+    const env = { ...process.env, FAKE_EXPECT_SCHEMA: '1', FAKE_VERIFICATION_JSON: JSON.stringify({checklist: J.verificationChecklist('small').map((r, i) => ({...r, status: i ? 'not applicable' : 'implemented', evidence: i ? 'none' : 'saleor.diff:1', explanation: ''})), decisions: [], promises: []}), BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_JUDGE_JSON_DIR: judgeJsonDir, BENCH_JUDGE_CASE_DIR: judgeCaseCopy, BENCH_CLAUDE_JSON: join(judgeJsonDir, 'fake-claude.json'), BENCH_COLLECT_RESULTS_OUT: join(judgeJsonDir, 'summary.md'), BENCH_COLLECT_RESULTS_CSV: join(judgeJsonDir, 'runs.csv'), ...extraEnv };
     delete env.ANTHROPIC_API_KEY;
     delete env.ANTHROPIC_AUTH_TOKEN;
     return spawnSync('node', [evaluatorPath], { cwd: ROOT, env, input: stdin, encoding: 'utf8', timeout: 60_000 });
@@ -434,6 +434,7 @@ function validatorLog(dir, at, completedAt = at + 1) {
     check('7a.3 report.md got judge_total filled', /^judge_total: \d+(\.\d+)?$/m.test(report1), report1.match(/^judge_total:.*$/m)?.[0]);
     check('7a.4 report.md got judge_merge_ready_advice filled', /^judge_merge_ready_advice: none$/m.test(report1), report1.match(/^judge_merge_ready_advice:.*$/m)?.[0]);
     check('7a.5 report.md got verified_in_code filled (step 0.3)', /^verified_in_code: 1\/1$/m.test(report1), report1.match(/^verified_in_code:.*$/m)?.[0]);
+    check('7a.5b structured result is saved', JSON.parse(readFileSync(join(run1, 'session', 'step03-verification.json'), 'utf8')).checklist.length === J.verificationChecklist('small').length);
     check('7a.6 report.md has a §8 note naming the judge JSON path', report1.includes('Diff judge (BENCHMARKS.md section 6'));
     check(
       '7a.9 I3: the §8 note names the judge-session path as a SIBLING of the case folder (never <case>/judge-session)',
@@ -524,12 +525,23 @@ function validatorLog(dir, at, completedAt = at + 1) {
     const retryWithNA = runEvaluator({
       BENCH_RUN_DIR: run2, BENCH_JUDGE_DIR: dir2,
       FAKE_SESSION_RESULT: '| A | not applicable | none |',
+      FAKE_VERIFICATION_JSON: JSON.stringify({checklist: J.verificationChecklist('small').map((r) => ({...r, status: 'not applicable', evidence: 'none', explanation: ''})), decisions: [], promises: []}),
       BENCH_JUDGE_CURIOCITY_CMD: JSON.stringify(['node', '-e', fakeSuccessScript]),
     });
     const retriedReport = readFileSync(join(run2, 'report.md'), 'utf8');
     check('7c.5 all-NA retry clears the prior fraction and replaces its note', retryWithNA.stdout.includes('"judge_ran","value":100')
       && /^verified_in_code:[ \t]*$/m.test(retriedReport) && !retriedReport.includes('verified_in_code=1/1')
-      && readFileSync(join(run2, 'session', 'step03-verification-reply.md'), 'utf8').includes('not applicable'));
+      && readFileSync(join(run2, 'session', 'step03-verification.json'), 'utf8').includes('not applicable'));
+    rmSync(join(run2, 'session', '.judge-done'), { force: true });
+    rmSync(join(run2, 'session', '.judge-scored'), { force: true });
+    const invalidVerification = runEvaluator({
+      BENCH_RUN_DIR: run2, BENCH_JUDGE_DIR: dir2,
+      FAKE_VERIFICATION_JSON: JSON.stringify({checklist: [], decisions: [], promises: []}),
+      BENCH_JUDGE_CURIOCITY_CMD: JSON.stringify(['node', '-e', fakeSuccessScript]),
+    });
+    const invalidReport = readFileSync(join(run2, 'report.md'), 'utf8');
+    check('7c.6 missing checklist leaves metric blank with actionable errors while judging continues', invalidVerification.stdout.includes('"judge_ran","value":100')
+      && /^verified_in_code:[ \t]*$/m.test(invalidReport) && invalidReport.includes('checklist.C1: missing item'));
     // --- 7d. failure path 2: nested session exits 0 but writes no JSON ---
     rmSync(jsonPath, { force: true }); // same temp path; 7c's fake script never wrote one, but be explicit
     rmSync(judgeControllerStatePath, { force: true });

@@ -26,11 +26,14 @@ if (process.env.FAKE_STDIN_LOG) {
 const costUsd = Number(process.env.FAKE_COST_USD ?? 0.001);
 
 function reply(structured) {
-  process.stdout.write(JSON.stringify({ total_cost_usd: costUsd, is_error: false, structured_output: structured, result: 'ok' }));
+  process.stdout.write(JSON.stringify({ total_cost_usd: costUsd, is_error: false, structured_output: structured, result: process.env.FAKE_SESSION_EMPTY_RESULT === '1' ? '' : 'ok' }));
   process.exit(0);
 }
 
-if (stdin.includes('Classify one agent turn')) {
+if (stdin.includes('You are verifying a coding-agent run.') && process.env.FAKE_VERIFICATION_JSON) {
+  if (process.env.FAKE_EXPECT_SCHEMA === '1' && !process.argv.includes('--json-schema')) throw new Error('Expected --json-schema');
+  reply(JSON.parse(process.env.FAKE_VERIFICATION_JSON));
+} else if (stdin.includes('Classify one agent turn')) {
   const kind = process.env.FAKE_CLASSIFY_KIND || 'done';
   const questions = process.env.FAKE_CLASSIFY_QUESTIONS ? JSON.parse(process.env.FAKE_CLASSIFY_QUESTIONS) : [];
   reply({ kind, questions });

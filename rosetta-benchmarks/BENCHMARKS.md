@@ -799,17 +799,29 @@ For the assistant's understanding only; the judge prompt SCORE-DIFFS.md already 
 S-CC-06 only (plan S8, D16-D23): a fifth `external` evaluator `judge`, run after `finalize`
 in the same S-CC-06 case (`rosetta-benchmarks/saleor/curiocity/evaluators/judge.mjs`),
 automates steps 1-3, 5-6, 8 and 10 of the Sequence table above for the run it just produced.
-Unchanged: SCORE-DIFFS.md, the self-challenge prompt, the step 0.3 prompt and
-`score-diffs.py` (step 4, 7, 9 themselves — the judge's own rating, fix and validation — are
-still done by the judge session; only the operator's and assistant's parts around them are
+Unchanged: SCORE-DIFFS.md, the self-challenge prompt and `score-diffs.py` (steps 4, 7,
+9 themselves — the judge's own rating, fix and validation — are still done by the judge session; only the operator's and assistant's parts around them are
 automated).
 
 - **Step 0.3** (verification subagent) runs first, in the same evaluator, on
-  `~/saleor-judge/<run_id>/` (the run's diffs + `agent-report.md`), with the §6 step-0.3
-  template text unchanged; the automation fills `<PASTE THE TASK CHECKLIST>` with the
-  section 4 "Done when" items and appends the run's Q&A, which the template lists as an
-  input but gives no literal block for. Its result is written to the run's
-  `verified_in_code` field.
+  `~/saleor-judge/<run_id>/` (the run's diffs + `agent-report.md`). It uses the §6 step-0.3
+  verification task with a JSON output contract: separate `checklist`, `decisions`
+  and `promises` arrays, with `id`, `item`, `status`, `evidence` and `explanation` per row.
+  The automation assigns `C1`, `C2`, etc. to section 4's "Done when" items and requires
+  each ID and item text exactly once. Only those checklist rows contribute to
+  `verified_in_code`: implemented / applicable checklist items. Partial items count
+  in the denominator only; not-applicable items count in neither. Decisions and promises
+  remain evidence, outside the fraction. Unknown statuses, missing/duplicate IDs or other
+  invalid output leave the metric blank with a specific report note. This counting scope
+  applies to structured automated verification; older Markdown fractions may have mixed
+  scopes and should not be compared without reviewing their source tables.
+  The raw reply, full CLI response and structured result are saved under `session/` as
+  `step03-verification-reply.md`, `step03-verification-response.json` and
+  `step03-verification.json`. The CLI schema is also checked locally before counting.
+  An archived Markdown reply can be inspected with `legacyChecklistVerification()`;
+  it explicitly reads only its Checklist section and never updates old reports automatically.
+  Offline regression tests: `node saleor/curiocity/test/run-verification-test.mjs`
+  and `node saleor/curiocity/test/run-judge-test.mjs` from `rosetta-benchmarks/`.
 - **Step 1** (judge-folder prep) is idempotent: the three repos are reset to `baseline-v1`
   from `test-library/saleor-not-initialized-repos.zip` only if they are not already there,
   and `task-<task>.md` is regenerated word for word from this file's section 4 every time.

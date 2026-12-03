@@ -74,8 +74,8 @@ export function ask(promptFile, payload, schema, env, { effort = 'medium', tools
 }
 
 /** One full-tools helper session (no permission prompts) — like `Helpers.session`, used for
- *  the operator check and the after-run checks. Returns `{ result, costUsd }`. */
-export function session(promptText, extraArgs, addDirs, env, { effort = 'high', timeoutMs = 4 * 3600_000 } = {}) {
+ *  the operator check and the after-run checks. Returns `{ result, structuredOutput, raw, costUsd }` (structured output is optional). */
+export function session(promptText, extraArgs, addDirs, env, { effort = 'high', timeoutMs = 4 * 3600_000, schema } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), 'bench-helper-'));
   const args = [
     '-p',
@@ -92,6 +92,7 @@ export function session(promptText, extraArgs, addDirs, env, { effort = 'high', 
     'json',
     ...extraArgs,
   ];
+  if (schema) args.push('--json-schema', JSON.stringify(schema));
   for (const d of addDirs) args.push('--add-dir', String(d));
   const r = spawnSync(claudeBin(env), args, { cwd, env, input: promptText, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
   let out;
@@ -101,12 +102,14 @@ export function session(promptText, extraArgs, addDirs, env, { effort = 'high', 
     throw new HelperError(`helper session failed: ${(r.stderr || '').slice(0, 300)}`);
   }
   const result = String(out?.result || '');
-  if (r.status !== 0 || out?.is_error || !result.trim()) {
+  if (r.status !== 0 || out?.is_error || (!result.trim() && !(schema && out?.structured_output))) {
     const reason = result || out?.subtype || r.error?.message || r.stderr || 'empty result';
     throw new HelperError(`helper session failed: ${String(reason).slice(0, 300)}`);
   }
   return {
     result,
+    structuredOutput: out?.structured_output,
+    raw: out,
     costUsd: Number(out.total_cost_usd) || 0,
   };
 }

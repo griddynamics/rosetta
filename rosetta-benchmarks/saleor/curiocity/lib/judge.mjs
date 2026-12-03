@@ -1,9 +1,8 @@
 // S8: the diff-judge automation shared by `evaluators/judge.mjs` and its offline test
 // (test/run-judge-test.mjs). Covers §6 Sequence steps 1 (judge-folder prep), 2 (first
 // message) and the step 0.3 verification subagent — everything the plan's "Files" list
-// names as `lib/judge.mjs`. SCORE-DIFFS.md, score-diffs.py and the self-challenge/step-0.3
-// prompt texts themselves stay unchanged (plan rule); this module only automates what the
-// assistant/operator did by hand around them.
+// names as `lib/judge.mjs`. SCORE-DIFFS.md, score-diffs.py and the self-challenge stay
+// unchanged. Step 0.3 uses a structured output contract (see verification.mjs).
 //
 // No dependencies (D6).
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, realpathSync, rmSync } from 'node:fs';
@@ -14,6 +13,7 @@ import { spawnSync } from 'node:child_process';
 import * as bs from './bench-source.mjs';
 import * as H from './claude-helper.mjs';
 import { baseEnv, bash } from './shell.mjs';
+export { verificationSchema, summarizeStructuredVerification } from './verification.mjs';
 
 export const REPOS = ['saleor', 'saleor-dashboard', 'react-storefront'];
 export const BASELINE_METHOD = 'baseline'; // SCORE-DIFFS.md constraint 22 / score-diffs.py BASELINE_RUN
@@ -241,12 +241,9 @@ export function buildFirstMessage({ task, runner, method, runDir, baselineDir, b
   );
 }
 
-/** Prompt — step 0.3, verification subagent: the §6 step-0.3 template text unchanged;
- *  the automation fills `<PASTE THE TASK CHECKLIST>` with the §4 "Done when" items and
- *  appends the run's Q&A, which the template itself lists as an input ("the Q&A from the
- *  run protocol") but gives no literal block for. Prepares `<JUDGE_DIR>/<run_id>/` with the
- *  run's diffs + agent-report.md, ready for `claude-helper.mjs`'s `session()` (Opus, full
- *  tools, so it can spawn the subagent). */
+/** Prepare the step-0.3 evidence folder. The automated verifier keeps the manual
+ *  verification task but returns schema-constrained JSON; checklist IDs and grouping
+ *  prevent formatting changes from changing the metric's denominator. */
 export function prepVerificationFolder(dir, runId, runDir) {
   const target = join(dir, runId);
   mkdirSync(target, { recursive: true });
@@ -260,7 +257,7 @@ export function prepVerificationFolder(dir, runId, runDir) {
   return target;
 }
 
-function doneWhenChecklist(task) {
+export function verificationChecklist(task) {
   const text = readFileSync(bs.BENCHMARKS_MD, 'utf8');
   const m = /\*\*Done when\*\* \(evaluator only\): ([^\n]+)/.exec(text.slice(text.indexOf(`### ${bs.TASK_TITLE[task]}`)));
   if (!m) throw new Error(`BENCHMARKS.md: no "Done when" line for ${task}`);
@@ -268,8 +265,7 @@ function doneWhenChecklist(task) {
     .split(';')
     .map((s) => s.trim())
     .filter(Boolean)
-    .map((s, i) => `${i + 1}. ${s}`)
-    .join('\n');
+    .map((s, i) => ({ id: `C${i + 1}`, item: s }));
 }
 
 /** The run's Q&A from the timeline (section 2) of its own `report.md`: every "question"/
@@ -289,8 +285,10 @@ export function step03Prompt(dir, runId, runDir, task) {
     'Spawn one subagent. The subagent must, for each checklist item and for each decision/promise the agent made in agent-report.md:\n' +
     '- find the exact place in the diff that implements it (file + hunk), or\n' +
     '- mark it NOT IMPLEMENTED if there is only a mention, a TODO, or nothing.\n' +
-    'Return a table: item | status (implemented / partially / not implemented / not applicable) | evidence (file:line or "none").\n' +
-    `Checklist:\n${doneWhenChecklist(task)}\n\nQ&A from the run protocol (${runDir}/report.md, section 2):\n${runQna(join(runDir, 'report.md'))}\n`
+    'Return the schema-constrained JSON object with separate checklist, decisions and promises arrays. Each row has id, item, status, evidence and explanation.\n' +
+    'Use only implemented / partially / not implemented / not applicable as status; put qualifications in explanation. Evidence is file:line or none.\n' +
+    'Copy each checklist ID and item text exactly once. Give decisions and promises unique IDs within their own groups. Only checklist rows count toward verified_in_code; partial items count as checked but not implemented, and not applicable items are excluded.\n' +
+    `Checklist:\n${verificationChecklist(task).map((r) => `${r.id}. ${r.item}`).join('\n')}\n\nQ&A from the run protocol (${runDir}/report.md, section 2):\n${runQna(join(runDir, 'report.md'))}\n`
   );
 }
 
@@ -317,7 +315,8 @@ export function parseTotalsOutput(stdout, reportPath) {
 // malformed or freeform status cell must not silently count either way).
 const VALID_STATUSES = ['implemented', 'partially', 'not implemented', 'not applicable'];
 
-/** Reduces the verification subagent's table to the `verified_in_code` data-block field
+/** Legacy Markdown API (archived callers/tests only; the evaluator uses verification.mjs).
+ *  Reduces the verification subagent's table to the `verified_in_code` data-block field
  *  ("items verified in code / items checked", e.g. "6/7", templates/README.md) --
  *  best-effort, never throws.
  *

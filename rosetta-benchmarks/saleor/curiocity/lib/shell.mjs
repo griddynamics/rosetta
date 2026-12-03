@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 export const REPOS = ['saleor', 'saleor-dashboard', 'react-storefront'];
-const NVM = 'source "$HOME/.nvm/nvm.sh" >/dev/null 2>&1; nvm use 24 >/dev/null 2>&1; ';
+const NVM = 'source "$HOME/.nvm/nvm.sh" >/dev/null 2>&1; nvm use 24 >/dev/null 2>&1; export PATH="$HOME/saleor-benchmark/envs/rosetta/cli/node_modules/.bin:$PATH"; ';
 
 // R1: the method file's step 1 pins `ENV_DIR="$HOME/saleor-benchmark/envs/rosetta"`, and
 // curiocity.json's `claude-code` profile launches the agent from
