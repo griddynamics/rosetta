@@ -30,7 +30,7 @@ GSAP's `seek(t)` skips callbacks by default; anything drawn in an `onUpdate` (th
 
 ## Stage
 
-Scale to the viewport (an SVG `viewBox` with `width:100%; height:100%`, or layout in viewport units), 16:9 unless the place it goes says otherwise. `shot` opens it at 1280 × 720 by default; a video `html` scene opens it at the frame's content area, or at the scene's `size`. Leave the page background transparent when it may become a video scene: the video's theme shows through. `shot` shows the page as a browser would (white behind a transparent page), so a dark design also sets its colour on an inner stage element. The end frame is the complete picture: anything dimmed for focus returns to full strength.
+Scale to the viewport (an SVG `viewBox` with `width:100%; height:100%`, or layout in viewport units), 16:9 unless the place it goes says otherwise. `shot` opens it at 1280 × 720 by default; a video `html` scene opens it at the frame's content area, or at the scene's `size`. Leave the page background transparent when it may become a video scene, and the stage element too (or give it the video theme's background): the theme shows through and no second panel appears. `shot` shows the page as a browser would (white behind a transparent page), so a dark design also sets its colour on an inner stage element. The end frame is the complete picture: anything dimmed for focus returns to full strength.
 
 ## Reduced motion
 

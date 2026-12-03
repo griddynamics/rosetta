@@ -67,7 +67,7 @@ An `html` file follows `html-animation.md`; it needs Playwright with Chromium, r
 | `plan SPEC` | chapters, start times, total length, timing measured or estimated; writes nothing |
 | `ids --content MD [--spec SPEC] [--page MD] [--scenes a,b]` | the content page's section ids against each target given: spec scene ids, page anchors, a scene list |
 | `cost SPEC` | ElevenLabs characters not yet cached; no network |
-| `still SPEC T… [--out P]` | one PNG per time, `<out stem>.t<T>.png`; uses cached narration timing when present, never calls ElevenLabs |
+| `still SPEC T… [--out P]` (times from the start of the video, intro and chapter cards included; `plan` lists where each chapter starts) | one PNG per time, `<out stem>.t<T>.png`; uses cached narration timing when present, never calls ElevenLabs |
 | `render SPEC` | `.mp4`, `.srt`, `.vtt`, `.chapters.json`, `.timeline.json`; `--preview SEC` writes only `<stem>.preview.mp4`; `--audio-only` writes `<stem>.m4a` and the sidecars; `--no-burn`, `--fps`, `--out` (relative to the shell), `--jobs` |
 | `shot HTML T… [--out-dir D] [--size WxH]` | screenshots of a seekable HTML animation, prints its `__duration`; page errors fail it |
 | `sheet OUT.png IMG… [--cols 3] [--height 540]` | images in a grid, every cell scaled to one height |
