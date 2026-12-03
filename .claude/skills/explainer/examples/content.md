@@ -22,7 +22,7 @@ status: approved
 
 The hitl skill is one file: instructions/r3/core/skills/hitl/SKILL.md, with a name and a description that tell an agent when to use it. [S3] There is no per-IDE copy to keep in step.
 
-**Visual:** The top of the hitl SKILL.md, frontmatter first.
+**Visual:** The frontmatter of the hitl SKILL.md, shortened to fit the screen.
 
 ## Built into fourteen plugins
 <!-- id: build -->

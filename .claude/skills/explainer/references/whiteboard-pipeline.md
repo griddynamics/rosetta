@@ -48,14 +48,14 @@ The hand draws one tip at a time, in document order. Order the SVG so paths appe
 
 Draw-on duration tracks the spoken line, not a fixed timer (VO pace: `narration.md`).
 
-- Baseline VO pace ~2.3 words/sec; set a drawing's total draw time to roughly the duration of the line it illustrates.
+- Set a drawing's total draw time to roughly the duration of the line it illustrates.
 - A label the narrator names should finish drawing right as the word is spoken.
 - Add a 0.4–1.0s hold after each element lands; move the hand off-board during the hold.
 - Slow the hand on emphasis strokes; speed minor connective lines.
 - Never let the hand idle on a finished board while narration continues — lift it or start the next beat.
 
 ```
-seconds_to_draw ≈ line_words / 2.3          // match the narrated line
+seconds_to_draw ≈ line_words / words_per_sec // pace: narration.md "Length"
 hold_after      ≈ 0.4–1.0s                  // beat to let it land
 ```
 
@@ -80,14 +80,14 @@ Build rules:
 - Consistent erase grammar (always wipe the same direction) between sections; clear before the board over-clutters.
 - Reduced-motion: render the completed board (all strokes at offset 0, hand hidden) as a static frame.
 
-## 7. Finish checklist
+## 7. Checks that usually matter
 
-- [ ] Every drawable path is an open stroke with `fill:none` (or fill revealed after its outline).
-- [ ] Paths/groups ordered in true draw order; animated in document order.
-- [ ] Nib offset calibrated; hand tip rides the line at every sampled `t`.
-- [ ] Hand lifts between strokes/beats; no sliding across blank board.
-- [ ] Handwriting uses a stroke font, drawn in reading order, at letter cadence.
-- [ ] Each beat's draw time matches its VO line; hold after each.
-- [ ] One consistent wipe/erase grammar between sections.
-- [ ] Reduced-motion shows the finished board with no drawing animation.
+- Every drawable path is an open stroke with `fill:none` (or fill revealed after its outline).
+- Paths/groups ordered in true draw order; animated in document order.
+- Nib offset calibrated; hand tip rides the line at every sampled `t`.
+- Hand lifts between strokes/beats; no sliding across blank board.
+- Handwriting uses a stroke font, drawn in reading order, at letter cadence.
+- Each beat's draw time matches its VO line; hold after each.
+- One consistent wipe/erase grammar between sections.
+- Reduced-motion shows the finished board with no drawing animation.
 

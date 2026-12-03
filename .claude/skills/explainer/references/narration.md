@@ -44,7 +44,7 @@ Captions show normal written text: give a beat a `caption` when its `say` is spe
 
 ## Length
 
-Roughly 140-170 words a minute depending on voice and material; about 1000 words is six minutes. Attention for an unattended explainer fades around six minutes; past ten, split into a series with one thread each.
+Roughly 140-170 words a minute (about 2.3 words a second) depending on voice and material; about 1000 words is six minutes. Attention for an unattended explainer fades around six minutes; past ten, split into a series with one thread each.
 
 ## Before a narrated render
 

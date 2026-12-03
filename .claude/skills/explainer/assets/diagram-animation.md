@@ -9,7 +9,7 @@ Structure and data revealed over time, one idea per step: architecture, flow and
 - Each step holds long enough to read; under narration, a step lands with the sentence that names it, not on a timer.
 - Colour means one thing for the whole piece.
 - Counters land on the exact value; charts are true to the data.
-- A chart's colours, axes and stat tiles → USE SKILL `dataviz`.
+- A chart's colours, axes and stat tiles → USE SKILL `dataviz` when installed; otherwise follow this asset.
 
 ## Mechanisms
 
@@ -17,11 +17,13 @@ Structure and data revealed over time, one idea per step: architecture, flow and
 |---|---|---|
 | node appears | scale 0.8 → 1 + opacity, origin centre | `back.out(1.5)` |
 | edge connects | `stroke-dashoffset` 1 → 0 with `pathLength="1"` | `power1.inOut`, ~0.5 s |
-| data flows | looping dash offset + a dot on `offset-path` | linear, infinite (stops under reduced motion) |
+| data flows | looping dash offset + a dot on `offset-path` | linear, looped (stops under reduced motion) |
 | bar grows | `scaleY` 0 → 1 from the baseline, staggered | `easeOut` |
 | line draws | path dash offset length → 0 | `easeInOut` |
 | count-up | value interpolated with an eased `t`, `tabular-nums` | `easeOutCubic` |
 | focus | active full opacity, others dimmed | ~0.3 s |
+
+A loop in a deliverable is a finite number of cycles on the master timeline (`repeat: n`), so `?t=` and `__seek` still work; infinite only on a decorative page that is never seeked.
 
 ```js
 gsap.set(".edge", { strokeDasharray: 1, strokeDashoffset: 1 });      // edges have pathLength="1"

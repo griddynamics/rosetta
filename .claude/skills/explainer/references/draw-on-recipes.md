@@ -2,7 +2,7 @@
 
 Runnable mechanics for the whiteboard "draw-on" look: paths that draw themselves, a hand that tracks the drawing tip, multi-stroke sequencing, handwriting, fills, erase transitions, and the Remotion port.
 
-> Recipes show the mechanism. In a deliverable, every motion runs on the one master clock with the seek harness from `html-animation.md`, and libraries load from a local pinned file, not the CDN URLs used below for brevity: a `requestAnimationFrame` or CSS-transition demo below becomes a tween on `tl` (a count-up tweens a value object, a CSS transition becomes a `fromTo`). Remotion: only after licence consent, `remotion.md`.
+> Recipes show the mechanism. In a deliverable, every motion runs on the one master clock with the seek harness from `html-animation.md`, and in a single HTML file libraries load from a local pinned file (a classic `<script src>` or a local module import) instead of the bare imports used below for brevity: a `requestAnimationFrame` or CSS-transition demo below becomes a tween on `tl` (a count-up tweens a value object, a CSS transition becomes a `fromTo`). Remotion: only after licence consent, `remotion.md`.
 
 ## 1. The dashoffset draw-on (vanilla)
 

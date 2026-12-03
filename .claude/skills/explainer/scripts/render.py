@@ -19,6 +19,7 @@ from __future__ import annotations
 import colorsys
 import math
 import os
+import re
 import subprocess
 import sys
 from collections import OrderedDict, deque
@@ -212,16 +213,40 @@ def arrowhead(draw, a, b, color, size, filled=True):
         draw.line([p1, b, p2], fill=color, width=max(2, int(size / 4)))
 
 
-def wrap_text(draw, text, f, width):
-    """Greedy word wrap by pixel width."""
-    lines, cur = [], ""
-    for wd in text.split():
-        cand = f"{cur} {wd}" if cur else wd
-        if draw.textlength(cand, font=f) <= width or not cur:
-            cur = cand
+def split_token(draw, tok, f, width):
+    """Pieces of one over-long token that each fit `width`: broken after / . - _ first, then
+    anywhere as a last resort."""
+    pieces, cur = [], ""
+    parts = [p for p in re.split(r"(?<=[/.\-_])", tok) if p]
+    for part in parts:
+        if draw.textlength(part, font=f) > width:        # one piece alone is too wide
+            for ch in part:
+                if cur and draw.textlength(cur + ch, font=f) > width:
+                    pieces.append(cur)
+                    cur = ""
+                cur += ch
+        elif cur and draw.textlength(cur + part, font=f) > width:
+            pieces.append(cur)
+            cur = part
         else:
-            lines.append(cur)
-            cur = wd
+            cur += part
+    return pieces + [cur] if cur else pieces
+
+
+def wrap_text(draw, text, f, width):
+    """Greedy word wrap by pixel width. A word wider than the line is broken (split_token)."""
+    lines, cur = [], ""
+    for word in text.split():
+        pieces = [word] if draw.textlength(word, font=f) <= width else \
+            split_token(draw, word, f, width)
+        for n, piece in enumerate(pieces):
+            glue = "" if n else " "                      # continuation pieces join without a space
+            cand = cur + glue + piece if cur else piece
+            if draw.textlength(cand, font=f) <= width or not cur:
+                cur = cand
+            else:
+                lines.append(cur)
+                cur = piece
     return lines + [cur] if cur else lines
 
 
@@ -496,22 +521,41 @@ def draw_code(draw, code, size, shown, highlight, cx):
                   fill=lerp(theme["code_bg"], col, 1.0 if lit else 0.75))
 
 
-def draw_bullets(draw, lines, shown, size, cx):
-    """shown: [(index, alpha, lit)]"""
+def bullet_layout(draw, lines, cx):
+    """-> (font size, wrapped lines per bullet). Starts at 32 px and shrinks only when the
+    whole list would be taller than the content area."""
+    X0, Y0, X1, Y1 = cx.area()
+    size = cx.S(32)
+    while True:
+        f = font(size)
+        wrapped = [wrap_text(draw, ln, f, X1 - X0 - cx.S(170)) or [""] for ln in lines]
+        total = sum(len(w) for w in wrapped) * size * 1.3 + len(lines) * size * 0.45
+        if total <= Y1 - Y0 or size <= cx.S(14):
+            return size, wrapped
+        size *= 0.92
+
+
+def draw_bullets(draw, layout, shown, cx):
+    """shown: [(index, alpha, lit)]; every bullet is placed whether or not it is shown yet."""
     theme, bg = cx.theme, cx.bg
     X0, Y0, X1, Y1 = cx.area()
-    gap = min(cx.S(66), (Y1 - Y0) / max(1, len(lines)))
-    top = (Y0 + Y1) / 2 - len(lines) * gap / 2
-    f = font(size)
-    widest = max(draw.textlength(ln, font=f) for ln in lines)
+    size, wrapped = layout
+    f, lh, gap = font(size), size * 1.3, size * 0.45
+    tops, y = [], 0.0
+    for w in wrapped:
+        tops.append(y)
+        y += len(w) * lh + gap
+    top = (Y0 + Y1) / 2 - (y - gap) / 2
+    widest = max(draw.textlength(x, font=f) for w in wrapped for x in w)
     bx = (X0 + X1 - (widest + cx.S(50))) / 2
     for i, a, lit in shown:
-        yy = top + i * gap
-        d = cx.S(16)
-        draw.ellipse([bx, yy + cx.S(16), bx + d, yy + cx.S(16) + d],
+        yy = top + tops[i]
+        d = size * 0.5
+        draw.ellipse([bx, yy + lh * 0.3, bx + d, yy + lh * 0.3 + d],
                      fill=lerp(bg, theme["good"] if lit else theme["muted"], a))
-        draw.text((bx + cx.S(50), yy), lines[i], font=f,
-                  fill=lerp(bg, theme["ink"] if lit else theme["muted"], a))
+        for n, x in enumerate(wrapped[i]):
+            draw.text((bx + cx.S(50), yy + n * lh), x, font=f,
+                      fill=lerp(bg, theme["ink"] if lit else theme["muted"], a))
 
 
 def fit_image(im, box_w, box_h):
@@ -547,6 +591,16 @@ def draw_caption(img, text, cx):
 
 
 # ---------------------------------------------------------------- the renderer
+def html_ms(beat, t):
+    """Animation time in whole milliseconds: the one rounding shared by capture and drawing."""
+    return int(round(T.play_at(beat, t) * 1000))
+
+
+def frame_for(tl, t):
+    """Frame number for time t, clamped to the video: used by capture and drawing alike."""
+    return min(max(0, int(round(t * tl.fps))), max(0, int(tl.total * tl.fps) - 1))
+
+
 def beat_at(seg, t):
     return next((b for b in seg.beats if b.start <= t < b.end), seg.beats[-1])
 
@@ -591,17 +645,17 @@ class Renderer:
             typed = n if lt >= 1.6 else int(n * lt / 1.6)
             return ("code", blend, max(1, typed), tuple(map(tuple, b.highlight or ())))
         if seg.kind == "html":
-            return ("html", blend, round(T.play_at(b, t), 3))
+            return ("html", blend, html_ms(b, t))
         raise ValueError(seg.kind)
 
     def crop(self, i, seg, b, t):
-        """Crop box (ints) in the fitted image for the beat's focus push-in, or None."""
-        if not b.focus:
+        """Crop box (ints) in the fitted image for the focus push-in at time t, or None while
+        the whole image shows."""
+        fx, fy, zoom = T.focus_at(seg.beats, t)
+        if zoom <= 1.0001:
             return None
         w, h = self.image(i, seg).size
-        fx, fy, zoom = b.focus
-        s = 1 + (zoom - 1) * ease((t - b.start) / max(0.3, b.end - b.start))
-        cw, ch = w / s, h / s
+        cw, ch = w / zoom, h / zoom
         x0 = min(max(fx * w - cw / 2, 0), w - cw)
         y0 = min(max(fy * h - ch / 2, 0), h - ch)
         return (int(x0), int(y0), int(x0 + cw), int(y0 + ch))
@@ -615,20 +669,22 @@ class Renderer:
             self.assets[key] = fit_image(im, X1 - X0, Y1 - Y0)
         return self.assets[key]
 
-    def text_size(self, i, seg, draw):
-        """Font size that fits the code or bullets of a segment (cached)."""
+    def code_size(self, i, seg, draw):
+        """Code font size that fits the content area (cached)."""
         key = ("size", i)
         if key not in self.assets:
             cx = self.cx
             X0, Y0, X1, Y1 = cx.area()
-            if seg.kind == "code":
-                lines = [ln.replace("\t", "    ") for ln in seg.source["code_lines"]]
-                size = cx.S(float(seg.source.get("font_size", 19)))
-                size = fit_font_size(draw, lines, size, X1 - X0 - cx.S(150), mono=True)
-                size = min(size, (Y1 - Y0 - cx.S(80)) / (len(lines) * 1.55))
-            else:
-                size = fit_font_size(draw, seg.source["lines"], cx.S(32), X1 - X0 - cx.S(120))
-            self.assets[key] = size
+            lines = [ln.replace("\t", "    ") for ln in seg.source["code_lines"]]
+            size = fit_font_size(draw, lines, cx.S(float(seg.source.get("font_size", 19))),
+                                 X1 - X0 - cx.S(150), mono=True)
+            self.assets[key] = min(size, (Y1 - Y0 - cx.S(80)) / (len(lines) * 1.55))
+        return self.assets[key]
+
+    def bullets(self, i, seg, draw):
+        key = ("bullets", i)
+        if key not in self.assets:
+            self.assets[key] = bullet_layout(draw, seg.source["lines"], self.cx)
         return self.assets[key]
 
     # ---- the base frame
@@ -661,9 +717,9 @@ class Renderer:
                     im = im.crop(st[2]).resize(im.size, Image.LANCZOS)
                 img.paste(im, (int((X0 + X1 - im.width) / 2), int((Y0 + Y1 - im.height) / 2)))
             elif kind == "bullets":
-                draw_bullets(draw, seg.source["lines"], st[2], self.text_size(i, seg, draw), cx)
+                draw_bullets(draw, self.bullets(i, seg, draw), st[2], cx)
             elif kind == "code":
-                draw_code(draw, seg.source["code_lines"], self.text_size(i, seg, draw), st[2],
+                draw_code(draw, seg.source["code_lines"], self.code_size(i, seg, draw), st[2],
                           st[3], cx)
             elif kind == "html":
                 self.paste_html(img, i, seg, st[2])
@@ -688,11 +744,11 @@ class Renderer:
             draw_element(draw, el, p, xf, glow if el["kind"] in glowing else 0, cx, labels)
         draw_edge_labels(draw, labels, cx)
 
-    def paste_html(self, img, i, seg, anim_t):
+    def paste_html(self, img, i, seg, ms):
         X0, Y0, X1, Y1 = self.cx.area()
-        path = self.html_frames.get((i, int(round(anim_t * 1000))))
+        path = self.html_frames.get((i, ms))
         if path is None:
-            raise ExplainerError(f"scene {seg.scene!r}: html frame at {anim_t}s was not captured")
+            raise ExplainerError(f"scene {seg.scene!r}: html frame at {ms} ms was not captured")
         im = Image.open(path).convert("RGBA")
         if im.width > X1 - X0 + 1 or im.height > Y1 - Y0 + 1:
             im = fit_image(im, X1 - X0, Y1 - Y0)
@@ -760,7 +816,7 @@ def capture_html(tl, frames, burn):
             beat = beat_at(seg, t)
             if beat.play is None:
                 raise ExplainerError(f"scene {seg.scene!r}: html animation length unknown")
-            need.setdefault(i, set()).add(int(round(T.play_at(beat, t) * 1000)))
+            need.setdefault(i, set()).add(html_ms(beat, t))
     vw, vh = html_viewport(tl, burn)
     out = {}
     for i, ms in need.items():
@@ -844,5 +900,5 @@ def encode(tl, spec, diagrams, html_frames, out, audio=None, jobs=None, seconds=
 def still_png(tl, spec, diagrams, html_frames, t, out, burn=True):
     """One frame at time t as a PNG."""
     r = Renderer(tl, spec, diagrams, html_frames, burn)
-    r.png(min(int(round(t * tl.fps)), max(0, int(tl.total * tl.fps) - 1)), out)
+    r.png(frame_for(tl, t), out)
     return Path(out)

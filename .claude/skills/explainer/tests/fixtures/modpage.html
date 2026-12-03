@@ -1,0 +1,11 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}
+#m{position:absolute;left:10%;top:30%;width:40%;height:40%;background:#22cc66}</style></head>
+<body><div id="m"></div>
+<script type="module">
+import { width } from "./mod.mjs";
+window.__duration = 2;
+window.__seek = (t) => { document.getElementById("m").style.width = width(t) + "%"; };
+window.__seek(0);
+window.__ready = true;
+</script></body></html>

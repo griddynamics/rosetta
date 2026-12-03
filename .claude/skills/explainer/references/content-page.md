@@ -17,6 +17,8 @@ One `##` heading per section, and under it a stable id that never changes after 
 <!-- id: divergence -->
 ```
 
+An id uses lowercase letters, digits and `-`; `intro` and `outro` are reserved for the video's opening and closing.
+
 Cite sources inline (`[S2]`); mark unsourced claims `[assumption]`.
 
 Optional labelled lines, when a section or a target format needs them:

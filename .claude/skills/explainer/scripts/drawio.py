@@ -319,9 +319,18 @@ def load_page(path, page=None, skip_ids=()):
         ox, oy = origin(parent_of.get(pid), depth + 1)
         return (ox + offset[pid][0], oy + offset[pid][1])
 
+    edge_ids = {cid for cid, c, _, _ in cells if c.get("edge") == "1"}
+    edge_text: dict[str, list] = {}
     geo, els, order = {}, {}, []
     for cid, c, label, parent in cells:
         if cid in skip:
+            continue
+        g0 = c.find("mxGeometry")
+        if c.get("vertex") == "1" and (parent in edge_ids or (
+                g0 is not None and g0.get("relative") == "1")):
+            # an edge label: its position is relative to the edge. Its text joins the edge's
+            # label; it is never a box and never counts toward the bounds.
+            edge_text.setdefault(parent, []).append(plain(html_to_runs(label)))
             continue
         st = parse_style(c.get("style"))
         g = c.find("mxGeometry")
@@ -344,8 +353,10 @@ def load_page(path, page=None, skip_ids=()):
             continue
         order.append(cid)
 
-    for e in els.values():
+    for cid, e in els.items():
         if e["kind"] == "edge":
+            if not e["label"] and edge_text.get(cid):
+                e["label"] = " ".join(t for t in edge_text[cid] if t)
             e["pts"] = edge_points(e["st"], geo.get(e["src"]), geo.get(e["tgt"]), e["wps"])
     for cid in [c for c, e in els.items() if e["kind"] == "edge" and len(e["pts"]) < 2]:
         del els[cid]                     # an edge with a missing end cannot be drawn

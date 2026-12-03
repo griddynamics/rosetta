@@ -22,19 +22,58 @@ export type RecapRow = z.infer<typeof recapSchema>;
 ```tsx
 // src/Root.tsx
 import { Composition } from "remotion";
-import { RecapFilm } from "./RecapFilm";
+import { RecapFilm, SCENE_FRAMES } from "./RecapFilm";
 import { recapSchema } from "./schema";
 export const Root = () => (
   <Composition id="Recap" component={RecapFilm} schema={recapSchema} fps={30}
-    width={1080} height={1920} durationInFrames={30 * 23}
+    width={1080} height={1920}
+    calculateMetadata={() => ({ durationInFrames: Object.values(SCENE_FRAMES).reduce((a, b) => a + b, 0) })}
     defaultProps={{ name: "Ana", year: 2026, prsMerged: 312, percentile: 92, accent: "#0A84FF",
       topLanguage: "TypeScript", topRepos: [{ rank: 1, label: "checkout-service", value: 96 }] }} />
 );
 ```
 
+The length is the sum of the scenes, computed in `calculateMetadata`, so adding or changing a scene cannot leave the film too short or too long.
+
 ## The one rule that prevents broken renders
 
-Drive **all** animation from `useCurrentFrame()`. Never use `setState`, `setInterval`, `Date.now()`, or CSS `@keyframes`/`transition` for timing — the renderer snapshots discrete frames, so wall-clock animation flickers or freezes. Everything below derives its state purely from the current frame.
+Drive **all** animation from `useCurrentFrame()`, per the Rules in `remotion.md`; everything below derives its state purely from the current frame.
+
+## Intro and hero number
+
+```tsx
+import { useCurrentFrame, useVideoConfig, spring, interpolate } from "remotion";
+
+export const Intro: React.FC<{ name: string; year: number; accent: string }> = ({ name, year, accent }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const p = spring({ frame, fps, config: { damping: 200 } });
+  const y = interpolate(p, [0, 1], [40, 0]);
+  return (
+    <div style={{ height: "100%", display: "flex", flexDirection: "column",
+        justifyContent: "center", padding: "0 80px", gap: 16 }}>
+      <span style={{ fontSize: 160, fontWeight: 900, color: accent, opacity: p }}>{year}</span>
+      <span style={{ fontSize: 72, fontWeight: 800, color: "#fff", opacity: p,
+          transform: `translateY(${y}px)` }}>{name}</span>
+    </div>
+  );
+};
+
+export const BigNumber: React.FC<{ value: number; label: string; accent: string }> = ({ value, label, accent }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const p = spring({ frame, fps, config: { damping: 200 } });
+  const n = Math.round(interpolate(p, [0, 1], [0, value], { extrapolateRight: "clamp" }));
+  return (
+    <div style={{ height: "100%", display: "flex", flexDirection: "column",
+        justifyContent: "center", padding: "0 80px", gap: 24 }}>
+      <span style={{ fontSize: 220, fontWeight: 900, color: accent,
+          fontVariantNumeric: "tabular-nums" }}>{n.toLocaleString()}</span>
+      <span style={{ fontSize: 56, color: "#ffffff99" }}>{label}</span>
+    </div>
+  );
+};
+```
 
 ## Staggered top-X list
 
@@ -83,13 +122,13 @@ export const Percentile: React.FC<{ percentile: number; accent: string }> = ({ p
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column",
         justifyContent: "center", padding: "0 80px", gap: 32 }}>
-      <span style={{ fontSize: 56, color: "#fff" }}>You're in the top</span>
+      <span style={{ fontSize: 56, color: "#fff" }}>More than</span>
       <span style={{ fontSize: 200, fontWeight: 900, color: accent,
           fontVariantNumeric: "tabular-nums" }}>{Math.round(pct)}%</span>
       <div style={{ height: 24, borderRadius: 12, background: "#ffffff22" }}>
         <div style={{ width: `${pct}%`, height: "100%", borderRadius: 12, background: accent }} />
       </div>
-      <span style={{ fontSize: 40, color: "#ffffff99" }}>of all contributors this year</span>
+      <span style={{ fontSize: 40, color: "#ffffff99" }}>of contributors this year</span>
     </div>
   );
 };
@@ -101,7 +140,7 @@ Use `<Series>` to lay scenes back-to-back without computing absolute frames by h
 
 ```tsx
 import { AbsoluteFill, Series } from "remotion";
-import { BigNumber } from "./BigNumber";
+import { Intro, BigNumber } from "./Intro";
 import { TopList } from "./TopList";
 import { Percentile } from "./Percentile";
 import type { RecapRow } from "./schema";
@@ -110,21 +149,23 @@ const Bg: React.FC<React.PropsWithChildren<{ color?: string }>> = ({ children, c
   <AbsoluteFill style={{ background: color ?? "#0a0a0a" }}>{children}</AbsoluteFill>
 );
 
+export const SCENE_FRAMES = { intro: 90, number: 120, list: 120, percentile: 120 };
+
 export const RecapFilm: React.FC<RecapRow> = (p) => (
   <Series>
-    <Series.Sequence durationInFrames={90}>
-      <Bg><Intro name={p.name} year={p.year} /></Bg>
+    <Series.Sequence durationInFrames={SCENE_FRAMES.intro}>
+      <Bg><Intro name={p.name} year={p.year} accent={p.accent} /></Bg>
     </Series.Sequence>
-    <Series.Sequence durationInFrames={120}>
+    <Series.Sequence durationInFrames={SCENE_FRAMES.number}>
       <Bg><BigNumber value={p.prsMerged} label="pull requests merged" accent={p.accent} /></Bg>
     </Series.Sequence>
-    <Series.Sequence durationInFrames={120}>
+    <Series.Sequence durationInFrames={SCENE_FRAMES.list}>
       <Bg><TopList items={p.topRepos} accent={p.accent} /></Bg>
     </Series.Sequence>
-    <Series.Sequence durationInFrames={120}>
+    <Series.Sequence durationInFrames={SCENE_FRAMES.percentile}>
       <Bg color={p.accent}><Percentile percentile={p.percentile} accent="#fff" /></Bg>
     </Series.Sequence>
-    {/* add persona, peak-month, outro the same way */}
+    {/* add persona, peak-month, outro the same way, each with its entry in SCENE_FRAMES */}
   </Series>
 );
 ```

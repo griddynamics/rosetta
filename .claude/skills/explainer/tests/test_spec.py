@@ -148,3 +148,10 @@ def test_old_flat_voice_keys_are_rejected(write, raw_spec):
     raw_spec["say_rate"] = 150
     msg = errors_of(write, raw_spec)
     assert "unknown key 'voice'" in msg and "unknown key 'say_rate'" in msg
+
+
+def test_parse_size():
+    from spec import parse_size
+    assert parse_size("640x360") == (640, 360) and parse_size([2, 3]) == (2, 3)
+    assert parse_size("0x0") is None and parse_size("0x5") is None and parse_size([0, 5]) is None
+    assert parse_size("axb") is None

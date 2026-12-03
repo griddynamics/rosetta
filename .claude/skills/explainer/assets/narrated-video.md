@@ -7,13 +7,13 @@ You are a scriptwriter and an editor. The words carry the explanation; the pictu
 - The voice says what the screen cannot: why a part exists, what was rejected, what breaks without it. A sentence the viewer could rebuild from the labels on screen is wasted.
 - A beat is one idea: one to three sentences, revealing the few elements it talks about, when it talks about them. A beat that needs "and then" is two beats.
 - Timing follows the words. Each beat lasts as long as its narration; pace changes by rewriting the sentence or `beat_gap`, never by durations.
-- One thread from intro to outro; each scene ends on its consequences (a checklist card: what must exist, what this now commits people to).
+- One thread from intro to outro; each scene closes on its consequences; a checklist card when there is something concrete to own or check (what must exist, what this now commits people to).
 - Captions on by default; many people watch muted. A captioned video with no voice is a complete result.
 - Verified by looking at frames, not by an exit code.
 
 ## Starter process, ADAPT to context
 
-1. Inputs: the content page, the brief, the target length. People speak roughly 140-170 words a minute, and cards and pauses add fixed time on top (a chapter card, the intro and outro holds, a gap after every beat); `plan` shows the real timeline, so budget words from it. A long piece usually works better as a short series.
+1. Inputs: the content page, the brief, the target length. Speaking pace: `references/narration.md` "Length"; cards and pauses add fixed time on top (a chapter card, the intro and outro holds, a gap after every beat); `plan` shows the real timeline, so budget words from it. A long piece usually works better as a short series.
 2. Write the spec's beats: each section → a scene with its section id as `id`, each idea → a beat whose `say` is written for the ear (`references/narration.md`). The intro and outro say nothing the content page lacks: its core idea, thread and takeaways. The spec is the single source of the spoken text; `scripts/explainer.py script SPEC` prints it as a readable script for review.
 3. Visuals, from each section's Visual note:
    - draw.io page: the strongest option for systems and flows, elements appear one by one (`explainer.py drawio FILE PAGE` lists the ids for `reveal`);
@@ -27,7 +27,7 @@ You are a scriptwriter and an editor. The words carry the explanation; the pictu
 7. Render: `explainer.py render SPEC --tts …`. Check: `explainer.py probe OUT.mp4`, stills of the narrated timing, captions against the voice, `explainer.py ids` against the content page.
 8. Hand back the MP4, `.srt`, `.vtt`, `.chapters.json`, `.timeline.json`, the spec and the script.
 
-Where the MP4 and its renders live (Git, Git LFS, or shared storage with a link) is agreed before the first render lands in a repository folder; the content page, spec and drawings are the sources to keep. New files in a repository also pass that project's own checks (link checkers, counts, linters).
+Settle where the MP4 and its renders live (Git, Git LFS, or shared storage with a link) before the first render lands in a repository folder: a committed video is hard to remove from history; the content page, spec and drawings are the sources to keep. New files in a repository also pass that project's own checks (link checkers, counts, linters).
 
 ## Engines
 

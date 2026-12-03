@@ -54,7 +54,7 @@ def test_unknown_provider():
 def test_cost_counts_only_uncached_unique_lines_without_network(spec_path):
     spec = load_spec(spec_path)
     texts = spoken_texts(spec) + ["A short fixture that exercises every scene type."]
-    n = N.Narrator("elevenlabs", spec.get("voice"), spec.get("model"), spec.get("voice_settings"))
+    n = N.Narrator("elevenlabs")
     first = N.cost(spec, texts)
     assert first["unique"] == len(set(texts)) and first["lines"] == len(texts)
     assert first["new_chars"] == first["chars"] > 0

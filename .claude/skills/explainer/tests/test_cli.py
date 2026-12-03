@@ -243,3 +243,51 @@ def test_probe_no_audio_ok(tmp_path):
 def test_running_the_cli_leaves_no_bytecode(spec_path):
     run("plan", spec_path)
     assert not list(SCRIPTS.glob("__pycache__"))
+
+
+def test_user_errors_exit_2_never_a_traceback(spec_path, tmp_path):
+    r = run("ids", "--content", tmp_path / "nope.md", "--scenes", "a", ok=2)
+    assert r.stderr.startswith("error:") and "Traceback" not in r.stderr
+    bad = tmp_path / "bin.md"
+    bad.write_bytes(b"\xff\xfe\x00bad")
+    assert "Traceback" not in run("ids", "--content", bad, "--scenes", "a", ok=2).stderr
+    run("probe", tmp_path / "nope.mp4", ok=2)
+    run("sheet", tmp_path / "o.png", tmp_path / "nope.png", ok=2)
+    out = tmp_path / "new" / "dir" / "s.md"
+    run("script", spec_path, "--out", out)                        # creates the folder
+    assert out.is_file()
+
+
+def test_ids_reports_reserved_and_invalid_section_ids(tmp_path):
+    c = tmp_path / "c.md"
+    c.write_text("## A\n<!-- id: intro -->\n## B\n<!-- id: Bad_Id -->\n## C\n<!-- id: ok-1 -->\n")
+    r = run("ids", "--content", c, "--scenes", "ok-1", ok=1)
+    assert "'intro' is reserved" in r.stdout and "invalid id 'Bad_Id'" in r.stdout
+
+
+def test_plan_and_script_never_synthesize_with_elevenlabs(spec_path):
+    r = run("plan", spec_path, "--tts", "elevenlabs")
+    assert "never called by this command" in r.stdout and "timing estimated" in r.stdout
+    r = run("script", spec_path, "--tts", "elevenlabs")
+    assert "never called by this command" in r.stderr and "Timing estimated" in r.stdout
+
+
+def test_check_shows_html_cache_dir():
+    assert "html cache" in run("check").stdout
+
+
+@needs_render
+def test_timeline_file_has_relative_paths(spec_path, tmp_path):
+    pytest.importorskip("PIL")
+    out = tmp_path / "o" / "t.mp4"
+    run("render", spec_path, "--out", out, "--quiet", "--preview", 3)
+    run("render", spec_path, "--out", out, "--quiet", "--audio-only")
+    text = out.with_name("t.timeline.json").read_text()
+    assert str(tmp_path) not in text and "../" in text
+
+
+def test_still_beyond_the_end_is_clamped(spec_path, tmp_path):
+    pytest.importorskip("PIL")
+    out = tmp_path / "z.mp4"
+    run("still", spec_path, 9999, "--out", out)
+    assert (tmp_path / "z.t9999.png").is_file()

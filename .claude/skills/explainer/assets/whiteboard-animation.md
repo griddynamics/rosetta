@@ -25,7 +25,7 @@ function drawOn(path, hand, k) {               // k: 0..1 progress from the mast
 }
 ```
 
-On the master timeline, one tween and one progress object per stroke (a shared object would already be at 1 when the second stroke starts): `const s = { k: 0 }; tl.to(s, { k: 1, duration: 1.2, ease: "none", onUpdate: () => drawOn(path, hand, s.k) })`; a `tl.set(hand, { opacity: 0 })` where the pen lifts. A handwriting wipe gets its own object the same way. Linear progress reads as a steady hand; ease-in-out on a long stroke makes the nib lurch.
+On the master timeline, one tween and one progress object per stroke (a shared object would already be at 1 when the second stroke starts): `const s = { k: 0 }; tl.to(s, { k: 1, duration: 1.2, ease: "none", onUpdate: () => drawOn(path, hand, s.k) })`; a `tl.set(hand, { opacity: 0 })` where the pen lifts and a `tl.set(hand, { opacity: 1 })` at the start of the next stroke. Every path starts hidden: call `drawOn(path, hand, 0)` for all paths while building the timeline, so a seek before a stroke shows nothing of it. A handwriting wipe gets its own object the same way. Linear progress reads as a steady hand; ease-in-out on a long stroke makes the nib lurch.
 
 No hand art supplied: draw a simple marker in SVG with its tip at the origin (`NIB = {x: 0, y: 0}`), or ask for the asset.
 

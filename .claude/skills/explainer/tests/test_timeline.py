@@ -247,3 +247,45 @@ def test_play_past_the_animation_end_warns_and_clamps(spec, work):
     assert any("scene 'pic', beat 1" in w and "ends after the animation's 4 s" in w
                for w in tl.warnings)
     assert not T.build(spec, diagrams=DIAGRAMS).warnings        # unknown length: no warning
+
+
+def test_focus_continues_from_the_previous_beat_and_holds():
+    B = T.Beat
+    beats = [B(0, 4, focus=[0.2, 0.2, 2.0]), B(4, 8, focus=[0.8, 0.8, 3.0]), B(8, 12)]
+    assert T.focus_at(beats, 0) == (0.5, 0.5, 1.0)                  # starts on the whole image
+    assert T.focus_at(beats, 3.9)[2] == pytest.approx(2.0, abs=0.01)
+    x, y, z = T.focus_at(beats, 4.0)
+    assert (x, y, z) == pytest.approx((0.2, 0.2, 2.0))              # NOT back at zoom 1
+    assert T.focus_at(beats, 6.0) == pytest.approx((0.5, 0.5, 2.5))  # halfway to the next focus
+    assert T.focus_at(beats, 9.0) == pytest.approx((0.8, 0.8, 3.0))  # no focus: holds the crop
+    assert T.focus_at(beats, 99) == pytest.approx((0.8, 0.8, 3.0))
+
+
+def test_card_hold_is_honoured(spec):
+    spec["scenes"][4]["beats"] = [{"hold": 7.0}]
+    tl = T.build(spec, diagrams=DIAGRAMS)
+    seg = next(s for s in tl.segments if s.role == "statement")
+    assert seg.end - seg.start == pytest.approx(0.4 + 7.0 + 1.6)
+
+
+def test_mixed_play_with_unknown_duration_leaves_unplayed_beats_null():
+    spans = [(0, 2), (2, 4), (4, 6), (6, 8)]
+    r = T.resolve_play(spans, [None, [1, 2], None, None], None)
+    assert r == [None, [1.0, 2.0], None, None]
+
+
+def test_timeline_json_has_no_absolute_paths(tl, tmp_path):
+    out = tmp_path / "o"
+    text = tl.to_json(base=out)
+    assert str(tmp_path) not in text and '"file"' not in text
+    seg = next(s for s in json.loads(text)["segments"] if s["kind"] == "drawio")
+    assert seg["source"]["path"].endswith("flow.drawio") and not seg["source"]["path"].startswith("/")
+    assert next(s for s in tl.segments if s.kind == "drawio").source["path"].startswith("/")  # memory
+
+
+def test_html_scene_without_say_or_hold_warns(spec, work):
+    spec["scenes"][1]["source"] = {"type": "html", "file": "anim.html", "path": str(work / "anim.html")}
+    spec["scenes"][1]["beats"] = [{"play": [0, 2]}]
+    assert any("no beat has 'say' or 'hold'" in w for w in T.build(spec, diagrams=DIAGRAMS).warnings)
+    spec["scenes"][1]["beats"] = [{"play": [0, 2], "hold": 3}]
+    assert not T.build(spec, diagrams=DIAGRAMS).warnings

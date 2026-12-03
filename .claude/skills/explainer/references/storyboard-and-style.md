@@ -20,7 +20,7 @@ NOTES   window stays blue, the order orange: orange means "outside" in every sce
 
 ## Pitch timing
 
-A 30-90 s pitch (story shape in `story-shapes.md`) is cut to the word budget before anything is built: at about 2.3 words a second, 30 s ≈ 70 words, 60 s ≈ 140, 90 s ≈ 210; technical or number-heavy lines run slower. A visual beat with no voice still needs about a second to register.
+A 30-90 s pitch (story shape in `story-shapes.md`) is cut to the word budget before anything is built: at the pace in `narration.md` "Length", 30 s ≈ 70 words, 60 s ≈ 140, 90 s ≈ 210; technical or number-heavy lines run slower. A visual beat with no voice still needs about a second to register.
 
 A 60 s example, about 140 words:
 

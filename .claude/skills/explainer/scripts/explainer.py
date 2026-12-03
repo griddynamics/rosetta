@@ -36,7 +36,7 @@ import captions as C                       # noqa: E402
 import drawio                              # noqa: E402
 import narration as N                      # noqa: E402
 import timeline as T                       # noqa: E402
-from spec import ExplainerError, load_spec, parse_size   # noqa: E402
+from spec import ID_RE, ExplainerError, load_spec, parse_size   # noqa: E402
 
 
 # ---------------------------------------------------------------- shared helpers
@@ -50,6 +50,7 @@ def provider_of(args, spec):
 
 
 def make_narrator(args, spec, *, cache_only=False):
+    """cache_only: never synthesize (ElevenLabs is called by `render` alone)."""
     provider = provider_of(args, spec)
     cfg = spec.get(provider) or {}                  # the block of the active provider
     return N.Narrator(provider, cfg.get("voice"), cfg.get("model"), cfg.get("voice_settings"),
@@ -57,7 +58,8 @@ def make_narrator(args, spec, *, cache_only=False):
 
 
 def build_timeline(args, spec, nar, *, synthesize, html=False, fps=None):
-    """Narration -> durations -> Timeline. Returns (timeline, number of lines measured)."""
+    """Narration -> durations -> Timeline.
+    Returns (timeline, diagrams, spoken lines with audio, distinct spoken lines)."""
     texts = T.spoken_texts(spec)
     if synthesize:
         todo = nar.missing(texts) if nar.provider != "none" else []
@@ -123,6 +125,8 @@ def cmd_check(args):
     clips = sum(1 for _ in root.rglob("*.aiff")) + sum(1 for _ in root.rglob("*.mp3")) \
         if root.exists() else 0
     print(f"tts cache   {root} ({clips} clips)")
+    import html_scene
+    print(f"html cache  {html_scene.cache_root()}")
     return 0
 
 
@@ -131,9 +135,14 @@ def cmd_drawio(args):
     return 0
 
 
+def estimate_note(nar, got, want):
+    return (f"elevenlabs is never called by this command: {want - got} of {want} lines "
+            "have no cached audio and are estimated") if nar.cache_only and got < want else ""
+
+
 def cmd_plan(args):
     spec = load_spec(args.spec)
-    nar = make_narrator(args, spec)
+    nar = make_narrator(args, spec, cache_only=provider_of(args, spec) == "elevenlabs")
     tl, _, got, want = build_timeline(args, spec, nar, synthesize=True)
     m, s = divmod(tl.total, 60)
     print(f"total {int(m)}:{s:04.1f} ({tl.total:.1f} s) | {len(tl.segments)} segments | "
@@ -143,16 +152,22 @@ def cmd_plan(args):
         print(f"  {c.start:7.1f} - {c.end:7.1f} s  {c.id:<18} {c.title}")
     for w in tl.warnings:
         print(f"  ! {w}")
+    if note := estimate_note(nar, got, want):
+        print(f"  note: {note}")
     return 0
 
 
 def cmd_script(args):
     spec = load_spec(args.spec)
-    nar = make_narrator(args, spec)
-    tl, *_ = build_timeline(args, spec, nar, synthesize=True)
+    nar = make_narrator(args, spec, cache_only=provider_of(args, spec) == "elevenlabs")
+    tl, _, got, want = build_timeline(args, spec, nar, synthesize=True)
     text = T.script_markdown(tl, nar.provider)
+    if note := estimate_note(nar, got, want):
+        print(f"note: {note}", file=sys.stderr)
     if args.out:
-        Path(args.out).expanduser().write_text(text, encoding="utf-8")
+        dest = Path(args.out).expanduser()
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(text, encoding="utf-8")
         print(f"wrote {args.out}")
     else:
         print(text)
@@ -169,6 +184,9 @@ def cmd_cost(args):
     return 0
 
 
+ID_COMMENT = re.compile(r"<!--\s*id:\s*(\S+?)\s*-->")
+
+
 def section_ids(text):
     """Ids in `<!-- id: x -->` comments directly under a `##` heading of a content page."""
     ids, under = [], False
@@ -176,7 +194,7 @@ def section_ids(text):
         if re.match(r"^#{1,6}\s", line):
             under = bool(re.match(r"^##\s", line))
         if under:
-            ids += re.findall(r"<!--\s*id:\s*([A-Za-z0-9_-]+)\s*-->", line)
+            ids += ID_COMMENT.findall(line)
     return ids
 
 
@@ -198,13 +216,21 @@ def cmd_ids(args):
     if not targets:
         raise ExplainerError("give at least one target: --spec, --page or --scenes")
     skip = ("intro", "outro")
-    ref = [i for i in dict.fromkeys(section_ids(Path(args.content).read_text(encoding="utf-8")))
-           if i not in skip]
+    found = list(dict.fromkeys(section_ids(Path(args.content).read_text(encoding="utf-8"))))
     bad = False
+    for i in found:
+        if i in skip:
+            print(f"content {args.content}: {i!r} is reserved (the opening/closing chapter); "
+                  "it cannot be a section id")
+            bad = True
+        elif not ID_RE.match(i):
+            print(f"content {args.content}: invalid id {i!r} (lowercase letters, digits and '-')")
+            bad = True
+    ref = [i for i in found if i not in skip and ID_RE.match(i)]
     for label, where, ids in targets:
-        found = [i for i in dict.fromkeys(ids) if i not in skip]
-        missing = [i for i in ref if i not in found]
-        extra = [i for i in found if i not in ref]
+        have = [i for i in dict.fromkeys(ids) if i not in skip]
+        missing = [i for i in ref if i not in have]
+        extra = [i for i in have if i not in ref]
         print(f"{label} {where}: " + ("ids match the content page" if not (missing or extra)
                                       else "ids differ from the content page"))
         if missing:
@@ -226,7 +252,7 @@ def cmd_still(args):
         (", elevenlabs is never called for a still" if nar.cache_only else "") + ")"
     out = out_path(args, spec)
     out.parent.mkdir(parents=True, exist_ok=True)
-    frames = [int(round(t * tl.fps)) for t in args.times]
+    frames = [render.frame_for(tl, t) for t in args.times]
     html = render.capture_html(tl, frames, burn) if any(s.kind == "html" for s in tl.segments) \
         else {}
     for t in args.times:
@@ -266,7 +292,7 @@ def cmd_render(args):
         sidecar(out, ".vtt").write_text(C.vtt(tl.cues), encoding="utf-8")
         sidecar(out, ".chapters.json").write_text(T.chapters_json(tl, video_name),
                                                   encoding="utf-8")
-        sidecar(out, ".timeline.json").write_text(tl.to_json(), encoding="utf-8")
+        sidecar(out, ".timeline.json").write_text(tl.to_json(base=out.parent), encoding="utf-8")
 
     if args.audio_only:
         write_sidecars(m4a.name)
@@ -292,12 +318,28 @@ def cmd_render(args):
     return 0
 
 
+def parse_color(text):
+    """'dark' / 'light' (the video themes), '#rgb', '#rrggbb' or a CSS colour name -> RGB."""
+    try:
+        import render
+        from PIL import ImageColor
+    except ImportError:
+        raise ExplainerError("--bg needs Pillow (pip install pillow)") from None
+    if text in render.THEMES:
+        return render.THEMES[text]["bg"]
+    try:
+        return ImageColor.getrgb(text)[:3]
+    except ValueError:
+        raise ExplainerError(f"--bg {text!r} is not dark, light, #rrggbb or a colour name") from None
+
+
 def cmd_shot(args):
     import html_scene
     size = parse_size(args.size)
     if size is None:
         raise ExplainerError(f"--size must be WxH, got {args.size!r}")
-    files, errors, duration = html_scene.shot(args.html, args.times, args.out_dir, size)
+    bg = parse_color(args.bg) if args.bg else None
+    files, errors, duration = html_scene.shot(args.html, args.times, args.out_dir, size, bg)
     for f in files:
         print(f"wrote {f}")
     print("window.__duration: " + (f"{duration:g} s" if duration else "not set"))
@@ -307,6 +349,8 @@ def cmd_shot(args):
 
 
 def ffprobe_json(path, *what):
+    if not shutil.which("ffprobe"):
+        raise ExplainerError("ffprobe not found (macOS: brew install ffmpeg)")
     r = subprocess.run(["ffprobe", "-v", "error", "-of", "json", *what, str(path)],
                        capture_output=True, text=True)
     if r.returncode:
@@ -453,6 +497,9 @@ def build_parser():
     sp.add_argument("times", nargs="+", type=float, metavar="T")
     sp.add_argument("--out-dir", default=".", metavar="D")
     sp.add_argument("--size", default="1280x720", metavar="WxH")
+    sp.add_argument("--bg", metavar="COLOR",
+                    help="composite a transparent page on this colour: dark, light (the video "
+                         "themes), #rrggbb or a colour name (default: as the browser shows it)")
     sp = add("sheet", cmd_sheet, "tile images side by side")
     sp.add_argument("out", metavar="OUT.png")
     sp.add_argument("images", nargs="+", metavar="IMG")
@@ -475,6 +522,9 @@ def main(argv=None) -> int:
     try:
         return args.fn(args) or 0
     except ExplainerError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    except (OSError, UnicodeError) as e:             # unreadable or missing file, bad encoding
         print(f"error: {e}", file=sys.stderr)
         return 2
 

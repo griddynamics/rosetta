@@ -17,7 +17,7 @@ The spec may set `tts` to `none` or `say`; settings live per provider (`"say": {
 ## ElevenLabs
 
 - Key: `$ELEVENLABS_API_KEY`, else `~/.config/elevenlabs/api_key` (owner-only: `chmod 600`; the script warns otherwise). Never in a spec, a log, the chat or a commit.
-- Consent: `explainer.py cost SPEC` prints the characters not yet cached, without any call. Show that number with the data notice; the price per character depends on the person's plan. Every command run with `--tts elevenlabs` synthesizes the missing lines and bills them: `plan`, `script`, `render`, `render --preview`. `still` never calls it.
+- Consent: `explainer.py cost SPEC` prints the characters not yet cached, without any call. Show that number with the data notice; the price per character depends on the person's plan. Only `render` with `--tts elevenlabs` calls it (including `--preview` and `--audio-only`): it synthesizes the missing lines and bills them. `plan`, `script` and `still` never call it: they use cached clips and estimate the rest.
 - A voice cloned from a real person needs that person's consent; naming a voice is not consent to the cloud step.
 - `elevenlabs.voice`: a name the script knows (George is the default; Brian, Daniel, Bill, Chris, Rachel, Alice, Lily, Sarah, Matilda, Jessica, Charlotte) or any voice id of the account.
 - `elevenlabs.model`: `eleven_multilingual_v2` (default, best), `eleven_turbo_v2_5` (cheaper, a little flatter), `eleven_flash_v2_5` (fastest, cheapest).

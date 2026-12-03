@@ -98,3 +98,52 @@ def test_png_still(parts, tmp_path):
     out = R.still_png(tl, spec, diagrams, {}, 12.0, tmp_path / "a.png")
     from PIL import Image
     assert Image.open(out).size == (tl.width, tl.height)
+
+
+def test_focus_chain_keeps_the_crop_between_beats(work, raw_spec, write):
+    from PIL import Image
+    raw_spec["scenes"][1]["beats"] = [{"say": "One.", "focus": [0.3, 0.5, 2.0]},
+                                      {"say": "Two.", "focus": [0.7, 0.5, 2.0]}, {"hold": 1}]
+    spec = load_spec(write(raw_spec))
+    diagrams = load_diagrams(spec)
+    tl = T.build(spec, diagrams=diagrams)
+    r = R.Renderer(tl, spec, diagrams, {}, True)
+    seg = next(s for s in tl.segments if s.kind == "image")
+    i = tl.segments.index(seg)
+    w, h = r.image(i, seg).size
+    at_start = r.crop(i, seg, seg.beats[1], seg.beats[1].start)
+    assert at_start is not None and (at_start[2] - at_start[0]) < w * 0.6    # still zoomed in
+    held = r.crop(i, seg, seg.beats[2], seg.beats[2].start + 0.5)
+    assert held is not None and (held[2] - held[0]) < w * 0.6
+
+
+def test_one_rounding_for_html_time_and_clamped_frame():
+    b = T.Beat(10.0, 12.0, play=[0.0, 1.0])
+    assert R.html_ms(b, 11.0) == 500 and R.html_ms(b, 10.0004) == 0
+    tl = type("TL", (), dict(fps=6, total=46.7))
+    assert R.frame_for(tl, 3.0) == 18 and R.frame_for(tl, 1e6) == int(46.7 * 6) - 1 and R.frame_for(tl, -1) == 0
+
+
+def test_long_tokens_break_after_separators_then_anywhere():
+    from PIL import Image, ImageDraw
+    R.init_fonts()
+    d = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    f = R.font(24)
+    path = "/usr/local/lib/python3.12/site-packages/explainer/scripts/render_engine.py"
+    lines = R.wrap_text(d, path, f, 260)
+    assert len(lines) > 1 and "".join(lines) == path
+    assert all(d.textlength(x, font=f) <= 260 for x in lines)
+    assert lines[0].endswith("/")                                    # broke at a separator
+    blob = "x" * 80
+    lines = R.wrap_text(d, blob, f, 200)
+    assert "".join(lines) == blob and all(d.textlength(x, font=f) <= 200 for x in lines)
+    assert R.wrap_text(d, "two short words", f, 800) == ["two short words"]
+
+
+def test_bullets_wrap_long_paths(parts):
+    from PIL import Image, ImageDraw
+    R.init_fonts()
+    d = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    size, wrapped = R.bullet_layout(d, ["/a/very/long/path/" * 12, "short"],
+                                    R.Ctx(1920, 1080, "dark", True))
+    assert len(wrapped[0]) > 1 and len(wrapped[1]) == 1

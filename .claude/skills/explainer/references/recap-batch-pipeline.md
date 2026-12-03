@@ -19,21 +19,30 @@ Keep one column per schema field. Nested fields (top-X arrays) are easiest as a 
 // load-rows.ts
 import { parse } from "csv-parse/sync";
 import { readFileSync } from "node:fs";
-import { recapSchema } from "./src/schema";
+import { recapSchema, type RecapRow } from "./src/schema";
 
-const raw = parse(readFileSync("users.csv"), { columns: true });
-export const rows = raw.map((r: any) => ({
-  ...recapSchema.parse({
+const ID = /^[a-z0-9-]+$/;  // the id becomes a file name: no path traversal
+const json = (s: string) => { try { return JSON.parse(s); } catch { return undefined; } };
+
+const raw: any[] = parse(readFileSync("users.csv"), { columns: true });
+export const rows: (RecapRow & { id: string })[] = [];
+raw.forEach((r, i) => {
+  if (!ID.test(r.id ?? "")) { console.warn(`skip row ${i + 1}: invalid id`); return; }
+  const res = recapSchema.safeParse({
     name: r.name,
     year: Number(r.year),
     prsMerged: Number(r.prs_merged),
-    topRepos: JSON.parse(r.top_repos), // '[{"rank":1,"label":"...","value":312}]'
+    topRepos: json(r.top_repos), // '[{"rank":1,"label":"...","value":312}]'
     topLanguage: r.top_language,
     percentile: Number(r.percentile),
     accent: r.accent,
-  }),
-  id: r.id,                 // stable id for the output file name; keep the PARSED row, not the raw one
-}));
+  });
+  if (!res.success) {        // log the id and field names only, never the values
+    console.warn("skip", r.id, "invalid:", res.error.issues.map((e) => e.path.join(".")).join(", "));
+    return;
+  }
+  rows.push({ ...res.data, id: r.id });  // keep the PARSED row, not the raw one
+});
 ```
 
 ## The render loop
@@ -44,24 +53,19 @@ Bundle once, then render each row. Reuse the same `serveUrl` across all renders 
 // render-all.ts  — npx tsx render-all.ts (ES module: top-level await; "type": "module" or a .mts file)
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
-import { recapSchema } from "./src/schema";
-import users from "./users.json";
+import { rows } from "./load-rows";   // validated rows only
 
 const serveUrl = await bundle({ entryPoint: "./src/index.ts" });
 
-for (const user of users) {
-  let props;
-  try { props = recapSchema.parse(user); }
-  catch (e) { console.warn("skip", user.id, "invalid row"); continue; }
-
+for (const { id, ...props } of rows) {
   const composition = await selectComposition({ serveUrl, id: "Recap", inputProps: props });
   await renderMedia({
     composition, serveUrl, codec: "h264",
     inputProps: props,
-    outputLocation: `out/recap-${user.id}.mp4`,
+    outputLocation: `out/recap-${id}.mp4`,
     crf: 18,                 // visually lossless for social
   });
-  console.log("done", user.id);
+  console.log("done", id);
 }
 ```
 
@@ -72,20 +76,21 @@ A single `renderMedia` already uses multiple threads for frames. To render multi
 ```ts
 import pLimit from "p-limit";
 const limit = pLimit(4); // tune to CPU cores
-await Promise.all(users.map((u) => limit(() => renderOne(serveUrl, u))));
+await Promise.all(rows.map((r) => limit(() => renderOne(serveUrl, r))));
 ```
 
 For a no-code-loop alternative, the CLI renders one row at a time and is easy to script from bash:
 
 ```bash
 npx remotion render src/index.ts Recap out/recap-42.mp4 \
-  --props='{"name":"Ana","year":2026,"prsMerged":312,"percentile":3,"accent":"#0A84FF","topLanguage":"TypeScript","topRepos":[{"rank":1,"label":"checkout-service","value":96}]}'
+  --props='{"name":"Ana","year":2026,"prsMerged":312,"percentile":97,"accent":"#0A84FF","topLanguage":"TypeScript","topRepos":[{"rank":1,"label":"checkout-service","value":96}]}'
 ```
 
 ```bash
 # loop a JSONL file of rows, one render per line
 while IFS= read -r row; do
   id=$(echo "$row" | jq -r .id)
+  [[ $id =~ ^[a-z0-9-]+$ ]] || { echo "skip: invalid id" >&2; continue; }
   npx remotion render src/index.ts Recap "out/recap-$id.mp4" --props="$row"
 done < users.jsonl
 ```

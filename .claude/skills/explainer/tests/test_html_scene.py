@@ -63,3 +63,68 @@ def test_transparent_page_keeps_alpha_and_shows_the_theme(work):
 
 def test_frame_cache_dir_carries_the_rgba_tag(work):
     assert H._dir(work / "anim.html", (10, 10), 1).name.endswith("-rgba")
+
+
+def test_cache_key_follows_sibling_files(work):
+    page = work / "modpage.html"
+    k1 = H.file_hash(page)
+    assert H.file_hash(page) == k1
+    (work / "mod.mjs").write_text("export const width = (t) => 99;")          # edit a sibling
+    k2 = H.file_hash(page)
+    assert k2 != k1
+    (work / "new.png").write_bytes(b"x")
+    assert H.file_hash(page) != k2
+    k3 = H.file_hash(page)
+    (work / "out.mp4").write_bytes(b"render output")                       # outputs are ignored
+    (work / "x.timeline.json").write_text("{}")
+    assert H.file_hash(page) == k3
+
+
+needs_chromium = pytest.mark.skipif(not _chromium_ok(), reason="playwright/chromium missing")
+
+
+@needs_chromium
+def test_es_module_import_next_to_the_page_works(work, tmp_path):
+    files, errors, duration = H.shot(work / "modpage.html", [0, 2], tmp_path / "s", (200, 100))
+    assert not errors and duration == 2
+    from PIL import Image
+    wide = Image.open(files[1]).convert("RGB")
+    assert wide.getpixel((60, 50)) == (0x22, 0xcc, 0x66)       # the module drove the layout
+
+
+@needs_chromium
+def test_shot_bg_composites_a_transparent_page(work, tmp_path):
+    from PIL import Image
+    files, _, _ = H.shot(work / "clear.html", [0], tmp_path / "s", (200, 100), bg=(14, 22, 33))
+    im = Image.open(files[0]).convert("RGB")
+    assert im.getpixel((2, 2)) == (14, 22, 33)
+    plain, _, _ = H.shot(work / "clear.html", [0], tmp_path / "p", (200, 100))
+    assert Image.open(plain[0]).convert("RGB").getpixel((2, 2)) == (255, 255, 255)
+
+
+@needs_chromium
+def test_websocket_attempts_never_reach_a_server(work, tmp_path):
+    import socket
+    import threading
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(5)
+    srv.settimeout(1.5)
+    hits = []
+
+    def accept():
+        try:
+            hits.append(srv.accept())
+        except OSError:
+            pass
+    th = threading.Thread(target=accept)
+    th.start()
+    page = work / "ws.html"
+    page.write_text("<!doctype html><script>window.__duration=1;window.__seek=()=>{};"
+                    f"try{{new WebSocket('ws://127.0.0.1:{srv.getsockname()[1]}/')}}catch(e){{}};"
+                    "window.__ready=true;</script>")
+    with H.Page(page, (100, 50)) as p:
+        p.page.wait_for_timeout(800)
+    th.join()
+    srv.close()
+    assert hits == []                                          # the server never saw a connection

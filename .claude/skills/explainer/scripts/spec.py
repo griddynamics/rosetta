@@ -66,7 +66,7 @@ def parse_size(v):
     """'WxH' or [w, h] -> (w, h), else None."""
     if isinstance(v, str):
         m = re.fullmatch(r"(\d+)x(\d+)", v.strip())
-        return (int(m[1]), int(m[2])) if m else None
+        return (int(m[1]), int(m[2])) if m and int(m[1]) > 0 and int(m[2]) > 0 else None
     if isinstance(v, (list, tuple)) and len(v) == 2 and all(_is_int(x) and x > 0 for x in v):
         return (v[0], v[1])
     return None

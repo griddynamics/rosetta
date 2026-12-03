@@ -40,7 +40,8 @@ segment
   lines          card list items (statement, checklist, outro), else []
   bullet         "dot" | "number" for card lists
   source         content segments only: the validated source (type, path, page, skip, lines,
-                 code_lines, range, font_size, size ...), `path` absolute
+                 code_lines, range, font_size, size ...). `path` is relative to the folder of
+                 the .timeline.json file (absolute in memory)
   beats[]        content segments only, contiguous, the first starts at the segment start and
                  the last ends at the segment end (it includes the closing pause)
   hidden[]       drawio: element ids never revealed (no beat is "auto")
@@ -62,6 +63,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from dataclasses import asdict, dataclass, field
 from typing import Optional
 
@@ -151,13 +153,23 @@ class Timeline:
     warnings: list
     version: int = VERSION
 
-    def to_dict(self) -> dict:
+    def to_dict(self, base=None) -> dict:
+        """The timeline as plain data. With `base` (the folder of the file it is written to),
+        a source's absolute `path` becomes relative to it and `file` is dropped, so no
+        machine-specific path lands in a shared file."""
         d = asdict(self)
         d["video"] = {k: d.pop(k) for k in ("width", "height", "fps", "theme")}
+        if base is not None:
+            for seg in d["segments"]:
+                src = seg.get("source")
+                if src:
+                    src.pop("file", None)
+                    if src.get("path"):
+                        src["path"] = os.path.relpath(src["path"], base).replace(os.sep, "/")
         return d
 
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict(), indent=2, ensure_ascii=False) + "\n"
+    def to_json(self, base=None) -> str:
+        return json.dumps(self.to_dict(base), indent=2, ensure_ascii=False) + "\n"
 
     def segment_at(self, t: float) -> int:
         """Index of the segment showing at time t (the last one for t >= total)."""
@@ -231,6 +243,29 @@ def allocate_reveals(beats: list[dict], order: list[str]):
     return [[i for i in ids if i in known] for ids in plan], unknown, hidden
 
 
+# ---------------------------------------------------------------- image focus
+FOCUS_SECONDS = 0.3                    # a push-in takes at least this long
+FULL = (0.5, 0.5, 1.0)                 # the whole image
+
+
+def focus_at(beats, t: float):
+    """(x, y, zoom) of an image scene at time t. A beat with `focus` moves there from where the
+    previous beat ended (the whole image for the first); a beat without `focus` holds it."""
+    state = FULL
+    for b in beats:
+        goal = tuple(b.focus) if b.focus else state
+        if t < b.end:
+            k = ease((t - b.start) / max(FOCUS_SECONDS, b.end - b.start))
+            return tuple(s + (g - s) * k for s, g in zip(state, goal))
+        state = goal
+    return state
+
+
+def ease(p: float) -> float:
+    p = max(0.0, min(1.0, p))
+    return p * p * (3 - 2 * p)
+
+
 # ---------------------------------------------------------------- html play mapping
 def resolve_play(spans, plays, duration=None, scene_span=None):
     """Map each beat to [from, to] on the html animation's own timeline.
@@ -239,7 +274,7 @@ def resolve_play(spans, plays, duration=None, scene_span=None):
     A beat with `play` stretches that interval over itself. One without continues from where
     the previous beat ended, at normal speed. With no `play` anywhere, 0..duration is stretched
     over scene_span = (start, end). `duration` (the animation's length) may be None, then
-    only explicit intervals resolve and the others are None."""
+    only explicit intervals resolve and every beat without `play` is None."""
     out = []
     if not any(plays):
         if duration is None or scene_span is None:
@@ -247,8 +282,12 @@ def resolve_play(spans, plays, duration=None, scene_span=None):
         s0, s1 = scene_span
         k = duration / max(s1 - s0, 1e-9)
         return [[round((a - s0) * k, 4), round((b - s0) * k, 4)] for a, b in spans]
-    prev = 0.0
+    prev = 0.0                                   # None once a beat could not be resolved
     for (a, b), p in zip(spans, plays):
+        if not p and (duration is None or prev is None):
+            out.append(None)                     # continuing needs a known starting point
+            prev = None
+            continue
         if p:
             cur = [float(p[0]), float(p[1])]
             if duration is not None:                      # never seek past the end
@@ -332,7 +371,7 @@ def build(spec: dict, durations: Optional[dict] = None, diagrams: Optional[dict]
             b0 = beats_in[0]
             card("statement", sid, title or label, sc.get("subtitle", ""), src.get("lines", ()),
                  src.get("bullet", "dot"), text=b0.get("say"), caption=b0.get("caption"),
-                 label=label, badge=badge)
+                 hold=float(b0.get("hold", CARD_HOLD)), label=label, badge=badge)
         else:
             seg = _content(sid, stype, src, beats_in, t, gap, say, diagrams, html_durations,
                            warnings)
@@ -415,6 +454,9 @@ def _content(sid, stype, src, beats_in, t, gap, say, diagrams, html_durations, w
         seg.line_starts = [next((bt.start for bt in seg.beats if (bt.show or 0) > i), cur)
                            for i in range(n_lines)]
     if stype == "html":
+        if not any(b.get("say") or "hold" in b for b in beats_in):
+            warnings.append(f"scene {sid!r}: no beat has 'say' or 'hold', so the whole animation "
+                            f"plays inside the default {HOLD:g} s hold; add narration or a hold")
         plays = resolve_play([(bt.start, bt.end) for bt in seg.beats],
                              [b.get("play") for b in beats_in],
                              html_durations.get(sid), (seg.start, seg.end))

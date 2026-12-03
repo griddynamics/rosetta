@@ -30,7 +30,7 @@ Pick the few the data supports and order them as a crescendo. Storyboard, timing
 ## Starter process, ADAPT to context
 
 1. Schema for one row (zod) and the composition registered with `schema` and `defaultProps`; size and frame rate decided with the person (1080 × 1920 for phone sharing, 1920 × 1080 for a screen).
-2. Scenes as components driven only by `useCurrentFrame()`: no timers, no state, no CSS transitions (`references/recap-remotion-recipes.md`).
+2. Scenes as components driven only by `useCurrentFrame()` (rules: `references/remotion.md`; components: `references/recap-remotion-recipes.md`).
 3. One representative row: stills at start, mid and end (`npx remotion still … --props`), `scripts/explainer.py sheet` them, read them: values exact, nothing in the platform's overlay zones.
 4. Then the batch: bundle once, validate all rows first, render per row with stable file names (`references/recap-batch-pipeline.md`). Cloud rendering (Remotion Lambda) is a cloud and paid step: consent first.
 5. `scripts/explainer.py probe --no-audio-ok` on a sample of outputs (a recap is usually silent); `scripts/explainer.py ids --content content.md --scenes <scene ids>` keeps the scene list in step with the content page.

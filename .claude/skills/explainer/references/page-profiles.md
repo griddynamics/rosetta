@@ -42,4 +42,4 @@ One page, two ways in: read it, or watch the matching video. Both come from the 
 - Captions or a transcript link (`.vtt`, `.srt`).
 - Complete without the video: every section the video covers is on the page.
 
-Chapter times come from `<video>.chapters.json` next to the MP4: `{"video", "timing", "chapters": [{"id", "title", "start", "end"}]}`. `"timing": "estimated"` means a silent render: times are word-count estimates; say so on the page or re-render with a voice first. `intro` and `outro` have no section; list them or leave them out.
+Chapter times come from `<video>.chapters.json` next to the MP4 (format: `video-spec.md` Outputs). `"timing": "estimated"` means times are word-count estimates; say so on the page or re-render with a voice first. `intro` and `outro` have no section; list them or leave them out.

@@ -2,7 +2,7 @@
 
 Runnable recipes for progressive diagram reveals, flowing connectors, and animated charts. Self-contained across SVG/CSS, GSAP, D3, Framer Motion, and Remotion.
 
-> Recipes show the mechanism. In a deliverable, every motion runs on the one master clock with the seek harness from `html-animation.md`, and libraries load from a local pinned file, not the CDN URLs used below for brevity: a `requestAnimationFrame` or CSS-transition demo below becomes a tween on `tl` (a count-up tweens a value object, a CSS transition becomes a `fromTo`). Remotion: only after licence consent, `remotion.md`.
+> Recipes show the mechanism. In a deliverable, every motion runs on the one master clock with the seek harness from `html-animation.md`, and in a single HTML file libraries load from a local pinned file (a classic `<script src>` or a local module import) instead of the bare imports used below for brevity: a `requestAnimationFrame` or CSS-transition demo below becomes a tween on `tl` (a count-up tweens a value object, a CSS transition becomes a `fromTo`). Remotion: only after licence consent, `remotion.md`.
 
 ## Reveal order & pacing
 
@@ -12,9 +12,11 @@ Runnable recipes for progressive diagram reveals, flowing connectors, and animat
 4. **Labels** fade in last, on the settled nodes.
 5. **Highlight** sweeps the active path; everything else dims to ~0.35 opacity.
 
-Hold each meaningful step 0.5–1.5s. For narrated diagrams, gate each step on the VO line, not a fixed timer.
+Hold each meaningful step about 0.5-1.5 s, longer under narration. For narrated diagrams, gate each step on the VO line, not a fixed timer.
 
 ## 1. Staged node → edge → label reveal (GSAP timeline)
+
+`gsap` comes from a local pinned file loaded before this script (`html-animation.md`).
 
 ```html
 <svg viewBox="0 0 480 220" id="arch">
@@ -29,7 +31,6 @@ Hold each meaningful step 0.5–1.5s. For narrated diagrams, gate each step on t
   <text class="label" x="370" y="125" fill="#000" font-size="13" text-anchor="middle" opacity="0">Queue</text>
 </svg>
 <script type="module">
-  // gsap: a local pinned file, e.g. <script src="gsap.min.js"></script> (html-animation.md)
   gsap.set(".edge", { strokeDasharray: 1, strokeDashoffset: 1 });
   gsap.set(".node", { transformOrigin: "center", scale: .85 });
   const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
@@ -120,7 +121,7 @@ path.getBoundingClientRect();                       // reflow so transition runs
 path.style.transition = "stroke-dashoffset 1.1s ease-in-out";
 path.style.strokeDashoffset = "0";
 // dots pop after the line reaches them:
-gsap?.from("circle.point", { scale: 0, transformOrigin: "center",
+gsap.from("circle.point", { scale: 0, transformOrigin: "center",
   duration: .3, stagger: .12, delay: .3, ease: "back.out(2)" });
 ```
 

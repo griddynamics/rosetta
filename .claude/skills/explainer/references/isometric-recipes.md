@@ -2,7 +2,7 @@
 
 Runnable recipes for 2.5D iso scenes: the projection math, flat → iso-plane conversion, extruded blocks with per-face shading, stacked-layer and exploded builds, the iso grid, camera drift / parallax / hover, and a true-3D Three.js `OrthographicCamera` scene. Self-contained across CSS 3D, SVG, and Three.js.
 
-> Recipes show the mechanism. In a deliverable, every motion runs on the one master clock with the seek harness from `html-animation.md`, and libraries load from a local pinned file, not the CDN URLs used below for brevity: a `requestAnimationFrame` or CSS-transition demo below becomes a tween on `tl` (a count-up tweens a value object, a CSS transition becomes a `fromTo`). Remotion: only after licence consent, `remotion.md`.
+> Recipes show the mechanism. In a deliverable, every motion runs on the one master clock with the seek harness from `html-animation.md`, and in a single HTML file libraries load from a local pinned file (a classic `<script src>` or a local module import) instead of the bare imports used below for brevity: a `requestAnimationFrame` or CSS-transition demo below becomes a tween on `tl` (a count-up tweens a value object, a CSS transition becomes a `fromTo`). Remotion: only after licence consent, `remotion.md`.
 
 ## 0. Projection math — pick a convention and lock it
 
@@ -116,7 +116,7 @@ SVG sidesteps CSS 3D z-fighting entirely: paint order = depth. Sort polygons bac
 .layer { position:absolute; inset:0; transform: translateZ(calc(var(--z)*1px)); }
 ```
 ```js
-// gsap: a local pinned file, e.g. <script src="gsap.min.js"></script> (html-animation.md)
+// gsap: loaded from a local pinned file, gsap.min.js next to the HTML (html-animation.md)
 const layers = gsap.utils.toArray("#stack .layer");
 // physical bottom first, whatever the DOM order:
 layers.sort((a,b)=> (+a.style.getPropertyValue("--z")) - (+b.style.getPropertyValue("--z")));
@@ -171,6 +171,8 @@ gsap.to(".grid path", { strokeDashoffset:0, duration:.6, stagger:.02, ease:"powe
 // drift: tiny, slow, looped — big moves expose the flat plane
 gsap.to(".scene", { rotationZ:"+=3", duration:9, yoyo:true, repeat:-1, ease:"sine.inOut" });
 ```
+
+In a deliverable the drift is a finite number of cycles on the master timeline (`repeat: n`), so `?t=` and `__seek` still work; `repeat:-1` only on a decorative page that is never seeked.
 ```js
 // parallax: deeper layers shift more with the pointer
 addEventListener("pointermove", e => {

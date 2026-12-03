@@ -1,6 +1,6 @@
 # Scene grammar: the Recap storyboard
 
-A Recap is not a freeform film. It is a fixed sequence of short, reusable scene *types*, each a slot a data row fills. Lock the grammar once; only the data and palette change each year. This is why one template scales to millions of personalized videos.
+A common grammar that works: a fixed sequence of short, reusable scene *types*, each a slot a data row fills. Adapt it to the data and the person; once it settles, only the data and palette change each year, which is why one template scales to millions of personalized videos.
 
 ## The crescendo
 
@@ -21,9 +21,9 @@ Never open on the biggest number; there is nowhere to go after it. Never end on 
 | 2 | Big number: pull requests merged | 90–210 | 3–7 | First count-up, hero scale |
 | 3 | Top-5 repositories, staggered | 210–330 | 7–11 | Ranked list builds 1→5 |
 | 4 | Top language / persona card | 330–420 | 11–14 | "You are a Steady Shipper" |
-| 5 | Percentile: "top {x}% of contributors" | 420–540 | 14–18 | Bar fills, climax stat |
+| 5 | Percentile: "more than {x}% of contributors" | 420–540 | 14–18 | Bar fills, climax stat |
 | 6 | Peak month / heatmap | 540–600 | 18–20 | "March was your month" |
-| 7 | Closing card: entrance in the first second, then still | 600–690 | 20–23 | Name + hero stat + one line, frozen ≥ 2 s |
+| 7 | Closing card: entrance in the first second, then still | 600–690 | 20–23 | Name + hero stat + one line, frozen for about 2 s or more |
 
 Scale by stretching/trimming the montage scenes (3–6), never the intro or the count-up payoffs. For 15s, drop scenes 4 and 6. For 45 s, add a second list and a comparison scene.
 
@@ -31,7 +31,7 @@ Scale by stretching/trimming the montage scenes (3–6), never the intro or the 
 
 **Intro.** Big name + year, palette wash. One line of motion: name slides/fades up over a gradient using the per-user `accent`. Sets the visual identity for the whole film.
 
-**Big-number reveal.** One number, oversized (180–240px), counts up with a spring, label below. Nothing else on screen. This is the most-shared scene type — give it room.
+**Big-number reveal.** One number, oversized (for example 180–240px), counts up with a spring, label below. Nothing else on screen. This is the most-shared scene type — give it room.
 
 **Top-X list.** Ranks 1→5 enter staggered (rank 1 first), each `{rank, label, value}`. Rank number small and accent-colored, label bold white, value muted. The stagger *is* the animation; keep each row's motion identical.
 
@@ -41,20 +41,20 @@ Scale by stretching/trimming the montage scenes (3–6), never the intro or the 
 
 **Time / peak.** "Your busiest month was March." A simple 12-bar mini-chart with the peak bar in accent, others muted. Reads instantly even frozen.
 
-**Outro share card.** Holds **completely still ≥2s**. Name, @handle, product logo, short CTA/URL. No competing motion. This frame is the share asset — design it as a poster.
+**Outro share card.** Holds **completely still**, about 2 s or more. Name, @handle, product logo, short CTA/URL. No competing motion. This frame is the share asset — design it as a poster.
 
 ## Copywriting patterns (data → words)
 
 Generate headline copy from the data, not hand-written per user:
 
-- **Superlative tiers:** `percentile <= 1 ? "Top 1% of contributors" : percentile <= 10 ? "Top 10%" : "..."`.
+- **Superlative tiers:** `percentile >= 99 ? "More than 99 % of contributors" : percentile >= 90 ? "More than 90 % of contributors" : "..."` (`percentile` is the share of peers the row exceeds; higher is better).
 - **Persona from dominant dimension:** pick the archetype whose threshold the row clears (language share, late-night ratio, repositories touched).
 - **Comparison framing:** always "more than X% of {peers}" — concrete peer group beats abstract numbers.
-- **Second person, present, short.** "You reviewed 412 pull requests." Not "The user reviewed..." Each line ≤ 7 words so it fits one bold frame.
+- **Second person, present, short.** "You reviewed 412 pull requests." Not "The user reviewed..." Each line about 7 words or fewer, so it fits one bold frame.
 
 ## 9:16 safe-area map
 
-Render **1080×1920**. Story/Reels/TikTok UI overlays the edges and the platform may crop.
+Render 1080×1920 for phone sharing, 1920×1080 for screens, decided with the person. In 9:16, Story/Reels/TikTok UI overlays the edges and the platform may crop.
 
 | Zone | Region | Rule |
 |---|---|---|

@@ -9,6 +9,10 @@ The animation contract (see references/html-animation.md):
 Playwright is imported lazily, only when a frame is captured. The page runs with the network
 blocked: only file:, data: and blob: requests are allowed.
 
+Chromium runs with file access between local files allowed (so a page can import a sibling
+ES module), the network blocked: http(s) requests are aborted, WebSockets are closed before
+they connect, names do not resolve and WebRTC is off.
+
 Captured frames are RGBA: where the page leaves its background transparent the video theme
 shows through. They are cached by (file hash, viewport, scale, time in ms) under
 $EXPLAINER_HTML_CACHE, else ~/.cache/explainer-html/.
@@ -22,6 +26,9 @@ from pathlib import Path
 
 from spec import ExplainerError
 
+BROWSER_ARGS = ["--allow-file-access-from-files",            # ES modules next to the page
+                "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost",
+                "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"]
 INSTALL = "venv/bin/pip install playwright && venv/bin/playwright install chromium"
 READY_TIMEOUT_MS = 15_000
 
@@ -31,8 +38,19 @@ def cache_root() -> Path:
                 or Path.home() / ".cache" / "explainer-html")
 
 
+OUTPUT_SUFFIXES = (".mp4", ".m4a", ".srt", ".vtt", ".timeline.json", ".chapters.json")  # a render's files
+
+
 def file_hash(path) -> str:
-    return hashlib.sha1(Path(path).read_bytes()).hexdigest()[:16]
+    """Key of a page: its bytes plus the names, sizes and mtimes of the files in its folder
+    (not recursive), so editing a sibling script, font or image invalidates the cache."""
+    path = Path(path)
+    h = hashlib.sha1(path.read_bytes())
+    for f in sorted(path.parent.iterdir()):
+        if f != path and f.is_file() and not f.name.lower().endswith(OUTPUT_SUFFIXES):
+            st = f.stat()
+            h.update(f"{f.name}\0{st.st_size}\0{st.st_mtime_ns}\n".encode())
+    return h.hexdigest()[:16]
 
 
 def _dir(path, size, scale) -> Path:
@@ -54,7 +72,7 @@ class Page:
                                  f"Install: {INSTALL}") from None
         self._pw = sync_playwright().start()
         try:
-            self._browser = self._pw.chromium.launch()
+            self._browser = self._pw.chromium.launch(args=BROWSER_ARGS)
         except Error as e:
             self._pw.stop()
             raise ExplainerError(f"{self.where}: Chromium did not start ({str(e).splitlines()[0]}). "
@@ -63,6 +81,8 @@ class Page:
                                         device_scale_factor=self.scale)
         ctx.route("**/*", lambda route: route.continue_() if route.request.url.split(":", 1)[0]
                   in ("file", "data", "blob", "about") else route.abort())
+        if hasattr(ctx, "route_web_socket"):                 # routes do not cover WebSockets
+            ctx.route_web_socket("**/*", lambda ws: ws.close())
         self.page = ctx.new_page()
         self.page.on("console", lambda m: self.errors.append(f"console: {m.text}")
                      if m.type == "error" else None)
@@ -147,16 +167,24 @@ def capture(path, times_ms, size, scale=1, where="html") -> dict:
     return out
 
 
-def shot(path, times, out_dir, size):
-    """Screenshots at `times` seconds (opaque, as a browser shows the page)
-    -> (files, console/page errors, window.__duration or None)."""
+def shot(path, times, out_dir, size, bg=None):
+    """Screenshots at `times` seconds -> (files, console/page errors, window.__duration or None).
+
+    Without `bg` the page is shown as a browser shows it. With `bg` (an RGB tuple) the page is
+    captured transparent and composited on that colour, as it will appear over a video."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     files = []
     with Page(path, size, 1, "shot") as p:
         for t in times:
             f = out_dir / f"frame-{t:g}.png"
-            p.shot(t, f)
+            p.shot(t, f, transparent=bg is not None)
+            if bg is not None:
+                from PIL import Image
+                im = Image.open(f).convert("RGBA")
+                base = Image.new("RGB", im.size, tuple(bg))
+                base.paste(im.convert("RGB"), (0, 0), im.getchannel("A"))
+                base.save(f)
             files.append(f)
         try:
             duration = p.duration

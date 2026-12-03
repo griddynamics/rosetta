@@ -129,3 +129,19 @@ def test_edge_without_endpoint_is_dropped(tmp_path):
 def test_orthogonal_route_is_right_angled():
     pts = D.orthogonal((0, 0), (1, 0), (100, 50), (-1, 0))
     assert all(a[0] == b[0] or a[1] == b[1] for a, b in zip(pts, pts[1:]))
+
+
+def test_edge_label_children_are_not_boxes_and_do_not_stretch_bounds(tmp_path):
+    xml = ('<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>'
+           '<mxCell id="a" vertex="1" parent="1"><mxGeometry x="100" y="100" width="50" height="40" as="geometry"/></mxCell>'
+           '<mxCell id="b" vertex="1" parent="1"><mxGeometry x="400" y="100" width="50" height="40" as="geometry"/></mxCell>'
+           '<mxCell id="e" edge="1" source="a" target="b" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>'
+           '<mxCell id="lbl" value="over HTTP" style="edgeLabel;html=1;" vertex="1" connectable="0" parent="e">'
+           '<mxGeometry x="-0.1" relative="1" as="geometry"><mxPoint as="offset"/></mxGeometry></mxCell>'
+           '</root></mxGraphModel>')
+    f = tmp_path / "l.drawio"
+    f.write_text(xml)
+    page = D.load_page(f)
+    assert page["order"] == ["a", "b", "e"] and "lbl" not in page["els"]
+    assert page["els"]["e"]["label"] == "over HTTP"
+    assert page["bounds"][0] == 100 and page["bounds"][1] == 100      # nothing near the origin
