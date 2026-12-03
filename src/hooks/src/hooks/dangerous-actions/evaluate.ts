@@ -89,11 +89,15 @@ function matchPatterns(
 
 /**
  * DANGEROUS_PATHS patterns are written with `/` separators. Windows paths
- * (`C:\Users\u\.ssh\id_rsa`, or mixed `C:/Users\u/.ssh\id_rsa`) are folded to `/` once
- * here so the same rules apply; a path that has no `\` is left unchanged.
+ * (`C:\Users\u\.ssh\id_rsa`, or mixed `C:/Users\u/.ssh\id_rsa`, or UNC `\\host\share\...`)
+ * are folded to `/` once here so the same rules apply. A backslash is a legal character in
+ * a POSIX file name, so only paths that are Windows-style (drive letter or UNC prefix) are
+ * folded; every POSIX path is matched exactly as written.
  */
 function matchDangerousPath(filePath: string): DangerPattern | null {
-  const normalizedPath = filePath.replace(/\\/g, '/').replace(/\/+$/, '');
+  const isWindowsStyle = /^[A-Za-z]:/.test(filePath) || filePath.startsWith('\\\\');
+  const separated = isWindowsStyle ? filePath.replace(/\\/g, '/') : filePath;
+  const normalizedPath = separated.replace(/\/+$/, '');
   const basename = normalizedPath.split('/').pop() ?? normalizedPath;
   for (const p of DANGEROUS_PATHS) {
     if (p.re.test(normalizedPath)) return p;
