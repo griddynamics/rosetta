@@ -131,21 +131,52 @@ function stripAlternateDataStream(segment: string): string {
 }
 
 /**
+ * Number of leading segments that form the root of a canonical Windows path and are never
+ * removed by `..`: the drive letter (`c:`), or `//server/share` for a UNC path.
+ */
+function windowsRootLength(segments: readonly string[]): number {
+  if (DRIVE_SEGMENT_RE.test(segments[0] ?? '')) return 1;
+  if (segments[0] === '' && segments[1] === '') return Math.min(4, segments.length);
+  return 0;
+}
+
+/**
+ * Windows resolves `.` and `..` segments before it opens a file, so `C:\Users\u\.kube\cache\..\config`
+ * opens `C:\Users\u\.kube\config`. A `.` segment is dropped and a `..` segment removes the segment
+ * before it. The root is never removed, and a `..` that would climb above it is dropped. Empty
+ * segments from doubled separators are dropped too, as Windows collapses them.
+ */
+function resolveWindowsDotSegments(canonicalPath: string): string {
+  const segments = canonicalPath.split('/');
+  const rootLength = windowsRootLength(segments);
+  const resolved = segments.slice(0, rootLength);
+  for (const segment of segments.slice(rootLength)) {
+    if (segment === '' || segment === '.') continue;
+    if (segment === '..') {
+      if (resolved.length > rootLength) resolved.pop();
+      continue;
+    }
+    resolved.push(segment);
+  }
+  return resolved.join('/');
+}
+
+/**
  * Brings a Windows-style path into the form the DANGEROUS_PATHS rules expect: `/` separators,
  * no trailing separator, no alternate data stream suffix, no trailing dots or spaces on any
- * segment, and lowercase (NTFS is case-insensitive). A drive letter is kept as the first segment.
+ * segment, `.` and `..` segments resolved, and lowercase (NTFS is case-insensitive). A drive
+ * letter is kept as the first segment.
  */
 function canonicalizeWindowsPath(filePath: string): string {
-  return filePath
+  const segments = filePath
     .replace(/\\/g, '/')
     .replace(/\/+$/, '')
     .split('/')
     .map((segment, index) => {
       if (index === 0 && DRIVE_SEGMENT_RE.test(segment)) return segment;
       return stripTrailingDotsAndSpaces(stripAlternateDataStream(segment));
-    })
-    .join('/')
-    .toLowerCase();
+    });
+  return resolveWindowsDotSegments(segments.join('/').toLowerCase());
 }
 
 /** Tests the rules against a normalised path and against its basename. */
