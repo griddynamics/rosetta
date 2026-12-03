@@ -33,6 +33,17 @@ function planFile(name = "plan.json"): string {
 // ---------------------------------------------------------------------------
 
 describe("cmdCreateWithTemplate — FR-PLAN-0030 happy path", () => {
+  it("second create-with-template fails with plan_already_exists and writes nothing", async () => {
+    const file = planFile();
+    expect((await cmdCreateWithTemplate(file, "for-orchestrator", "First", "desc", "[]")).ok).toBe(true);
+    const before = fs.readFileSync(file);
+    const result = await cmdCreateWithTemplate(file, "for-orchestrator", "Second", "desc", "[]");
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe("plan_already_exists");
+    expect(fs.readFileSync(file)).toEqual(before);
+    expect(fs.readdirSync(path.dirname(file))).toEqual([path.basename(file)]);
+  });
+
   // FR-PLAN-0030 — creates plan via template; returns compressed-tree
   it("creates plan from for-orchestrator template and returns compressed-tree", async () => {
     const file = planFile();
@@ -290,5 +301,16 @@ describe("cmdCreateWithTemplate — FR-PLAN-0043 phase-steps injection", () => {
 
     expect(result.ok).toBe(false);
     expect(result.error).toContain("duplicate_id");
+  });
+});
+
+// FR-PLAN-0010 — a non-object element in phase-steps is reported at the caller's index, before seeded steps merge
+describe("cmdCreateWithTemplate — non-object phase-steps element", () => {
+  it("[null] → invalid_data: steps[0] of ph-prep, no file", async () => {
+    const file = path.join(tmpDir, "cwt-bad.json");
+    const result = await cmdCreateWithTemplate(file, "for-orchestrator", "P", "desc", "[null]");
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe("invalid_data: steps[0] of ph-prep must be an object");
+    expect(fs.existsSync(file)).toBe(false);
   });
 });

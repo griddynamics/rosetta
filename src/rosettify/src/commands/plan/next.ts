@@ -15,7 +15,10 @@ import {
   type Step,
   type Status,
   buildStepStatusMap,
+  buildPhaseStatusMap,
   depsSatisfied,
+  normalizePlan,
+  stepsOf,
 } from "./core.js";
 
 export const nextInputSchema = {
@@ -47,6 +50,9 @@ export async function cmdNext(
       return err(ERR_PLAN_FILE_CORRUPTED);
     }
     if (!plan) return err("plan_not_found");
+    // FR-PLAN-0003 — act on statuses derived from the stored steps; the file is not written
+    const shapeErr = normalizePlan(plan);
+    if (shapeErr) return err(shapeErr);
 
     // Validate target_id if provided — must reference an existing phase
     let targetPhase: Phase | undefined;
@@ -56,17 +62,21 @@ export async function cmdNext(
     }
 
     const stepStatusMap = buildStepStatusMap(plan);
+    // FR-PLAN-0004 — a phase is eligible only when every phase in its depends_on is done
+    const phaseStatusMap = buildPhaseStatusMap(plan);
+    const phaseEligible = (p: Phase): boolean => depsSatisfied(p, phaseStatusMap);
 
     // Determine which phase(s) to source work from.
-    // With target_id: use that specific phase (already validated above).
-    // Without target_id: find the active phase — the first phase (in array
-    // order) that is not yet fully complete (sequential enforcement).
+    // With target_id: that phase only, and nothing when its phase dependencies are not done.
+    // Without target_id: the active phase — the first phase (in array order) whose derived
+    // status is not complete and whose phase dependencies are done (FR-PLAN-0011).
+    // A phase whose steps are all done, or that has no steps, derives complete and is skipped.
     let phasesToScan: Phase[];
-    if (targetId) {
-      phasesToScan = plan.phases.filter((p) => p.id === targetId);
+    if (targetPhase) {
+      phasesToScan = phaseEligible(targetPhase) ? [targetPhase] : [];
     } else {
       const activePhase = plan.phases.find(
-        (p) => (p.status ?? "open") !== "complete",
+        (p) => p.status !== "complete" && phaseEligible(p),
       );
       phasesToScan = activePhase ? [activePhase] : [];
     }
@@ -77,7 +87,8 @@ export async function cmdNext(
     const failed: PlanNextStep[] = [];
 
     for (const phase of phasesToScan) {
-      for (const step of phase.steps ?? []) {
+      // Complete and removed steps match no group and never appear in next (FR-PLAN-0011)
+      for (const step of stepsOf(phase)) {
         const st = step.status ?? "open";
 
         if (st === "in_progress") {
@@ -145,7 +156,7 @@ function buildNextStep(
     id: step.id,
     name: step.name,
     prompt: step.prompt,
-    status: step.status,
+    status: step.status ?? "open",
     depends_on: step.depends_on ?? [],
     phase_id: phase.id,
     phase_name: phase.name,
@@ -162,16 +173,18 @@ function computeOverallCounts(phases: Phase[]): {
   OverallBlockedCount: number;
   OverallFailedCount: number;
   OverallCompleteCount: number;
+  OverallRemovedCount: number;
 } {
-  let open = 0, inProgress = 0, blocked = 0, failed = 0, complete = 0;
+  let open = 0, inProgress = 0, blocked = 0, failed = 0, complete = 0, removed = 0;
   for (const phase of phases) {
-    for (const step of phase.steps ?? []) {
+    for (const step of stepsOf(phase)) {
       const st: Status = step.status ?? "open";
       if (st === "open") open++;
       else if (st === "in_progress") inProgress++;
       else if (st === "blocked") blocked++;
       else if (st === "failed") failed++;
       else if (st === "complete") complete++;
+      else if (st === "removed") removed++;
     }
   }
   return {
@@ -180,5 +193,6 @@ function computeOverallCounts(phases: Phase[]): {
     OverallBlockedCount: blocked,
     OverallFailedCount: failed,
     OverallCompleteCount: complete,
+    OverallRemovedCount: removed,
   };
 }

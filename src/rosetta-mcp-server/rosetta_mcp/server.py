@@ -217,44 +217,105 @@ def _install_loop_exception_logging(loop: asyncio.AbstractEventLoop) -> None:
 _install_process_exception_logging()
 
 
+def _redis_known_url_params(scheme: str) -> set[str]:
+    """Return the REDIS_URL query params the installed redis-py accepts for this scheme.
+
+    redis-py parses the names in URL_QUERY_ARGUMENT_PARSERS and passes every
+    other name straight to the connection class, which raises TypeError on the
+    first connect for a name its __init__ does not take.
+    """
+    import inspect
+
+    from redis.asyncio.connection import (
+        URL_QUERY_ARGUMENT_PARSERS,
+        Connection,
+        SSLConnection,
+        UnixDomainSocketConnection,
+    )
+
+    connection_class = {"rediss": SSLConnection, "unix": UnixDomainSocketConnection}.get(scheme, Connection)
+    known = set(URL_QUERY_ARGUMENT_PARSERS)
+    for klass in connection_class.__mro__:
+        init = klass.__dict__.get("__init__")
+        if init is None:
+            continue
+        known.update(
+            name
+            for name, param in inspect.signature(init).parameters.items()
+            if name != "self" and param.kind in (param.POSITIONAL_OR_KEYWORD, param.KEYWORD_ONLY)
+        )
+    return known
+
+
+def _prepare_redis_url(redis_url: str) -> tuple[str, str | None, str | None]:
+    """Split REDIS_URL into a URL safe for ``Redis.from_url`` and raw credentials.
+
+    - Username and password are returned exactly as written, not percent-decoded,
+      matching the store's own builder; they are removed from the URL because
+      ``from_url`` decodes URL credentials and lets them override keyword args.
+    - Query params redis-py would reject, and ``decode_responses`` (the store
+      needs str), are dropped with one warning naming them, never the URL.
+    """
+    from urllib.parse import parse_qsl, urlencode, urlparse
+
+    parsed = urlparse(redis_url)
+    username = parsed.username or None
+    password = parsed.password or None
+    netloc = parsed.netloc.rpartition("@")[2]
+    query = parsed.query
+    if query:
+        allowed = _redis_known_url_params(parsed.scheme) - {"decode_responses"}
+        pairs = parse_qsl(query, keep_blank_values=True)
+        dropped = sorted({name for name, _ in pairs if name not in allowed})
+        if dropped:
+            _logger.warning("[rosetta-mcp] Ignoring unsupported REDIS_URL query params: %s", ", ".join(dropped))
+            query = urlencode([(name, value) for name, value in pairs if name in allowed])
+    return parsed._replace(netloc=netloc, query=query).geturl(), username, password
+
+
+def _build_redis_client(redis_url: str) -> Any:
+    """Build the redis.asyncio client with bounded socket deadlines (A5, DD-4, #349).
+
+    RedisStore(url=...) drops URL query params, so the client is built here and
+    handed to RedisStore(client=...). It keeps what the store's own builder did:
+    rediss:// selects TLS, db comes from the URL, username/password are used as
+    written, and responses are decoded to str. The ROSETTA_REDIS_* settings are
+    defaults only: a matching query param in REDIS_URL wins (from_url merges URL
+    options over keyword args).
+    """
+    from redis.asyncio import Redis
+
+    url, username, password = _prepare_redis_url(redis_url)
+    return Redis.from_url(
+        url,
+        decode_responses=True,
+        socket_timeout=_CONFIG.redis_socket_timeout,
+        socket_connect_timeout=_CONFIG.redis_socket_connect_timeout,
+        health_check_interval=_CONFIG.redis_health_check_interval,
+        username=username,
+        password=password,
+    )
+
+
 def _build_redis_store() -> AsyncKeyValue | None:
     """Return a shared RedisStore if REDIS_URL is configured, else None.
 
-    A5 (DD-4): Append socket timeout query params to the URL when not already
-    present so the redis.asyncio client has bounded connection deadlines.
+    The store does not own a client passed in with ``client=``; ``_lifespan``
+    closes it on shutdown via ``_close_redis_client``.
     """
     if not _CONFIG.redis_url:
         return None
     try:
-        from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
-        parsed = urlparse(_CONFIG.redis_url)
-        params = parse_qs(parsed.query, keep_blank_values=True)
-        changed = False
-        for param, value in (
-            ("socket_timeout", str(_CONFIG.redis_socket_timeout)),
-            ("socket_connect_timeout", str(_CONFIG.redis_socket_connect_timeout)),
-            ("health_check_interval", str(_CONFIG.redis_health_check_interval)),
-        ):
-            if param not in params:
-                params[param] = [value]
-                changed = True
-        redis_url = _CONFIG.redis_url
-        if changed:
-            new_query = urlencode({k: v[0] for k, v in params.items()})
-            redis_url = urlunparse(parsed._replace(query=new_query))
         from key_value.aio.stores.redis import RedisStore
-        return RedisStore(url=redis_url)
     except ImportError:
         _logger.debug("[rosetta-mcp] py-key-value-aio[redis] not installed; falling back to in-memory stores")
         return None
+    try:
+        return RedisStore(client=_build_redis_client(_CONFIG.redis_url))
     except Exception as exc:
-        _logger.warning("[rosetta-mcp] Failed to build Redis store with timeout params: %s", exc)
-        # Fallback: build without timeout params rather than crash
-        try:
-            from key_value.aio.stores.redis import RedisStore
-            return RedisStore(url=_CONFIG.redis_url)
-        except ImportError:
-            return None
+        _logger.warning("[rosetta-mcp] Failed to build Redis client with timeout settings: %s", exc)
+        # Fallback: let the store build its own client (no timeouts) rather than crash.
+        return RedisStore(url=_CONFIG.redis_url)
 
 
 _REDIS_STORE = _build_redis_store()
@@ -321,7 +382,7 @@ def _tool_cache_key(tool_name: str, **params: object) -> tuple[Any, ...]:
     return (_CONFIG_FINGERPRINT, tool_name, sorted_params)
 
 
-_AUTHORIZER = Authorizer(_CONFIG.read_policy)
+_AUTHORIZER = Authorizer()
 _OAUTH_PROVIDER = build_oauth_provider(_CONFIG, client_storage=_build_oauth_client_storage())
 
 
@@ -378,14 +439,27 @@ else:
     PROMPT_SERVER_INSTRUCTIONS = PROMPT_SERVER_INSTRUCTIONS_HARD
     PROMPT_GET_CONTEXT_INSTRUCTIONS = PROMPT_GET_CONTEXT_INSTRUCTIONS_HARD
 
+async def _close_redis_client() -> None:
+    """Close the Redis client behind ``_REDIS_STORE``; log, never raise, on failure."""
+    if _REDIS_STORE is None:
+        return
+    try:
+        await _get_raw_redis_client(_REDIS_STORE).aclose()
+    except Exception as exc:
+        _logger.warning("[rosetta-mcp] Failed to close Redis client on shutdown: %s", exc)
+
+
 @asynccontextmanager
 async def _lifespan(app: object) -> AsyncIterator[None]:
-    """Run schema migrations on startup, before serving requests."""
-    if _REDIS_STORE is not None:
-        from rosetta_mcp.migrations import RosettaMigrations
-        migrations = RosettaMigrations(redis_client=_get_raw_redis_client(_REDIS_STORE))
-        await migrations.run()
-    yield
+    """Run schema migrations on startup; close the Redis client on shutdown."""
+    try:
+        if _REDIS_STORE is not None:
+            from rosetta_mcp.migrations import RosettaMigrations
+            migrations = RosettaMigrations(redis_client=_get_raw_redis_client(_REDIS_STORE))
+            await migrations.run()
+        yield
+    finally:
+        await _close_redis_client()
 
 
 mcp = FastMCP(

@@ -70,7 +70,7 @@ Rosetta MCP supports two runtime modes:
 | `ROSETTA_TRANSPORT` | Runtime (all modes) | `stdio` | `stdio` or `http` |
 | `ROSETTA_HTTP_HOST` | Runtime (HTTP) | `0.0.0.0` | HTTP bind host |
 | `ROSETTA_HTTP_PORT` | Runtime (HTTP) | `8000` | HTTP bind port |
-| `REDIS_URL` | Runtime (HTTP) | Empty | Optional Redis session store; empty uses in-memory store |
+| `REDIS_URL` | Runtime (HTTP) | Empty | Optional Redis session store; empty uses in-memory store. Username and password in the URL are used exactly as written, not percent-decoded |
 | `ROSETTA_ALLOWED_ORIGINS` | Runtime (HTTP) | Empty | Comma-separated `Origin` allowlist |
 | `ROSETTA_OAUTH_MODE` | Runtime (HTTP OAuth) | `oauth` | `oauth` (introspection), `oidc` (JWT via discovery doc), or `github` (GitHub OAuth) |
 | `ROSETTA_OAUTH_OIDC_CONFIG_URL` | Runtime (HTTP OAuth, oidc) | Empty | IdP OIDC discovery URL (e.g. `https://keycloak.host/realms/x/.well-known/openid-configuration`) |
@@ -87,10 +87,9 @@ Rosetta MCP supports two runtime modes:
 | `ROSETTA_OAUTH_EXTRA_SCOPES` | Runtime (HTTP OAuth) | Empty | Space-separated scopes forwarded to IdP authorize endpoint (e.g. `openid email offline_access`) |
 | `ROSETTA_JWT_SIGNING_KEY` | Runtime (HTTP OAuth) | Empty | Secret for signing FastMCP JWTs; if unset, derived from client secret |
 | `FERNET_KEY` | Runtime (HTTP OAuth) | Empty | Fernet key for encrypting OAuth token storage in Redis |
-| `ROSETTA_READ_POLICY` | Runtime (authz) | `all` | `all` or `none` for non-instruction dataset reads; unsupported values fall back to `all` |
 | `ROSETTA_USER_EMAIL` | Runtime (authz) | `rosetta@example.com` | STDIO identity and HTTP fallback identity |
 | `ROSETTA_MODE` | Runtime (prompts) | `HARD` | Prompt mode selection: `HARD` or `SOFT` |
-| `INSTRUCTION_ROOT_FILTER` | Runtime (instructions query) | Empty | Comma-separated root tags filter |
+| `INSTRUCTION_ROOT_FILTER` | Runtime (instructions query) | Empty | Comma-separated folder filter; parsed but not enforced yet ([#172](https://github.com/griddynamics/rosetta/issues/172)) |
 | `ROSETTA_DEBUG` | Runtime (debug) | Disabled | Enable debug logs (`1`, `true`, `yes`, `on`); legacy alias `IMS_DEBUG` still honored |
 | `FASTMCP_LOG_LEVEL` | Runtime (debug) | `INFO` | Set to `DEBUG` alongside `ROSETTA_DEBUG=1` for full FastMCP internals (auth, middleware) |
 | `FASTMCP_ENABLE_RICH_LOGGING` | Runtime (debug) | `true` | Set to `false` to disable Rich formatting — use in production/Grafana to prevent multiline log splitting |
@@ -99,6 +98,24 @@ Rosetta MCP supports two runtime modes:
 | `USER` | Runtime (analytics context) | OS-dependent | Username source (priority 1) |
 | `USERNAME` | Runtime (analytics context) | OS-dependent | Username source (priority 2) |
 | `LOGNAME` | Runtime (analytics context) | OS-dependent | Username source (priority 3) |
+
+The timeout and limit variables are listed in [Timeout and Limit Variables](#timeout-and-limit-variables).
+
+### Timeout and Limit Variables
+
+All values are whole seconds. Every variable is optional. Unset or non-integer values fall back to the default. Set each one to a positive integer. Non-positive values are not validated uniformly: each row states what `0` or a negative value does today.
+
+| Variable | Scope | Default | Notes |
+|----------|-------|---------|-------|
+| `ROSETTA_RAGFLOW_HTTP_TIMEOUT` | Runtime (all modes) | `60` | Connect and read timeout of each HTTP request to Rosetta Server (RAGFlow), applied separately to each phase. It is not a total deadline for the request. `0` or negative falls back to `60`, except in legacy compatibility login, where `0` or negative makes the login request fail. |
+| `ROSETTA_TOOL_TIMEOUT` | Runtime (all modes) | `120` | Bounds each blocking backend call run in a worker thread: RAGFlow retrieval, document listing and download, and the document-cache load. It does not bound a whole tool call, which can make several such calls and retries once on failure. Keep it above `ROSETTA_RAGFLOW_HTTP_TIMEOUT`. `0` or negative falls back to `120`. |
+| `ROSETTA_REDIS_SOCKET_TIMEOUT` | Runtime (HTTP, with `REDIS_URL`) | `5` | Redis client `socket_timeout`: how long a command waits on the socket before it fails. A `socket_timeout` query parameter in `REDIS_URL` wins over this value. Other query parameters redis-py recognizes are applied too; unknown ones and `decode_responses` are ignored with a warning. `0` or negative makes every Redis command time out at once. |
+| `ROSETTA_REDIS_SOCKET_CONNECT_TIMEOUT` | Runtime (HTTP, with `REDIS_URL`) | `2` | Redis client `socket_connect_timeout`: how long opening a connection may take. A `socket_connect_timeout` query parameter in `REDIS_URL` wins over this value. Other query parameters redis-py recognizes are applied too; unknown ones and `decode_responses` are ignored with a warning. `0` or negative makes every connection attempt time out at once. |
+| `ROSETTA_REDIS_HEALTH_CHECK_INTERVAL` | Runtime (HTTP, with `REDIS_URL`) | `30` | Redis client `health_check_interval`: a connection idle for longer than this is checked with `PING` before reuse, so a dead connection is dropped instead of failing a command. A `health_check_interval` query parameter in `REDIS_URL` wins over this value. Other query parameters redis-py recognizes are applied too; unknown ones and `decode_responses` are ignored with a warning. `0` disables the check. A negative value sends `PING` before every command. |
+| `ROSETTA_INFLIGHT_WARN_THRESHOLD` | Runtime (HTTP) | `30` | A request still running after this many seconds is logged as a warning by the in-flight watchdog, which also dumps all thread stack traces once for that request. The watchdog polls every `max(5, threshold // 6)` seconds. `0` or negative warns about every in-flight request on every 5-second poll. |
+| `ROSETTA_HEALTHZ_RAGFLOW_TIMEOUT` | Runtime (HTTP) | `5` | Timeout of the Rosetta Server probe behind `/healthz`. On timeout `/healthz` answers `503`. `0` or negative makes the probe time out at once, so `/healthz` always answers `503` while Rosetta Server is configured. |
+| `ROSETTA_HEALTHZ_CACHE_TTL` | Runtime (HTTP) | `10` | How long a `/healthz` result is reused. `0` or negative never serves a cached result. |
+| `ROSETTA_OAUTH_HTTP_TIMEOUT` | Runtime (HTTP OAuth) | `10` | Timeout for the OIDC discovery, GitHub API and token introspection calls made during OAuth. `0` or negative makes those calls fail. |
 
 ### Shared Variables (Both Modes)
 
@@ -164,11 +181,10 @@ OAuth variables for HTTP mode:
 | `ROSETTA_JWT_SIGNING_KEY` | all | Secret for signing FastMCP JWTs |
 | `FERNET_KEY` | both | Fernet key for encrypting token storage in Redis |
 
-Authorization policy variables:
+Identity variables:
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `ROSETTA_READ_POLICY` | `all` or `none` for non-instruction dataset reads; unsupported values fall back to `all` | `all` |
 | `ROSETTA_USER_EMAIL` | Fallback user email (used in STDIO, and HTTP fallback) | `rosetta@example.com` |
 
 OAuth callback URL examples:
