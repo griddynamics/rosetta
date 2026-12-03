@@ -10,6 +10,7 @@ import { renderTemplate, parsePhaseSteps } from "./templates/render.js";
 import { cmdCreate } from "./create.js";
 import type { PlanWriteResult } from "./output.js";
 import { ERR_INVALID_TEMPLATE } from "./errors.js";
+import { validateStepsShape } from "./core.js";
 
 // FR-PLAN-0030 — input schema for create-with-template
 export const createWithTemplateInputSchema = {
@@ -62,6 +63,9 @@ export async function cmdCreateWithTemplate(
   }
   const plan = rendered.rendered as { phases: Array<{ id: string; steps: unknown[] }> };
   const prep = plan.phases.find((p) => p.id === "ph-prep") ?? plan.phases[0];
+  // FR-PLAN-0010 — check the caller's steps before merging, so an error index matches what the caller sent
+  const shapeErr = validateStepsShape(parsed.steps, prep.id);
+  if (shapeErr) return err(shapeErr, true);
   prep.steps.push(...parsed.steps);
 
   logger.info({ planFile, templateName }, "create-with-template rendering done, invoking create");

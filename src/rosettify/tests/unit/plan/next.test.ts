@@ -199,7 +199,8 @@ describe("cmdNext — status grouping", () => {
 describe("cmdNext — target_id scoping", () => {
   it("scopes to specified phase regardless of phase-1 state", async () => {
     const plan = fullPlan();
-    // Phase 2 is not yet unblocked (phase 1 incomplete), but target_id bypasses sequential check
+    // target_id bypasses the sequential check; p2 has no phase dependency here (FR-PLAN-0004 is covered below)
+    plan.phases[1]!.depends_on = [];
     // First mark s1 complete so s3's step dep is satisfied
     plan.phases[0]!.steps[0]!.status = "complete";
     // Phase 1 still not complete (s2 is open)
@@ -567,6 +568,26 @@ describe("cmdNext — nullish status branches", () => {
     expect(result.ok).toBe(true);
     // Step with undefined status treated as 'open', so it's a next step
     expect(result.result!.next.length).toBeGreaterThan(0);
+  });
+
+  // FR-PLAN-0011 — each returned step carries its status, also when the file stores none
+  it("returns a step stored without status as open", async () => {
+    const plan = singleStepPlan();
+    delete (plan.phases[0]!.steps[0]! as Record<string, unknown>)["status"];
+    const file = writePlan(plan);
+    const result = await cmdNext(file);
+    expect(result.ok).toBe(true);
+    expect(result.result!.next.map((s) => s.status)).toEqual(["open"]);
+  });
+
+  // FR-PLAN-0011 — parent carries the phase status, also when the file stores none
+  it("returns parent.status open for a phase stored without status", async () => {
+    const plan = singleStepPlan();
+    delete (plan.phases[0]! as Record<string, unknown>)["status"];
+    const file = writePlan(plan);
+    const result = await cmdNext(file, "p1");
+    expect(result.ok).toBe(true);
+    expect(result.result!.parent!.status).toBe("open");
   });
 
   it("handles phase with undefined steps (nullish branch)", async () => {

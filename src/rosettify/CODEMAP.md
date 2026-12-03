@@ -30,6 +30,7 @@ Plan command implementation
 - show-status.ts — cmdShowStatus
 - query.ts — cmdQuery
 - upsert.ts — cmdUpsert
+- move.ts — cmdMove (reorder a step or phase)
 - help-content.ts — planHelpContent object
 
 ## src/rosettify/src/commands/help/ (1 file)

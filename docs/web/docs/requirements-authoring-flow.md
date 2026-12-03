@@ -14,9 +14,9 @@ OSS
 
 Use this workflow for end-to-end requirements work: creating, updating, improving, reviewing, refactoring, or validating requirements.
 It is for cases where scope, expected behavior, or non-functional requirements need to be defined or clarified.
-The workflow moves through discovery, optional research, intent capture, outline, draft, validation, and finalization.
+The workflow has 8 phases: discovery, optional research, intent capture, outline, draft, validation, user review, and finalization.
 It produces a Discovery Summary, optional Research Notes, Intent Capture, Requirement Outline, Draft Requirement Units, Validation Report, Final Requirements Set, Validation Pack, Traceability Matrix, Change Log, and `requirements-authoring-flow-state.md`.
-The main review gates are intent approval, outline approval, explicit approval for each requirement unit, review of validation findings, and final approval before delivery.
+The main review gates are intent approval, outline approval, explicit approval for each requirement unit, review of validation findings, a story-by-story user review of the drafted requirements, and final approval before delivery.
 If the request is implementation work, use the coding workflow instead.
 
 ## When To Use This Workflow
@@ -62,6 +62,7 @@ For this workflow, the always-active Rosetta behavior changes the experience in 
 - Intent, structure, and requirement units stay unapproved until you explicitly approve them.
 - The agent drafts in small batches, not one large dump, because each `<req>` unit needs its own decision.
 - Validation is a required phase, not optional cleanup. Conflicts, gaps, and traceability are checked before finalization.
+- Before finalization, the agent walks you through the requirements as a plain-language story, so you can approve behavior without reading every `<req>` unit.
 - The workflow keeps a state file named `requirements-authoring-flow-state.md` in the feature temp area so phase status, artifacts, and open questions do not disappear into chat history.
 
 ## Workflow At A Glance
@@ -74,6 +75,7 @@ For this workflow, the always-active Rosetta behavior changes the experience in 
 | Outline | Structure constraints, naming rules, ID expectations if you have them | Propose MECE areas, file mapping, area abbreviations, ID strategy, traceability plan | Requirement Outline, state update | Explicit approval required |
 | Draft | Unit-by-unit decisions and corrections | Draft atomic `<req>` units in small batches, use EARS for FRs, keep unresolved units as `Draft` | Draft Requirement Units, state update | Explicit decision for each requirement unit |
 | Validate | Review comments and any deferred items | Run rubric, conflict checks, gap checks, source to goal to req to test traceability | Validation Report, state update | Review findings with user before finalization |
+| User review | Approval of each story, answers on assumptions | Walk through the drafted and affected existing requirements as a plain-language story, story by story, from each actor's point of view; review all assumptions and quirks | State update | Explicit approval of each story |
 | Finalization | Final approval decisions | Deliver approved set, update index and links, update change log, complete state | Final Requirements Set, Validation Pack, Traceability Matrix, Change Log, final state update | Final review of delivered set |
 
 ## Workflow Overview
@@ -96,7 +98,10 @@ flowchart TD
     J -->|Yes| K["Validate"]
     K --> L{"Findings accepted or deferred?"}
     L -->|No| I
-    L -->|Yes| M["Finalization"]
+    L -->|Yes| N["User review: story walkthrough"]
+    N --> O{"Each story approved?"}
+    O -->|No| I
+    O -->|Yes| M["Finalization"]
 
 ```
 
@@ -106,14 +111,15 @@ flowchart TD
 sequenceDiagram
     participant U as User
     participant A as Coding agent
+    participant D as discoverer
     participant E as requirements-engineer
-    participant R as requirements-reviewer
+    participant R as reviewer
     participant X as Rosetta instructions
 
     U->>A: Ask to create, update, review, or validate requirements
     X-->>A: Enforce prep, questioning, approvals, and workflow order
-    A->>E: Run discovery
-    E-->>A: Discovery Summary
+    A->>D: Run discovery
+    D-->>A: Discovery Summary
     opt Local context is insufficient
         A->>E: Run research
         E-->>A: Research Notes
@@ -134,6 +140,10 @@ sequenceDiagram
     R-->>A: Validation Report
     A->>U: Review findings as narrative
     U-->>A: Accept fixes or defer issues
+    loop Each story
+        A->>U: Walk through requirements as a plain-language story per actor, with assumptions
+        U-->>A: Approve story or request changes
+    end
     A-->>U: Final Requirements Set, Validation Pack, Traceability Matrix, Change Log
 ```
 
@@ -213,7 +223,19 @@ The validation rubric checks:
 - verification coverage, boundaries, unhappy paths, and error handling
 - traceability links, conflicts, gaps, and governance of per-req approval
 
-### 7. Finalization
+### 7. User Review
+
+Goal: confirm the drafted requirements describe the behavior you want, in terms you can check without reading every `<req>` unit.
+
+- Required user input: approval of each story, and answers or corrections on assumptions and quirks.
+- Agent actions: combine the drafted and affected existing requirements into a clear story of how the affected functionality works, in simple words, assuming you see it for the first time. Where possible, tell it from the point of view of each actor (app user, admin, and so on). If there are several stories, review each one separately, with referenced content and examples. Review every assumption and quirk.
+- Produced artifacts: a state update. No separate document is defined for this phase.
+- Review and approval: each story needs your approval. The story must be specific enough to approve every aspect of the requirements.
+- Watch for: a story that stays high-level and hides details you have not actually approved.
+
+This differs from the narrative in Validate: that one walks through the validation findings, this one walks through the requirements themselves.
+
+### 8. Finalization
 
 Goal: package only the approved requirement set and its supporting review evidence.
 
@@ -284,6 +306,6 @@ Main failure modes to catch before approval:
 
 - [workflows/requirements-authoring-flow.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/requirements-authoring-flow.md)
 - [skills/requirements-authoring/SKILL.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/requirements-authoring/SKILL.md)
-- [requirements-authoring/assets/ra-requirement-unit.xml](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/requirements-authoring/assets/ra-requirement-unit.xml)
+- [requirements-authoring/assets/ra-requirement-unit.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/requirements-authoring/assets/ra-requirement-unit.md)
 - [requirements-authoring/assets/ra-validation-rubric.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/requirements-authoring/assets/ra-validation-rubric.md)
 - [requirements-authoring/assets/ra-change-log.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/requirements-authoring/assets/ra-change-log.md)

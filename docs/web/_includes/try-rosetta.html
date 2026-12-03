@@ -26,8 +26,8 @@
       messages: [
         { role: 'user', text: 'What workflows are available? I need to set up a new project.' },
         { role: 'rosetta', text: '<strong>Mode: help</strong> — Listing capabilities from knowledge base...' },
-        { role: 'rosetta', text: '<strong>Workflows:</strong> Init, Help, Coding, Requirements, Ad-hoc, Research, Code Analysis, Automated QA, Test Case Generation, Modernization, External Library, Coding Agents Prompting.<br><br>Describe what you need — Rosetta classifies and routes automatically.' },
-        { role: 'rosetta', text: '<strong>Guide:</strong> You asked about setting up a project. That maps to <strong>Init</strong>. It generates TECHSTACK.md, CODEMAP.md, CONTEXT.md, ARCHITECTURE.md, patterns, and IDE shells in 8 phases.<br><br>Ready to start?' },
+        { role: 'rosetta', text: '<strong>Workflows:</strong> Init, Arrange Workspace, Help, Coding, Coding Light, Requirements, Ad-hoc, Research, Code Analysis, Security, UI AQA, API AQA, Test Case Generation, Modernization, External Library, Coding Agents Prompting.<br><br>Describe what you need — Rosetta classifies and routes automatically.' },
+        { role: 'rosetta', text: '<strong>Guide:</strong> You asked about setting up a project. That maps to <strong>Init</strong>. It generates TECHSTACK.md, CODEMAP.md, CONTEXT.md, ARCHITECTURE.md, and IDE shells (skipped in plugin mode) in 9 phases. Patterns are extracted only on request.<br><br>Ready to start?' },
         { role: 'rosetta', text: '<strong>Handoff:</strong> Launching Init workflow now...' },
         { role: 'cta', text: '' }
       ]
@@ -39,10 +39,26 @@
       messages: [
         { role: 'user', text: 'Initialize Rosetta for our notification microservice.' },
         { role: 'rosetta', text: '<strong>Mode: init</strong> — Context: Detected existing repo. Building file inventory...' },
-        { role: 'rosetta', text: '<strong>Shells:</strong> Generated IDE shell files for Claude Code, Cursor, Copilot, Windsurf.<br><strong>Discovery:</strong> Produced <code>TECHSTACK.md</code> (Go 1.22, gRPC, PostgreSQL), <code>CODEMAP.md</code>, <code>DEPENDENCIES.md</code>.' },
-        { role: 'rosetta', text: '<strong>Patterns:</strong> Extracted 8 recurring coding and architectural patterns.<br><strong>Documentation:</strong> Created <code>CONTEXT.md</code>, <code>ARCHITECTURE.md</code>, <code>IMPLEMENTATION.md</code>, <code>ASSUMPTIONS.md</code>.' },
+        { role: 'rosetta', text: '<strong>Shells:</strong> Generated IDE shell files for Claude Code, Cursor, Copilot, Windsurf (skipped in plugin mode).<br><strong>Discovery:</strong> Produced <code>TECHSTACK.md</code> (Go 1.22, gRPC, PostgreSQL), <code>CODEMAP.md</code>, <code>DEPENDENCIES.md</code>.' },
+        { role: 'rosetta', text: '<strong>Patterns:</strong> Skipped — runs only on request.<br><strong>Code graph:</strong> Choose code navigation: built-in <code>CODEMAP.md</code>, LSPs, Graphify, or GitNexus.<br><br>Waiting for your choice.' },
+        { role: 'rosetta', text: '<strong>Documentation:</strong> Created <code>CONTEXT.md</code>, <code>ARCHITECTURE.md</code>, <code>IMPLEMENTATION.md</code>, <code>ASSUMPTIONS.md</code>.' },
         { role: 'rosetta', text: '<strong>Questions:</strong> Reviewed all generated docs for gaps — asking you to clarify 3 points: deployment target, auth strategy, retry policy.<br><br>Waiting for your answers.' },
         { role: 'rosetta', text: '<strong>Verification:</strong> All artifacts validated against your codebase. Catch-up complete. <em>Start a new session to use Rosetta with full project context.</em>' },
+        { role: 'cta', text: '' }
+      ]
+    },
+    {
+      title: 'Arrange an initialized workspace',
+      tag: 'Arrange Workspace',
+      paid: false,
+      messages: [
+        { role: 'user', text: 'Arrange this workspace. The frontend needs our payments backend as reference.' },
+        { role: 'rosetta', text: '<strong>Mode: arrange-workspace</strong> — One agent, one phase at a time. Tracking decisions in <code>arrange-state.md</code>.' },
+        { role: 'rosetta', text: '<strong>Workspace layout:</strong> Options: Single Repo, Composite with submodules, Composite with gitignore.<br><br>Waiting for your choice.' },
+        { role: 'rosetta', text: '<strong>Reference source code:</strong> Added <code>refsrc/payments-backend</code> as read-only reference. The agent reads it and never writes to it.' },
+        { role: 'rosetta', text: '<strong>Business and technical context:</strong> Interviewed you on missing topics. Confirmed answers saved to <code>CONTEXT.md</code> and <code>ARCHITECTURE.md</code>; unconfirmed inferences to <code>ASSUMPTIONS.md</code>.' },
+        { role: 'rosetta', text: '<strong>Modernization:</strong> Skipped — project goal is not modernization.' },
+        { role: 'rosetta', text: '<strong>Ecosystem:</strong> Recommended MCP servers, CLIs, and plugins for your stack. Install guidance on request.' },
         { role: 'cta', text: '' }
       ]
     },
@@ -58,6 +74,7 @@
         { role: 'rosetta', text: '<strong>Outline:</strong> MECE requirement layout proposed across functional, NFR, and constraint areas.<br><br>Waiting for your approval.' },
         { role: 'rosetta', text: '<strong>Draft:</strong> Atomic requirement units authored in EARS notation. Per-requirement approval pass complete.' },
         { role: 'rosetta', text: '<strong>Validate:</strong> Reviewer checked for conflicts, gaps, and contradictions. All clear.' },
+        { role: 'rosetta', text: '<strong>User review:</strong> Walking you through the requirements as a plain-language story, one per actor (subscriber, admin), with every assumption called out.<br><br>Waiting for your approval of each story.' },
         { role: 'rosetta', text: '<strong>Deliver:</strong> Final set, traceability matrix, and change log saved to <code>docs/REQUIREMENTS/notification-preferences.md</code>.' },
         { role: 'cta', text: '' }
       ]
@@ -70,6 +87,8 @@
         { role: 'user', text: 'Add password reset functionality to our auth module.' },
         { role: 'rosetta', text: '<strong>Mode: coding</strong> — Classified as MEDIUM — full subagent pipeline.' },
         { role: 'rosetta', text: '<strong>Discovery:</strong> <em>(discoverer)</em> Analyzed auth module at <code>src/auth/</code> — JWT + bcrypt, 4 existing endpoints. Saved discovery notes.' },
+        { role: 'rosetta', text: '<strong>Design:</strong> <em>(architect)</em> Compared 3 options — signed one-time token, short-lived JWT, magic link. Chose a signed one-time token. Saved <code>architecture-notes.md</code>.' },
+        { role: 'rosetta', text: '<strong>Approve design:</strong> Waiting for your approval before the tech plan.' },
         { role: 'rosetta', text: '<strong>Tech plan:</strong> <em>(architect)</em> Produced <code>password-reset-SPECS.md</code> and <code>password-reset-PLAN.md</code>:<br>1. <code>POST /auth/forgot-password</code><br>2. <code>POST /auth/reset-password</code><br>3. Token store with 15-min expiry<br>4. SendGrid email template<br>5. Rate limiting (3 req/min)' },
         { role: 'rosetta', text: '<strong>Review plan:</strong> <em>(reviewer)</em> Plan reviewed against project conventions. No issues found.' },
         { role: 'rosetta', text: '<strong>Approve plan:</strong> Waiting for your approval before implementation.' },
@@ -114,6 +133,20 @@
         { role: 'user', text: 'Explain how payment processing works end-to-end.' },
         { role: 'rosetta', text: 'Launching code-analysis...' },
         { role: 'rosetta', text: '...' },
+        { role: 'cta', text: '' }
+      ]
+    },
+    {
+      title: 'Run an authorized security review',
+      tag: 'Security',
+      paid: false,
+      messages: [
+        { role: 'user', text: 'Run a security review of the payments API in our QA environment.' },
+        { role: 'rosetta', text: '<strong>Mode: security</strong> — <strong>Readiness:</strong> <em>(executor)</em> Filename-only secret gate passed before any source entered context.' },
+        { role: 'rosetta', text: '<strong>Authorize:</strong> <em>(engineer)</em> Proposed scope, targets, and active-testing bounds (pre-production only, never production).<br><br>Waiting for your authorization.' },
+        { role: 'rosetta', text: '<strong>Deterministic gates:</strong> <em>(executor)</em> Ran the approved scanners.<br><strong>Threat model:</strong> <em>(architect)</em> Mapped attack surface to coverage.<br><strong>Inspect and test:</strong> <em>(engineer)</em> Collected bounded evidence per area.' },
+        { role: 'rosetta', text: '<strong>Normalize and triage:</strong> Findings merged without losing original evidence.<br><strong>Independent review:</strong> <em>(reviewer)</em> Evidence and coverage checked.' },
+        { role: 'rosetta', text: '<strong>Report:</strong> Sanitized findings and task inputs for a later coding session prepared. Remediation is never started automatically.<br><br>Waiting for your approval to save under <code>docs/security/&lt;run-id&gt;/</code>.' },
         { role: 'cta', text: '' }
       ]
     },

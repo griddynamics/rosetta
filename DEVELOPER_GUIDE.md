@@ -21,7 +21,7 @@ fork/clone → branch → edit → validate → push → PR
 
 2. **Develop Rosetta using claude code / codex / cursor** or **use the prompting flow.**
    - **Development:** use rosetta plugins to develop rosetta. [TESTING-PLUGINS.md](docs/TESTING-PLUGINS.md) shows how to install/test plugins locally. Plugins allow contributors to see their in-progress instruction changes reflected almost immediately. End users should use plugins built from `main` or the production MCP endpoints.
-   - **Prompting:** use the [`coding-agents-prompting-flow`](USAGE_GUIDE.md#workflows) with the `coding-agents-prompt-authoring` skill to author, design, refactor, harden, and modernize prompt families (agents, skills, workflows, workflow phases, rules). It understands Rosetta internals. Use it with the Opus 5 model.
+   - **Prompting:** use the [`coding-agents-prompting-flow`](USAGE_GUIDE.md#workflows) with the `coding-agents-prompt-authoring` skill to author, design, refactor, harden, and modernize prompt families (agents, skills, workflows, workflow phases, rules). It understands Rosetta internals. Use it with the Opus 5.5 model.
 
      Example invocations:
 
@@ -75,7 +75,8 @@ fork/clone → branch → edit → validate → push → PR
    - Test end-to-end through the HTTP MCP
 
 6. **Open a PR.**
-   - Follow the [Pull Request Checklist](CONTRIBUTING.md#pull-request-checklist)
+   - Go through the checklist in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md)
+   - GitHub pre-fills the template only in the web UI. From the CLI use `gh pr create --template .github/PULL_REQUEST_TEMPLATE.md`.
    - Prompting: include a prompt brief, before/after examples, and validation evidence
    - Coding: include tests and validation changes
    - All: update documentation, including web site
@@ -93,8 +94,7 @@ rosetta/
 ├── instructions/         ← Prompts: skills, agents, workflows, rules, templates
 │   ├── r2/               ← Previous release (supported; backports only)
 │   └── r3/               ← Current release
-│       ├── core/         ← Rosetta instruction source
-│       └── <org>/        ← Optional organization extensions (e.g., acme/)
+│       └── core/         ← Skills, agents, workflows, rules, templates
 ├── src/rosetta-mcp-server/       ← Rosetta MCP server (PyPI: rosetta-mcp)
 │   ├── rosetta_mcp/          ← Server source code
 │   ├── tests/            ← Unit tests (pytest)
@@ -115,6 +115,7 @@ rosetta/
 
 - **Python 3.12+**
 - **uvx** (included with [uv](https://docs.astral.sh/uv/getting-started/installation/))
+- **jq** (required by the pre-commit `verify links` check)
 - **Podman or Docker** (optional, for Redis, used by full MCP execution_controller tests)
 
 ---
@@ -224,7 +225,7 @@ codex mcp add Rosetta \
 
 **Pre-release builds:** Version suffixes like `b00` trigger automatic pre-release publishing. Use `--prerelease=allow` with uvx to pull these builds.
 
-Add the bootstrap rule to your IDE as defined in [Quick Start — Add Bootstrap Rule](QUICKSTART.md#step-2-add-bootstrap-rule).
+Add the bootstrap rule to your IDE as defined in [MCPs — Add Bootstrap Rule](MCPs.md#step-2-add-bootstrap-rule).
 
 ---
 
@@ -296,7 +297,7 @@ Run this after any Python code change.
 ### Git pre-commit hook
 
 The repository ships a native Git pre-commit hook shim in `.githooks/pre-commit`.
-It runs the Python entrypoint at `scripts/pre_commit.py`, which first regenerates all plugin payloads (via `npx -y rosettify-plugins@latest`) and then executes type validation.
+It runs the Python entrypoint at `scripts/pre_commit.py`, which runs, in order: the hooks build; the plugin sync (a single `npx -y rosettify-plugins@latest` call that reads `src/rosettify-plugins/plugins.json` and emits every `<set>-<ide>` folder in one pass); the `verify structure`, `verify crossrefs`, `verify hooks content`, `verify counts` and `verify links` steps (`scripts/verify/`, scope and rules in `docs/definitions/live_counts.json`); type validation; and tests. The `verify links` step needs `jq` installed (`ac_links.sh` exits 2 without it). `--only <slug>` runs selected steps.
 
 Use the root repo virtualenv for hook execution:
 
@@ -354,7 +355,7 @@ This validates that your published instructions are served correctly through the
 
 This is the mode end users run. Connect your IDE to the hosted dev MCP endpoint over HTTP.
 
-**Claude Code** — the repo's `.mcp.json` already contains this config; no extra setup needed:
+**Claude Code:**
 
 ```bash
 claude mcp add --transport http Rosetta <rosetta MCP development server URL>
@@ -393,7 +394,7 @@ codex mcp add Rosetta --url <rosetta MCP development server URL>
 
 Authenticate via OAuth as required.
 
-Add the bootstrap rule to your IDE as defined in [Quick Start — Add Bootstrap Rule](QUICKSTART.md#step-2-add-bootstrap-rule).
+Add the bootstrap rule to your IDE as defined in [MCPs — Add Bootstrap Rule](MCPs.md#step-2-add-bootstrap-rule).
 
 ### 4. Test CLI changes
 
@@ -418,13 +419,16 @@ uvx rosetta-cli@latest list-dataset --dataset aia-r3 --env dev
 
 ## Where to Change What
 
+Instruction sources live in `instructions/r3/core/`. Every top-level folder under a release must be declared in `src/rosettify-plugins/plugins.json`. To add instructions for one organization without changing Rosetta itself, use a customization root, see [Build customized plugins](PLUGINS.md#build-customized-plugins). See [Instruction Structure](docs/ARCHITECTURE.md#instruction-structure).
+
 | Change type            | Location                                              | Validation                               |
 | ---------------------- | ----------------------------------------------------- | ---------------------------------------- |
-| New/modified skill     | `instructions/r3/core/skills/<name>/SKILL.md`         | Publish, test via MCP                    |
-| New/modified agent     | `instructions/r3/core/agents/<name>.md`               | Publish, test via MCP                    |
-| New/modified workflow  | `instructions/r3/core/workflows/<name>.md`            | Publish, test via MCP                    |
-| New/modified rule      | `instructions/r3/core/rules/<name>.md`                | Publish, test via MCP                    |
-| Organization extension | `instructions/r3/<org>/` (same type structure)        | Publish, test via MCP                    |
+| New/modified skill     | `instructions/r3/core/skills/<name>/SKILL.md` | Publish, test via MCP |
+| New/modified agent     | `instructions/r3/core/agents/<name>.md` | Publish, test via MCP   |
+| New/modified workflow  | `instructions/r3/core/workflows/<name>.md` | Publish, test via MCP |
+| New/modified rule      | `instructions/r3/core/rules/<name>.md` | Publish, test via MCP  |
+| Organization-specific additions | A customization root, built into the plugin with `--customizations` ([guide](PLUGINS.md#build-customized-plugins)) | Build plugin, install, test |
+| New top-level folder   | `instructions/r3/<folder>/` plus a `plugins.json` entry | Publish, test via MCP                  |
 | MCP tool or prompt     | `src/rosetta-mcp-server/rosetta_mcp/server.py`, `tool_prompts.py` | verify_mcp.py, pytest, src/validate-types.sh |
 | CLI command            | `src/rosetta-cli/rosetta_cli/commands/`               | pytest, dry-run, publish to dev          |
 | Website                | `docs/web/`                                           | Local Jekyll build                       |
@@ -443,7 +447,7 @@ The short version:
 - **PLUGINS** — install as a plugin (recommended)
 - **MCPs** — install via MCP (optional, secondary)
 - **OVERVIEW** — mental model, terminology
-- **CONTRIBUTING** — PR workflow, checklist
+- **CONTRIBUTING** — PR workflow and contribution rules
 - **DEVELOPER_GUIDE** (this doc) — repo navigation, local dev
 - **docs/CONTEXT** — business context, target state (docs/MCP-CONTEXT for the self-hosted MCP business case)
 - **docs/ARCHITECTURE** — system structure, components, data flow (docs/MCP-ARCHITECTURE for MCP server internals)
@@ -489,7 +493,7 @@ instructions/r3/
 │   │       └── SKILL.md
 │   ├── agents/
 │   ├── rules/
-│   └── configure/
+│   └── templates/
 ```
 
 #### Naming conventions

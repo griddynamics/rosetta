@@ -12,6 +12,7 @@ import {
   type Step,
   findPhase,
   findStep,
+  normalizePlan,
 } from "./core.js";
 
 export const queryInputSchema = {
@@ -44,6 +45,9 @@ export async function cmdQuery(
       return err(ERR_PLAN_FILE_CORRUPTED);
     }
     if (!plan) return err("plan_not_found");
+    // FR-PLAN-0003 — report statuses derived from the stored steps; the file is not written
+    const shapeErr = normalizePlan(plan);
+    if (shapeErr) return err(shapeErr);
 
     if (!targetId || targetId === "entire_plan") {
       logger.info({ planFile }, "query entire_plan");

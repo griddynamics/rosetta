@@ -27,14 +27,14 @@ name: Rosetta Story Implementer
 #     gh/git operations in this workflow.
 
 on:
-  schedule:
-    - cron: '30 */3 * * *'
-    - cron: '0 3 * * *'
+  #schedule:
+  #  - cron: '30 */3 * * *'
+  #  - cron: '0 3 * * *'
   # Every issue activity type, unfiltered. The payload is ignored: the event is only a
   # doorbell and the job loads the whole board, so this also picks up a card the user
   # moved to Scheduled — board Status changes raise only the organization-scoped
   # projects_v2_item, which a repository workflow cannot subscribe to.
-  issues:
+  #issues:
   workflow_dispatch:
     inputs:
       agent:
@@ -44,6 +44,9 @@ on:
           - codex
           - claude
         default: codex
+
+permissions:
+  contents: read
 
 jobs:
   # ── Orchestrator ─────────────────────────────────────────────────────────────
@@ -277,10 +280,10 @@ jobs:
           permission-profile: rosetta-workspace-net
           # Mirrors the Claude branch's `--model sonnet --effort medium`. The tier ladder is
           # the one instructions/r3/core/agents/*.md already pairs, position by position:
-          # opus<->gpt-5.6-sol, sonnet<->gpt-5.6-terra, haiku<->gpt-5.6-luna. Effort is a
+          # opus<->gpt-6.1-sol, sonnet<->gpt-6-luna (effort one step higher), haiku<->gpt-6-luna. Effort is a
           # separate axis on Codex, so the `-medium` suffix form collapses to model+effort.
-          model: gpt-5.6-terra
-          effort: medium
+          model: gpt-6-luna
+          effort: high
           output-file: ${{ runner.temp }}/codex-final-message.md
           prompt: |
             Issue: #${{ matrix.issue_number }} — ${{ matrix.issue_title }}

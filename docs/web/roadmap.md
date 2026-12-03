@@ -34,12 +34,20 @@ permalink: /roadmap/
   </div>
 
   <div class="rm-group">
+    <div class="rm-label">Workflow Library</div>
+    <ul class="rm-list">
+      <li>17 structured workflows covering the full SDLC — from initialization to validation</li>
+      <li>43 skills spanning coding, testing, planning, research, security, and documentation</li>
+    </ul>
+  </div>
+
+  <div class="rm-group">
     <div class="rm-label">Cross-IDE Guardrails &amp; Advisories</div>
     <ul class="rm-list">
       <li>A hooks runtime enforces guardrails and advisories at the moment of action</li>
       <li>Self-reviewable dangerous-actions gate on destructive shell, file, and MCP operations — safe across worktrees and parallel sessions</li>
       <li>Advisory nudges for markdown placement, syntax/type/lint/format steps, and stray module files</li>
-      <li>One input adapter normalizes Claude Code, Cursor, Copilot, Codex, and Windsurf — author a hook once, run it everywhere</li>
+      <li>One input adapter normalizes Claude Code, Cursor, Copilot, Codex, Windsurf, and Antigravity — author a hook once, run it everywhere</li>
     </ul>
   </div>
 
@@ -101,8 +109,6 @@ permalink: /roadmap/
   <div class="rm-group">
     <div class="rm-label">Workflows &amp; Skills</div>
     <ul class="rm-list">
-      <li>14+ structured workflows covering the full SDLC — from initialization to validation</li>
-      <li>30 skills spanning coding, testing, planning, research, security, and documentation</li>
       <li>Every request auto-classified and routed to the right workflow</li>
       <li>Context loads progressively — agents get only what they need, when they need it</li>
       <li>Five-phase execution: Prepare, Research, Plan, Act, Validate</li>
@@ -133,7 +139,7 @@ permalink: /roadmap/
     <div class="rm-label">Developer Experience</div>
     <ul class="rm-list">
       <li>One-file bootstrap — single rule file gets any IDE connected</li>
-      <li>Works across 9 IDEs: Cursor, Claude Code, VS Code, Windsurf, JetBrains, Codex, Antigravity, OpenCode</li>
+      <li>Works across 8 IDEs: Cursor, Claude Code, VS Code, Windsurf, JetBrains, Codex, Antigravity, OpenCode</li>
       <li>CLI with dry-run, offline mode, and fast incremental updates</li>
       <li>Works with any MCP-compatible tool — present and future</li>
     </ul>

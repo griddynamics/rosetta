@@ -36,8 +36,8 @@ describe("planToolDef.run — no subcommand returns help", () => {
     expect(result.ok).toBe(true);
     const res = result.result as { subcommands?: unknown[] };
     expect(Array.isArray(res.subcommands)).toBe(true);
-    // FR-PLAN-0016 — help has 9 subcommand entries
-    expect((res.subcommands as unknown[]).length).toBe(9);
+    // FR-PLAN-0016 — help has 10 subcommand entries (incl. move)
+    expect((res.subcommands as unknown[]).length).toBe(10);
   });
 });
 

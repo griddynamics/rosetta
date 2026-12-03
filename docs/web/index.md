@@ -121,7 +121,7 @@ permalink: /
       <div class="adds-num">4</div>
       <div class="adds-body">
         <strong>Request classification and source of truth.</strong>
-        Agents treat every request the same. Rosetta auto-classifies each request into one of thirteen workflow types — coding, security review, testing, research, requirements, modernization, and others — loading entirely different instructions for each. The agent maintains requirements traceability instead of mixing everything together.
+        Agents treat every request the same. Rosetta auto-classifies each request into one of fifteen request types — coding, security review, testing, research, requirements, modernization, and others — loading entirely different instructions for each. The agent maintains requirements traceability instead of mixing everything together.
       </div>
     </div>
 
@@ -169,7 +169,7 @@ permalink: /
       <div class="adds-num">10</div>
       <div class="adds-body">
         <strong>One investment, every AI tool.</strong>
-        Works across Cursor, Claude Code, VS Code, JetBrains, Codex, Windsurf, and more. Write instructions once. Three layers merge at runtime — core, organization, project — so teams customize without forking. Version-controlled with instant rollback.
+        Works across Cursor, Claude Code, VS Code, JetBrains, Codex, Windsurf, and more. Write instructions once. Organizations add their own instructions in a customization root and build plugins with <code>--customizations</code>, no fork. Version-controlled with instant rollback.
       </div>
     </div>
 
@@ -263,7 +263,7 @@ claude plugin install rosetta@rosetta">Copy</button>
 https://github.com/griddynamics/rosetta
 
 <span class="qs-comment"># Standalone fallback</span>
-Download core-cursor-standalone-*.zip from the <a href="https://github.com/griddynamics/rosetta/releases/latest">latest release</a> and extract it into the repository.</pre>
+Download rosetta-cursor-standalone-&lt;version&gt;-&lt;date&gt;.zip from the <a href="https://github.com/griddynamics/rosetta/releases/latest">latest release</a> and extract it into the repository.</pre>
               <button class="qs-copy" data-copy="https://github.com/griddynamics/rosetta">Copy</button>
             </div>
           </div>
@@ -276,7 +276,7 @@ Download core-cursor-standalone-*.zip from the <a href="https://github.com/gridd
 https://github.com/griddynamics/rosetta
 
 <span class="qs-comment"># Standalone fallback</span>
-Download core-copilot-standalone-*.zip from the <a href="https://github.com/griddynamics/rosetta/releases/latest">latest release</a> and extract it into the repository.</pre>
+Download rosetta-copilot-standalone-&lt;version&gt;-&lt;date&gt;.zip from the <a href="https://github.com/griddynamics/rosetta/releases/latest">latest release</a> and extract it into the repository.</pre>
               <button class="qs-copy" data-copy="https://github.com/griddynamics/rosetta">Copy</button>
             </div>
           </div>
@@ -285,7 +285,7 @@ Download core-copilot-standalone-*.zip from the <a href="https://github.com/grid
           <div class="qs-content" data-tab-content="codex">
             <p class="qs-content-hint">Extract the standalone Codex plugin package into the repository, then enable hooks. Deep links: <a href="{{ '/docs/plugins/#codex' | relative_url }}">Plugins</a>, <a href="{{ '/docs/installation/#plugin-based-installation' | relative_url }}">Installation</a>.</p>
             <div class="qs-code-wrap">
-              <pre class="qs-code">Download core-codex-*.zip from the <a href="https://github.com/griddynamics/rosetta/releases/latest">latest release</a> and extract it into the repository.
+              <pre class="qs-code">Download rosetta-codex-&lt;version&gt;-&lt;date&gt;.zip from the <a href="https://github.com/griddynamics/rosetta/releases/latest">latest release</a> and extract it into the repository.
 
 <span class="qs-prompt">$</span> codex features enable hooks</pre>
               <button class="qs-copy" data-copy="codex features enable hooks">Copy</button>
@@ -296,7 +296,7 @@ Download core-copilot-standalone-*.zip from the <a href="https://github.com/grid
           <div class="qs-content" data-tab-content="antigravity">
             <p class="qs-content-hint">Extract the standalone Antigravity plugin package into the workspace plugin folder. One plugin serves Antigravity 2.0, CLI, and IDE. Deep links: <a href="{{ '/docs/plugins/#antigravity' | relative_url }}">Plugins</a>, <a href="{{ '/docs/installation/#plugin-based-installation' | relative_url }}">Installation</a>.</p>
             <div class="qs-code-wrap">
-              <pre class="qs-code">Download core-antigravity-*.zip from the <a href="https://github.com/griddynamics/rosetta/releases/latest">latest release</a> and extract it into .agents/plugins/rosetta/ at the workspace root.
+              <pre class="qs-code">Download rosetta-antigravity-&lt;version&gt;-&lt;date&gt;.zip from the <a href="https://github.com/griddynamics/rosetta/releases/latest">latest release</a> and extract it into .agents/plugins/rosetta/ at the workspace root.
 
 <span class="qs-comment"># All workspaces instead of one</span>
 ~/.gemini/config/plugins/rosetta/</pre>
@@ -306,7 +306,7 @@ Download core-copilot-standalone-*.zip from the <a href="https://github.com/grid
 
           <!-- Tab: Windsurf -->
           <div class="qs-content" data-tab-content="windsurf">
-            <p class="qs-content-hint">Add Rosetta MCP to Devin (Windsurf), then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#windsurf' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport' | relative_url }}">Installation</a>.</p>
+            <p class="qs-content-hint">Add Rosetta MCP to Devin (Windsurf), then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#step-1-connect-rosetta-mcp' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport-mcp-optional' | relative_url }}">Installation</a>.</p>
             <div class="qs-code-wrap">
               <pre class="qs-code">{
   "mcpServers": {
@@ -324,7 +324,7 @@ Bootstrap rule destination:
 
           <!-- Tab: OpenCode -->
           <div class="qs-content" data-tab-content="opencode">
-            <p class="qs-content-hint">Add Rosetta MCP to OpenCode, then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#opencode' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport' | relative_url }}">Installation</a>.</p>
+            <p class="qs-content-hint">Add Rosetta MCP to OpenCode, then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#step-1-connect-rosetta-mcp' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport-mcp-optional' | relative_url }}">Installation</a>.</p>
             <div class="qs-code-wrap">
               <pre class="qs-code">{
   "mcp": {
@@ -344,7 +344,7 @@ AGENTS.md</pre>
 
           <!-- Tab: JetBrains Junie -->
           <div class="qs-content" data-tab-content="junie">
-            <p class="qs-content-hint">Add Rosetta MCP in Junie settings, then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#jetbrains-junie' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport' | relative_url }}">Installation</a>.</p>
+            <p class="qs-content-hint">Add Rosetta MCP in Junie settings, then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#step-1-connect-rosetta-mcp' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport-mcp-optional' | relative_url }}">Installation</a>.</p>
             <div class="qs-code-wrap">
               <pre class="qs-code">{
   "mcpServers": {
@@ -362,7 +362,7 @@ Bootstrap rule destination:
 
           <!-- Tab: Other MCP Client -->
           <div class="qs-content" data-tab-content="other-mcp">
-            <p class="qs-content-hint">Use the Rosetta HTTP MCP endpoint in any MCP-compatible IDE or coding agent without a Rosetta plugin path. Add the bootstrap rule to that tool's project instruction file. Deep links: <a href="{{ '/docs/mcps/' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport' | relative_url }}">Installation</a>.</p>
+            <p class="qs-content-hint">Use the Rosetta HTTP MCP endpoint in any MCP-compatible IDE or coding agent without a Rosetta plugin path. Add the bootstrap rule to that tool's project instruction file. Deep links: <a href="{{ '/docs/mcps/' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport-mcp-optional' | relative_url }}">Installation</a>.</p>
             <div class="qs-code-wrap">
               <pre class="qs-code">https://mcp.rosetta.griddynamics.net/mcp
 
@@ -528,7 +528,7 @@ Download mcp-files-mode.md and place it in your IDE or agent's project instructi
 </script>
 
 <div class="qs-note" style="margin-bottom:2.2rem">
-  Agent-agnostic by design. Use frontier-class models (<strong>Claude Sonnet 5</strong>, <strong>GPT-5.6-terra-medium</strong>, <strong>Gemini 3.7 Flash</strong>) or better for best results.
+  Agent-agnostic by design. Use frontier-class models (<strong>Claude Sonnet 5.5</strong>, <strong>GPT-6-luna-high</strong>, <strong>Gemini 3.8 Flash</strong>) or better for best results.
 </div>
 
 <!-- ===== WITHOUT vs WITH ROSETTA ===== -->
@@ -805,7 +805,7 @@ Download mcp-files-mode.md and place it in your IDE or agent's project instructi
 <div class="rm-feedback" style="margin-top:3rem;flex-direction:column;align-items:flex-start;gap:.75rem">
   <div class="rm-feedback-text">
     <strong>Want the full picture?</strong>
-    <p>Key concepts, session lifecycle, three-layer architecture, workflow patterns, and everything else in one place.</p>
+    <p>Key concepts, session lifecycle, customization roots, workflow patterns, and everything else in one place.</p>
   </div>
   <div class="rm-feedback-actions">
     <a href="{{ '/docs/introduction/' | relative_url }}" class="rm-feedback-btn rm-feedback-btn--lg">Docs</a>

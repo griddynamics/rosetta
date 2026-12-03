@@ -32,7 +32,7 @@ Rosetta-guided work follows five phases: **Prepare** (load guardrails and contex
 
 ## Skills
 
-Reusable units of work the AI loads on demand. Workflows pick them for you, and most can also be called by name.
+Reusable units of work the AI loads on demand. For small to medium tasks, use skills directly. Workflows pick them for you, and most can also be called by name.
 
 **Let Rosetta decide**
 
@@ -111,6 +111,8 @@ Reusable units of work the AI loads on demand. Workflows pick them for you, and 
 
 ## [Top Workflows](/rosetta/docs/usage-guide/#workflows)
 
+Workflows cost more to run. Use them for large areas of work: an entire feature, or several related features at once. Expect them to work for hours.
+
 1. `coding-flow`: AI creates features, fixes defects, and performs refactoring, everything end-to-end. AI performs discovery, design, specs and a plan, user review, then AI implements and runs separate review and validation passes (including running application). Most useful for medium to large coding tasks, and for controlled component-by-component migration/modernization work.
 2. `requirements-authoring-flow`: AI works with user and raw artifacts to define entire-application requirements. AI discovers context and existing constraints, captures intent, drafts atomic requirement units, validates them, and finalizes traceability artifacts. This is the most efficient use of coding agents. Requirements then Coding.
 3. `security-flow`: AI runs an authorized, evidence-preserving security review through mandatory specialist subagents. It gates secret-bearing files before source ingestion, bounds active testing to approved pre-production targets, independently reviews evidence, and prepares concise inputs for a later coding flow without starting remediation.
@@ -148,7 +150,7 @@ Rosetta is designed to not see your source code or IP. It only serves knowledge 
 
 | Option                              | Best for                                                                       |
 | ----------------------------------- | ------------------------------------------------------------------------------ |
-| **[Plugins](/rosetta/docs/plugins/)** — recommended | Everyone with a supported IDE (Claude Code · Cursor · Copilot · Codex). Files install locally — no server, no live connection needed. |
+| **[Plugins](/rosetta/docs/plugins/)** — recommended | Everyone with a supported IDE (Claude Code · Cursor · Copilot · Codex · Antigravity). Files install locally — no server, no live connection needed. |
 | **[Hosted MCP](/rosetta/docs/mcps/)** — evaluation only | Try Rosetta with zero setup, or use any other MCP-compatible agent (Devin/Windsurf · Junie · OpenCode). Public demo endpoint — do not point production or sensitive repos at it. |
 | **[Self-hosted MCP](/rosetta/docs/deployment/)** — optional | MCP in production: your own MCP server and RAGFlow inside your perimeter. Only needed if you specifically require centrally-managed, always-fresh instructions with nothing copied into repos — most teams don't. |
 
@@ -210,6 +212,7 @@ Works with any other IDE too — via a plugin where supported, via MCP otherwise
 | Use Rosetta day to day | [User Guide](/rosetta/user-guide/) |
 | Set up Rosetta | [Quick Start](/rosetta/docs/quickstart/) |
 | Install as a plugin (recommended) | [Plugins](/rosetta/docs/plugins/) |
+| Customize Rosetta for your organization | [Build customized plugins](/rosetta/docs/plugins/#build-customized-plugins) |
 | Connect over MCP (optional, secondary) | [MCPs](/rosetta/docs/mcps/) |
 | Configure your coding-agent workspace | [Configuration](/rosetta/docs/configuration/) |
 | Understand what Rosetta is and how to think about it | [Overview](/rosetta/docs/overview/) |
@@ -223,6 +226,8 @@ Works with any other IDE too — via a plugin where supported, via MCP otherwise
 | Self-host MCP for my organization (optional, rare) | [Deployment](/rosetta/docs/deployment/) |
 
 ## Contributing
+
+Use Rosetta plugins to develop Rosetta.
 
 Contributions welcome. See [Contributing](/rosetta/docs/contributing/) for workflow and expectations.
 

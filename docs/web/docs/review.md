@@ -23,7 +23,7 @@ Every PR, regardless of type:
 - **No secrets or credentials.** No PII, API keys, passwords, tokens in code or config.
 - **Dangerous actions assessed.** Irreversible, destructive, or high-blast-radius changes require explicit justification.
 
-For the full author checklist, see [Contributing — Pull Request Checklist](/rosetta/docs/contributing/#pull-request-checklist).
+For the full author checklist, see the [pull request template](https://github.com/griddynamics/rosetta/blob/main/.github/PULL_REQUEST_TEMPLATE.md).
 
 ---
 
@@ -69,9 +69,10 @@ Instructions (skills, agents, workflows, rules, templates) define how AI agents 
 ### Agent and Tool Agnosticism
 
 - **No hardcoded tool names.** Instructions must not reference specific MCPs and tools, unless those are commonly available. Additionally, use [command aliases](/rosetta/docs/architecture/#command-aliases) (`USE SKILL …`, `APPLY PHASE …`, `READ RULE …`) or describe the action generically.
-- **No IDE-specific logic.** Instructions work across Cursor, Claude Code, VS Code, JetBrains, Codex, and any MCP-compatible agent. If a PR introduces IDE-specific behavior, it must be justified and isolated. Target models: Sonnet, Opus, GPT-5.6-terra, GPT-5.6-terra, Gemini-3.1-Pro.
+- **No IDE-specific logic.** Instructions work across Cursor, Claude Code, VS Code, JetBrains, Codex, and any MCP-compatible agent. If a PR introduces IDE-specific behavior, it must be justified and isolated. Target models: Sonnet, Opus, GPT-6.1-Sol, GPT-6-luna, Gemini-4-Argon, Gemini-3.8-Flash.
 - **No hardcoded paths or env vars.** Unless the instruction explicitly manages configuration, paths and environment details belong in setup docs or deployment config.
 - **Flexible over rigid.** Prefer solutions that adapt to task complexity. Avoid brittle assumptions about project structure, language, or toolchain.
+- **User experience.** Verify user experience is nice and expected: AI asks questions, helps to get better information, does not bombard with tool approval requests, etc.
 
 ### Quality and Form
 
@@ -136,7 +137,7 @@ When a PR is generated or co-authored by AI:
 
 ## Related Docs
 
-- [Contributing](/rosetta/docs/contributing/) — PR workflow, author checklist
+- [Contributing](/rosetta/docs/contributing/) — PR workflow and contribution rules
 - [Developer Guide](/rosetta/docs/developer-guide/) — repo navigation, where to change what
 - [Architecture](/rosetta/docs/architecture/) — system structure, components, data flow
 - [Overview](/rosetta/docs/overview/) — terminology, key concepts

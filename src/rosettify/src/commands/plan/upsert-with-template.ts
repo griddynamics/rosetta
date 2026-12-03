@@ -10,6 +10,7 @@ import { renderTemplate, parsePhaseSteps } from "./templates/render.js";
 import { cmdUpsert } from "./upsert.js";
 import type { PlanWriteResult } from "./output.js";
 import { ERR_INVALID_TEMPLATE } from "./errors.js";
+import { validateStepsShape } from "./core.js";
 
 // FR-PLAN-0031 — input schema for upsert-with-template
 export const upsertWithTemplateInputSchema = {
@@ -63,6 +64,9 @@ export async function cmdUpsertWithTemplate(
     logger.warn({ templateName, error: parsed.error }, "phase-steps parse failed");
     return err(parsed.error);
   }
+  // FR-PLAN-0015 — check the caller's steps before merging, so an error index matches what the caller sent
+  const shapeErr = validateStepsShape(parsed.steps, phaseId);
+  if (shapeErr) return err(shapeErr, true);
   const phase = rendered.rendered as { steps: unknown[] };
   phase.steps.push(...parsed.steps);
 
