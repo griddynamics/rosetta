@@ -16,6 +16,7 @@ For each method file:
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -31,7 +32,7 @@ REPOS = ["saleor", "saleor-dashboard", "react-storefront"]
 SKILLS_LINE = {"small": "\n\nMUST USE SKILLS hitl, tech-specs.", "large": "\n\nMUST USE SKILLS hitl, tech-specs."}
 METHODS = {"baseline": ("01", "baseline-v1", "", ""), "grill-with-docs": ("02", "grill-v1", "/grill-with-docs", ""),
            "superpowers": ("03", "superpowers-v1", "/superpowers:brainstorming", ""), "spec-kit": ("04", "speckit-v1", "/speckit-specify", ""),
-           "aws-ai-dlc": ("05", "aidlc-v1", "/aidlc feature", ""), "rosetta": ("06", "rosetta-v1", "/coding-flow", ""),
+           "aws-ai-dlc": ("05", "aidlc-v1", "/aidlc feature", ""), "rosetta": ("06", "rosetta-v1", "/coding-flow", {"small": "\n\nNo HITL, fully autonomous.", "large": ""}),
            "rosetta-light": ("07", "rosetta-light-v1", "", {t: v + "\n\nUSE ROSETTA SUBAGENTS." for t, v in SKILLS_LINE.items()}),
            "rosetta-skills": ("08", "rosetta-skills-v1", "", SKILLS_LINE)}
 FILES = {"rosetta": "rosetta-flow.md"}   # method key -> file name, where they differ
@@ -135,6 +136,7 @@ def check_method(key, bench, stub, prompts):
         run = SANDBOX / "runs" / task / key
         runs[task] = run
         for b in blocks(p, "bash"):
+            command = adapt(b, bench, stub, run)
             if "session-usage.py" in b:             # fake what the agent and the session would have written
                 row = json.dumps({"type": "assistant", "timestamp": "2026-10-20T12:05:00Z", "sessionId": "check",
                                   "message": {"model": "claude-sonnet-5-5", "role": "assistant", "content": [],
@@ -142,7 +144,10 @@ def check_method(key, bench, stub, prompts):
                 script.append(f'mkdir -p "{bench}/run-output" && echo diff > "{bench}/run-output/saleor.diff" && echo r > "{bench}/run-output/agent-report.md"\n'
                               'P="$CLAUDE_CONFIG_DIR/projects/$(echo "$BENCH_DIR" | tr / -)"; mkdir -p "$P"; '
                               f"echo '{row}' > \"$P/check.jsonl\"")
-            script.append(adapt(b, bench, stub, run))
+                if key == "rosetta" and task == "small":
+                    # The Curiocity save evaluator runs step 10 in Bash with step 1's exported variables.
+                    command = "bash -c " + shlex.quote(command)
+            script.append(command)
         texts = blocks(p, "text")
         want_t0 = (t0cmd + " " if t0cmd else "") + prompts[task] + (t0end[task] if isinstance(t0end, dict) else t0end)
         if want_t0 not in texts:

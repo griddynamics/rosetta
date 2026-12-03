@@ -34,7 +34,20 @@ on:
           - vanilla
           - vanilla-full
           - rosetta
+          - saleor-benchmark
         default: all
+      benchmark_rosetta_flow:
+        description: 'Saleor only: Rosetta Flow, small task, Claude Code, Sonnet 5.5 Medium, one trial'
+        type: boolean
+        default: true
+      benchmark_mode:
+        description: 'Saleor only: check runner readiness without model calls, or execute one paid trial'
+        type: choice
+        required: true
+        default: check
+        options:
+          - check
+          - execute
       trials:
         description: 'Repeats per case (--repeats)'
         type: string
@@ -78,6 +91,7 @@ concurrency:
 
 jobs:
   e2e:
+    if: inputs.suite != 'saleor-benchmark'
     runs-on: ubuntu-latest
     # Covers the default matrix: 3 cases x trials(1) x timeout_sec(1800s) = 90m of
     # trial budget, plus setup/build/upload. Raise it for larger trials/timeout_sec.
@@ -396,3 +410,174 @@ jobs:
       - name: Reflect Curiocity gate outcome
         if: always()
         run: exit "${CURIOCITY_EXIT:-1}"
+
+  saleor_check:
+    if: inputs.suite == 'saleor-benchmark'
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: rosetta-benchmarks/saleor/curiocity
+    name: Offline benchmark checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Validate benchmark selection
+        working-directory: .
+        env:
+          ROSETTA_FLOW: ${{ inputs.benchmark_rosetta_flow }}
+          AGENT: ${{ inputs.agent }}
+        run: |
+          if [[ "$ROSETTA_FLOW" != true || "$AGENT" != claude-code ]]; then
+            echo "::error::Select Rosetta Flow and agent=claude-code for the Saleor benchmark."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check the case and method
+        run: |
+          node build-case.mjs --check
+          node setup.mjs --plan > "$RUNNER_TEMP/scc06-plan.json"
+          jq -e '.run_id == "S-CC-06" and .model == "claude-sonnet-5-5" and .start_tag == "rosetta-v1"' \
+            "$RUNNER_TEMP/scc06-plan.json"
+          jq -e '.agents == ["claude-code"] and .repeats == 1' cases/S-CC-06-rosetta-flow/config.json
+          jq -e '.codingagents["claude-code"].args | index("--model") as $i |
+            $i != null and .[$i + 1] == "claude-sonnet-5-5"' curiocity.json
+      - name: Run offline suites
+        run: |
+          for suite in test/run-*.mjs; do
+            node "$suite"
+          done
+          python3 -m unittest discover -s test -p 'test_hosted_evidence.py'
+
+  saleor_benchmark:
+    name: Hosted Saleor setup / ${{ inputs.benchmark_mode }}
+    needs: saleor_check
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: rosetta-benchmarks/saleor/curiocity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      # The checked-in 0.2.7 engine does not support this case's controller and
+      # claude-cli provider. Pin the compatible engine, including CI OAuth support.
+      - name: Checkout the benchmark Curiocity engine
+        uses: actions/checkout@v5
+        with:
+          ref: 0c8a7a7d0372cf4e06ecdc9f5af87c18538f5a4d
+          path: .scc06-engine
+          persist-credentials: false
+      - name: Check runner prerequisites
+        run: |
+          [[ "$RUNNER_OS" == Linux && "$RUNNER_ENVIRONMENT" == github-hosted ]]
+          [[ "$(node -v)" == v24.* ]]
+          docker info --format '{{.OSType}}' | grep -qx linux
+          docker compose version
+          command -v google-chrome
+          command -v corepack >/dev/null || npm install --global corepack@0.34.5
+          corepack enable
+      - name: Build the benchmark engine
+        run: |
+          engine="$GITHUB_WORKSPACE/.scc06-engine/src/curiocity"
+          (cd "$engine" && npm ci && npm run build)
+          echo "CURIOCITY_CLI=$engine/dist/cli.js" >> "$GITHUB_ENV"
+      - name: Install pinned Claude Code and isolate results
+        run: |
+          env_dir="$HOME/saleor-benchmark/envs/rosetta"
+          mkdir -p "$env_dir/claude" "$HOME/saleor-judge" "$HOME/.claude"
+          npm install --prefix "$env_dir/cli" --no-audit --no-fund @anthropic-ai/claude-code@2.1.305
+          "$env_dir/cli/node_modules/.bin/claude" --version | grep -Fx '2.1.305 (Claude Code)'
+          echo "$env_dir/cli/node_modules/.bin" >> "$GITHUB_PATH"
+          results=$(mktemp -d "$RUNNER_TEMP/scc06-results.XXXXXX")
+          mkdir "$results/judge"
+          {
+            echo "BENCH_JUDGE_JSON_DIR=$results/judge"
+            echo "BENCH_COLLECT_RESULTS_OUT=$results/summary.md"
+            echo "BENCH_COLLECT_RESULTS_CSV=$results/runs.csv"
+          } >> "$GITHUB_ENV"
+      - name: Configure Claude profiles and install Rosetta
+        run: |
+          export CLAUDE_CONFIG_DIR="$HOME/saleor-benchmark/envs/rosetta/claude"
+          python3 - "$GITHUB_WORKSPACE/rosetta-benchmarks/saleor/methods/rosetta-flow.md" "$CLAUDE_CONFIG_DIR" <<'PY'
+          import json, re, sys
+          from pathlib import Path
+          method, profile = map(Path, sys.argv[1:])
+          match = re.search(r'''cat > "\$CLAUDE_CONFIG_DIR/settings.json" <<'JSON'\n(.*?)\nJSON''', method.read_text(), re.S)
+          if not match:
+              raise SystemExit('Claude settings block missing from method')
+          json.loads(match[1])
+          (profile / 'settings.json').write_text(match[1] + '\n')
+          for config, workspace in [(profile / '.claude.json', Path.home() / 'saleor-benchmark'),
+                                    (Path.home() / '.claude.json', Path.home() / 'saleor-judge')]:
+              state = json.loads(config.read_text()) if config.exists() else {}
+              state['hasCompletedOnboarding'] = True
+              state.setdefault('projects', {}).setdefault(str(workspace.resolve()), {})['hasTrustDialogAccepted'] = True
+              config.write_text(json.dumps(state) + '\n')
+          PY
+          git clone -q --branch v3.1.17 https://github.com/griddynamics/rosetta "$HOME/saleor-benchmark/envs/rosetta/src"
+          git -C "$HOME/saleor-benchmark/envs/rosetta/src" checkout -q 6215332c
+          claude plugin marketplace add "$HOME/saleor-benchmark/envs/rosetta/src"
+          claude plugin install rosetta@rosetta
+          claude plugin list --json | jq -e '[.[] | select(.id == "rosetta@rosetta" and .enabled and .version == "3.1.17")] | length == 1' >/dev/null
+      - name: Validate both Curiocity cases
+        run: |
+          node "$CURIOCITY_CLI" validate --config curiocity.json --source cases
+          (cd judge && node "$CURIOCITY_CLI" validate --config judge.json --source cases)
+          node "$CURIOCITY_CLI" run --config curiocity.json --source cases \
+            --case S-CC-06-rosetta-flow --agent claude-code --repeats 1 --dry-run
+      - name: Check Claude authentication without sending a prompt
+        if: inputs.benchmark_mode == 'execute'
+        env:
+          CURIOCITY_CLAUDE_CI_OAUTH: '1'
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.SCC06_CLAUDE_OAUTH_TOKEN }}
+        run: |
+          : "${CLAUDE_CODE_OAUTH_TOKEN:?Set the SCC06_CLAUDE_OAUTH_TOKEN Actions secret}"
+          [[ -z "${ANTHROPIC_API_KEY:-}" && -z "${ANTHROPIC_AUTH_TOKEN:-}" ]]
+          env -u CLAUDE_CONFIG_DIR claude auth status --json | jq -e '.loggedIn == true' >/dev/null
+          CLAUDE_CONFIG_DIR="$HOME/saleor-benchmark/envs/rosetta/claude" claude auth status --json | jq -e '.loggedIn == true' >/dev/null
+      - name: Set up the Saleor stack and check isolation
+        run: |
+          node setup.mjs > "$RUNNER_TEMP/scc06-setup.log" 2>&1 || {
+            cat "$RUNNER_TEMP/scc06-setup.log"
+            exit 1
+          }
+          tail -n 1 "$RUNNER_TEMP/scc06-setup.log" | grep -E '^setup OK:'
+      - name: Run S-CC-06 once
+        id: trial
+        if: inputs.benchmark_mode == 'execute'
+        env:
+          CURIOCITY_CLAUDE_CI_OAUTH: '1'
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.SCC06_CLAUDE_OAUTH_TOKEN }}
+        run: |
+          node "$CURIOCITY_CLI" run --config curiocity.json --source cases \
+            --case S-CC-06-rosetta-flow --agent claude-code --repeats 1 \
+            --out "$RUNNER_TEMP/scc06-engine" > "$RUNNER_TEMP/scc06-engine.log" 2>&1
+      - name: Verify the current trial and stage its evidence
+        id: verify
+        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
+        run: |
+          python3 ci/verify-run.py --engine-out "$RUNNER_TEMP/scc06-engine" \
+            --engine-log "$RUNNER_TEMP/scc06-engine.log" --artifact-dir "$RUNNER_TEMP/scc06-evidence"
+      - name: Upload current trial evidence
+        if: ${{ !cancelled() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure') }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: S-CC-06-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/scc06-evidence/
+          if-no-files-found: error

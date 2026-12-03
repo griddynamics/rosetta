@@ -331,7 +331,7 @@ The prompts are short on purpose, like a real ticket, so agents will also ask th
 
   Example: the agent asks "How does the dashboard learn the viewer is a superuser?" and offers "Add User.isSuperuser". Row 36 answered "add a `User.isSuperuser` field?" with "Yes, an owner-only field …". The reply is: "Add a new `User.isSuperuser` field. It is owner-only: it is visible only on the viewer's own account. The dashboard reads it and shows the birthday only when it is true." 
 - **Never change an answer already given in a run.** If one was wrong, add a note and discuss it with the team.
-- **Questions in no table: the agent's own recommended option.** To keep runs equal (apples to apples), the assistant does not invent a product decision of its own. The answer is the option the agent marks "(Recommended)", with all of that option's own description, written as a direct answer to the question (rule above), unless a table answer contradicts it (then the table wins, and the answer says so). It is added right away as an extra row (Q&A only), so every later run gets the same decision. If the agent offers no recommended option, the operator decides. An assumption the agent asks to confirm counts as its proposal. Reading a row more broadly than its text (for example hidden #5 "everywhere" → also the staff dashboard), or borrowing a decision another run made for a different question, is inventing a decision: don't.
+- **Questions in no table: the agent's own recommended option** (manual runs; automated runs: section 5, "Automated runs (Curiocity)"). To keep runs equal (apples to apples), the assistant does not invent a product decision of its own. The answer is the option the agent marks "(Recommended)", with all of that option's own description, written as a direct answer to the question (rule above), unless a table answer contradicts it (then the table wins, and the answer says so). It is added right away as an extra row (Q&A only), so every later run gets the same decision. If the agent offers no recommended option, the operator decides. An assumption the agent asks to confirm counts as its proposal. Reading a row more broadly than its text (for example hidden #5 "everywhere" → also the staff dashboard), or borrowing a decision another run made for a different question, is inventing a decision: don't.
 - **Answer only what was asked.** Don't add decisions the agent didn't ask about, and don't hint at hidden questions.
 - **Not asked = not a defect.** If an agent didn't ask and chose something else that is still reasonable, it is not a mistake. Applies to section 4, running the task. Does not apply to the section 6 diff judge, which uses its own prompt.
 - Mark these questions as `extra` in the run report; they don't count as hidden questions.
@@ -591,6 +591,8 @@ Then run the isolation check (3.5) and start a **new** agent session in the meth
 
 ### Steps
 
+For the automated S-CC-06 run, follow [Automated runs (Curiocity)](#automated-runs-curiocity). All manual runs use the steps below.
+
 1. Reset (above) and pass the isolation check (3.5). Check the runner, model and effort (section 2). Confirm the method is active, e.g. ask what it can do and check that it lists its own workflows. If it isn't active, reset and retry; this is not a scored failure. **When the checks pass, `/exit` and start the agent again WITHOUT the cleanup lines** (the cleanup of old session logs and `run-output/` runs once, in the first start only; running it again would delete the logs of this run). This is a NEW session, never `--continue`: its purpose is a clean context, with none of the checks in it. The task is sent as the first message of that second session. The in-session checks are `/model`, `/skills`, `/hooks` or `/plugin`; the "Context loaded using Rosetta" message is not a check, because it appears only after the first message (when the skills and hooks load), and nothing is sent before T0.
 2. **Start the timer** and send the task prompt (T0).
 3. Don't interrupt or help the agent. Send only method steps when the method asks for them.
@@ -602,6 +604,83 @@ Then run the isolation check (3.5) and start a **new** agent session in the meth
 9. Send the post-implementation prompt (below). **Only now, never in advance.**
 10. Save usage at the end, straight from the runner, with `/usage` in both. Claude Code's `/usage` shows tokens by model, time, code changes, its plan limits, and a cost estimate in USD at list price. Copilot CLI's shows the session's usage counted in AI credits, its billing unit, and gives no dollar cost. Use `/context` in both for the context used. Paste the raw T1 and T2 values into Appendix A of the run report. Don't recompute them. **`/usage` is cumulative for the whole session in both runners**, never per step: the T1 reading holds everything up to the first "done", the T2 reading everything up to the end. The cost of the follow-up phase is the difference (T2 − T1, computed and labelled as computed). If there was no agent work after T1 (e.g. only the operator's own check), T2 = the last reading taken after the last agent work; a later reading with the same total is the same value. In the data block, the token fields are the sum over all the models listed in `/usage` (main model, every subagent model, runner-internal model, as the runner shows them), never one row and never the session-log totals from `tokens.md` (the log can miss subagent calls); `t*_cost_usd` (Claude Code) or `t*_ai_credits` (Copilot CLI) is the runner's total. Both runners also run `saleor/scripts/session-usage.py` on the session log; it writes `<RUN_DIR>/tokens.md` with tokens by model for both runners (tokens per model, per agent and subagent, per operator message, before / after T1, tool / skill / subagent calls). This shows where the tokens went, not only how many. It reads Claude Code's and Copilot CLI's logs and reports them in the same columns. **Real size of the change.** `/usage` does not show it: Claude Code's "Code changes" line and Copilot's "Changes" line count only the lines written with the main agent's own edit tools, so they miss shell edits, generators and codegen (migrations, `*.generated.*`, schema regeneration) and everything the subagents wrote. They are never reported as the size of the change. Measure it from the saved `<repo>.diff` files: per repo, `git apply --numstat <repo>.diff`, run from outside the repo folder (inside a repo subfolder it prints nothing); sum files, lines added and lines removed. Report two sets: all files, and "code and tests only", which leaves out `*.generated.*`, schema files (`schema-main.graphql`, `saleor/graphql/schema.graphql`), locale and messages JSON files, the spec and plan documents under `docs/superpowers/`, and tool-written `CLAUDE.md` files. Put the table in section 2 of the run report, together with the usage by model table (not in an appendix), and quote the counter value from `/usage` beside it as "what the runner counted".
 11. Fill the run report `<RUN_DIR>/report.md`, copied from the template for the [small](./saleor/templates/run-report-small.md) or [large](./saleor/templates/run-report-large.md) task. All numbers go into its data block at the top; definitions and measurement rules are in [templates/README.md](./saleor/templates/README.md). Update the status in EXPERIMENTS.md.
+
+### Automated runs (Curiocity)
+
+Curiocity runs S-CC-06 (Rosetta Flow, Claude Code, small task) in an interactive PTY. From the repository root, run:
+
+```bash
+cd rosetta-benchmarks/saleor/curiocity
+node setup.mjs                                              # method steps 1-4, isolation check
+node "$CURIOCITY_CLI" run --config curiocity.json --source cases   # CURIOCITY_CLI = path to Curiocity's dist/cli.js (see "Curiocity version")
+```
+
+- **The method file and BENCHMARKS.md stay the source**, read by `curiocity/lib/bench-source.mjs`
+  at both build time (`build-case.mjs` generates `prompt.md`/`qna.md`) and run time (the
+  controller reads the method's step 7/9 texts and section 4's tables live). `setup.mjs`
+  covers the method file's steps 1-4 before T0.
+  `controller.mjs` covers steps 5-9 (classify, answer, hidden-check, operator check, T2,
+  post prompt); the `save`/`report`/`after-run`/`finalize` evaluators cover step 10 and the
+  after-run checks.
+- **Pre-flight (`setup.mjs`).** Runs the isolation checks in method step 3, including the "no
+  MCP servers" check on `isolation.txt` (Curiocity's PTY session has no headless `init`
+  event to re-verify this from) and a D15 folder-trust check
+  (`hasTrustDialogAccepted:true` for the workspace in the method's own `.claude.json`).
+  Refuses to run with `ANTHROPIC_API_KEY` set (the agent must use the method's own Claude
+  Code login, and the keyless `claude-cli` helper roles must stay keyless). A dirty run
+  folder needs `BENCH_REPLACE=1`, not a CLI flag.
+- **A real PTY session**, not headless (Curiocity's P1: interactive is the code path that
+  actually loads plugins). `--dangerously-skip-permissions --model claude-sonnet-5-5`, the
+  method's `CLAUDE_CONFIG_DIR`, from the fixed workspace `~/saleor-benchmark`.
+- **Questions and classification:** the `checks/auto/*.md` prompts run through the
+  `claude-cli` keyless provider (`claude -p`, the user's own login) instead of API-keyed
+  calls. Every Stop with a final message goes to the case controller, which classifies it
+  with `classify-turn.md` and answers with `answer-questions.md`.
+  AskUserQuestion menus (rare in a No-HITL run) go to Curiocity's own
+  `workhorse` role instead, tagged afterwards by the controller with the same
+  `answer-questions.md` policy.
+- **T1/T2 usage is the typed `/usage` screen** (not `result` events — Curiocity's PTY
+  session has no stream-json events to read), parsed from its rounded values (e.g.
+  "287.0k"); the rounding is noted in the report. `t0`/`total_min` (gap-free, `agentPureMs`
+  from the controller's own event input, the protocol's "Time without the operator's gaps"
+  rule) and `context_end_pct` (read from `<ctrlDir>/statusline.json` at T2, the profile's
+  `captureStatusLine` output) are computed by the controller itself (S6 fix round), not
+  left to the trial's `trial.json`.
+- **The operator check runs `checks/execute/small-task-execute.md`** in driver
+  mode, through a separate `claude -p` session with Playwright MCP `@playwright/mcp@0.0.76`
+  and the `plugins/core-claude` plugin — the controller reads `result.md` and sends the text
+  from `followup.md` when a fix is needed.
+- **Curiocity version.** Until `curiocity@0.2.16` is published to npm (Issue 9 in the
+  migration report), `CURIOCITY_CLI` must point at a local `npm pack` of the engine
+  branch, installed under `~/saleor-benchmark/envs/curiocity/`
+  (`CURIOCITY_CLI=~/saleor-benchmark/envs/curiocity/node_modules/curiocity/dist/cli.js`);
+  the report notes this. The judge step starts its own nested run with the same variable;
+  without it, the judge falls back to `npx -y curiocity@0.2.16` and says so in report §8.
+- **Questions and approval stops.** For a question outside both answer tables, reply
+  `I don't have that information. Decide yourself.` For an approval or retry, reply
+  `No HITL, fully autonomous. Continue.` Count that reply as a method step.
+- **First-pass coverage.** At T1 the controller sends the read-only check for the hidden
+  questions the agent has yet to ask. The grader checks the agent’s answer and the code against the table and records
+  `asked`, `covered`, or `missed`
+  for each row in report section 3. When any are missed, send the required decisions
+  together in one follow-up. Count that message once and retain the T1 marks after fixes.
+  Continue with the operator check, including when every row was covered or asked.
+- **Helper usage.** Report helper-session costs separately in section 8 of the run report.
+
+### Operator check (small task)
+
+This check applies to the automated S-CC-06 case. The Curiocity controller starts the operator-check helper for the UI and API checks.
+
+Open [saleor/checks/execute/small-task-execute.md](./saleor/checks/execute/small-task-execute.md) and follow that file. Do not copy it into this document, and do not paste the test cases or the whole `result.md` into the agent session. A follow-up may quote a failed case.
+
+- When: after the one missed-question follow-up is done, or straight away when no row is missed, before T2. Again after each follow-up from this check, at most 3 times. That file writes the check result each time and the score only on its last run.
+- On FAIL the helper writes one follow-up to `followup.md`. The controller sends it to the active session. One message covers that failed run: what was seen, what was expected, the evidence path, and the cause of the failure. The cause is the reason that step failed, taken from that run's evidence: the saved page, the DOM, or the API response. Do not replace that cause with a guess from the agent's source code. Each message adds 1 to `followups`. After the third, if a case still fails, do not send another.
+- The check runs while the agent is idle. That time stays operator wait and is excluded from gap-free time. Do not message the agent only because the check finished.
+- "Tests pass locally" and "No manual cleanup needed" stay the template commands. This check does not cover them.
+- `BLOCKED` stops the UI verdict. Do not mark Done when rows as pass and do not invent a UI follow-up.
+- For S-CC-06, that file writes `operator_score`, `operator_merge_ready`, the strong point, and the weak point from the UI and API results.
+
+After the last operator check and any permitted follow-up, the controller records T2 and sends the step 9 post-implementation prompt. After the artifacts are saved, the after-run helper checks the local tests, cleanup, red flags and agent claims.
 
 ### Post-implementation prompt
 
@@ -715,6 +794,65 @@ For the assistant's understanding only; the judge prompt SCORE-DIFFS.md already 
 | 9 | B | Judge | Has the validator check the leaderboard, decides each objection, updates the JSON and runs the totals script. |
 | 10 | A | Assistant | Reads the run report template (`templates/run-report-small.md` or `templates/run-report-large.md`) and brings the data block of each run report to it: old judge fields are replaced by the template's fields. Writes the judge's results into them. |
 
+#### Automated sequence (Curiocity)
+
+S-CC-06 only (plan S8, D16-D23): a fifth `external` evaluator `judge`, run after `finalize`
+in the same S-CC-06 case (`rosetta-benchmarks/saleor/curiocity/evaluators/judge.mjs`),
+automates steps 1-3, 5-6, 8 and 10 of the Sequence table above for the run it just produced.
+Unchanged: SCORE-DIFFS.md, the self-challenge prompt and `score-diffs.py` (steps 4, 7,
+9 themselves — the judge's own rating, fix and validation — are still done by the judge session; only the operator's and assistant's parts around them are
+automated).
+
+- **Step 0.3** (verification subagent) runs first, in the same evaluator, on
+  `~/saleor-judge/<run_id>/` (the run's diffs + `agent-report.md`). It uses the §6 step-0.3
+  verification task with a JSON output contract: separate `checklist`, `decisions`
+  and `promises` arrays, with `id`, `item`, `status`, `evidence` and `explanation` per row.
+  The automation assigns `C1`, `C2`, etc. to section 4's "Done when" items and requires
+  each ID and item text exactly once. Only those checklist rows contribute to
+  `verified_in_code`: implemented / applicable checklist items. Partial items count
+  in the denominator only; not-applicable items count in neither. Decisions and promises
+  remain evidence, outside the fraction. Unknown statuses, missing/duplicate IDs or other
+  invalid output leave the metric blank with a specific report note. This counting scope
+  applies to structured automated verification; older Markdown fractions may have mixed
+  scopes and should not be compared without reviewing their source tables.
+  The raw reply, full CLI response and structured result are saved under `session/` as
+  `step03-verification-reply.md`, `step03-verification-response.json` and
+  `step03-verification.json`. The CLI schema is also checked locally before counting.
+  An archived Markdown reply can be inspected with `legacyChecklistVerification()`;
+  it explicitly reads only its Checklist section and never updates old reports automatically.
+  Offline regression tests: `node saleor/curiocity/test/run-verification-test.mjs`
+  and `node saleor/curiocity/test/run-judge-test.mjs` from `rosetta-benchmarks/`.
+- **Step 1** (judge-folder prep) is idempotent: the three repos are reset to `baseline-v1`
+  from `test-library/saleor-not-initialized-repos.zip` only if they are not already there,
+  and `task-<task>.md` is regenerated word for word from this file's section 4 every time.
+  D22: no separate `~/saleor-judge/claude` config dir and no `/login` step — the judge
+  session instead runs on the operator's own Claude Code login, isolated by launch flags
+  (`--setting-sources ""`, `--strict-mcp-config`, `--disable-slash-commands`, a `--settings`
+  layer with every built-in plugin disabled, `effortLevel: "xhigh"`,
+  `skipDangerousModePermissionPrompt: true`).
+- **Step 2** (first message) rates ONLY the run that was started; the `baseline` run's
+  diffs go in as the DELTA reference only (D16) — never rated, never a key in the judge's
+  JSON. The per-run "Already checked" and "Agent was directed with" lists are written by a
+  helper `claude -p` (Opus) that reads the run's own `report.md`.
+- **Step 3** is an interactive judge session (Opus, `xhigh`), started as a second, nested
+  Curiocity case (`saleor/curiocity/judge/`, D21) instead of by a human operator.
+- **Steps 5-6 and 8** are replaced by `judge-controller.mjs`, the nested case's controller:
+  it sends the fixed self-challenge text and, after the judge's fix, `Approved, continue.`
+  itself (D17) — no human approval. Every transition is gated deterministically on the
+  judge's own output JSON (it exists, parses, has `totals` for the rated run, and its mtime
+  is newer than the controller's last message), never on an LLM classification.
+- **Step 10** is the `judge` evaluator running `score-diffs.py` on the JSON and copying its
+  printed `judge_*` fields into the run's `report.md` data block.
+
+Known differences from a manual run: the judge rates the run alone, with the `baseline` run
+only as the DELTA reference, not together with the other methods of the same task × runner
+(decision-log D1) — its score is absolute by the rules but may not be directly comparable
+with a group session's scores; and the judge session uses the operator's own login with
+isolation flags instead of a separate `~/saleor-judge/claude` config directory (D22). D23:
+the judge is not part of the benchmark — its own cost and time are never added to the run's
+usage, the helper-cost note, or any data-block field; only a §8 note records the JSON path
+and the judge transcript's location.
+
 #### Self-challenge prompt
 
 ```text
@@ -780,6 +918,8 @@ rosetta-benchmarks/
     ├── judge/                                  # diff judge decision history (maintainers only)
     ├── methods/<method>.md                     # one file per method: setup + each run (small/large × Claude Code/Copilot)
     ├── templates/                              # run report templates + metric definitions (README.md)
+    ├── curiocity/                              # automated S-CC-06 case, controller, evaluators and judge
+    ├── checks/                                 # prompts and UI/API test cases for automated S-CC-06
     ├── runs/<task>/<runner>/<method>/          # one folder per run: report.md, agent-report.md, tokens.md, <repo>.diff (+ plan.md for Baseline)
     └── reports/                                # diff judge JSON, summary tables
 ```

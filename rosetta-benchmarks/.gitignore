@@ -1,3 +1,12 @@
 # Raw Claude Code session logs: large, and they contain local access tokens and passwords.
 # Keep them locally; commit only tokens.md (the breakdown made from them).
 saleor/runs/**/session/
+
+# S8: the nested `judge` Curiocity case's own trial output (session logs, same reason as
+# saleor/runs/**/session/ above). I3: judge.json's "out": "../judge-session" is relative to
+# the nested `curiocity run`'s cwd, which evaluators/judge.mjs sets to
+# saleor/curiocity/judge/ (judgeCaseDir) -- so the real output lands one level OUT of judge/,
+# at saleor/curiocity/judge-session/, never inside judge/ itself (verified against
+# src/curiocity/src/results/store.ts's createRunDir(), a plain `join(outDir, runDirName())`
+# with no resolution against the config file's own directory).
+saleor/curiocity/judge-session/
