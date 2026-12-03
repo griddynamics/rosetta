@@ -111,11 +111,14 @@ const SHORT_NAME_LEAVES: readonly string[] = [
 const stripLeadingDotOrUnderscore = (name: string): string => name.replace(/^[._]+/, '');
 
 /** Trailing dots and spaces are ignored by Windows (`config.` is `config`). A segment made only
- *  of dots (`.`, `..`) is a real relative reference and is left unchanged. */
+ *  of dots (`.`, `..`) is a real relative reference and is left unchanged. A segment made of
+ *  dots and spaces (`.. `, `. `) is the same reference once its spaces are dropped, so it
+ *  resolves as `..` or `.`. Any other all-dot or all-space segment is left unchanged. */
 function stripTrailingDotsAndSpaces(segment: string): string {
-  if (/^\.+$/.test(segment)) return segment;
   const stripped = segment.replace(/[. ]+$/, '');
-  return stripped === '' ? segment : stripped;
+  if (stripped !== '') return stripped;
+  const dotsOnly = segment.replace(/ +/g, '');
+  return /^\.{1,2}$/.test(dotsOnly) ? dotsOnly : segment;
 }
 
 /** A bare drive letter segment (`C:`), which is kept as is. */
