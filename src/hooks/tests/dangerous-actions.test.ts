@@ -1311,6 +1311,7 @@ describe('gh-520: path rules match Windows-style paths', () => {
     String.raw`C:/Users/u/.ssh\id_rsa`,
     String.raw`C:\Users/u\.ssh/id_rsa`,
     'C:/Users/u/.ssh/id_rsa',
+    String.raw`\\host\share\u\.ssh\id_rsa`,
   ])('mixed separators %s → ssh-private-key', (p) => {
     expect(writeRule(p)).toBe('ssh-private-key');
   });
@@ -1360,6 +1361,9 @@ describe('gh-520: path rules match Windows-style paths', () => {
     ['/home/u/.kube/config.bak',                      null],
     ['/proj/src/app.ts',                              null],
     ['/proj/.env',                                    null],
+    ['/home/u/proj/x\\id_rsa',                         null],
+    ['/home/u/.ssh\\id_rsa',                           null],
+    ['/home/u/dir\\.netrc',                            null],
     ['',                                              null],
     ['/',                                             null],
   ] as const)('POSIX %s → %s (unchanged)', (p, id) => {
