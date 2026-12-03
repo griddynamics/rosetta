@@ -87,8 +87,13 @@ function matchPatterns(
   return null;
 }
 
+/**
+ * DANGEROUS_PATHS patterns are written with `/` separators. Windows paths
+ * (`C:\Users\u\.ssh\id_rsa`, or mixed `C:/Users\u/.ssh\id_rsa`) are folded to `/` once
+ * here so the same rules apply; a path that has no `\` is left unchanged.
+ */
 function matchDangerousPath(filePath: string): DangerPattern | null {
-  const normalizedPath = filePath.replace(/\/+$/, '');
+  const normalizedPath = filePath.replace(/\\/g, '/').replace(/\/+$/, '');
   const basename = normalizedPath.split('/').pop() ?? normalizedPath;
   for (const p of DANGEROUS_PATHS) {
     if (p.re.test(normalizedPath)) return p;
