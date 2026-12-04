@@ -1,0 +1,10 @@
+{
+  "enabledPlugins": {
+    "cc-plugin-sec-default@builtin": false,
+    "cc-plugin-agents-md@builtin": false,
+    "cc-plugin-telemetry@builtin": false,
+    "cc-plugin-privacy@builtin": false,
+    "cc-plugin-plugin-authoring@builtin": false
+  },
+  "skipDangerousModePermissionPrompt": true
+}

@@ -1,0 +1,171 @@
+// Isolated Claude sessions for S-CC-06 helper calls. Tests select a fake CLI via BENCH_CLAUDE_BIN.
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+export const HELPER_MODEL = 'claude-opus-5-5';
+// Read at CALL time, not at module-load time (a module-level `const` computed once at
+// import time would miss an override set after import), AND from the `env` object the
+// caller is already passing to `ask()`/`session()`, not only from the real process's own
+// `process.env` -- an in-process call (e.g. lib/judge.mjs's `runDirectives`, called
+// directly by a test, never through a child `spawnSync`) can only hand this module its
+// override via that local `env` object; `process.env.BENCH_CLAUDE_BIN` itself is never set
+// in the test's own process. Falling back to `process.env` only (as before) silently ran
+// the REAL `claude` on PATH for every such call, breaking the hard "never invoke a
+// real/paid `claude -p` from a test" rule without the test knowing it.
+function claudeBin(env) {
+  return (env && env.BENCH_CLAUDE_BIN) || process.env.BENCH_CLAUDE_BIN || 'claude';
+}
+
+/** Use the operator's login and clear the agent session's Claude environment. */
+export function helperEnv(baseEnv) {
+  const env = { ...baseEnv };
+  delete env.CLAUDE_CONFIG_DIR;
+  delete env.CLAUDECODE;
+  // S6 fix round item 4: same isolation rule as the engine's `claude-cli` provider
+  // (architecture.md §12) — an API key in the helper's env would switch it to API billing
+  // instead of the operator's own CLI login.
+  delete env.ANTHROPIC_API_KEY;
+  delete env.ANTHROPIC_AUTH_TOKEN;
+  for (const k of Object.keys(env)) {
+    if (k === 'CLAUDE_CODE_OAUTH_TOKEN' && env.CURIOCITY_CLAUDE_CI_OAUTH === '1') continue;
+    if (k.startsWith('CLAUDE_CODE')) delete env[k];
+  }
+  return env;
+}
+
+export class HelperError extends Error {}
+
+/** One `claude -p --json-schema` call with a clean config, in a throwaway empty cwd — like
+ *  `Helpers.ask`. Returns `{ structuredOutput, costUsd, version }`. */
+export function ask(promptFile, payload, schema, env, { effort = 'medium', tools = '', allowedTools, addDirs = [] } = {}) {
+  const promptText = readFileSync(promptFile, 'utf8');
+  const cwd = mkdtempSync(join(tmpdir(), 'bench-helper-'));
+  const args = [
+    '-p',
+    '--setting-sources',
+    '',
+    '--strict-mcp-config',
+    '--disable-slash-commands',
+    '--no-session-persistence',
+    '--model',
+    HELPER_MODEL,
+    '--effort',
+    effort,
+    '--output-format',
+    'json',
+    '--json-schema',
+    JSON.stringify(schema),
+    '--tools',
+    tools,
+  ];
+  if (allowedTools) args.push('--allowedTools', allowedTools);
+  for (const d of addDirs) args.push('--add-dir', String(d));
+  const input = `${promptText.trim()}\n\n${payload}`;
+  let r;
+  try {
+    r = spawnSync(claudeBin(env), args, { cwd, env, input, encoding: 'utf8', timeout: 3600_000, maxBuffer: 64 * 1024 * 1024 });
+  } finally {
+    rmSync(cwd, { force: true, recursive: true });
+  }
+  let out;
+  try {
+    out = JSON.parse(r.stdout || '');
+  } catch {
+    throw new HelperError(`helper ${promptFile} failed: ${(r.stderr || '').slice(0, 300)}`);
+  }
+  if (r.status !== 0 || out.is_error || typeof out.structured_output !== 'object' || out.structured_output === null) {
+    throw new HelperError(`helper ${promptFile} gave no structured output: ${String(out.result || '').slice(0, 300)}`);
+  }
+  return { structuredOutput: out.structured_output, costUsd: Number(out.total_cost_usd) || 0, raw: out };
+}
+
+/** One full-tools helper session (no permission prompts) — like `Helpers.session`, used for
+ *  the operator check and the after-run checks. Returns `{ result, structuredOutput, raw, costUsd }` (structured output is optional). */
+export function session(promptText, extraArgs, addDirs, env, { effort = 'high', timeoutMs = 4 * 3600_000, schema } = {}) {
+  const cwd = mkdtempSync(join(tmpdir(), 'bench-helper-'));
+  const args = [
+    '-p',
+    '--setting-sources',
+    '',
+    '--disable-slash-commands',
+    '--no-session-persistence',
+    '--dangerously-skip-permissions',
+    '--model',
+    HELPER_MODEL,
+    '--effort',
+    effort,
+    '--output-format',
+    'json',
+    ...extraArgs,
+  ];
+  if (schema) args.push('--json-schema', JSON.stringify(schema));
+  for (const d of addDirs) args.push('--add-dir', String(d));
+  let r;
+  try {
+    r = spawnSync(claudeBin(env), args, { cwd, env, input: promptText, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
+  } finally {
+    rmSync(cwd, { force: true, recursive: true });
+  }
+  let out;
+  try {
+    out = JSON.parse(r.stdout || '');
+  } catch {
+    throw new HelperError(`helper session failed: ${(r.stderr || '').slice(0, 300)}`);
+  }
+  const result = String(out?.result || '');
+  if (r.status !== 0 || out?.is_error || (!result.trim() && !(schema && out?.structured_output))) {
+    const reason = result || out?.subtype || r.error?.message || r.stderr || 'empty result';
+    throw new HelperError(`helper session failed: ${String(reason).slice(0, 300)}`);
+  }
+  return {
+    result,
+    structuredOutput: out?.structured_output,
+    raw: out,
+    costUsd: Number(out.total_cost_usd) || 0,
+  };
+}
+
+export const ATTRIBUTION_SCHEMA = {
+  type: 'object',
+  required: ['questions'],
+  properties: {
+    questions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['entry', 'question', 'source', 'rows', 'answer'],
+        properties: {
+          entry: { type: 'integer', minimum: 0 },
+          question: { type: 'string' },
+          source: { type: 'string', enum: ['hidden', 'extra', 'none', 'approval'] },
+          rows: { type: 'array', items: { type: 'integer' } },
+          answer: { type: 'string' },
+        },
+      },
+    },
+  },
+};
+
+export const GRADE_SCHEMA = {
+  type: 'object',
+  required: ['rows'],
+  properties: {
+    rows: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['row', 'mark', 'matches', 'evidence'],
+        properties: {
+          row: { type: 'integer' },
+          mark: { type: 'string', enum: ['asked', 'covered', 'missed'] },
+          matches: { type: 'string', enum: ['yes', 'partly', 'no'] },
+          evidence: { type: 'string' },
+        },
+      },
+    },
+  },
+};
+
+export const CONTINUE = 'No HITL, fully autonomous. Continue.';

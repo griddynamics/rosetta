@@ -63,11 +63,11 @@ def kind(folder):
     return "run"
 
 
-def load():
+def load(runs=RUNS):
     rows, warnings = [], []
-    for rep in sorted(RUNS.glob("*/*/*/report.md")):
+    for rep in sorted(runs.glob("*/*/*/report.md")):
         d = front_matter(rep.read_text())
-        rel = rep.parent.relative_to(RUNS)
+        rel = rep.parent.relative_to(runs)
         d["_folder"] = str(rel)
         d["_kind"] = kind(rep.parent.name)
         missing = [k for k in REQUIRED if not d.get(k)]
@@ -154,10 +154,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, help="also write the Markdown summary to this file")
     ap.add_argument("--csv", type=Path, help="also write one CSV row per run")
+    ap.add_argument("--runs", type=Path, default=RUNS, help="directory containing <task>/<runner>/<method>/report.md")
     args = ap.parse_args()
-    rows, warnings = load()
+    rows, warnings = load(args.runs)
     if not rows:
-        sys.exit(f"no report.md found under {RUNS}")
+        sys.exit(f"no report.md found under {args.runs}")
     md = ["# Benchmark results", "", f"{len(rows)} reports in `saleor/runs/`. "
           "Compare methods only within one task and one runner (templates/README.md).", "", "## Every run", ""]
     md += per_run_table(rows) + ["", "## Comparison"] + summary_tables(rows)

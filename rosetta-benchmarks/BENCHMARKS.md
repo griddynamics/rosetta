@@ -607,80 +607,56 @@ For the automated S-CC-06 run, follow [Automated runs (Curiocity)](#automated-ru
 
 ### Automated runs (Curiocity)
 
-Curiocity runs S-CC-06 (Rosetta Flow, Claude Code, small task) in an interactive PTY. From the repository root, run:
+The E2E case `coding-small-task-claude` runs S-CC-06 (Rosetta Flow, Claude Code, small). It requires Node 24, the method’s isolated Claude Code 2.1.305 profile and login, Docker Compose, and the checkpoint-enabled Curiocity 0.2.17 runner from revision `5621f242`. The coding trial and its isolated judge use the same runner.
+
+Use a clean checkout of the benchmark branch. The run writes its report, experiment status, judge score, summary and CSV there.
+
+1. In the runner checkout, use Node 24 and run `npm ci` followed by `npm run build` inside `src/curiocity`. Export `CURIOCITY_CLI` in the launch shell as the absolute path to the resulting `dist/cli.js`.
+2. Start Docker with ports 3000, 8000 and 9000 free. On a new machine, install the stack prerequisites in section 3.1 and the pinned CLI with `npm install --prefix "$HOME/saleor-benchmark/envs/rosetta/cli" @anthropic-ai/claude-code@2.1.305`.
+3. Configure the isolated coding profile and login following steps 1.2, 1.3 and 1.6 of the method. The helpers and judge use the operator’s Claude CLI login. The staging command below prepares the source and pinned plugin. Curiocity starts the services for each trial. [Rosetta Flow setup](./saleor/methods/rosetta-flow.md#1-setup-for-claude-code-once)
+
+From the benchmark repository root, stage the source archive and pinned plugin, check discovery, and preview the one-cell matrix.
 
 ```bash
-cd rosetta-benchmarks/saleor/curiocity
-node setup.mjs                                              # method steps 1-4, isolation check
-node "$CURIOCITY_CLI" run --config curiocity.json --source cases   # CURIOCITY_CLI = path to Curiocity's dist/cli.js (see "Curiocity version")
+export PATH="$HOME/saleor-benchmark/envs/rosetta/cli/node_modules/.bin:$PATH"
+unset ANTHROPIC_API_KEY CLAUDE_CONFIG_DIR
+case_dir=tests/e2e-tests/coding-small-task-claude
+node "$case_dir/build-case.mjs" --stage
+node "$CURIOCITY_CLI" validate --source tests/e2e-tests --config "$case_dir/curiocity.json"
+node "$CURIOCITY_CLI" run --source tests/e2e-tests --config "$case_dir/curiocity.json" \
+  --case coding-small-task-claude --agent claude-code --repeats 1 --dry-run
 ```
 
-- **The method file and BENCHMARKS.md stay the source**, read by `curiocity/lib/bench-source.mjs`
-  at both build time (`build-case.mjs` generates `prompt.md`/`qna.md`) and run time (the
-  controller reads the method's step 7/9 texts and section 4's tables live). `setup.mjs`
-  covers the method file's steps 1-4 before T0.
-  `controller.mjs` covers steps 5-9 (classify, answer, hidden-check, operator check, T2,
-  post prompt); the `save`/`report`/`after-run`/`finalize` evaluators cover step 10 and the
-  after-run checks.
-- **Pre-flight (`setup.mjs`).** Runs the isolation checks in method step 3, including the "no
-  MCP servers" check on `isolation.txt` (Curiocity's PTY session has no headless `init`
-  event to re-verify this from) and a D15 folder-trust check
-  (`hasTrustDialogAccepted:true` for the workspace in the method's own `.claude.json`).
-  Refuses to run with `ANTHROPIC_API_KEY` set (the agent must use the method's own Claude
-  Code login, and the keyless `claude-cli` helper roles must stay keyless). A dirty run
-  folder needs `BENCH_REPLACE=1`, not a CLI flag.
-- **A real PTY session**, not headless (Curiocity's P1: interactive is the code path that
-  actually loads plugins). `--dangerously-skip-permissions --model claude-sonnet-5-5`, the
-  method's `CLAUDE_CONFIG_DIR`, from the fixed workspace `~/saleor-benchmark`.
-- **Questions and classification:** the `checks/auto/*.md` prompts run through the
-  `claude-cli` keyless provider (`claude -p`, the user's own login) instead of API-keyed
-  calls. Every Stop with a final message goes to the case controller, which classifies it
-  with `classify-turn.md` and answers with `answer-questions.md`.
-  AskUserQuestion menus (rare in a No-HITL run) go to Curiocity's own
-  `workhorse` role instead, tagged afterwards by the controller with the same
-  `answer-questions.md` policy.
-- **T1/T2 usage is the typed `/usage` screen** (not `result` events — Curiocity's PTY
-  session has no stream-json events to read), parsed from its rounded values (e.g.
-  "287.0k"); the rounding is noted in the report. `t0`/`total_min` (gap-free, `agentPureMs`
-  from the controller's own event input, the protocol's "Time without the operator's gaps"
-  rule) and `context_end_pct` (read from `<ctrlDir>/statusline.json` at T2, the profile's
-  `captureStatusLine` output) are computed by the controller itself (S6 fix round), not
-  left to the trial's `trial.json`.
-- **The operator check runs `checks/execute/small-task-execute.md`** in driver
-  mode, through a separate `claude -p` session with Playwright MCP `@playwright/mcp@0.0.76`
-  and the `plugins/core-claude` plugin — the controller reads `result.md` and sends the text
-  from `followup.md` when a fix is needed.
-- **Curiocity version.** Until `curiocity@0.2.16` is published to npm (Issue 9 in the
-  migration report), `CURIOCITY_CLI` must point at a local `npm pack` of the engine
-  branch, installed under `~/saleor-benchmark/envs/curiocity/`
-  (`CURIOCITY_CLI=~/saleor-benchmark/envs/curiocity/node_modules/curiocity/dist/cli.js`);
-  the report notes this. The judge step starts its own nested run with the same variable;
-  without it, the judge falls back to `npx -y curiocity@0.2.16` and says so in report §8.
-- **Questions and approval stops.** For a question outside both answer tables, reply
-  `I don't have that information. Decide yourself.` For an approval or retry, reply
-  `No HITL, fully autonomous. Continue.` Count that reply as a method step.
-- **First-pass coverage.** At T1 the controller sends the read-only check for the hidden
-  questions the agent has yet to ask. The grader checks the agent’s answer and the code against the table and records
-  `asked`, `covered`, or `missed`
-  for each row in report section 3. When any are missed, send the required decisions
-  together in one follow-up. Count that message once and retain the T1 marks after fixes.
-  Continue with the operator check, including when every row was covered or asked.
-- **Helper usage.** Report helper-session costs separately in section 8 of the run report.
+When ready to spend model usage, launch the trial from the same shell.
+
+```bash
+node "$CURIOCITY_CLI" run --source tests/e2e-tests --config "$case_dir/curiocity.json" \
+  --case coding-small-task-claude --agent claude-code --repeats 1
+```
+
+The report folder is `rosetta-benchmarks/saleor/runs/small-storage-conditions/claude-code/rosetta-flow/`. Inspect `report.md`, the three repository diffs, and the verdicts under `operator-check/`. Curiocity writes `suite.json` and `trials/coding-small-task-claude/claude-code/1/trial.json` under `session/curiocity/run-*/`. The two published tables are `rosetta-benchmarks/saleor/reports/summary.md` and `runs.csv`. The experiment and CSV row retain the ID `S-CC-06`.
+
+- The method and section 4 supply the task, hidden and extra answer tables, and post-implementation prompt. The source fixture contains the three initialized repositories at `rosetta-v1` and the initialized workspace root. Setup prepares the seed and isolates the services in the current trial workspace. The coding agent runs Sonnet 5.5 at medium effort with the session-scoped Rosetta plugin at `6215332c`.
+- Curiocity owns the interactive session and answers free-text and menu questions using the case’s `qna.md` policy. A question outside both answer tables receives `I don't have that information. Decide yourself.` An approval pause receives `No HITL, fully autonomous. Continue.` The benchmark records the product decisions and counts approval or idle prompts as method steps.
+- On first completion, the checkpoint records T1 and sends the read-only check for the hidden rows the agent has yet to ask about. The grader checks the reply against the workspace and records each first-pass row as `asked`, `covered` or `missed`. One combined correction covers any missed rows.
+- The operator runs `checks/execute/small-task-execute.md` with Playwright MCP `@playwright/mcp@0.0.76` to exercise TC-001 through the dashboard and storefront and TC-002 through GraphQL. Each round retains its verdict and evidence. The checkpoint sends up to three operator-requested repairs and then requests the agent report and three repository diffs in the same session.
+- The T1 and T2 readings come from the agent's cumulative `/usage` screen. The report retains the screen's rounding, Curiocity's agent time and the status line's `context_end_pct`. A missing measurement stays empty. T2 has the same wall-clock timestamp as T1 when the protocol sent no corrective follow-up. Helper costs are reported separately in section 8.
+- The external evaluators save the artifacts, finish the report, run the after-run checks, and publish the summary and CSV before judging. The isolated judge validates and scores the saved diffs, then publishes the completed judge fields. Teardown can save partial evidence on timeout.
 
 ### Operator check (small task)
 
-This check applies to the automated S-CC-06 case. The Curiocity controller starts the operator-check helper for the UI and API checks.
+The S-CC-06 completion checkpoint starts the operator-check helper for the UI and API checks.
 
 Open [saleor/checks/execute/small-task-execute.md](./saleor/checks/execute/small-task-execute.md) and follow that file. Do not copy it into this document, and do not paste the test cases or the whole `result.md` into the agent session. A follow-up may quote a failed case.
 
 - When: after the one missed-question follow-up is done, or straight away when no row is missed, before T2. Again after each follow-up from this check, at most 3 times. That file writes the check result each time and the score only on its last run.
-- On FAIL the helper writes one follow-up to `followup.md`. The controller sends it to the active session. One message covers that failed run: what was seen, what was expected, the evidence path, and the cause of the failure. The cause is the reason that step failed, taken from that run's evidence: the saved page, the DOM, or the API response. Do not replace that cause with a guess from the agent's source code. Each message adds 1 to `followups`. After the third, if a case still fails, do not send another.
+- On FAIL the helper writes one follow-up to `followup.md`. Curiocity sends it to the active session. The message describes what was seen, what was expected, the evidence path, and the cause of the failure observed in the saved page, DOM or API response. Each message adds 1 to `followups`. Three follow-ups are allowed.
 - The check runs while the agent is idle. That time stays operator wait and is excluded from gap-free time. Do not message the agent only because the check finished.
 - "Tests pass locally" and "No manual cleanup needed" stay the template commands. This check does not cover them.
 - `BLOCKED` stops the UI verdict. Do not mark Done when rows as pass and do not invent a UI follow-up.
 - For S-CC-06, that file writes `operator_score`, `operator_merge_ready`, the strong point, and the weak point from the UI and API results.
 
-After the last operator check and any permitted follow-up, the controller records T2 and sends the step 9 post-implementation prompt. After the artifacts are saved, the after-run helper checks the local tests, cleanup, red flags and agent claims.
+After the last operator check and any permitted follow-up, the checkpoint records T2 and Curiocity sends the step 9 post-implementation prompt. After the artifacts are saved, the after-run helper checks the local tests, cleanup, red flags and agent claims.
 
 ### Post-implementation prompt
 
@@ -797,14 +773,14 @@ For the assistant's understanding only; the judge prompt SCORE-DIFFS.md already 
 #### Automated sequence (Curiocity)
 
 S-CC-06 only (plan S8, D16-D23): a fifth `external` evaluator `judge`, run after `finalize`
-in the same S-CC-06 case (`rosetta-benchmarks/saleor/curiocity/evaluators/judge.mjs`),
+in the same S-CC-06 case (`tests/e2e-tests/coding-small-task-claude/evaluators/judge.mjs`),
 automates steps 1-3, 5-6, 8 and 10 of the Sequence table above for the run it just produced.
 Unchanged: SCORE-DIFFS.md, the self-challenge prompt and `score-diffs.py` (steps 4, 7,
 9 themselves — the judge's own rating, fix and validation — are still done by the judge session; only the operator's and assistant's parts around them are
 automated).
 
 - **Step 0.3** (verification subagent) runs first, in the same evaluator, on
-  `~/saleor-judge/<run_id>/` (the run's diffs + `agent-report.md`). It uses the §6 step-0.3
+  the current judge attempt’s `<run_id>/` directory (the run's diffs + `agent-report.md`). It uses the §6 step-0.3
   verification task with a JSON output contract: separate `checklist`, `decisions`
   and `promises` arrays, with `id`, `item`, `status`, `evidence` and `explanation` per row.
   The automation assigns `C1`, `C2`, etc. to section 4's "Done when" items and requires
@@ -820,27 +796,19 @@ automated).
   `step03-verification.json`. The CLI schema is also checked locally before counting.
   An archived Markdown reply can be inspected with `legacyChecklistVerification()`;
   it explicitly reads only its Checklist section and never updates old reports automatically.
-  Offline regression tests: `node saleor/curiocity/test/run-verification-test.mjs`
-  and `node saleor/curiocity/test/run-judge-test.mjs` from `rosetta-benchmarks/`.
-- **Step 1** (judge-folder prep) is idempotent: the three repos are reset to `baseline-v1`
-  from `test-library/saleor-not-initialized-repos.zip` only if they are not already there,
-  and `task-<task>.md` is regenerated word for word from this file's section 4 every time.
-  D22: no separate `~/saleor-judge/claude` config dir and no `/login` step — the judge
-  session instead runs on the operator's own Claude Code login, isolated by launch flags
-  (`--setting-sources ""`, `--strict-mcp-config`, `--disable-slash-commands`, a `--settings`
-  layer with every built-in plugin disabled, `effortLevel: "xhigh"`,
-  `skipDangerousModePermissionPrompt: true`).
+  From the case directory, run `node test/run-verification-test.mjs` and `node test/run-judge-test.mjs` for the offline verification and judge scenarios.
+- **Step 1** prepares an attempt-specific judge workspace with three clean repositories at
+  `baseline-v1` from `test-library/saleor-not-initialized-repos.zip`, plus `task-small.md`
+  regenerated from section 4. The judge uses the operator's Claude Code login (D22).
+  Its workspace-local settings disable the built-in plugins. Curiocity launches Opus
+  at xhigh effort with `--setting-sources local`, `--strict-mcp-config` and `--disable-slash-commands`.
 - **Step 2** (first message) rates ONLY the run that was started; the `baseline` run's
   diffs go in as the DELTA reference only (D16) — never rated, never a key in the judge's
   JSON. The per-run "Already checked" and "Agent was directed with" lists are written by a
   helper `claude -p` (Opus) that reads the run's own `report.md`.
 - **Step 3** is an interactive judge session (Opus, `xhigh`), started as a second, nested
-  Curiocity case (`saleor/curiocity/judge/`, D21) instead of by a human operator.
-- **Steps 5-6 and 8** are replaced by `judge-controller.mjs`, the nested case's controller:
-  it sends the fixed self-challenge text and, after the judge's fix, `Approved, continue.`
-  itself (D17) — no human approval. Every transition is gated deterministically on the
-  judge's own output JSON (it exists, parses, has `totals` for the rated run, and its mtime
-  is newer than the controller's last message), never on an LLM classification.
+  Curiocity case (`tests/e2e-tests/coding-small-task-claude/judge/`, D21) instead of by a human operator.
+- **Steps 5–6 and 8** use a completion checkpoint in the nested Curiocity session. The checkpoint checks the current attempt’s score file, sends the fixed self-challenge and approval, and verifies the validator evidence and final score digest before publishing.
 - **Step 10** is the `judge` evaluator running `score-diffs.py` on the JSON and copying its
   printed `judge_*` fields into the run's `report.md` data block.
 
@@ -904,7 +872,7 @@ One per task. The assistant writes the judge's results into the data block of ea
 
 ## 7. Where results go
 
-Everything goes into this folder in the Rosetta repo, on **one branch** (`benchmarks/saleor-v2`):
+The runnable S-CC-06 case lives in `tests/e2e-tests/coding-small-task-claude/`. Benchmark inputs, scoring scripts and historical results are kept together on `benchmarks/saleor-v2` in the following layout.
 
 ```text
 rosetta-benchmarks/
@@ -918,7 +886,6 @@ rosetta-benchmarks/
     ├── judge/                                  # diff judge decision history (maintainers only)
     ├── methods/<method>.md                     # one file per method: setup + each run (small/large × Claude Code/Copilot)
     ├── templates/                              # run report templates + metric definitions (README.md)
-    ├── curiocity/                              # automated S-CC-06 case, controller, evaluators and judge
     ├── checks/                                 # prompts and UI/API test cases for automated S-CC-06
     ├── runs/<task>/<runner>/<method>/          # one folder per run: report.md, agent-report.md, tokens.md, <repo>.diff (+ plan.md for Baseline)
     └── reports/                                # diff judge JSON, summary tables

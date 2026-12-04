@@ -1,0 +1,11 @@
+# Curiocity gives each trial its own Compose project. Only the API, dashboard
+# and storefront need host ports for the browser and GraphQL checks.
+services:
+  saleor:
+    image: "${BENCH_PROJECT:?}-saleor"
+  db:
+    ports: !reset []
+  cache:
+    ports: !reset []
+  mailpit:
+    ports: !reset []

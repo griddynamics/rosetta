@@ -1,0 +1,48 @@
+{
+  "codingagents": {
+    "claude-code": {
+      "command": "claude",
+      "args": [
+        "{prompt}",
+        "--setting-sources",
+        "local",
+        "--strict-mcp-config",
+        "--disable-slash-commands",
+        "--dangerously-skip-permissions",
+        "--session-id",
+        "{sessionId}",
+        "--settings",
+        "{ctrlDir}/settings.json"
+      ],
+      "strategy": "json-only",
+      "stall": {
+        "quietMs": 2000
+      },
+      "freeze": {
+        "windowMs": 3600000
+      },
+      "dialogPatterns": [
+        {
+          "pattern": "No, exit[\\s\\S]*trust this folder",
+          "send": "\u001b[B\r"
+        },
+        {
+          "pattern": "Bypass Permissions[\\s\\S]*No, exit",
+          "send": "\u001b[B\r"
+        }
+      ]
+    }
+  },
+  "models": {
+    "fast": "claude-cli/claude-opus-5-5",
+    "workhorse": "claude-cli/claude-opus-5-5",
+    "judge": "claude-cli/claude-opus-5-5"
+  },
+  "gate": {
+    "minScore": 0,
+    "minPassRate": 0,
+    "maxStddev": 100
+  },
+  "concurrency": 1,
+  "out": "../judge-session"
+}

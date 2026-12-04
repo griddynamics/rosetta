@@ -1,0 +1,27 @@
+{
+  "agents": [
+    "claude-code"
+  ],
+  "repeats": 1,
+  "timeoutSec": 28800,
+  "teardownGraceSec": 300,
+  "maxTurns": 50,
+  "setup": [
+    "../../../lib/judge.mjs"
+  ],
+  "teardown": [],
+  "evaluators": [],
+  "checkpoint": {
+    "command": "node",
+    "args": [
+      "../../checkpoint.mjs"
+    ],
+    "timeoutSec": 7500
+  },
+  "agentModels": {
+    "claude-code": "claude-opus-5-5"
+  },
+  "agentEfforts": {
+    "claude-code": "xhigh"
+  }
+}

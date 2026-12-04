@@ -53,10 +53,12 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 # Compose v2 plugin (`docker compose`), else the standalone `docker-compose` binary.
 compose() {
+	local files=(-f "$BENCH_DIR/saleor/.devcontainer/docker-compose.yml")
+	if [ -n "${BENCH_COMPOSE_OVERRIDE:-}" ]; then files+=(-f "$BENCH_COMPOSE_OVERRIDE"); fi
 	if docker compose version >/dev/null 2>&1; then
-		docker compose -p "$PROJECT" -f "$BENCH_DIR/saleor/.devcontainer/docker-compose.yml" "$@"
+		docker compose -p "$PROJECT" "${files[@]}" "$@"
 	elif command -v docker-compose >/dev/null 2>&1; then
-		docker-compose -p "$PROJECT" -f "$BENCH_DIR/saleor/.devcontainer/docker-compose.yml" "$@"
+		docker-compose -p "$PROJECT" "${files[@]}" "$@"
 	else
 		die "docker compose not found: install the Compose plugin (brew install docker-compose) or Docker Desktop"
 	fi
@@ -295,6 +297,20 @@ cmd_reset() {
 	echo "Now: '$0 start', '$0 health', then start a NEW agent session in the method's own environment."
 }
 
+# Separate process groups keep pnpm and every dev-server child tied to this trial.
+trial_frontend() {
+	local name="$1" directory="$2"; shift 2
+	clean_env NEXT_PUBLIC_SALEOR_API_URL="${NEXT_PUBLIC_SALEOR_API_URL:-}" NEXT_PUBLIC_DEFAULT_CHANNEL="${NEXT_PUBLIC_DEFAULT_CHANNEL:-}" API_URL="$API_URL" node -e '
+	  const [cwd, log, pidfile, ...args] = process.argv.slice(1);
+	  const fs = require("node:fs"), cp = require("node:child_process");
+	  const fd = fs.openSync(log, "w");
+	  const child = cp.spawn("pnpm", args, {cwd, detached:true, stdio:["ignore",fd,fd]});
+	  child.once("error", err => {console.error(err); process.exitCode = 1;});
+	  child.once("spawn", () => {fs.writeFileSync(pidfile, String(child.pid)); child.unref();});
+	  fs.closeSync(fd);
+	' "$directory" "$LOG_DIR/$name.log" "$LOG_DIR/$name.pid" "$@"
+}
+
 cmd_start() {
 	mkdir -p "$LOG_DIR"
 	check_node
@@ -303,6 +319,13 @@ cmd_start() {
 	docker ps --format '{{.Names}}' | grep -qx "$API_CONTAINER" || start_api
 
 	cmd_stop_frontends
+	if [[ "$PROJECT" = saleor-curiocity-ctrl-* ]]; then
+		( export NEXT_PUBLIC_SALEOR_API_URL="$API_URL" NEXT_PUBLIC_DEFAULT_CHANNEL=default-channel
+		  trial_frontend storefront "$BENCH_DIR/react-storefront" dev )
+		( export API_URL
+		  trial_frontend dashboard "$BENCH_DIR/saleor-dashboard" run dev )
+		return
+	fi
 	log "storefront on :3000 (log: $LOG_DIR/storefront.log)"
 	(cd "$BENCH_DIR/react-storefront" &&
 		clean_env NEXT_PUBLIC_SALEOR_API_URL="$API_URL" NEXT_PUBLIC_DEFAULT_CHANNEL=default-channel \
@@ -321,8 +344,14 @@ cmd_stop_frontends() {
 	for app in storefront dashboard; do
 		local pidfile="$LOG_DIR/$app.pid"
 		[ -f "$pidfile" ] || continue
-		pkill -P "$(cat "$pidfile")" 2>/dev/null || true
-		kill "$(cat "$pidfile")" 2>/dev/null || true
+		if [[ "$PROJECT" = saleor-curiocity-ctrl-* ]]; then
+			local pid
+			read -r pid < "$pidfile" || true
+			[[ "$pid" =~ ^[1-9][0-9]+$ ]] && kill -TERM -- "-$pid" 2>/dev/null || true
+		else
+			pkill -P "$(cat "$pidfile")" 2>/dev/null || true
+			kill "$(cat "$pidfile")" 2>/dev/null || true
+		fi
 		rm -f "$pidfile"
 	done
 }
@@ -342,6 +371,12 @@ cmd_health() {
 }
 
 case "${1:-}" in
+	dispose-trial)
+		case "$PROJECT" in saleor-curiocity-ctrl-*) ;; *) die "dispose-trial requires a Curiocity trial project" ;; esac
+		cmd_stop_frontends
+		docker rm -f "$API_CONTAINER" >/dev/null 2>&1 || true
+		compose down -v
+		if docker image inspect "$PROJECT-saleor" >/dev/null 2>&1; then docker image rm "$PROJECT-saleor" >/dev/null; fi ;;
 	setup) cmd_setup ;;
 	reset) shift; cmd_reset "$@" ;;
 	from-zips) shift; cmd_from_zips "$@" ;;
