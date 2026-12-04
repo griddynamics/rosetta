@@ -142,7 +142,7 @@
 
 <req id="NFR-PERF-0001" type="NFR" level="System">
   <title>Sub-second CLI startup</title>
-  <statement>rosettify CLI commands SHALL complete startup (import, parse args, dispatch) in under 500ms on a standard development machine. The system SHALL use parallel execution where possible (e.g., concurrent validation checks, parallel I/O) to minimize latency.</statement>
+  <statement>rosettify CLI commands SHALL complete startup (import, parse args, dispatch) in under 500ms on a standard development machine. The system SHALL use parallel execution where possible (e.g., concurrent validation checks, parallel I/O) to minimize latency. The entry point SHALL load only the frontend it runs: a CLI invocation SHALL NOT load the MCP frontend or the MCP SDK, and `--mcp` SHALL NOT load the CLI frontend.</statement>
   <rationale>AI agents invoke tools frequently. Slow startup wastes tokens and time.</rationale>
   <source>Inferred</source>
   <ticketId>CTORNDGAIN-1333</ticketId>
@@ -150,7 +150,8 @@
   <status>Approved</status>
   <verification>Test</verification>
   <acceptance>
-    <criteria>Given: rosettify help. When: timed. Then: completes in under 500ms.</criteria>
+    <criteria>Given: rosettify help. When: timed. Then: completes in under 500ms.
+Given: any CLI invocation. When: executed. Then: no module of @modelcontextprotocol/sdk is loaded.</criteria>
   </acceptance>
 </req>
 
