@@ -18,6 +18,8 @@ export interface CheckpointSnapshot {
 }
 
 export interface CheckpointInput extends CheckpointSnapshot {
+  /** Wall-clock instant when this trial spawned its agent PTY. */
+  spawnedAt?: number;
   sessionId: string;
   caseName: string;
   agentId: string;

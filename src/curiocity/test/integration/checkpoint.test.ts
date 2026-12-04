@@ -62,6 +62,7 @@ describe('completion checkpoints through a discovered case', () => {
     writeFileSync(join(caseDir, 'checkpoint.mjs'), [
       "let raw = ''; for await (const chunk of process.stdin) raw += chunk;",
       'const input = JSON.parse(raw);',
+      'if (!Number.isFinite(input.spawnedAt) || input.spawnedAt > input.stopAt) process.exit(1);',
       "if (input.qna.length !== 1 || input.qna[0].answer !== '250 characters.') process.exit(1);",
       "console.log(JSON.stringify(input.index === 1 ? { action: 'follow-up', text: 'Save the diffs and report.' } : { action: 'finish' }));",
     ].join('\n'));
@@ -117,6 +118,7 @@ describe('completion checkpoints through a discovered case', () => {
     expect(trials[0]!.status).toBe('timeout');
     const partial = JSON.parse(readFileSync(join(caseDir, 'partial.json'), 'utf8'));
     expect(partial).toMatchObject({ outcome: 'timeout', checkpoints: trials[0]!.checkpoints, roleCostUsd: {} });
+    expect(partial.spawnedAt).toBe(trials[0]!.timings!.timeline![0]!.turnStart);
     expect(partial.sessionId).toBe(trials[0]!.checkpoints![0]!.sessionId);
     expect(trials[0]!.checkpoints).toMatchObject([{ action: 'timeout', index: 1 }]);
   });

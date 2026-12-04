@@ -256,7 +256,7 @@ export class InteractionEngine {
         if (screen !== undefined) snapshot.usageScreen = screen;
       }
       const reply = await runCheckpoint(this.checkpoint, {
-        ...snapshot, caseName: this.ctx.caseName, agentId: this.ctx.agentId, repeat: this.ctx.repeat,
+        ...snapshot, spawnedAt: this.spawnedAt, caseName: this.ctx.caseName, agentId: this.ctx.agentId, repeat: this.ctx.repeat,
         caseDir: cwd, workspacePath: this.ctx.workspace, ctrlDir: this.ctx.ctrlDir,
         transcriptPath: this.transcriptPath, qna: this.qna, idleContinuations: this.idleContinuations,
       }, deadline, this.now);

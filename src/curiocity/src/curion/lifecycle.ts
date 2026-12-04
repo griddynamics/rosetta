@@ -252,6 +252,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
       // Teardown and external evaluators publish before the final trial.json exists.
       writeFileSync(checkpointsPath, JSON.stringify({
         sessionId: trialCtx.sessionId,
+        spawnedAt,
         outcome: interaction.outcome,
         checkpoints: interaction.checkpoints,
         qna: interaction.qna,
