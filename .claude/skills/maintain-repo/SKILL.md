@@ -1,6 +1,6 @@
 ---
 name: maintain-repo
-description: Batch processing issues, PRs, discussions, implementations, etc.
+description: Review PRs, triage issues and discussions; implement selected issues; merge approved PRs.
 disable-model-invocation: false
 ---
 
