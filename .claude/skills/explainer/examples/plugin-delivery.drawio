@@ -1,0 +1,99 @@
+<mxfile host="explainer-example">
+  <diagram id="build" name="build">
+    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="src" value="instructions/r3/core" style="shape=folder;whiteSpace=wrap;html=1;strokeColor=#3FA9F5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="200" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="pjson" value="plugins.json" style="shape=note;whiteSpace=wrap;html=1;strokeColor=#9EAAB6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="190" width="200" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="gen" value="&lt;b&gt;rosettify-plugins&lt;/b&gt;&lt;br&gt;build time only" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FF9F1C;" vertex="1" parent="1">
+          <mxGeometry x="330" y="110" width="220" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#3FA9F5;exitX=1;exitY=0.5;entryX=0;entryY=0.3;" edge="1" parent="1" source="src" target="gen">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" value="which folders" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#9EAAB6;exitX=1;exitY=0.5;entryX=0;entryY=0.7;" edge="1" parent="1" source="pjson" target="gen">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="out" value="plugins/  (generated)" style="rounded=1;dashed=1;container=1;html=1;strokeColor=#6CC04A;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="630" y="10" width="250" height="280" as="geometry"/>
+        </mxCell>
+        <mxCell id="claude" value="rosetta-claude" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#6CC04A;" vertex="1" parent="out">
+          <mxGeometry x="25" y="40" width="200" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="cursor" value="rosetta-cursor" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#6CC04A;" vertex="1" parent="out">
+          <mxGeometry x="25" y="110" width="200" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="more" value="copilot · codex · antigravity · standalones" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#6CC04A;" vertex="1" parent="out">
+          <mxGeometry x="25" y="180" width="200" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="count" value="14 folders = 7 IDE targets × 2 variants" style="text;html=1;align=center;fontColor=#9EAAB6;" vertex="1" parent="out">
+          <mxGeometry x="5" y="240" width="240" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#FF9F1C;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="gen" target="claude">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#FF9F1C;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="gen" target="cursor">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#FF9F1C;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="gen" target="more">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="load" name="load">
+    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" page="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="eng" value="Engineer" style="shape=umlActor;html=1;strokeColor=#9EAAB6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="40" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="ide" value="IDE + coding agent" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#3FA9F5;" vertex="1" parent="1">
+          <mxGeometry x="140" y="125" width="180" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="local" value="installed plugin: local files" style="rounded=1;dashed=1;container=1;html=1;strokeColor=#6CC04A;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="400" y="20" width="460" height="290" as="geometry"/>
+        </mxCell>
+        <mxCell id="boot" value="bootstrap-alwayson.md" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#6CC04A;" vertex="1" parent="local">
+          <mxGeometry x="30" y="40" width="210" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="mode" value="plugin-files-mode.md" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#6CC04A;" vertex="1" parent="local">
+          <mxGeometry x="30" y="110" width="210" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="hitl" value="skills/hitl/SKILL.md" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FF9F1C;" vertex="1" parent="local">
+          <mxGeometry x="30" y="215" width="210" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="s1" value="1" style="ellipse;arcSize=50;html=1;strokeColor=none;" vertex="1" parent="local">
+          <mxGeometry x="255" y="86" width="28" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="s2" value="2" style="ellipse;arcSize=50;html=1;strokeColor=none;" vertex="1" parent="local">
+          <mxGeometry x="255" y="226" width="28" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="when1" value="every session start" style="text;html=1;align=left;fontColor=#9EAAB6;" vertex="1" parent="local">
+          <mxGeometry x="295" y="85" width="150" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="when2" value="only when the task needs it" style="text;html=1;align=left;fontColor=#9EAAB6;" vertex="1" parent="local">
+          <mxGeometry x="295" y="225" width="160" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="html=1;strokeColor=#9EAAB6;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="eng" target="ide">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6CC04A;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ide" target="boot">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6CC04A;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ide" target="mode">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" value="on demand" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;strokeColor=#FF9F1C;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ide" target="hitl">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,33 @@
+<mxfile host="test">
+  <diagram name="one">
+    <mxGraphModel>
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="grp" value="Group" style="rounded=1;dashed=1;dashPattern=8 6;fillColor=none;strokeColor=#BCC3C7;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="360" height="200" as="geometry"/>
+        </mxCell>
+        <mxCell id="a" value="&lt;b&gt;Source&lt;/b&gt;&lt;br&gt;repos" style="rounded=1;strokeColor=#008CD2;fillColor=none;" vertex="1" parent="grp">
+          <mxGeometry x="30" y="60" width="120" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="b" value="Graph" style="shape=folder;strokeColor=#3E8E2E;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="520" y="100" width="140" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="c" value="Who?" style="shape=umlActor;strokeColor=#1B4F72;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="560" y="300" width="40" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" value="reads" style="endArrow=none;edgeStyle=orthogonalEdgeStyle;strokeColor=#008CD2;" edge="1" source="a" target="b" parent="1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="30" y="20"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e2" value="asks" style="strokeColor=#3E8E2E;dashed=1;" edge="1" source="c" target="b" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="two">
+    <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+      <mxCell id="x" value="Only" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="10" y="10" width="100" height="50" as="geometry"/></mxCell>
+    </root></mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "out": "out/plugin-delivery.mp4",
+  "title": "How one Rosetta skill reaches your IDE",
+  "subtitle": "Written once, built per IDE, loaded on demand",
+  "badge": "EXAMPLE",
+  "theme": "dark",
+  "tts": "none",
+  "intro_narration": "We will follow one skill, the human in the loop skill, from the file someone edits to the moment a coding agent loads it. Three steps, and none of them needs a server.",
+  "intro_caption": "We will follow one skill, hitl, from the file someone edits to the moment a coding agent loads it. Three steps, and none of them needs a server.",
+
+  "scenes": [
+    {
+      "id": "source",
+      "label": "Step 1",
+      "title": "One file, written once",
+      "subtitle": "A skill exists once, under instructions/r3",
+      "source": {"type": "code", "font_size": 30, "lines": [
+        "---",
+        "name: hitl",
+        "description: \"MUST activate for ALL tasks: planning, …\"",
+        "license: Apache-2.0",
+        "---"
+      ]},
+      "beats": [
+        {"say": "Everything starts as one Markdown file. The name says what the skill is; the description tells an agent when to reach for it.",
+         "highlight": [2, 3]},
+        {"say": "There is no copy per I D E to keep in step. Edit this one file, and every plugin follows.",
+         "caption": "There is no copy per IDE to keep in step. Edit this one file, and every plugin follows."}
+      ]
+    },
+    {
+      "id": "build",
+      "label": "Step 2",
+      "title": "Built into fourteen plugins",
+      "subtitle": "At build time, never at run time",
+      "source": {"type": "drawio", "file": "plugin-delivery.drawio", "page": "build"},
+      "beats": [
+        {"say": "The generator reads the instruction folders that plugins dot json names.",
+         "caption": "The generator reads the instruction folders that plugins.json names.",
+         "reveal": ["src", "pjson", "e1", "e2", "gen"]},
+        {"say": "For each I D E it rewrites model names, converts agents and workflows to that I D E's own format, and bundles the hooks.",
+         "caption": "For each IDE it rewrites model names, converts agents and workflows to that IDE's format, and bundles the hooks.",
+         "reveal": ["out", "claude", "e3", "cursor", "e4"]},
+        {"say": "Seven targets, each in a standard and a light variant: fourteen folders. All of it happens once, when the plugins are built.",
+         "caption": "Seven targets, each in a standard and a light variant: 14 folders. All of it happens once, when the plugins are built.",
+         "reveal": ["more", "e5", "count"]}
+      ],
+      "checklist": {
+        "say": "So the rule is simple: edit the instructions, never the generated plugin folders.",
+        "title": "Edit the source",
+        "lines": ["Change files under instructions/r3", "Never edit plugins/ by hand: it is regenerated"]
+      }
+    },
+    {
+      "id": "load",
+      "label": "Step 3",
+      "title": "Loaded locally, only when needed",
+      "subtitle": "No server, no live connection",
+      "source": {"type": "drawio", "file": "plugin-delivery.drawio", "page": "load"},
+      "beats": [
+        {"say": "An engineer opens a session in their I D E.",
+         "caption": "An engineer opens a session in their IDE.",
+         "reveal": ["eng", "e1", "ide"]},
+        {"say": "The agent reads the always-on bootstrap and exactly one mode file, straight from the installed plugin.",
+         "reveal": ["local", "boot", "e2", "mode", "e3", "s1", "when1"]},
+        {"say": "The human in the loop skill is not loaded yet. It loads only when the work calls for it, so the context stays small.",
+         "caption": "The hitl skill is not loaded yet. It loads only when the work calls for it, so the context stays small.",
+         "reveal": ["hitl", "e4", "s2", "when2"]},
+        {"say": "Nothing here talks to a server, and Rosetta never sees the code it helps with.",
+         "reveal": "none"}
+      ]
+    },
+    {
+      "id": "change",
+      "label": "Step 4",
+      "title": "What a change needs",
+      "source": {"type": "card", "bullet": "number", "lines": [
+        "Edit the file under instructions/r3",
+        "Regenerate the plugins",
+        "Bump the version"
+      ]},
+      "beats": [
+        {"say": "So a change takes three things: edit the source file, regenerate the plugins, and bump the version so the published plugin updates."}
+      ]
+    }
+  ],
+
+  "outro_narration": "One source, generated for every I D E, loaded only when needed. That is why a fix to one file reaches every engineer's agent.",
+  "outro_caption": "One source, generated for every IDE, loaded only when needed. That is why a fix to one file reaches every engineer's agent.",
+  "outro": {"title": "One source. Every IDE. On demand."}
+}
