@@ -14,11 +14,15 @@
    - You must double check if anything is missing, not covered, lost, conflicting, gaps, inconsistencies
    - You must double check what consequences this implementation leads to
    - If there are any concerns or uncertainties for the PR/issue itself - ask advisor, then comment author
-   - Is this project using docs/REQUIREMENTS? Where those updated too?
+   - Is this project using docs/REQUIREMENTS? Were those updated too?
    - Ensure this PR matches all requirements including test coverage
    - Check if any useless meta-commentary and explanation of the change is present outside of the predefined changelogs (just state true facts, remove false facts, instead of MORE content)
    - Was ALL documentation updated?
    - Are there any alignment issues?
+   - Scope: does the PR change things outside its stated issue? Who owns them, and did they approve? Flag decisions recorded as final in areas the author does not own.
+   - Re-run the PR's recorded evidence (commands, counts) at its head; results drift after later commits; check for truncated output (e.g. `--limit`).
+   - Trial-merge with other open PRs (`git merge-tree --write-tree --name-only <pr> <other>`); compare conflicts with what the PR states.
+   - Read every earlier review thread, the user's first; state whether each is addressed.
 
 4. Identify if those could be approved by AI:
    - If it is already assigned to me -> skip.
@@ -29,7 +33,7 @@
    - If it is clear, rather small, and honestly AI can handle it autonomously itself -> approve it yourself.
    - If it is clear that is noise / nitpicking -> ask advisor, then comment author, if absolutely sure -> close it with comment.
 
-5. Merge Approved PRs
+5. Merge an approved PR only after the user's explicit approval for that PR.
 
 # REMEMBER
 
