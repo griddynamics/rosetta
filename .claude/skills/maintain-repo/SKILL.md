@@ -1,5 +1,5 @@
 ---
-name: daily-oss
+name: maintain-repo
 description: Batch processing issues, PRs, discussions, implementations, etc.
 disable-model-invocation: false
 ---

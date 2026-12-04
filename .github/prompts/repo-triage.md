@@ -172,7 +172,7 @@ Read the `Event` field from the prompt context and dispatch to the matching acti
 
 **Input**: PR Number, PR URL from prompt context.
 
-**Skills**: Must use `daily-oss` and `backlog` skills logically merged and adapted (no human -> no auto-approvals -> recommend approval, can and should automatically request changes).
+**Skills**: Must use `maintain-repo` and `backlog` skills logically merged and adapted (no human -> no auto-approvals -> recommend approval, can and should automatically request changes).
 
 **Step 1 — Fetch PR details**
 ```bash
@@ -229,7 +229,7 @@ Format:
 
 **Input**: Issue Number, Issue URL from prompt context.
 
-**Skills**: Must use `daily-oss` and `backlog` skills logically merged and adapted.
+**Skills**: Must use `maintain-repo` and `backlog` skills logically merged and adapted.
 
 **Step 1 — Fetch issue details**
 ```bash
