@@ -30,6 +30,7 @@ export interface EvalContext {
   // --- `external` evaluator context (§11): identity + on-disk artifact paths --------
   /** On-disk raw native transcript path (authoritative or fallback). */
   rawTranscriptPath?: string;
+  checkpointsPath?: string;
   /** Case source folder (discovered cases): `caseDir` + the cwd for case-relative
    *  evaluator commands. Absent for inline cases. */
   caseDir?: string;

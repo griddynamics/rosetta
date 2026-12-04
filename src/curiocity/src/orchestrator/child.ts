@@ -147,7 +147,7 @@ export function runChildTrial(opts: RunChildOptions): Promise<ChildTrialResult> 
       finish({ result: synthResult(spec, status, Date.now() - started), wroteArtifacts: false });
     });
 
-    child.send({ type: 'spec', spec });
+    child.send({ type: 'spec', spec: { ...spec, hardDeadlineAt: started + timeoutMs } });
   });
 }
 

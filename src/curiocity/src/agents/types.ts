@@ -30,6 +30,8 @@ export interface CanonicalStopSignal {
    *  live, docs/hooks/claude-code.md); adapters without it leave this undefined. Recorded
    *  as `agentEffort.observed` and compared against the requested value like agentModel. */
   effort?: string;
+  /** Tasks reported by the CLI as active when it emitted this Stop. */
+  backgroundTasks?: unknown[];
 }
 
 export interface FileToWrite {
@@ -151,6 +153,8 @@ export interface AgentAdapter {
   ): Promise<void>;
   /** Extract the agent's own token usage from the trajectory (cost accounting). */
   extractUsage(events: TrajectoryEvent[]): AgentUsage;
+  /** Capture the idle CLI's usage panel before the deadline. Missing or unsupported readings are unknown. */
+  captureUsageScreen?(session: TerminalSession, deadlineAt?: number): Promise<string | undefined>;
   /** End the session cleanly (e.g. type `/exit`, send key). */
   terminate(session: TerminalSession): Promise<void>;
 

@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { ClaudeCodeAdapter } from '../../src/agents/claude-code/adapter';
+import { CheckpointTurn } from '../../src/interaction/checkpoint-turn';
+import { CheckpointError, CheckpointTimeout, runCheckpoint } from '../../src/interaction/checkpoint';
+
+const sessionId = 'test-session';
+const input = {
+  index: 1, stopAt: 123, agentPureMs: 42, sessionId, caseName: 'case', agentId: 'mock',
+  repeat: 1, lastMessage: 'Done.', caseDir: '.', workspacePath: '.', ctrlDir: '.', transcriptPath: '',
+  qna: [], idleContinuations: [],
+};
+
+function run(code: string, deadlineAt = Date.now() + 2000) {
+  return runCheckpoint({
+    config: { command: process.execPath, args: ['--input-type=module', '-e', code], timeoutSec: 2, captureUsage: false },
+    cwd: process.cwd(), env: {},
+  }, input, deadlineAt);
+}
+
+describe('checkpoint command contract', () => {
+  it('passes the captured turn to a case command', async () => {
+    const reply = await run(`
+      let input = '';
+      for await (const chunk of process.stdin) input += chunk;
+      const { lastMessage, agentPureMs } = JSON.parse(input);
+      console.log(JSON.stringify({ action: 'follow-up', text: lastMessage + ' ' + agentPureMs }));
+    `);
+    expect(reply).toEqual({ action: 'follow-up', text: 'Done. 42' });
+  });
+
+  it.each([
+    "console.log('unstructured output')",
+    "console.log(JSON.stringify({ action: 'follow-up', text: ' ' }))",
+    "console.log(JSON.stringify({ action: 'send', text: 'unknown action' }))",
+    "process.stdout.write('a'.repeat(1024 * 1024 + 1))",
+    'process.exit(2)',
+  ])('rejects invalid command output or failure', async (code) => {
+    await expect(run(code)).rejects.toBeInstanceOf(CheckpointError);
+  });
+
+  it('bounds a nonresponding process by the earlier trial deadline', async () => {
+    await expect(run('setInterval(() => {}, 1000)', Date.now() + 75)).rejects.toBeInstanceOf(CheckpointTimeout);
+  });
+});
+
+describe('late completion hooks on the Claude transcript', () => {
+  const agent = new ClaudeCodeAdapter();
+  const user = (text: string) => JSON.stringify({ type: 'user', message: { role: 'user', content: text } });
+  const assistant = (...text: string[]) => JSON.stringify({
+    type: 'assistant', message: { role: 'assistant', content: text.map((part) => ({ type: 'text', text: part })) },
+  });
+  const stop = { sessionId, lastAssistantMessage: 'All done.' };
+  const old = [user('Task'), assistant('All done.')];
+  const events = (...extra: string[]) => agent.parseEvents([...old, ...extra].join('\n'));
+
+  it('drops stale copies until the same reply is observed on the new turn', () => {
+    const boundary = new CheckpointTurn(events().length, 'Recheck');
+    expect(boundary.take([stop], events())).toEqual([]);
+    expect(boundary.take([stop], events(user('Recheck')))).toEqual([]);
+    // A hook can beat its own transcript flush. Multiple Claude text blocks
+    // constitute one message. The retained Stop now belongs to the new turn.
+    expect(boundary.take([], events(user('Recheck'), assistant('All', 'done.')))).toEqual([stop]);
+    expect(boundary.take([], events(user('Recheck'), assistant('All', 'done.')))).toEqual([]);
+  });
+
+  it('correlates a pasted prompt and a final hook across Claude background notifications', () => {
+    const prompt = 'Check the following.\n\n1. Reopen the product.\n2. Verify its fields.';
+    const boundary = new CheckpointTurn(events().length, prompt);
+    const pasted = `\n\n<pasted_content id="9631">\n${prompt}\n</pasted_content id="9631">\n`;
+    const notification = user('<task-notification><status>completed</status></task-notification>');
+    const fresh = events(user(pasted), notification, assistant('All done.'), notification);
+    expect(fresh[old.length]?.payload).toMatchObject({ text: pasted, submittedText: prompt });
+    expect(boundary.take([stop], fresh)).toEqual([stop]);
+  });
+
+  it('retains a genuine question until its prompt and assistant text flush, discarding different old finals', () => {
+    const boundary = new CheckpointTurn(0, 'Recheck');
+    const stale = { sessionId, lastAssistantMessage: 'An earlier job finished.' };
+    const question = { sessionId, lastAssistantMessage: 'Which product?' };
+    expect(boundary.take([stop, stale, question], events(assistant(stale.lastAssistantMessage)))).toEqual([]);
+    expect(boundary.take([], events(user('Recheck')))).toEqual([]);
+    expect(boundary.hasAssistantReply(events(user('Recheck')))).toBe(false);
+    const fresh = events(user('Recheck'), assistant(question.lastAssistantMessage));
+    expect(boundary.hasAssistantReply(fresh)).toBe(true);
+    expect(boundary.take([], fresh)).toEqual([question]);
+    expect(boundary.take([question, stale], fresh)).toEqual([]);
+  });
+});

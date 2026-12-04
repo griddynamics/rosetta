@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { modelRolesSchema, partialModelRolesSchema } from '../shared/models';
+import { checkpointConfigSchema } from '../shared/checkpoint';
+export type { CheckpointConfig } from '../shared/checkpoint';
 
 /**
  * zod schemas for all configuration surfaces (§5.2, §9). Everything is validated
@@ -51,6 +53,7 @@ export const agentProfileSchema = z.object({
   readiness: readinessSchema,
   submit: submitSchema,
   stall: stallSchema,
+  captureStatusLine: z.boolean().optional(),
   freeze: freezeSchema.default({ windowMs: 10_000 }),
   dialogPatterns: z.array(dialogRuleSchema).optional(),
   models: partialModelRolesSchema.optional(),
@@ -136,6 +139,8 @@ export type TopLevelConfig = z.infer<typeof topLevelConfigSchema>;
 
 // --- Case config.json (§9) ---------------------------------------------------
 export const caseConfigSchema = z.object({
+  checkpoint: checkpointConfigSchema.optional(),
+  teardownGraceSec: z.number().int().nonnegative().optional(),
   agents: z.array(z.string().min(1)).min(1).refine(
     (agents) => new Set(agents).size === agents.length,
     { message: 'agent IDs must be unique' },

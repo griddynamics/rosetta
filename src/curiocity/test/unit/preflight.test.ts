@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { preflightAgentHomes, probeWriteable } from '../../src/orchestrator/preflight';
 import { topLevelConfigSchema } from '../../src/config/schema';
+import { CLAUDE_CODE_DEFAULT_PROFILE } from '../../src/agents/claude-code/profile';
 
 /**
  * P10 preflight (§13, Part 3.1): agent-home writeability. Mock-only matrices are
@@ -47,6 +48,22 @@ describe('P10 preflight — agent-home writeability', () => {
     expect(res.skipped).toBe(false);
     // In this (unsandboxed) dev/CI environment ~/.claude (or $HOME) is writeable.
     expect(res.ok).toBe(true);
+  });
+
+  it('checks each explicitly configured Claude profile directory', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'curio-profile-'));
+    created.push(dir);
+    const missing = join(dir, 'missing');
+    const config = topLevelConfigSchema.parse({
+      codingagents: {
+        primary: { ...CLAUDE_CODE_DEFAULT_PROFILE, envSet: { CLAUDE_CONFIG_DIR: dir } },
+        secondary: { ...CLAUDE_CODE_DEFAULT_PROFILE, envSet: { CLAUDE_CONFIG_DIR: missing } },
+      },
+    });
+    expect(preflightAgentHomes(['primary'], config).ok).toBe(true);
+    const errors = preflightAgentHomes(['primary', 'secondary'], config).errors;
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain(missing);
   });
 
   it('probeWriteable reports an error for a non-writeable directory (the sandboxed-home failure mode)', () => {

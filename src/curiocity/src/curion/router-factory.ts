@@ -16,7 +16,7 @@ import type { CostMeter } from '../llm/cost-meter';
  * Build the ModelRouter for a trial (runs in the child, §4/§12). Selection:
  *
  *   - `spec.fakeRouter` present  → scripted `FakeModelRouter` (token-free tests).
- *   - `models.fast` + `models.workhorse` present → real AI-SDK `RealModelRouter`.
+ *   - `models.fast` + `models.workhorse` present → `RealModelRouter` using the configured providers.
  *     Models config is REQUIRED whenever a real router is constructed (§12).
  *   - otherwise → `UnavailableRouter`: throws ONLY when actually invoked, so a
  *     mock-only run that completes deterministically (no LLM call) stays exempt.
@@ -27,8 +27,7 @@ class UnavailableRouter implements ModelRouter {
   private fail(role: Role): never {
     throw new CuriocityError(
       `LLM call (role "${role}") required but no ModelRouter is available: configure ` +
-        '`models` (fast + workhorse) and provider keys, or use a scene/case that ' +
-        'completes without an LLM call.',
+        '`models.fast` and `models.workhorse` with an authenticated provider.',
       'NO_ROUTER',
     );
   }

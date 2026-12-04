@@ -10,28 +10,26 @@ import {
   type GenerateObjectRequest,
   type GenerateObjectResult,
   type GenerateTextRequest,
+  type GenerateTextResult,
   type ModelRouter,
 } from '../shared/model-router';
 import type { PartialModelRoles, Role } from '../shared/models';
 import { makeUsage, type Usage } from '../shared/trajectory';
+import { CLAUDE_CLI_PROVIDER, ClaudeCliClient } from './claude-cli';
 import type { CostMeter } from './cost-meter';
 import { getProvider, parseModelRef } from './providers';
 
 /**
- * Real `ModelRouter` (§5.6, §12) backed by the Vercel AI SDK. Resolves each role to
- * a `"provider/model"` (judge defaults to workhorse), constructs the `@ai-sdk/*`
- * client with the resolved key, and calls `generateText` / `generateObject`.
- *
- * The SDK functions are injectable (`deps.generateText`/`generateObject`) so unit
- * tests exercise the whole path — role resolution, provider/key lookup, client
- * construction — with ZERO real network calls (the user's keys cost real money;
- * live verification is a later milestone).
+ * Resolve each role's provider/model reference. API-backed providers use the AI
+ * SDK and a resolved key. A claude-cli role uses the isolated CLI client and the
+ * operator's Claude Code login. The judge defaults to the workhorse model.
  */
 
 interface GenTextArgs {
   model: LanguageModel;
   system?: string;
   prompt: string;
+  abortSignal?: AbortSignal;
 }
 interface GenObjArgs extends GenTextArgs {
   schema: unknown;
@@ -90,6 +88,8 @@ export interface RealModelRouterDeps {
   /** Injectable SDK calls (tests supply fakes so no network is touched). */
   generateText?: GenerateTextFn;
   generateObject?: GenerateObjectFn;
+  /** Client for the keyless `claude-cli/<model>` provider (tests supply a fake binary). */
+  claudeCli?: ClaudeCliClient;
 }
 
 function num(v: unknown): number {
@@ -178,6 +178,7 @@ export function resolveRoleModel(models: PartialModelRoles, role: Role): string 
 export class RealModelRouter implements ModelRouter {
   private readonly genText: GenerateTextFn;
   private readonly genObj: GenerateObjectFn;
+  private cli: ClaudeCliClient | undefined;
 
   constructor(private readonly deps: RealModelRouterDeps) {
     // Enforce: models config is REQUIRED whenever a real router is constructed (§12).
@@ -185,11 +186,15 @@ export class RealModelRouter implements ModelRouter {
     resolveRoleModel(deps.models, 'workhorse');
     this.genText = deps.generateText ?? defaultGenerateText;
     this.genObj = deps.generateObject ?? defaultGenerateObject;
+    this.cli = deps.claudeCli;
   }
 
-  private modelFor(role: Role): LanguageModel {
-    const ref = resolveRoleModel(this.deps.models, role);
-    const { provider, modelId } = parseModelRef(ref);
+  private cliClient(): ClaudeCliClient {
+    this.cli ??= new ClaudeCliClient();
+    return this.cli;
+  }
+
+  private sdkModel(role: Role, provider: string, modelId: string): LanguageModel {
     const key = this.deps.keys[provider];
     if (key === undefined || key === '') {
       throw new ConfigError(
@@ -200,11 +205,14 @@ export class RealModelRouter implements ModelRouter {
     return getProvider(provider).model(modelId, key, this.deps.baseUrls?.[provider]);
   }
 
-  async generateText(role: Role, req: GenerateTextRequest): Promise<{ text: string; usage: Usage }> {
+  async generateText(role: Role, req: GenerateTextRequest): Promise<GenerateTextResult> {
+    const { provider, modelId } = parseModelRef(resolveRoleModel(this.deps.models, role));
+    if (provider === CLAUDE_CLI_PROVIDER) {
+      return this.cliClient().call({ ...req, modelId });
+    }
     const res = await this.genText({
-      model: this.modelFor(role),
-      ...(req.system !== undefined ? { system: req.system } : {}),
-      prompt: req.prompt,
+      model: this.sdkModel(role, provider, modelId),
+      ...req,
     });
     return { text: res.text, usage: toUsage(res) };
   }
@@ -215,14 +223,18 @@ export class RealModelRouter implements ModelRouter {
     schema: z.ZodType<T>,
   ): Promise<GenerateObjectResult<T>> {
     const model = resolveRoleModel(this.deps.models, role);
+    const { provider, modelId } = parseModelRef(model);
+    if (provider === CLAUDE_CLI_PROVIDER) {
+      const result = await this.cliClient().callObject({ ...req, modelId }, schema);
+      return { ...result, model };
+    }
     const res = await this.genObj({
-      model: this.modelFor(role),
+      model: this.sdkModel(role, provider, modelId),
       schema,
       // Request logprobs on every generateObject call — harmless cross-provider
       // (Anthropic ignores the openai-namespaced option), enables perplexity on OpenAI.
       providerOptions: { openai: { logprobs: true } },
-      ...(req.system !== undefined ? { system: req.system } : {}),
-      prompt: req.prompt,
+      ...req,
     });
     const logprobs = extractLogprobs(res.providerMetadata);
     const perplexity = logprobs !== undefined ? perplexityLevel(logprobs) : undefined;
@@ -253,10 +265,10 @@ export class MeteredRouter implements ModelRouter {
     return ref ?? role;
   }
 
-  async generateText(role: Role, req: GenerateTextRequest): Promise<{ text: string; usage: Usage }> {
+  async generateText(role: Role, req: GenerateTextRequest): Promise<GenerateTextResult> {
     const started = Date.now();
     const res = await this.inner.generateText(role, req);
-    this.meter.record(role, this.modelLabel(role), res.usage, Date.now() - started);
+    this.meter.record(role, this.modelLabel(role), res.usage, Date.now() - started, res);
     return res;
   }
 
@@ -267,7 +279,7 @@ export class MeteredRouter implements ModelRouter {
   ): Promise<GenerateObjectResult<T>> {
     const started = Date.now();
     const res = await this.inner.generateObject(role, req, schema);
-    this.meter.record(role, this.modelLabel(role), res.usage, Date.now() - started);
+    this.meter.record(role, this.modelLabel(role), res.usage, Date.now() - started, res);
     return res;
   }
 }

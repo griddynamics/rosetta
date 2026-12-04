@@ -168,6 +168,7 @@ export class MockAdapter implements AgentAdapter {
       transcript_path?: string;
       last_assistant_message?: string | null;
       effort?: { level?: unknown };
+      background_tasks?: unknown;
     };
     try {
       obj = JSON.parse(trimmed);
@@ -183,6 +184,7 @@ export class MockAdapter implements AgentAdapter {
       ...(obj.transcript_path !== undefined ? { transcriptPath: obj.transcript_path } : {}),
       lastAssistantMessage: obj.last_assistant_message ?? null,
       ...(effort !== undefined ? { effort } : {}),
+      ...(Array.isArray(obj.background_tasks) ? { backgroundTasks: obj.background_tasks } : {}),
     };
   }
 
@@ -230,6 +232,11 @@ export class MockAdapter implements AgentAdapter {
       ...(payload.options !== undefined ? { options: payload.options } : {}),
       raw: payload,
     };
+  }
+
+  async captureUsageScreen(session: TerminalSession): Promise<string | undefined> {
+    const screen = session.snapshot();
+    return /^\s*Usage by model:/im.test(screen) ? screen : undefined;
   }
 
   extractUsage(events: TrajectoryEvent[]): AgentUsage {

@@ -221,6 +221,10 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     }
 
     // --- Step 5: interact ----------------------------------------------------
+    // Reserve cleanup time only for cases using this contract. The parent's hard
+    // deadline stays in force if the checkpoint, agent or teardown hangs.
+    const graceSec = spec.teardownGraceSec ?? (spec.checkpoint ? 600 : undefined);
+    const hardDeadline = spec.hardDeadlineAt ?? startedAt + spec.timeoutSec * 1000;
     const engine = new InteractionEngine({
       session,
       adapter,
@@ -228,6 +232,12 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
       profile,
       router,
       qnaPolicy: spec.qna,
+      ...(spec.checkpoint && {
+        checkpoint: { config: spec.checkpoint, cwd: spec.caseDir ?? workspace, env: opts.baseEnv },
+      }),
+      ...(graceSec !== undefined && {
+        deadlineAt: hardDeadline - Math.min(graceSec, spec.timeoutSec / 4) * 1000,
+      }),
       maxWallClockMs: opts.maxWallClockMs ?? spec.timeoutSec * 1000 + 10_000,
       ...(spec.maxTurns !== undefined ? { maxTurns: spec.maxTurns } : {}),
       ...(opts.pollIntervalMs !== undefined ? { pollIntervalMs: opts.pollIntervalMs } : {}),
@@ -237,6 +247,19 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     });
     const interactStart = Date.now();
     interaction = await engine.run();
+    const checkpointsPath = spec.checkpoint ? join(ctrlDir, 'checkpoints.json') : undefined;
+    if (checkpointsPath) {
+      // Teardown and external evaluators publish before the final trial.json exists.
+      writeFileSync(checkpointsPath, JSON.stringify({
+        sessionId: trialCtx.sessionId,
+        outcome: interaction.outcome,
+        checkpoints: interaction.checkpoints,
+        qna: interaction.qna,
+        idleContinuations: interaction.idleContinuations,
+        roleCostUsd: meter.runnerCostByRole(),
+        runnerVersions: meter.runnerVersions(),
+      }));
+    }
     const interactWall = Date.now() - interactStart;
     turnCount = interaction.turnCount;
     qna = interaction.qna;
@@ -288,6 +311,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
         agentId: spec.agentId,
         // External-evaluator context (§11): file paths + identity for the stdin JSON.
         rawTranscriptPath: interaction.transcriptPath,
+        checkpointsPath,
         ...(spec.caseDir !== undefined ? { caseDir: spec.caseDir } : {}),
         ...(interaction.agentModel !== undefined
           ? { agentModel: interaction.agentModel }
@@ -361,6 +385,8 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
   // the agent's own model where the CLI reported it (SessionStart payload).
   const harness = meter.byRole();
   const harnessModels = meter.modelsByRole();
+  const roleCostUsd = meter.runnerCostByRole();
+  const runnerVersions = meter.runnerVersions();
   const models: Record<string, string> = { ...harnessModels };
   if (interaction?.agentModel) models.agent = interaction.agentModel;
   const cost: TrialResultInput['cost'] = {
@@ -369,6 +395,8 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     ...(harness.workhorse ? { workhorse: harness.workhorse } : {}),
     ...(harness.judge ? { judge: harness.judge } : {}),
     ...(Object.keys(models).length > 0 ? { models } : {}),
+    ...(Object.keys(roleCostUsd).length > 0 ? { roleCostUsd } : {}),
+    ...(Object.keys(runnerVersions).length > 0 ? { runnerVersions } : {}),
   };
 
   // Time decomposition (§12): agentPureMs is MEASURED from the per-turn timeline (not
@@ -406,6 +434,8 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     turnCount,
     ...(turnMetrics ? { turnMetrics } : {}),
     qna,
+    ...(interaction?.checkpoints && { checkpoints: interaction.checkpoints }),
+    ...(interaction?.idleContinuations && { idleContinuations: interaction.idleContinuations }),
     cost,
     ...(agentModelRecord ? { agentModel: agentModelRecord } : {}),
     ...(agentEffortRecord ? { agentEffort: agentEffortRecord } : {}),

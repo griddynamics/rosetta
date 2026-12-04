@@ -5,6 +5,9 @@ import type { ModelRouter } from '../shared/model-router';
 import type { QnaEntry, TrajectoryEvent, Usage } from '../shared/trajectory';
 import type { AgentAdapter, CanonicalStopSignal, TrialContext } from '../agents/types';
 import type { TerminalSession } from '../terminal/session';
+import type { CheckpointRecord } from '../shared/checkpoint';
+import { CheckpointError, CheckpointTimeout, runCheckpoint, type CheckpointOptions, type CheckpointSnapshot } from './checkpoint';
+import { CheckpointTurn } from './checkpoint-turn';
 import { ChangeMonitor } from './change-monitor';
 import {
   classifyScreen,
@@ -27,7 +30,7 @@ import { extractJsonObjectStrings } from './stop-reader';
  * row) — the loop simply keeps waiting.
  */
 
-export type InteractionOutcome = 'done' | 'agent-hung' | 'agent-crash' | 'timeout';
+export type InteractionOutcome = 'done' | 'agent-hung' | 'agent-crash' | 'timeout' | 'checkpoint-error';
 
 /** One turn's raw timeline (§12): submitted → Stop signal → harness reply typed.
  *  `question` marks a turn where the harness answered ≥1 question (drives turn metrics). */
@@ -36,10 +39,14 @@ export interface TurnTiming {
   stopAt: number;
   reactionDoneAt: number;
   question: boolean;
+  /** Time spent classifying an intermediate Stop while this turn remained open. */
+  harnessPausedMs?: number;
 }
 
 export interface InteractionResult {
   outcome: InteractionOutcome;
+  checkpoints?: CheckpointRecord[];
+  idleContinuations?: { ts: number; text: string }[];
   turnCount: number;
   qna: QnaEntry[];
   events: TrajectoryEvent[];
@@ -50,9 +57,9 @@ export interface InteractionResult {
   transcriptSource: 'authoritative' | 'fallback';
   /** Raw per-turn timeline (§12); persisted so stats re-derive retroactively (D8). */
   timeline: TurnTiming[];
-  /** MEASURED agent execution time = Σ(stopAt − turnStart) — never subtraction (§12). */
+  /** MEASURED agent execution time = Σ(stopAt − turnStart − harnessPausedMs). */
   agentPureMs: number;
-  /** MEASURED harness reaction time = Σ(reactionDoneAt − stopAt). */
+  /** MEASURED harness reaction time = Σ(reactionDoneAt − stopAt + harnessPausedMs). */
   harnessReactMs: number;
   /** Readiness wall-clock (launching → ready), so lifecycle can bill launchMs vs interactMs. */
   readyMs: number;
@@ -70,6 +77,9 @@ export interface EngineDeps {
   profile: AgentProfile;
   router: ModelRouter;
   qnaPolicy: string;
+  checkpoint?: CheckpointOptions;
+  /** End interaction in time for teardown, measured from trial start. */
+  deadlineAt?: number;
   maxTurns?: number;
   maxWallClockMs?: number;
   pollIntervalMs?: number;
@@ -90,7 +100,7 @@ const DEFAULT_POLL_MS = 25;
 export const DEFAULT_MAX_TURNS = 100;
 const TERMINATE_GRACE_MS = 2000;
 
-type CheckAction = { action: 'answered' | 'terminate' | 'none' };
+type CheckAction = { action: 'answered' | 'follow-up' | 'terminate' | 'none' };
 
 /** Deterministic "the turn ended by asking" heuristic: the final message ends with a
  *  question mark. Used to stop a completion marker (e.g. Codex `task_complete`) from
@@ -114,6 +124,15 @@ export class InteractionEngine {
   private readonly log: (msg: string, fields?: Record<string, unknown>) => void;
   private readonly spawnedAt: number | undefined;
 
+  private readonly checkpoint: CheckpointOptions | undefined;
+  private readonly deadlineAt: number | undefined;
+  private readonly checkpoints: CheckpointRecord[] = [];
+  private backgroundWorkPending = false;
+  private nativeSessionId: string | undefined;
+  private freeTextReplies = 0;
+  private readonly idleContinuations: { ts: number; text: string }[] = [];
+  private followUpTurn: CheckpointTurn | undefined;
+  private pendingFinal: { message: string; stopAt: number } | undefined;
   private readonly qna: QnaEntry[] = [];
   private readonly screens: string[] = [];
   private readonly firedDialogs = new Set<string>();
@@ -133,13 +152,25 @@ export class InteractionEngine {
   private readonly timeline: TurnTiming[] = [];
   /** When the current turn started (prompt/answer submitted); set at ready + after each reply. */
   private currentTurnStart = 0;
+  private readonly pauses: { start: number; end: number }[] = [];
 
-  /** Record one completed turn's timeline; advance the next turn's start when we replied.
-   *  `answered` (we typed a reply to a question) both marks this a question turn (§12
-   *  turn metrics) and advances the next turn's start — the two always coincide. */
-  private recordTurn(stopAt: number, reactionDoneAt: number, answered: boolean): void {
-    this.timeline.push({ turnStart: this.currentTurnStart, stopAt, reactionDoneAt, question: answered });
-    if (answered) this.currentTurnStart = reactionDoneAt;
+  private pausedBefore(stopAt: number): number {
+    return this.pauses.reduce((sum, p) => sum + Math.max(0, Math.min(stopAt, p.end) - p.start), 0);
+  }
+
+  private recordPause(start: number): void {
+    if (this.checkpoint) this.pauses.push({ start, end: this.now() });
+  }
+
+  /** Follow-ups start a new turn but do not count as questions the coding agent asked. */
+  private recordTurn(stopAt: number, reactionDoneAt: number, question: boolean, continued = question): void {
+    const paused = this.pausedBefore(stopAt);
+    this.timeline.push({
+      turnStart: this.currentTurnStart, stopAt, reactionDoneAt, question,
+      ...(paused > 0 ? { harnessPausedMs: paused } : {}),
+    });
+    this.pauses.length = 0;
+    if (continued) this.currentTurnStart = reactionDoneAt;
   }
 
   constructor(deps: EngineDeps) {
@@ -156,6 +187,8 @@ export class InteractionEngine {
     this.onQna = deps.onQna;
     this.log = deps.log ?? (() => {});
     this.spawnedAt = deps.spawnedAt;
+    this.checkpoint = deps.checkpoint;
+    this.deadlineAt = deps.deadlineAt;
     this.stopPath = join(this.ctx.ctrlDir, 'stop.jsonl');
   }
 
@@ -173,13 +206,88 @@ export class InteractionEngine {
     this.onQna?.(entry);
   }
 
+  /** A classifier/workhorse call may take longer than the trial has left. Only its
+   * caller may submit the returned text; an expired call cannot write to the PTY. */
+  private async beforeDeadline<T>(operation: (signal?: AbortSignal) => Promise<T>): Promise<T> {
+    if (this.deadlineAt === undefined) return operation();
+    const remaining = this.deadlineAt - this.now();
+    const expired = new CheckpointTimeout('trial deadline reached');
+    if (remaining <= 0) throw expired;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const result = await Promise.race([
+        operation(controller.signal),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            reject(expired);
+            controller.abort(expired);
+          }, remaining);
+        }),
+      ]);
+      if (this.now() >= this.deadlineAt) throw expired;
+      return result;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async complete(lastMessage: string | null, stopAt: number): Promise<'follow-up' | 'terminate'> {
+    this.pendingFinal = undefined;
+    if (!this.checkpoint) {
+      this.recordTurn(stopAt, this.now(), false);
+      return 'terminate';
+    }
+    const { config, cwd } = this.checkpoint;
+    const deadline = Math.min(this.deadlineAt ?? Infinity, this.now() + config.timeoutSec * 1000);
+    const snapshot: CheckpointSnapshot & { sessionId: string } = {
+      sessionId: this.ctx.sessionId,
+      index: this.checkpoints.length + 1,
+      stopAt,
+      agentPureMs: this.timeline.reduce(
+        (ms, t) => ms + Math.max(0, t.stopAt - t.turnStart - (t.harnessPausedMs ?? 0)),
+        Math.max(0, stopAt - this.currentTurnStart - this.pausedBefore(stopAt)),
+      ),
+      lastMessage,
+    };
+    try {
+      if (config.captureUsage && this.adapter.captureUsageScreen) {
+        const screen = await this.adapter.captureUsageScreen(this.session, deadline);
+        if (screen !== undefined) snapshot.usageScreen = screen;
+      }
+      const reply = await runCheckpoint(this.checkpoint, {
+        ...snapshot, caseName: this.ctx.caseName, agentId: this.ctx.agentId, repeat: this.ctx.repeat,
+        caseDir: cwd, workspacePath: this.ctx.workspace, ctrlDir: this.ctx.ctrlDir,
+        transcriptPath: this.transcriptPath, qna: this.qna, idleContinuations: this.idleContinuations,
+      }, deadline, this.now);
+      if (this.now() >= deadline) throw new CheckpointTimeout('checkpoint deadline reached');
+      if (this.session.hasExited) throw new CheckpointError('agent exited during completion checkpoint');
+      if (reply.action === 'follow-up') {
+        // The slow checkpoint (/usage, browser/validator work) may have queued
+        // old Stop hooks. Consume those BEFORE sending the next turn's prompt.
+        this.readNewStopSignals();
+        this.followUpTurn = new CheckpointTurn(this.readEvents().length, reply.text);
+        await this.session.submitLine(reply.text);
+      }
+      this.checkpoints.push({ ...snapshot, ...reply });
+      this.recordTurn(stopAt, this.now(), false, reply.action === 'follow-up');
+      return reply.action === 'follow-up' ? 'follow-up' : 'terminate';
+    } catch (err) {
+      const failure = err instanceof CheckpointTimeout ? err : new CheckpointError(err instanceof Error ? err.message : String(err));
+      this.checkpoints.push({ ...snapshot, action: failure instanceof CheckpointTimeout ? 'timeout' : 'error', error: failure.message });
+      this.recordTurn(stopAt, this.now(), false);
+      throw failure;
+    }
+  }
+
   /** Best-effort agent model id from the SessionStart ctrl payload (per-model keying,
    *  §12). Claude/mock report `model`; Codex may not — undefined then. */
   private readAgentModel(): string | undefined {
     const startPath = join(this.ctx.ctrlDir, 'session-start.json');
     if (!existsSync(startPath)) return undefined;
     try {
-      const payload = JSON.parse(readFileSync(startPath, 'utf8')) as { model?: unknown };
+      const payload = JSON.parse(readFileSync(startPath, 'utf8')) as { model?: unknown; session_id?: unknown };
+      if (typeof payload.session_id === 'string') this.nativeSessionId = payload.session_id;
       return typeof payload.model === 'string' && payload.model !== '' ? payload.model : undefined;
     } catch {
       return undefined;
@@ -254,7 +362,10 @@ export class InteractionEngine {
     const signals: CanonicalStopSignal[] = [];
     for (const item of fresh) {
       const sig = this.adapter.parseStopSignal(item);
-      if (sig) signals.push(sig);
+      // A subagent hook sharing the control directory cannot advance the trial.
+      if (sig && (!this.checkpoint || !this.nativeSessionId || !sig.sessionId || sig.sessionId === this.nativeSessionId)) {
+        signals.push(sig);
+      }
     }
     return signals;
   }
@@ -278,7 +389,7 @@ export class InteractionEngine {
 
   /** Await PTY exit up to a grace, then hard-kill. */
   private async awaitExit(graceMs: number): Promise<void> {
-    const deadline = this.now() + graceMs;
+    const deadline = Math.min(this.now() + graceMs, this.deadlineAt ?? Infinity);
     while (!this.session.hasExited && this.now() < deadline) {
       await this.sleep(this.pollMs);
     }
@@ -293,6 +404,7 @@ export class InteractionEngine {
     const start = this.now();
     for (;;) {
       if (this.session.hasExited) return 'agent-crash';
+      if (this.deadlineAt !== undefined && this.now() >= this.deadlineAt) throw new CheckpointTimeout('trial deadline reached during readiness');
       if (this.now() - start > this.maxWallClockMs) return 'agent-crash';
       const snapshot = this.session.snapshot();
       this.processDialogPatterns(snapshot);
@@ -317,7 +429,10 @@ export class InteractionEngine {
     signal: CanonicalStopSignal,
     snapshot: string,
     events: TrajectoryEvent[],
-  ): Promise<'answered' | 'terminate' | 'keep-waiting'> {
+  ): Promise<'answered' | 'follow-up' | 'terminate' | 'keep-waiting'> {
+    if (signal.backgroundTasks || signal.lastAssistantMessage?.trim()) {
+      this.backgroundWorkPending = Boolean(signal.backgroundTasks?.length);
+    }
     this.turnCount += 1;
     // Capture the observed reasoning effort the CLI ran at (§5.2): the Stop payload
     // reports it (claude: `effort.level`), so keep the latest non-empty value across
@@ -325,13 +440,16 @@ export class InteractionEngine {
     if (signal.effort !== undefined && signal.effort !== '') this.agentEffort = signal.effort;
     // stopAt: the Stop signal marks the end of the agent's own execution for this turn.
     const stopAt = this.now();
+    if (this.checkpoint?.config.idleContinue && signal.lastAssistantMessage?.trim()) {
+      this.pendingFinal = { message: signal.lastAssistantMessage, stopAt };
+    }
     const base = this.adapter.classifyTurn(signal); // deterministic pre-gate (P4)
     // row 4 (deterministic): a `working` continuation is NOT a turn boundary — the
     // agent is still executing, so we don't close the turn (currentTurnStart holds).
     if (base === 'working') return 'keep-waiting';
     if (base === 'done') {
-      this.recordTurn(stopAt, this.now(), false); // row 3 (deterministic)
-      return 'terminate';
+      if (this.checkpoint && this.backgroundWorkPending) return 'keep-waiting';
+      return this.complete(signal.lastAssistantMessage, stopAt);
     }
 
     // Deterministic completion marker in the trajectory corroborates done (P4, §10.2)
@@ -343,21 +461,35 @@ export class InteractionEngine {
     // through to classification/answer; anything else keeps the cheap deterministic
     // done-path (preserves the no-LLM done shortcut for real completions).
     if (this.adapter.detectCompletion?.(events) && !endsWithQuestion(signal.lastAssistantMessage)) {
-      this.recordTurn(stopAt, this.now(), false); // row 3 (deterministic)
-      return 'terminate';
+      if (this.checkpoint && this.backgroundWorkPending) return 'keep-waiting';
+      return this.complete(signal.lastAssistantMessage, stopAt);
     }
 
-    // base === 'question': a final message is present; the fast model classifies it.
-    const cls = await classifyStopMessage(this.router, signal.lastAssistantMessage);
-    if (cls === 'done') {
-      this.recordTurn(stopAt, this.now(), false); // row 3
-      return 'terminate';
-    }
-    if (cls === 'working') return 'keep-waiting'; // row 4
+    return this.classifyFinal(signal.lastAssistantMessage ?? '', snapshot, stopAt, true);
+  }
 
-    // row 2: genuine free-text question → workhorse composes the answer → typed reply.
-    const question = signal.lastAssistantMessage ?? '';
-    const answer = await composeFreeTextAnswer(this.router, this.qnaPolicy, question, snapshot);
+  private async classifyFinal(
+    question: string,
+    snapshot: string,
+    stopAt: number,
+    isStop: boolean,
+  ): Promise<'answered' | 'follow-up' | 'terminate' | 'keep-waiting'> {
+    const started = this.now();
+    const cls = await this.beforeDeadline((signal) => classifyStopMessage(this.router, question, signal));
+    if (cls === 'working' || (cls === 'done' && this.checkpoint && this.backgroundWorkPending)) {
+      this.recordPause(started);
+      return 'keep-waiting';
+    }
+    if (cls === 'done') return this.complete(question, stopAt);
+
+    // Only a native free-text reply to an actual Stop consumes this cap.
+    const cap = this.checkpoint?.config.maxRepliesBeforeCompletion;
+    if (isStop && cap !== undefined && !this.checkpoints.length) {
+      if (this.freeTextReplies >= cap) throw new CheckpointError(`pre-completion reply limit reached (${cap})`);
+      this.freeTextReplies++;
+    }
+    const answer = await this.beforeDeadline((signal) => composeFreeTextAnswer(this.router, this.qnaPolicy, question, snapshot, signal));
+    this.pendingFinal = undefined;
     this.recordQna('free-text', question, answer);
     await this.session.submitLine(answer);
     this.recordTurn(stopAt, this.now(), true); // reply typed → next turn starts now
@@ -390,7 +522,8 @@ export class InteractionEngine {
         fromScreen = sq !== null;
       }
       if (sq) {
-        const answer = await composeStructuredAnswer(this.router, this.qnaPolicy, sq);
+        const answer = await this.beforeDeadline((abortSignal) => composeStructuredAnswer(this.router, this.qnaPolicy, sq, abortSignal));
+        this.pendingFinal = undefined;
         this.recordQna('structured', sq.question, answer);
         // A screen menu is answered by navigation keystrokes (adapter-native), not by
         // typing a line; the transcript path uses the ordinary typed reply.
@@ -406,9 +539,10 @@ export class InteractionEngine {
     }
     // Row 5: screen-reader/hybrid only — classify the settled screen.
     if (this.profile.strategy === 'screen-reader' || this.profile.strategy === 'hybrid') {
-      const kind = await classifyScreen(this.router, snapshot);
+      const kind = await this.beforeDeadline((abortSignal) => classifyScreen(this.router, snapshot, abortSignal));
       if (kind === 'input-prompt') {
-        const answer = await composeFreeTextAnswer(this.router, this.qnaPolicy, snapshot, snapshot);
+        const answer = await this.beforeDeadline((abortSignal) => composeFreeTextAnswer(this.router, this.qnaPolicy, snapshot, snapshot, abortSignal));
+        this.pendingFinal = undefined;
         this.recordQna('free-text', snapshot, answer);
         await this.session.submitLine(answer);
         this.turnCount += 1;
@@ -416,10 +550,13 @@ export class InteractionEngine {
         return { action: 'answered' };
       }
       if (kind === 'finished') {
-        this.recordTurn(stopAt, this.now(), false);
-        return { action: 'terminate' };
+        if (this.checkpoint && (this.backgroundWorkPending || (this.followUpTurn && !this.followUpTurn.hasAssistantReply(events)))) {
+          this.recordPause(stopAt);
+          return { action: 'none' };
+        }
+        return { action: await this.complete(snapshot, stopAt) };
       }
-      // 'thinking' → keep waiting
+      this.recordPause(stopAt); // screen classifier observed ongoing work
     }
     return { action: 'none' };
   }
@@ -429,11 +566,13 @@ export class InteractionEngine {
     let agentPureMs = 0;
     let harnessReactMs = 0;
     for (const t of this.timeline) {
-      agentPureMs += Math.max(0, t.stopAt - t.turnStart);
-      harnessReactMs += Math.max(0, t.reactionDoneAt - t.stopAt);
+      const paused = t.harnessPausedMs ?? 0;
+      agentPureMs += Math.max(0, t.stopAt - t.turnStart - paused);
+      harnessReactMs += Math.max(0, t.reactionDoneAt - t.stopAt) + paused;
     }
     return {
       outcome,
+      ...(this.checkpoint ? { checkpoints: this.checkpoints, idleContinuations: this.idleContinuations } : {}),
       turnCount: this.turnCount,
       qna: this.qna,
       events,
@@ -450,7 +589,26 @@ export class InteractionEngine {
     };
   }
 
+  private async finish(outcome: InteractionOutcome): Promise<InteractionResult> {
+    this.screens.push(this.session.snapshot());
+    await this.adapter.terminate(this.session);
+    await this.awaitExit(TERMINATE_GRACE_MS);
+    return this.buildResult(outcome);
+  }
+
   async run(): Promise<InteractionResult> {
+    try {
+      return await this.interact();
+    } catch (err) {
+      if (!(err instanceof CheckpointTimeout || err instanceof CheckpointError)) throw err;
+      this.log(err.message);
+      this.screens.push(this.session.snapshot());
+      this.session.kill();
+      return this.buildResult(err instanceof CheckpointTimeout ? 'timeout' : 'checkpoint-error');
+    }
+  }
+
+  private async interact(): Promise<InteractionResult> {
     const readyStart = this.now();
     // (R2, orchestrator ruling) The prompt is a launch argument (D15) — the agent
     // starts working the instant its process is spawned WITH that prompt, not when
@@ -485,6 +643,7 @@ export class InteractionEngine {
         return this.buildResult('agent-crash');
       }
       const now = this.now();
+      if (this.deadlineAt !== undefined && now >= this.deadlineAt) throw new CheckpointTimeout('trial deadline reached');
       if (now - start > this.maxWallClockMs) {
         this.screens.push(this.session.snapshot());
         await this.adapter.terminate(this.session);
@@ -515,21 +674,20 @@ export class InteractionEngine {
       }
 
       // (1) Turn loop — Stop signals drive everything first (§6).
-      const stops = this.readNewStopSignals();
+      const fresh = this.readNewStopSignals();
+      const stops = this.followUpTurn?.take(fresh, events) ?? fresh;
       if (stops.length > 0) {
         let terminate = false;
         for (const sig of stops) {
           const action = await this.handleStop(sig, snapshot, events);
+          if (action === 'follow-up') break; // rest of this batch predates the new prompt
           if (action === 'terminate') {
             terminate = true;
             break;
           }
         }
         if (terminate) {
-          this.screens.push(this.session.snapshot());
-          await this.adapter.terminate(this.session);
-          await this.awaitExit(TERMINATE_GRACE_MS);
-          return this.buildResult('done');
+          return this.finish('done');
         }
         monitor.reset();
         lastKey = null;
@@ -539,7 +697,7 @@ export class InteractionEngine {
       const unchanged = monitor.unchangedMs(now);
 
       // (2) Freeze watchdog (zero change; stricter than stall).
-      if (unchanged >= 2 * windowMs) {
+      if (unchanged >= 2 * windowMs && !(this.checkpoint && this.backgroundWorkPending)) {
         // Second consecutive identical window → deterministic fail-safe (row 7).
         this.log('freeze watchdog: agent-hung', { unchangedMs: unchanged });
         this.screens.push(snapshot);
@@ -560,12 +718,42 @@ export class InteractionEngine {
             await this.awaitExit(TERMINATE_GRACE_MS);
             return this.buildResult('done');
           }
+          if (res.action === 'follow-up') {
+            monitor.reset();
+            lastKey = null;
+            continue;
+          }
           if (res.action === 'answered') {
             // Restart the freeze timer after injecting input, but KEEP `lastKey`: the
             // just-answered screen stays the current episode so it is not re-answered.
             // A real screen change (menu clears / next tab or question) re-arms the gate.
             monitor.reset();
+            continue;
           }
+        }
+        const idle = this.checkpoint?.config.idleContinue;
+        if (idle && !this.backgroundWorkPending) {
+          // A Stop initially classified as working may be waiting for us after
+          // all. Reclassify only its unanswered final message, once per window.
+          if (this.pendingFinal) {
+            const { message, stopAt } = this.pendingFinal;
+            const action = await this.classifyFinal(message, snapshot, stopAt, false);
+            if (action === 'terminate') {
+              return this.finish('done');
+            }
+            if (action !== 'keep-waiting') {
+              monitor.reset();
+              lastKey = null;
+              continue;
+            }
+          }
+          if (this.idleContinuations.length >= idle.maxReplies) throw new CheckpointError(`idle reply limit reached (${idle.maxReplies})`);
+          this.pendingFinal = undefined;
+          await this.session.submitLine(idle.text);
+          this.idleContinuations.push({ ts: now, text: idle.text });
+          this.recordTurn(now, this.now(), false, true);
+          monitor.reset();
+          lastKey = null;
         }
         continue;
       }
@@ -578,6 +766,11 @@ export class InteractionEngine {
           await this.adapter.terminate(this.session);
           await this.awaitExit(TERMINATE_GRACE_MS);
           return this.buildResult('done');
+        }
+        if (res.action === 'follow-up') {
+          monitor.reset();
+          lastKey = null;
+          continue;
         }
         if (res.action === 'answered') {
           // Restart the stall timer after injecting input, but KEEP `lastKey`: the
