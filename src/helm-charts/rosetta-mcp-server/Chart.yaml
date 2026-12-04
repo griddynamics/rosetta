@@ -2,8 +2,8 @@ apiVersion: v2
 name: rosetta-mcp-helm-chart
 description: Helm chart for Rosetta MCP server - the consulting layer between IDEs and Rosetta knowledge base (RAGFlow)
 type: application
-version: 0.4.7
-appVersion: "3.0.8"
+version: 0.4.8
+appVersion: "3.0.9"
 keywords:
   - rosetta
   - mcp
