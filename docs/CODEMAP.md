@@ -103,7 +103,7 @@ One folder, `core`, lives under `instructions/r3/`. `src/rosettify-plugins/plugi
 
 ### instructions/r3/core/ — skills, agents, workflows, rules, bootstrap (current release)
 
-#### instructions/r3/core/skills/ — 43 skill folders
+#### instructions/r3/core/skills/ — 44 skill folders
 
 backlog/ checklist/ codemap/ coding/ coding-agents-farm/ coding-agents-hooks-authoring/
 coding-agents-prompt-authoring/ dangerous-actions/ data-collection/ debugging/ design/
@@ -112,7 +112,7 @@ natural-writing/ orchestration/ planning/ post-mortem/ qa-knowledge/ qa-structur
 questioning/ reasoning/ requirements-authoring/ requirements-use/ research/
 reverse-engineering/ risk-assessment/ rosetta/ security/ self-learning/ self-organization/
 sensitive-data/ solr-extending/ solr-query/ solr-schema/ solr-semantic-search/
-specflow-use/ subagent-directives/ tech-specs/ testing/
+specflow-use/ subagent-directives/ tech-specs/ testing/ tutorial/
 
 The eight per-IDE configure guides live inside one of these:
 `skills/harness/references/configure/` (antigravity.md claude-code.md codex.md cursor.md
@@ -147,7 +147,7 @@ shell-schemas/ (workflow-shell.md agent-shell.md skill-shell.md)
 
 ### instructions/r2/core/ — previous release, backported fixes only (146 tracked files)
 
-In r3 `core`: 43 skills, 70 workflow files, 5 rules, 10 agents (20 files).
+In r3 `core`: 44 skills, 70 workflow files, 5 rules, 10 agents (20 files).
 17 of the workflow files are entry points (frontmatter `tags: ["workflow"]`); 15 of those
 are distinct request types, since `aqa-flow` is a backward-compat router over
 `ui-aqa-flow`/`api-aqa-flow`/`testgen-flow` and `coding-light-flow` is a variant of

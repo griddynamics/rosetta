@@ -37,7 +37,7 @@ permalink: /roadmap/
     <div class="rm-label">Workflow Library</div>
     <ul class="rm-list">
       <li>17 structured workflows covering the full SDLC — from initialization to validation</li>
-      <li>43 skills spanning coding, testing, planning, research, security, and documentation</li>
+      <li>44 skills spanning coding, testing, planning, research, security, and documentation</li>
     </ul>
   </div>
 
