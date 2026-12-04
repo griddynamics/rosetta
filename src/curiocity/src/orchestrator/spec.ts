@@ -129,6 +129,7 @@ export function buildTrialSpecs(args: BuildSpecsArgs): BuiltSpecs {
       caseName: entry.case,
       repeat: entry.repeat,
       timeoutSec: entry.timeoutSec,
+      sourceDiff: def.config.sourceDiff,
       checkpoint: def.config.checkpoint,
       teardownGraceSec: def.config.teardownGraceSec,
       ...(entry.maxTurns !== undefined ? { maxTurns: entry.maxTurns } : {}),

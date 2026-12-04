@@ -139,6 +139,7 @@ export type TopLevelConfig = z.infer<typeof topLevelConfigSchema>;
 
 // --- Case config.json (§9) ---------------------------------------------------
 export const caseConfigSchema = z.object({
+  sourceDiff: z.literal('git').optional(),
   checkpoint: checkpointConfigSchema.optional(),
   teardownGraceSec: z.number().int().nonnegative().optional(),
   agents: z.array(z.string().min(1)).min(1).refine(

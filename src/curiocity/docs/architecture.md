@@ -329,7 +329,7 @@ Per Curion, in order:
 2. `setup` — run concatenated setup scripts (top-level then case) via execa, `cwd=workspace`, env += `CURIOCITY_WORKSPACE, CURIOCITY_CASE, CURIOCITY_AGENT, CURIOCITY_REPEAT, CURIOCITY_CTRL_DIR`. Script paths resolve relative to the file that declared them. Non-zero exit → **`setup-error`**, skip to teardown.
 3. `provision` + 4. `launch` — the **standard launch pipeline** (§5.2): core builds ctrlDir + `CanonicalHookSpec` + merged `ProvisionSpec`; adapter `prepare()` runs `renderHooks → renderProvisioning → buildLaunch`; core applies the merged `LaunchPlan` (write files, run commands, spawn PTY) → readiness. Identical sequence for every agent.
 5. `interact` — §6 turn loop to completion.
-6. `collect` — final trajectory (normalized events), workspace diff, QnA log, usage, timings; screen snapshots kept as fallback evidence.
+6. `collect` — final trajectory (normalized events), workspace diff, QnA log, usage, timings; screen snapshots kept as fallback evidence. A case may set `sourceDiff: "git"` to collect tracked and non-ignored files from the workspace and its embedded repositories. The original source snapshot anchors this diff even after the agent makes commits.
 7. `evaluate` — evaluator pipeline + combiner (not run when evaluation is off).
 8. `teardown` — always runs (even after any failure above); then workspace deleted unless `--keep-workspace` or the trial failed (failed-trial workspaces kept, path recorded in trial.json).
 

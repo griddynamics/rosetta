@@ -142,13 +142,13 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     scriptEnv.ctrlDir = ctrlDir;
     try {
       if (spec.srcZipPath) await unzipSource(spec.srcZipPath, workspace);
-      else if (spec.srcDir) copySource(spec.srcDir, workspace);
+      else if (spec.srcDir) copySource(spec.srcDir, workspace, spec.sourceDiff);
     } catch (err) {
       status = 'launch-error';
       log('workspace prep failed', { error: (err as Error).message });
       throw new LifecycleHandled();
     }
-    snapshot = snapshotSource(workspace);
+    snapshot = snapshotSource(workspace, spec.sourceDiff);
     phases.workspaceMs = Date.now() - workspaceStart;
 
     // --- Step 2: setup -------------------------------------------------------
@@ -275,7 +275,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
 
     // --- Step 6: collect -----------------------------------------------------
     const collectStart = Date.now();
-    const diff = snapshot ? await computeDiff(snapshot, workspace) : '';
+    const diff = snapshot ? await computeDiff(snapshot, workspace, spec.sourceDiff) : '';
     artifacts.trajectory = interaction.events;
     const rawTranscript = readIfExists(interaction.transcriptPath);
     if (rawTranscript !== undefined) artifacts.rawTranscript = rawTranscript;

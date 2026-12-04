@@ -121,6 +121,10 @@ Use `{"action":"finish"}` to proceed to collection and evaluation. Store any cas
 
 Two optional fields support cases with a bounded interaction protocol. `checkpoint.maxRepliesBeforeCompletion` caps ordinary free-text replies before the first completion. `checkpoint.idleContinue` accepts `{"text":"Continue.","maxReplies":2}` for a limited number of continuations at the freeze watchdog. The trial records these prompts in `idleContinuations`. These limits are independent of the trial-wide `maxTurns`.
 
+### Source diffs for Git workspaces
+
+Set `"sourceDiff": "git"` in the case's `config.json` when setup installs dependencies or generates local service files. Curiocity uses each repository's Git index and ignore rules to collect tracked files and visible new files. It also collects source outside embedded repositories using the workspace root's ignore rules. The diff compares file contents with the snapshot taken before setup, including deletions and changes the agent already committed. Cases that omit this setting keep their recursive filesystem diff.
+
 ### Evaluators
 
 Declared as `evaluators` entries in `config.json`; `use` names a built-in. `gate:true` makes a failure fail the trial; `weight` sets its share of the scored mean.
