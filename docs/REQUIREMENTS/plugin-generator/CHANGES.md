@@ -1,5 +1,13 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-02 — Single source read per generation run
+
+**Files:** `NFR.md`
+
+- `NFR-0013` (new): within one generation run each source file is read from disk at most once; the cache is per run, never shared across `generate()` calls, hands out no shared byte buffer, and does not remember failed reads. Draft, pending approval.
+
+---
+
 ## 2026-12-01 — The generator owns its output folder (#431)
 
 **Files:** `FR-CLI.md`

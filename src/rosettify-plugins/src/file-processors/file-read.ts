@@ -2,6 +2,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { parseFrontmatter } from '../serialize/frontmatter.js';
 import { updateFileFrame } from '../frames.js';
 import type { FileProcessingFrame, TargetContext } from '../types.js';
@@ -12,6 +13,45 @@ const BINARY_EXTENSIONS = new Set([
   '.zip', '.tar', '.gz', '.woff', '.woff2', '.ttf', '.eot',
   '.js', '.cjs', '.mjs', // hook bundle JS files
 ]);
+
+// NFR-0013: per-run source-read cache. AsyncLocalStorage keeps two overlapping runs apart.
+// Text entries hold the LF-normalized string; binary entries hold bytes that are never handed out
+// (each read gets a copy). Failed reads are never stored.
+interface ReadCache {
+  text: Map<string, string>;
+  bytes: Map<string, Buffer>;
+}
+const readCacheStore = new AsyncLocalStorage<ReadCache>();
+
+/**
+ * Run fn with a fresh source-read cache and return its result. The cache is discarded when fn
+ * returns or throws; a nested call gets its own cache. Outside any scope fileRead reads from disk
+ * on every call. NFR-0013
+ */
+export function withSourceReadCache<T>(fn: () => T): T {
+  return readCacheStore.run({ text: new Map(), bytes: new Map() }, fn);
+}
+
+function readBytes(origin: string): Buffer {
+  const cache = readCacheStore.getStore();
+  if (!cache) return fs.readFileSync(origin);
+  let buf = cache.bytes.get(origin);
+  if (!buf) {
+    buf = fs.readFileSync(origin);
+    cache.bytes.set(origin, buf);
+  }
+  return Buffer.from(buf);
+}
+
+function readText(origin: string): string {
+  const cache = readCacheStore.getStore();
+  const hit = cache?.text.get(origin);
+  if (hit !== undefined) return hit;
+  // Ensure LF-only (NFR encoding)
+  const text = fs.readFileSync(origin, 'utf-8').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  cache?.text.set(origin, text);
+  return text;
+}
 
 /**
  * fileRead: read content from all SourceFiles and populate target_contents and frontmatter.
@@ -31,7 +71,7 @@ export function fileRead(frame: FileProcessingFrame, ctx: TargetContext): FilePr
     // fileApplyOverrides can set target_contents from the new lead source (FR-ARCH-0024).
     // More than one source is not an error here: fileApplyOverrides may still leave one;
     // fileBundle raises the error when more than one remains (FR-ARCH-0042).
-    const bytes = sources.map((src) => fs.readFileSync(src.origin));
+    const bytes = sources.map((src) => readBytes(src.origin));
     return updateFileFrame(frame, (draft) => {
       draft.isBinary = true;
       draft.source = draft.source.map((sf, i) => ({ ...sf, _readBytes: bytes[i] }));
@@ -44,11 +84,7 @@ export function fileRead(frame: FileProcessingFrame, ctx: TargetContext): FilePr
   // Store each source's raw content on SourceFile._readContent for fileBundle to consume
   // without re-reading from disk (NFR-0007, F-E fix).
   // For single-source files, set target_contents directly; fileBundle will see source.length<=1 and no-op.
-  const texts = sources.map((src) => {
-    const rawContent = fs.readFileSync(src.origin, 'utf-8');
-    // Ensure LF-only (NFR encoding)
-    return rawContent.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  });
+  const texts = sources.map((src) => readText(src.origin));
 
   return updateFileFrame(frame, (draft) => {
     draft.isBinary = false;

@@ -24,13 +24,14 @@ export function pluginRewriteReferences(
 
   if (renamePairs.length === 0) return p;
 
-  // Rewrite content in all text frames
+  // Rewrite content in all text frames; matcher and per-pair regexes are built once per call
+  const plan = createRewritePlan(renamePairs);
   let changed = false;
   const rewrittenFrames = frames.map((frame) => {
     if (frame.isBinary || frame.target_contents === null || frame.verbatim) return frame;
 
     const content = frame.target_contents as string;
-    const newContent = applyRenamePairs(content, renamePairs);
+    const newContent = applyRenamePairs(content, renamePairs, plan);
 
     if (newContent === content) return frame;
     changed = true;
@@ -194,11 +195,99 @@ export function buildRenamePairs(
 }
 
 /**
+ * Per-pair-array rewrite plan: lazily built so a call with nothing to rewrite pays nothing.
+ * `unsupported` (an empty `from`) routes the call to the reference algorithm.
+ */
+interface RewritePlan {
+  unsupported: boolean;
+  regexes: Array<RegExp | undefined>;
+  scanner?: RegExp;
+  closure?: Map<string, number[]>;
+}
+
+function createRewritePlan(pairs: Array<[string, string]>): RewritePlan {
+  return {
+    unsupported: pairs.some(([from]) => from === ''),
+    regexes: new Array(pairs.length),
+  };
+}
+
+function escapeRegex(from: string): string {
+  return from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Same regex as rewritePathToken (FR-ARCH-0037), compiled once per pair per plan.
+function pathTokenRegex(from: string): RegExp {
+  return new RegExp('(?<!\\.[A-Za-z][A-Za-z0-9_-]*/)(?<![A-Za-z0-9_-])' + escapeRegex(from), 'g');
+}
+
+function ensureScanner(plan: RewritePlan, pairs: Array<[string, string]>): void {
+  if (plan.scanner) return;
+  const unique = [...new Set(pairs.map(([from]) => from))];
+  // Longest first: at each start position the alternation yields the longest `from` there.
+  unique.sort((a, b) => b.length - a.length);
+  // Zero-width lookahead visits every start position, so nested/overlapping froms are all seen.
+  plan.scanner = new RegExp('(?=(' + unique.map(escapeRegex).join('|') + '))', 'g');
+  // Containment closure: a found `from` also implies every pair whose `from` is a substring of it.
+  const closure = new Map<string, number[]>();
+  for (const found of unique) {
+    const idx: number[] = [];
+    pairs.forEach(([from], i) => { if (found.includes(from)) idx.push(i); });
+    closure.set(found, idx);
+  }
+  plan.closure = closure;
+}
+
+// Superset of the pair indices whose `from` occurs in `text` (boundary rules ignored on purpose).
+function findCandidates(text: string, pairs: Array<[string, string]>, plan: RewritePlan): Set<number> {
+  ensureScanner(plan, pairs);
+  const scanner = plan.scanner!;
+  const closure = plan.closure!;
+  const candidates = new Set<number>();
+  scanner.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = scanner.exec(text)) !== null) {
+    for (const i of closure.get(m[1])!) candidates.add(i);
+    scanner.lastIndex = m.index + 1;
+  }
+  return candidates;
+}
+
+/**
  * Apply rename pairs to a content string.
  * Applies longest/most-specific first (pairs must already be sorted).
  * Only complete boundary-delimited path tokens are replaced (FR-ARCH-0037).
+ *
+ * Equivalent to applying each pair in order when its `from` is present (FR-ARCH-0049); one scan
+ * finds the candidate pairs instead of one `includes` per pair. Any text change invalidates the
+ * candidate set (a `to` or an edit boundary can create a later `from`), so it is recomputed from
+ * the current text. A present-but-blocked `from` leaves the text unchanged and keeps the set.
  */
-function applyRenamePairs(content: string, pairs: Array<[string, string]>): string {
+function applyRenamePairs(
+  content: string,
+  pairs: Array<[string, string]>,
+  plan: RewritePlan = createRewritePlan(pairs),
+): string {
+  if (plan.unsupported) return applyRenamePairsReference(content, pairs);
+  let result = content;
+  let candidates: Set<number> | null = null;
+  for (let i = 0; i < pairs.length; i++) {
+    const [from, to] = pairs[i];
+    if (from === to) continue; // no-op pair
+    if (candidates === null) candidates = findCandidates(result, pairs, plan);
+    if (!candidates.has(i)) continue;
+    const regex = (plan.regexes[i] ??= pathTokenRegex(from));
+    const next = result.replace(regex, to);
+    if (next !== result) {
+      result = next;
+      candidates = null;
+    }
+  }
+  return result;
+}
+
+// The sequential reference algorithm; fallback for inputs the fast path does not handle.
+function applyRenamePairsReference(content: string, pairs: Array<[string, string]>): string {
   let result = content;
   for (const [from, to] of pairs) {
     if (from === to) continue; // no-op pair
@@ -224,8 +313,6 @@ function applyRenamePairs(content: string, pairs: Array<[string, string]>): stri
  *      underscore, or hyphen.
  */
 function rewritePathToken(content: string, from: string, to: string): string {
-  const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // Block dot-directory prefixes (.windsurf/, .cursor/, .github/, etc.) AND word-like prefixes
-  const regex = new RegExp('(?<!\\.[A-Za-z][A-Za-z0-9_-]*/)(?<![A-Za-z0-9_-])' + escaped, 'g');
-  return content.replace(regex, to);
+  return content.replace(pathTokenRegex(from), to);
 }
