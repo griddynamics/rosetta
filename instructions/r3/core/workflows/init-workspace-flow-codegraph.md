@@ -1,6 +1,6 @@
 ---
 name: init-workspace-flow-codegraph
-description: "Phase 6 Code-graph of init-workspace-flow"
+description: "Phase 4 Code-graph of init-workspace-flow"
 tags: ["init", "workspace", "codegraph", "phase"]
 disable-model-invocation: true
 user-invocable: false
@@ -14,10 +14,10 @@ Suggests user to install LSPs xor Code graphs only.
 </description_and_purpose>
 
 <workflow_context>
-- Phase 6 of 9 in init-workspace-flow
+- Phase 4 of 7 in init-workspace-flow
 - Input: state.mode, state.plugin_active, IDEs
 - Output: LSP/codegraph configs, CONTEXT.md additions
-- Prerequisite: Phase 1-5 complete, state.mode set
+- Prerequisite: Phase 1-3 complete, state.mode set
 </workflow_context>
 
 <phase_steps>
@@ -27,7 +27,7 @@ Suggests user to install LSPs xor Code graphs only.
 4. Update state with phase status
 </phase_steps>
 
-<check_mode step="6.1">
+<check_mode step="4.1">
 
 1. Read `agents/init-workspace-flow-state.md`
 2. Check if LSPs or GitNexus or Graphify is already installed 
@@ -35,7 +35,7 @@ Suggests user to install LSPs xor Code graphs only.
 
 </check_mode>
 
-<learn_codegraph step="6.2">
+<learn_codegraph step="4.2">
 
 - **Default — `CODEMAP.md`**: built-in, no install, no third party, no cost, works on <300 source code files projects very easily.
 - **Graphify** (`https://github.com/safishamsi/graphify`): MIT-licensed, free.
@@ -64,7 +64,7 @@ Suggests user to install LSPs xor Code graphs only.
 
 </codegraph_known_links>
 
-<suggest_codegraph step="6.3">
+<suggest_codegraph step="4.3">
 
 1. Read docs/TECHSTACK.md if not in context, to be grounded
 2. Always show selector with recommend Default first, then optional LSPs, then Graphify, then GitNexus (show ALL even if something is installed)
@@ -77,13 +77,13 @@ Suggests user to install LSPs xor Code graphs only.
 
 </suggest_codegraph>
 
-<update_state step="6.4">
+<update_state step="4.4">
 
 1. Write to `agents/init-workspace-flow-state.md`:
    - lsp/codegraph configs status (created | updated | skipped)
-   - Phase 6 completion timestamp
+   - Phase 4 completion timestamp
    - Any guiding follow up required/etc
-2. Log gaps for Phase 8
+2. Log gaps for Phase 6
 
 </update_state>
 

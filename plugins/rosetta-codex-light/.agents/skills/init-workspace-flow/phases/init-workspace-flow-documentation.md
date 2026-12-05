@@ -5,10 +5,10 @@ Agents without workspace documentation re-discover facts, repeat mistakes, and m
 </description_and_purpose>
 
 <workflow_context>
-- Phase 7 of 9 in init-workspace-flow
-- Input: TECHSTACK, CODEMAP, DEPENDENCIES, source code, PATTERNS (if phase 5 ran), state.file_count, state.mode, state.composite
+- Phase 5 of 7 in init-workspace-flow
+- Input: TECHSTACK, CODEMAP, DEPENDENCIES, source code, state.file_count, state.mode, state.composite
 - Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, AGENT MEMORY.md
-- Prerequisite: Phase 3 complete; phase 5 only if it ran
+- Prerequisite: Phase 3 complete
 - Notes: if subagents needed: prefer discoverer subagent or built-in subagent with cheap/fast model with high reasoning (haiku, luna, flash, etc) for reverse engineering, give them manageable sized tasks; `engineer` also allowed; never `architect` (no recursive architects); predefined subagent models are fixed.
 </workflow_context>
 
@@ -18,13 +18,13 @@ Agents without workspace documentation re-discover facts, repeat mistakes, and m
 3. Update state, log gaps
 </phase_steps>
 
-<read_state step="7.1">
+<read_state step="5.1">
 1. Read `agents/init-workspace-flow-state.md`
 2. Confirm Phase 3 complete (TECHSTACK, CODEMAP, DEPENDENCIES exist)
 3. Read state.mode, state.composite, state.file_count
 </read_state>
 
-<execute_documentation step="7.2" subagent="built-in" role="Senior technical writer synthesizing workspace documentation" subagent_recommended_model="claude-opus-5-5,gpt-6.1-sol-high,gemini-4-argon-high,gemini-3.8-flash-high">
+<execute_documentation step="5.2" subagent="built-in" role="Senior technical writer synthesizing workspace documentation" subagent_recommended_model="claude-opus-5-5,gpt-6.1-sol-high,gemini-4-argon-high,gemini-3.8-flash-high">
 
 Act as a senior technical writer — recovers intent from code, not transcribes implementation. Workspaces lack structured documentation, forcing every session to re-discover facts and repeat mistakes. This creates five foundational docs from source code analysis. Proof: all five docs exist, are non-empty, complementary, and track unknowns.
 
@@ -107,7 +107,7 @@ README.md:
    - Speckit: if `memory/constitution.md` and `specs` folder exist, add "MUST APPLY RULE speckit-integration-policy.md" to CONTEXT.md
    - Composite (state.composite = true): create top-level docs as registries with workspace-relative paths to sub-repo docs
    - If large project add "MUST USE SKILL `large-workspace-handling`" to CONTEXT.md
-   - Code-graph backend: if Phase 6 state shows a backend installed, add to CONTEXT.md: "MUST USE SKILL `codemap`, <Graphify|Gitnexus> USE IS REQUIRED." (naming the installed backend)
+   - Code-graph backend: if Phase 4 state shows a backend installed, add to CONTEXT.md: "MUST USE SKILL `codemap`, <Graphify|Gitnexus> USE IS REQUIRED." (naming the installed backend)
 
 </documentation_process>
 
@@ -179,17 +179,17 @@ For detailed change history, use git history and PRs instead of expanding this f
 
 </execute_documentation>
 
-<update_state step="7.3">
-1. Write Phase 7 completion to `agents/init-workspace-flow-state.md`
+<update_state step="5.3">
+1. Write Phase 5 completion to `agents/init-workspace-flow-state.md`
 2. Update file inventory for CONTEXT, ARCHITECTURE, IMPLEMENTATION, ASSUMPTIONS, AGENT MEMORY
-3. Log gaps identified for Phase 8
+3. Log gaps identified for Phase 6
 </update_state>
 
 <validation_checklist>
 - All 7 doc files exist and are non-empty
 - If composite: top-level docs are registries with sub-repo references
 - If upgrade mode: human-added content preserved
-- State file shows Phase 7 complete with per-file status
+- State file shows Phase 5 complete with per-file status
 </validation_checklist>
 
 <pitfalls>

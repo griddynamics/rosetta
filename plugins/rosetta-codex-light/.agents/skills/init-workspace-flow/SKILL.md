@@ -26,13 +26,12 @@ Validation: State file tracks every phase with file inventory; verification conf
 6. No rush, Take your time, Be thorough, ACCURACY > SPEED
 7. Dual-mode: every phase reads `state.mode` → check-exists → identify-gaps → create/update → preserve-human-content → report-changes.
 8. Composite workspace: documentation phases to create top-level index referencing sub-repository docs.
-9. IF state.file_count >= 100 (set by Phase 3): pass "USE SKILL `large-workspace-handling`" to Phase 5, 7, 8 subagents.
+9. IF state.file_count >= 100 (set by Phase 3): pass "USE SKILL `large-workspace-handling`" to Phase 5, 6 subagents.
 10. Create `agents/init-workspace-flow-state.md`.
 11. Conditional phases:
   - If you have already in context "RUNNING AS A PLUGIN": MUST NOT EXECUTE "shells" phase 2
   - Else MUST EXECUTE "shells" phase 2
-  - MUST NOT EXECUTE "patterns" phase 5 unless user directly requests it; mark skipped
-  - If explicitly requested with "No HITL" or "Fully Autonomously": MUST NOT EXECUTE "questions" phase 8; mark skipped
+  - If explicitly requested with "No HITL" or "Fully Autonomously": MUST NOT EXECUTE "questions" phase 6; mark skipped
 12. Note: `rosetta@rosetta` is an MCP connector, not a plugin — it follows the normal path (shells phase 2 executes)
 13. If user says to initialize rules, subagents, agents, workflows, commands it ONLY means to execute "shells" phase 2.
 14. Upgrade from R2 to R3 is exactly the same process as define here, but you already have some files available, which you can reuse.
@@ -71,40 +70,25 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </discovery>
 
-<rules phase="4" optional="true" permanently-disabled subagent="built-in" role="Agent rules configurator" subagent_required_model="gpt-6-luna-high">
-DISABLED
-</rules>
-
-<patterns phase="5" optional="true" default="false" subagent="engineer" role="Pattern extractor" subagent_required_model="gpt-6-luna-high">
-
-DISABLED by default. Execute only if user directly requests patterns.
-
-1. Extract coding and architectural patterns into reusable templates.
-2. Output: PATTERNS folder (one .md per pattern, INDEX.md, CHANGES.md).
-3. APPLY SKILL FILE `phases/init-workspace-flow-patterns.md`
-4. Update state. Log gaps for Phase 8.
-
-</patterns>
-
-<code-graph phase="6" subagent="engineer" type="HITL" role="Code-graph setup gate" subagent_required_model="gpt-6-luna-high">
+<code-graph phase="4" subagent="engineer" type="HITL" role="Code-graph setup gate" subagent_required_model="gpt-6-luna-high">
 
 1. Suggest user to install LSPs xor code graphs if relevant
 2. Output: user selection, updates to CONTEXT.md
 3. APPLY SKILL FILE `phases/init-workspace-flow-codegraph.md`
-4. Update state. Log gaps for Phase 8.
+4. Update state. Log gaps for Phase 6.
 
 </code-graph>
 
-<documentation phase="7" subagent="architect" role="Architect and documentation analyst" subagent_required_model="gpt-6-luna-xhigh, gpt-6.1-sol-high">
+<documentation phase="5" subagent="architect" role="Architect and documentation analyst" subagent_required_model="gpt-6-luna-xhigh, gpt-6.1-sol-high">
 
 1. Create project documentation from workspace analysis.
 2. Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, AGENT MEMORY.md.
 3. APPLY SKILL FILE `phases/init-workspace-flow-documentation.md`
-4. Update state. Log gaps for Phase 8.
+4. Update state. Log gaps for Phase 6.
 
 </documentation>
 
-<questions phase="8" type="HITL" role="Reflective gap-filler">
+<questions phase="6" type="HITL" role="Reflective gap-filler">
 
 1. Review all docs, identify gaps, ask user reflective questions, update affected files via subagents.
 2. APPLY SKILL FILE `phases/init-workspace-flow-questions.md`
@@ -113,7 +97,7 @@ DISABLED by default. Execute only if user directly requests patterns.
 
 </questions>
 
-<verification phase="9" subagent="reviewer" role="Completeness validator" subagent_required_model="gpt-6-luna-high">
+<verification phase="7" subagent="reviewer" role="Completeness validator" subagent_required_model="gpt-6-luna-high">
 
 1. Verify all files exist, run validation checklist, suggest next steps.
 2. APPLY SKILL FILE `phases/init-workspace-flow-verification.md`
@@ -163,7 +147,7 @@ DISABLED by default. Execute only if user directly requests patterns.
 
 <pitfalls>
 
-- Phase 8 must update files, not just collect answers.
+- Phase 6 must update files, not just collect answers.
 - Shells and rules take effect only after new chat session.
 
 </pitfalls>

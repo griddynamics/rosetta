@@ -10,7 +10,7 @@ Without it, an agent asked to reverse-engineer code defaults to the failure mode
 
 ## When to engage
 
-Both auto-invocable on matching context and directly user-invocable. Description: "To reverse-engineer code into a spec: extract behavior and domain logic — WHAT and WHY, not HOW." No `<when_to_use_skill>` section exists in SKILL.md, so the model keys off that `description` alone for auto-invocation; beyond that, it is explicitly pulled in by: `init-workspace-flow-documentation.md` ("USE SKILL `reverse-engineering` for domain extraction"), `init-workspace-flow-patterns.md` ("USE SKILL `reverse-engineering` — apply 'Would we rebuild this?' test: pattern = recurring structure surviving a from-scratch rewrite"), `large-workspace-handling` SKILL.md/README.md ("Subagents to USE SKILL `reverse-engineering` if needed for code analysis"), `requirements-authoring-flow.md` (orchestrator MUST USE SKILL when task is to reverse-engineer), `code-analysis-flow.md` (required skill in several phases, paired with `requirements-authoring`), `coding-flow.md` (recommended skill), the `requirements-engineer` agent, and `orchestration/assets/o-team-manager.md`.
+Both auto-invocable on matching context and directly user-invocable. Description: "To reverse-engineer code into a spec: extract behavior and domain logic — WHAT and WHY, not HOW." No `<when_to_use_skill>` section exists in SKILL.md, so the model keys off that `description` alone for auto-invocation; beyond that, it is explicitly pulled in by: `init-workspace-flow-documentation.md` ("USE SKILL `reverse-engineering` for domain extraction"), `large-workspace-handling` SKILL.md/README.md ("Subagents to USE SKILL `reverse-engineering` if needed for code analysis"), `requirements-authoring-flow.md` (orchestrator MUST USE SKILL when task is to reverse-engineer), `code-analysis-flow.md` (required skill in several phases, paired with `requirements-authoring`), `coding-flow.md` (recommended skill), the `requirements-engineer` agent, and `orchestration/assets/o-team-manager.md`.
 
 ## How it works
 
@@ -31,7 +31,7 @@ SKILL.md is one flat block, no `<process>` or `<validation_checklist>`: `<role>`
 - `name: reverse-engineering` matches the folder name and is registered in `docs/definitions/skills.md` (`- reverse-engineering`); renaming breaks every `USE SKILL \`reverse-engineering\`` reference listed above.
 - `description` stays a dense, keyword-heavy "To <verb>..." line per the skill schema's token budget — it is the auto-invocation trigger surface since model-invocation is not disabled.
 - Root wrapper tag is `<reverse_engineering>` (underscore) around the whole body, per the schema's `<[the_skill_name]>` convention; external references use the hyphenated skill name for `USE SKILL`, never this tag.
-- The named test strings ("Would we rebuild this?", etc.) are quoted verbatim by `init-workspace-flow-patterns.md` — rewording one desyncs that external quote from its source.
+- The named test strings ("Would we rebuild this?", etc.) are part of the skill contract; keep them verbatim.
 - `baseSchema: docs/schemas/skill.md` must keep pointing at the live schema file.
 
 ## Editing guide
@@ -39,4 +39,4 @@ SKILL.md is one flat block, no `<process>` or `<validation_checklist>`: `<role>`
 - Safe to change: wording or examples inside individual `<core_concepts>` / `<pitfalls>` bullets, as long as the named tests keep their current phrasing and intent.
 - Handle with care: the exact test names — at least one external workflow quotes "Would we rebuild this?" verbatim, so changing the phrase requires updating that reference too.
 - No `assets/`/`references/` subfolders exist; this skill is deliberately self-contained — new judgment-call content stays inline rather than spawning a references file.
-- Referenced by: workflows `requirements-authoring-flow.md`, `init-workspace-flow-patterns.md`, `init-workspace-flow-documentation.md`, `coding-flow.md`, `code-analysis-flow.md`; agent `requirements-engineer.md`; skill `large-workspace-handling` (SKILL.md and README.md); `orchestration/assets/o-team-manager.md`.
+- Referenced by: workflows `requirements-authoring-flow.md`, `init-workspace-flow-documentation.md`, `coding-flow.md`, `code-analysis-flow.md`; agent `requirements-engineer.md`; skill `large-workspace-handling` (SKILL.md and README.md); `orchestration/assets/o-team-manager.md`.

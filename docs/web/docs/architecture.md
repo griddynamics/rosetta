@@ -183,8 +183,8 @@ A new folder is a new sibling folder here plus a `folders` entry of a set in `sr
 
 | Set | Skills | Workflows | Workflow files | Rules | Agents |
 | --- | ------ | --------- | -------------- | ----- | ------ |
-| `core` | 43 | 17 | 70 | 5 | 10 |
-| **total (`rosetta`)** | **43** | **17** | **70** | **5** | **10** |
+| `core` | 43 | 17 | 69 | 5 | 10 |
+| **total (`rosetta`)** | **43** | **17** | **69** | **5** | **10** |
 
 "Workflows" = entry points (front-matter `tags` contains `workflow`); 15 of them are distinct request types. "Workflow files" = every workflow and phase file.
 

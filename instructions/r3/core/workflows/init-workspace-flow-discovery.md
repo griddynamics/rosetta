@@ -14,7 +14,7 @@ Produces foundational technical documentation (TECHSTACK, CODEMAP, DEPENDENCIES)
 </description_and_purpose>
 
 <workflow_context>
-- Phase 3 of 9 in init-workspace-flow
+- Phase 3 of 7 in init-workspace-flow
 - Input: filesystem, state.mode, state.composite
 - Output: TECHSTACK, CODEMAP, DEPENDENCIES on disk, source code file count
 - Count only source code files
@@ -117,7 +117,7 @@ Finally:
    - CODEMAP status (created | updated | skipped)
    - DEPENDENCIES status (created | updated | skipped)
    - Phase 3 completion timestamp
-2. Log gaps for Phase 8
+2. Log gaps for Phase 6
 </update_state>
 
 <validation_checklist>
