@@ -17,7 +17,7 @@ Execute real validation tasks locally — git changes, specs, builds, tests, MCP
 
 <prerequisites>
 
-- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed
+- Load `load-project-context` only when required by the assigned task
 - Implementation or test artifacts ready for validation
 - Validation scope and acceptance criteria provided by orchestrator
 

@@ -20,13 +20,13 @@ Single flat `SKILL.md`, no `assets/` or `references/` subfolders. Root `<risk_as
 
 - "CRITICAL: block execution, require external risk reduction. OVERRIDE NOT ALLOWED." — unlike the medium/high tiers (warn, require user understanding), critical has no user-approval escape hatch; the block is not a suggestion.
 - "+1 level for write access" / "+1 level for access to higher environments including production" — these stack: an environment can cross two thresholds at once (e.g. shared dev with write access, or read-only prod), so the level is computed, not eyeballed.
-- Grouped in `bootstrap-alwayson.md`'s guardrail priority tier with `sensitive-data`/`dangerous-actions`, but scoped to orchestrator/top-agent only in `skill_engagement_rules`, while its two tier-mates apply to "All agents." Same tier, narrower engagement scope — easy to assume parity with its tier-mates and get the actor wrong.
+- Grouped in `bootstrap-alwayson.md`'s guardrail priority tier with `sensitive-data`/`dangerous-actions`, `skill_engagement_rules` no longer scopes any of the three (lists removed 2026-12-04) — engagement follows each description.
 - `user-invocable: false` — this skill never appears in the `/` menu; it is background reasoning the orchestrator applies proactively, not something a user runs on demand.
 
 ## Invariants — do not change
 
 - Frontmatter `name: risk-assessment` must equal the folder name and match the flat registration in `docs/definitions/skills.md` (`- risk-assessment`).
-- The skill is named explicitly, by that exact hyphenated string, in two places in `rules/bootstrap-alwayson.md`: the priorities line (`guardrails (sensitive-data/dangerous-actions/risk-assessment)`) and the `skill_engagement_rules` orchestrator line (`USE SKILL \`hitl\`, \`orchestration\`, \`questioning\`, \`risk-assessment\`, \`load-project-context\``). Renaming the folder/skill breaks both references.
+- The skill is named explicitly, by that exact hyphenated string, in `rules/bootstrap-alwayson.md`'s priorities line (`guardrails (sensitive-data/dangerous-actions/risk-assessment)`). Renaming the folder/skill breaks that reference.
 - `description` is the sole engagement trigger (no `<when_to_use_skill>` section exists), so its keywords — "databases, cloud services, S3, or similar external systems" and "assessing environment risk level" — are load-bearing; dropping any of them narrows what auto-fires the skill. The description uses the canonical guardrail form (`"Rosetta CRITICAL MUST skill. MUST activate when <condition>"`), matching its tier-mates `sensitive-data` and `dangerous-actions` — keep the prefix.
 - `user-invocable: false` must stay as-is: the skill must remain model-invocable (fires proactively) and hidden from the `/` menu (background guardrail knowledge, not user-invoked).
 - Root tag `<risk_assessment>` (underscored, matching the skill name) follows the `docs/schemas/skill.md` convention (`<[the_skill_name]>`); no other file references this tag or its children (`<process>`, `<pitfalls>`) by name, so nothing external breaks if their prose changes, but renaming them would desync the file from the schema convention.

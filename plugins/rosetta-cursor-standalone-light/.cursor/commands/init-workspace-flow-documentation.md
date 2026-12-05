@@ -18,7 +18,7 @@ Agents without workspace documentation re-discover facts, repeat mistakes, and m
 - Input: TECHSTACK, CODEMAP, DEPENDENCIES, source code, PATTERNS (if phase 5 ran), state.file_count, state.mode, state.composite
 - Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, AGENT MEMORY.md
 - Prerequisite: Phase 3 complete; phase 5 only if it ran
-- Notes: if subagents needed: prefer discoverer subagent or built-in subagent with cheap/fast model with high reasoning (haiku, luna, flash, etc) for reverse engineering, give them manageable sized tasks
+- Subagents (if needed): `discoverer` or `engineer`, manageable tasks; never `architect` (no recursive architects); predefined subagent models are fixed.
 </workflow_context>
 
 <phase_steps>
@@ -46,7 +46,7 @@ Act as a senior technical writer — recovers intent from code, not transcribes 
 - USE SKILL `reverse-engineering` for domain extraction
 - Existing project documentation is likely stale and incomplete: source code is the true source of truth
 - Documentation phase is based on discovery phase to perform **deep** analysis, but avoid reading entire codebase.
-- Select which files to read, group organize by modules/batches/groups and must assign to subagents to execute.
+- Select files to read, group by modules; assign groups to subagents when they exceed one context.
 - All docs MUST BE COMPRESSED, TERSE, CONCISE as those are ALWAYS loaded in LLM context.
 
 </core_concepts>
@@ -173,7 +173,7 @@ It is intentionally concise and should not be used as a chronological work log.
 
 For detailed change history, use git history and PRs instead of expanding this file.
 
-## Current State
+## Baseline
 
 - [List what is implemented briefly]
 

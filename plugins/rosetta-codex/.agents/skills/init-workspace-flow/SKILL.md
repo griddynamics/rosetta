@@ -19,10 +19,10 @@ Validation: State file tracks every phase with file inventory; verification conf
 <prerequisites phase="0", applies="ALL">
 
 1. All Rosetta prep steps MUST be FULLY completed
-2. MUST ALWAYS use todo tasks ledger, ASAP. Phases are sequential. Independent tasks can run in parallel.
+2. MUST ALWAYS use todo tasks ledger, ASAP. Load phases only when needed, not in advance, once dependencies resolved. Independent tasks can run in parallel.
 3. MUST FOLLOW THIS WORKFLOW EXACTLY AND FULLY.
-4. MUST extensively use subagents as this is a large workflow.
-5. Each phase updates `agents/init-workspace-flow-state.md`. Optional phases marked as skipped. Keep state file very brief.
+4. Large workflow: use subagents per `orchestration`, split by large disjoint areas (modules).
+5. Each phase updates `agents/init-workspace-flow-state.md`. Skipped, deferred, partial phases marked as such — never complete. Keep state file very brief.
 6. No rush, Take your time, Be thorough, ACCURACY > SPEED
 7. Dual-mode: every phase reads `state.mode` → check-exists → identify-gaps → create/update → preserve-human-content → report-changes.
 8. Composite workspace: documentation phases to create top-level index referencing sub-repository docs.
@@ -39,7 +39,8 @@ Validation: State file tracks every phase with file inventory; verification conf
 16. When subagents already available, you are orchestrator and senior team lead and effective manager. Orchestrator makes process poka-yoke and reliable itself, provides clear context and instructions, uses subagents as his team, tells WHAT to do and HOW to think, does not work on tasks for subagents itself nor provides mechanical tasks nor paraphrases instructions, but appends context, ensures subagents provide grounded information, provides already known references to files, instructions, phases, steps, skills, keep agents focused. Prompt subagents to report honestly, concise, terse, and we exact links to files it created/modified.
 17. Remember: subagents always start with fresh context on every run. User can not see orchestrator and subagent communication.
 18. Subagent prompt must be concise, terse, factual, specific, DRY, grounded, etc.
-19. ENFORCE provided required subagent models and effort levels.
+19. Predefined subagents have fixed models; ENFORCE listed models/efforts only where the runtime allows.
+20. Complete every phase fully; final report per phase per task: status (done|skipped|deferred|partial) + evidence.
 
 </prerequisites>
 
@@ -115,7 +116,7 @@ DISABLED by default. Execute only if user directly requests patterns.
 
 1. Verify all files exist, run validation checklist, suggest next steps.
 2. APPLY SKILL FILE `phases/init-workspace-flow-verification.md`
-3. Mark state as COMPLETE.
+3. Mark state COMPLETE, or PARTIAL listing deferred/partial phases.
 
 </verification>
 

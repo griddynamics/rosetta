@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-# codemap.sh — Generate CODEMAP.md for every git repo under a workspace root.
+# codemap.sh — Generate raw codemap for every git repo under a workspace root.
 #
 # Usage:
 #   ./codemap.sh [WORKSPACE_ROOT] [MAX_DEPTH]
@@ -8,14 +8,15 @@
 #   WORKSPACE_ROOT  Directory to scan (default: current directory)
 #   MAX_DEPTH       How many directory levels to recurse (default: 4)
 #
-# Output:  CODEMAP.md in WORKSPACE_ROOT
+# Output:  agents/TEMP/codemap-raw.md in WORKSPACE_ROOT (input for docs/CODEMAP.md)
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
 WORKSPACE="${1:-.}"
 WORKSPACE="$(cd "$WORKSPACE" && pwd)"
 MAX_DEPTH="${2:-4}"
-OUTFILE="$WORKSPACE/CODEMAP.md"
+OUTFILE="$WORKSPACE/agents/TEMP/codemap-raw.md"
+mkdir -p "$(dirname "$OUTFILE")"
 
 # ── Recognised extensions (source, assets, docs) ────────────────────────────
 # Add or remove extensions to match your stack.
@@ -231,7 +232,7 @@ echo "Scanning workspace: $WORKSPACE (depth: $MAX_DEPTH)"
 
 # Write header
 cat > "$OUTFILE" << 'EOF'
-# CODEMAP
+# CODEMAP raw — input for docs/CODEMAP.md
 
 > Auto-generated source map. Do not edit manually.
 > Regenerate with `./codemap.sh`
