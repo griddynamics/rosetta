@@ -5,7 +5,7 @@ Generates shell config files so subsequent sessions can load context and invoke 
 </description_and_purpose>
 
 <workflow_context>
-- Phase 2 of 9 in init-workspace-flow
+- Phase 2 of 7 in init-workspace-flow
 - Input: state.mode, state.plugin_active, IDEs
 - Output: shell configs, bootstrap rule, load-project-context shell
 - Prerequisite: Phase 1 complete, state.mode set
@@ -99,7 +99,7 @@ Step 6: Verify Shell Integrity
    - Shell configs status (created | updated | skipped)
    - Bootstrap rule status
    - Phase 2 completion timestamp
-2. Log gaps for Phase 8
+2. Log gaps for Phase 6
 </update_state>
 
 <validation_checklist>

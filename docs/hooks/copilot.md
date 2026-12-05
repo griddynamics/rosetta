@@ -1,6 +1,6 @@
 # Copilot Hooks Contract
 
-Target agent: **GitHub Copilot** (VS Code IDE + GitHub Copilot CLI)
+Target agent: **GitHub Copilot** (VS Code IDE + GitHub Copilot CLI). JetBrains is not covered: not probed. Its hooks support is reported as conflicting/limited (preview list: `userPromptSubmitted`, `preToolUse`, `postToolUse`, `errorOccurred`); the source of that report is not recorded. Unverified.
 
 Status: **COMPLETE — empirically verified (Runs 1–8, VS Code + Copilot CLI) and approved 2026-06-26**
 
@@ -10,7 +10,7 @@ Status: **COMPLETE — empirically verified (Runs 1–8, VS Code + Copilot CLI) 
 
 Derived from real captures: **VS Code Copilot** (gpt-5.4) and **Copilot CLI** (Sonnet 4.6). Applies to the runtimes/versions tested — not generalized further. Verbatim captures: see Appendix.
 
-1. **Register PascalCase keys only** (`SessionStart`, `PreToolUse`, `PostToolUse`, `SubagentStop`, `Stop`). VS Code fires ONLY PascalCase (single-fire). Copilot CLI fires BOTH conventions if both are registered ⇒ **double-fire** per event; its PascalCase fire works fine. PascalCase-only serves both and avoids the double-fire. Use `Stop`, not `agentStop`.
+1. **Register PascalCase keys only** (`SessionStart`, `PreToolUse`, `PostToolUse`, `SubagentStop`, `Stop`). VS Code fires ONLY PascalCase (single-fire). Copilot CLI fires BOTH conventions if both are registered ⇒ **double-fire** per event; its PascalCase fire works fine. PascalCase-only serves both and avoids the double-fire. Use `Stop`, not `agentStop`. Shipped state differs: the Rosetta Copilot marketplace plugin registers camelCase `sessionStart` (no matcher) only; see [`subagent-bootstrap.md`](subagent-bootstrap.md).
 2. **Parse both input shapes.** PascalCase keys deliver **snake_case** (`tool_name`, `tool_input` = object, `session_id`, `timestamp` = ISO string, `hook_event_name`). CLI camelCase keys deliver **camelCase** (`toolName`, `toolArgs` = **JSON string → parse**, `toolResult` = object, `sessionId`, `timestamp` = **number ms**). Normalize: `tool_name ?? toolName`; args = `tool_input` else `JSON.parse(toolArgs)`; `session_id ?? sessionId`.
 3. **Tool-result field varies** — `toolResult`{resultType,textResultForLlm} (CLI camel) / `tool_result`{result_type,text_result_for_llm} (CLI snake) / `tool_response` = **string** (VS Code). Handle all three.
 4. **Inject `additionalContext` at BOTH placements.** VS Code reads **nested** `hookSpecificOutput.additionalContext`; CLI reads **top-level** `additionalContext`. Each ignores the other harmlessly. Plain-text stdout does NOT inject — must be JSON.
@@ -35,7 +35,7 @@ Derived from real captures: **VS Code Copilot** (gpt-5.4) and **Copilot CLI** (S
 | Compaction hook | ✗ none | `PreCompact` only (no PostCompact) |
 | Exit code used | 0 (JSON) | 0 (JSON) |
 
-**Confirmed firing:** `SessionStart`, `PreToolUse`, `PostToolUse`, `SubagentStop`, `Stop` (both runtimes); `agentStop` + camelCase keys + `sessionEnd` (CLI only; `sessionEnd` on exit). **Not observed/tested:** `PreCompact`, `SubagentStart`, `UserPromptSubmit`, `errorOccurred`, `notification`, etc.; Stop/SubagentStop/PostToolUse *block* outputs; exit-code-2 path; `source` values other than `"new"`; `reason` values other than `"user_exit"`.
+**Confirmed firing:** `SessionStart`, `PreToolUse`, `PostToolUse`, `SubagentStop`, `Stop` (both runtimes); `agentStop` + camelCase keys + `sessionEnd` (CLI only; `sessionEnd` on exit); `PreCompact` (CLI only, both casings; see item 10). **Not observed/tested:** `PostCompact`, `SubagentStart` (see *SubagentStart / subagentStart*), `UserPromptSubmit`, `errorOccurred`, `notification`, etc.; Stop/SubagentStop/PostToolUse *block* outputs; exit-code-2 path; `source` values other than `"new"`; `reason` values other than `"user_exit"`.
 
 > **Observed column legend** (added to tables below): ✓**VC** = captured in VS Code (gpt-5.4); ✓**CLI-c** = CLI camelCase fire; ✓**CLI-s** = CLI/PascalCase snake_case fire; **—** = not observed in our runs (NOT a claim it is absent). Values are real captures (2026-06-26).
 
@@ -49,6 +49,7 @@ Derived from real captures: **VS Code Copilot** (gpt-5.4) and **Copilot CLI** (S
 | R2 | VS Code agent customization hooks | https://code.visualstudio.com/docs/agent-customization/hooks |
 | R3 | VS Code hooks reference | https://code.visualstudio.com/docs/agents/reference/hooks-reference |
 | R4 | VS Code Copilot extension (internal) | `/Applications/Visual Studio Code.app/Contents/Resources/app/extensions/copilot/assets/prompts/skills/agent-customization/references/hooks.md` |
+| R5 | GitHub Copilot CLI command reference | https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference |
 
 ---
 
@@ -80,11 +81,14 @@ Derived from real captures: **VS Code Copilot** (gpt-5.4) and **Copilot CLI** (S
 | `subagentStop` | R1 | Subagent completes | ✓ CLI-c |
 | `sessionEnd` | R1 | Session terminates | ✓ CLI-c (on exit, `reason:"user_exit"`) |
 | `PreCompact` | R4 | Before context compaction | ✓ CLI (both casings; `trigger`+`custom_instructions`); ✗ VC |
-| `SubagentStart` | R4 | Subagent starts | — |
+| `SubagentStart` | R4 | Subagent starts | not observed (VS Code not probed) |
+| `subagentStart` | R1 | A subagent is spawned (before it runs); not emitted by the built-in `general-purpose` agent | not observed (CLI 1.0.97 probe: no hooks fired, see *SubagentStart / subagentStart*) |
 
 > No `PostCompact`/`postCompact` fired in either runtime (registered as candidates; never invoked) — CLI has a **pre-compaction hook only**.
 
 Events used by Rosetta hooks: `SessionStart`/`sessionStart`, `PreToolUse`/`preToolUse`, `PostToolUse`/`postToolUse`, `Stop`/`agentStop`, `SubagentStop`/`subagentStop`, `sessionEnd`.
+
+Cross-runtime subagent bootstrap facts and what Rosetta registers today: [`subagent-bootstrap.md`](subagent-bootstrap.md).
 
 ---
 
@@ -212,6 +216,52 @@ Two SEPARATE events, documented exactly as each manufacturer defines — no merg
 | `reason` | string | R1, R3 | top-level; **(!) REQUIRED when `decision` is `"block"`** |
 
 **Note:** R3 SubagentStop output is top-level only — no `hookSpecificOutput` wrapper.
+
+---
+
+## SubagentStart / subagentStart
+
+### Copilot CLI (`subagentStart`, R1)
+
+**(!) The built-in `general-purpose` agent does not emit `subagentStart` or `subagentStop` (R1).** All other built-in YAML-based agents (including `explore`, `task`, `code-review`, `rubber-duck`, `research`, `security-review`) and user-defined custom agents emit them (R1).
+
+#### Input (R1)
+
+| Field | Type | Required | Ref | Notes | Observed |
+|---|---|---|---|---|---|
+| `sessionId` | string | yes | R1 | | - |
+| `timestamp` | number | yes | R1 | | - |
+| `cwd` | string | yes | R1 | | - |
+| `transcriptPath` | string | yes | R1 | | - |
+| `agentName` | string | yes | R1 | the matcher is tested against this field | - |
+| `agentDisplayName` | string | no | R1 | | - |
+| `agentDescription` | string | no | R1 | | - |
+
+#### Output (R1)
+
+| Field | Type | Ref | Notes |
+|---|---|---|---|
+| `additionalContext` | string | R1 | optional; prepended to the subagent's first user message. Multiple `subagentStart` hooks accumulate like `sessionStart` (joined by `"\n\n"`, bounded by the 10 MiB hook-output limit) |
+
+- Cannot block subagent creation (R1).
+- Matcher (R1): optional regex, wrapped as `^(?:matcher)$` and tested against `agentName`; it must match the entire name. An invalid regex skips the hook entirely.
+
+### Repository instructions in subagents (Copilot CLI, R5)
+
+- `include-custom-instructions` is off by default (custom agent frontmatter field, default `false`, R5). A custom agent spawned as a subagent (through the `task` tool or the SDK's `session.startSubagent`) does not receive repository instruction files (`copilot-instructions.md`, `AGENTS.md`, `CLAUDE.md`) unless its frontmatter sets `include-custom-instructions: true`.
+- R5's table: the `general-purpose` subagent receives repository instructions; the built-in `explore`, `task`, and `code-review` subagents do not.
+
+### Workspace admission (R1)
+
+- R1, in the agent-scoped hooks "Trust" block, verbatim: *"Repository and inherited-agent hooks require workspace admission."*
+
+### CLI probe (Copilot CLI 1.0.97, 2026-12-05)
+
+- Hooks did not fire at all in this probe, likely because of workspace admission (`trustedFolders` empty). Cause not confirmed; `subagentStart` injection is still untested. Bootstrap result of the same probe: see [`subagent-bootstrap.md`](subagent-bootstrap.md).
+
+### VS Code (`SubagentStart`): unverified
+
+- VS Code documents `SubagentStart` `additionalContext`, and documents that subagents get "applicable instructions" without defining the term. Not probed.
 
 ---
 

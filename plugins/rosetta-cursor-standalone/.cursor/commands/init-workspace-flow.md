@@ -19,19 +19,19 @@ Validation: State file tracks every phase with file inventory; verification conf
 <prerequisites phase="0", applies="ALL">
 
 1. All Rosetta prep steps MUST be FULLY completed
-2. MUST ALWAYS use todo tasks ledger, ASAP. Phases are sequential. Independent tasks can run in parallel.
+2. MUST ALWAYS use todo tasks ledger, ASAP. Load phases only when needed, not in advance, once dependencies resolved. Independent tasks can run in parallel.
 3. MUST FOLLOW THIS WORKFLOW EXACTLY AND FULLY.
-4. MUST extensively use subagents as this is a large workflow.
+4. MUST use subagents as this is a large workflow.
 5. Each phase updates `agents/init-workspace-flow-state.md`. Optional phases marked as skipped. Keep state file very brief.
 6. No rush, Take your time, Be thorough, ACCURACY > SPEED
 7. Dual-mode: every phase reads `state.mode` → check-exists → identify-gaps → create/update → preserve-human-content → report-changes.
 8. Composite workspace: documentation phases to create top-level index referencing sub-repository docs.
-9. IF state.file_count >= 100 (set by Phase 3): pass "USE SKILL `large-workspace-handling`" to Phase 5, 7, 8 subagents.
+9. IF state.file_count >= 100 (set by Phase 3): pass "USE SKILL `large-workspace-handling`" to Phase 5, 6 subagents.
 10. Create `agents/init-workspace-flow-state.md`.
 11. Conditional phases:
   - If you have already in context "RUNNING AS A PLUGIN": MUST NOT EXECUTE "shells" phase 2
   - Else MUST EXECUTE "shells" phase 2
-  - MUST NOT EXECUTE "patterns" phase 5 unless user directly requests it; mark skipped
+  - If explicitly requested with "No HITL" or "Fully Autonomously": MUST NOT EXECUTE "questions" phase 6; mark skipped
 12. Note: `rosetta@rosetta` is an MCP connector, not a plugin — it follows the normal path (shells phase 2 executes)
 13. If user says to initialize rules, subagents, agents, workflows, commands it ONLY means to execute "shells" phase 2.
 14. Upgrade from R2 to R3 is exactly the same process as define here, but you already have some files available, which you can reuse.
@@ -39,7 +39,8 @@ Validation: State file tracks every phase with file inventory; verification conf
 16. When subagents already available, you are orchestrator and senior team lead and effective manager. Orchestrator makes process poka-yoke and reliable itself, provides clear context and instructions, uses subagents as his team, tells WHAT to do and HOW to think, does not work on tasks for subagents itself nor provides mechanical tasks nor paraphrases instructions, but appends context, ensures subagents provide grounded information, provides already known references to files, instructions, phases, steps, skills, keep agents focused. Prompt subagents to report honestly, concise, terse, and we exact links to files it created/modified.
 17. Remember: subagents always start with fresh context on every run. User can not see orchestrator and subagent communication.
 18. Subagent prompt must be concise, terse, factual, specific, DRY, grounded, etc.
-19. ENFORCE provided required subagent models and effort levels.
+19. Predefined subagents have fixed models; ENFORCE listed models/efforts only where the runtime allows.
+20. Complete every phase fully; final report per phase per task.
 
 </prerequisites>
 
@@ -69,40 +70,25 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </discovery>
 
-<rules phase="4" optional="true" permanently-disabled subagent="built-in" role="Agent rules configurator" subagent_required_model="claude-sonnet-5-5, gpt-6-luna, grok-4.7">
-DISABLED
-</rules>
-
-<patterns phase="5" optional="true" default="false" subagent="engineer" role="Pattern extractor" subagent_required_model="claude-sonnet-5-5, gpt-6-luna, gemini-3.8-flash, grok-4.7">
-
-DISABLED by default. Execute only if user directly requests patterns.
-
-1. Extract coding and architectural patterns into reusable templates.
-2. Output: PATTERNS folder (one .md per pattern, INDEX.md, CHANGES.md).
-3. APPLY PHASE `init-workspace-flow-patterns.md`
-4. Update state. Log gaps for Phase 8.
-
-</patterns>
-
-<code-graph phase="6" subagent="engineer" type="HITL" role="Code-graph setup gate" subagent_required_model="claude-sonnet-5-5, gpt-6-luna, gemini-3.8-flash, grok-4.7">
+<code-graph phase="4" subagent="engineer" type="HITL" role="Code-graph setup gate" subagent_required_model="claude-sonnet-5-5, gpt-6-luna, gemini-3.8-flash, grok-4.7">
 
 1. Suggest user to install LSPs xor code graphs if relevant
 2. Output: user selection, updates to CONTEXT.md
 3. APPLY PHASE `init-workspace-flow-codegraph.md`
-4. Update state. Log gaps for Phase 8.
+4. Update state. Log gaps for Phase 6.
 
 </code-graph>
 
-<documentation phase="7" subagent="architect" role="Architect and documentation analyst" subagent_required_model="claude-opus-5-5, gpt-6-luna, gpt-6.1-sol, gemini-4-argon, gemini-3.8-flash">
+<documentation phase="5" subagent="architect" role="Architect and documentation analyst" subagent_required_model="claude-opus-5-5, gpt-6-luna, gpt-6.1-sol, gemini-4-argon, gemini-3.8-flash">
 
 1. Create project documentation from workspace analysis.
 2. Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, AGENT MEMORY.md.
 3. APPLY PHASE `init-workspace-flow-documentation.md`
-4. Update state. Log gaps for Phase 8.
+4. Update state. Log gaps for Phase 6.
 
 </documentation>
 
-<questions phase="8" type="HITL" role="Reflective gap-filler">
+<questions phase="6" type="HITL" role="Reflective gap-filler">
 
 1. Review all docs, identify gaps, ask user reflective questions, update affected files via subagents.
 2. APPLY PHASE `init-workspace-flow-questions.md`
@@ -111,7 +97,7 @@ DISABLED by default. Execute only if user directly requests patterns.
 
 </questions>
 
-<verification phase="9" subagent="reviewer" role="Completeness validator" subagent_required_model="claude-sonnet-5-5, gpt-6-luna, grok-4.7">
+<verification phase="7" subagent="reviewer" role="Completeness validator" subagent_required_model="claude-sonnet-5-5, gpt-6-luna, grok-4.7">
 
 1. Verify all files exist, run validation checklist, suggest next steps.
 2. APPLY PHASE `init-workspace-flow-verification.md`
@@ -161,7 +147,7 @@ DISABLED by default. Execute only if user directly requests patterns.
 
 <pitfalls>
 
-- Phase 8 must update files, not just collect answers.
+- Phase 6 must update files, not just collect answers.
 - Shells and rules take effect only after new chat session.
 
 </pitfalls>

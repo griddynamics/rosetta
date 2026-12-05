@@ -14,7 +14,7 @@ Produces foundational technical documentation (TECHSTACK, CODEMAP, DEPENDENCIES)
 </description_and_purpose>
 
 <workflow_context>
-- Phase 3 of 9 in init-workspace-flow
+- Phase 3 of 7 in init-workspace-flow
 - Input: filesystem, state.mode, state.composite
 - Output: TECHSTACK, CODEMAP, DEPENDENCIES on disk, source code file count
 - Count only source code files
@@ -53,6 +53,7 @@ Act as a senior workspace cartographer — fast, factual technical inventory. Wi
    - Implement as a single shell script in `agents/TEMP/` folder
    - Use `git ls-files --cached --others --exclude-standard` in each repository or fallback to find/ls/etc with filters
    - AVOID manually listing folder-by-folder, either hardcoded script it, or just list entire workspace with both filters to exclude noise folders and include only source code files, then you build map from context
+   - Raw output → `agents/TEMP/codemap-raw.md`; then analyze and compress it into `docs/CODEMAP.md`; `wc -l` ≤200 (hard limit) → above: compress further (summarize deeper levels, keep what is where, so that AI sessions after still find it useful), recount
 6. List direct dependencies (project, package, version) → write DEPENDENCIES
 7. Preserve human-added sections in existing files
 8. Update (or create only if missing) `.gitignore` in git root folder by adding lines according to `bootstrap_rosetta_files` (roster in SKILL `load-project-context`)
@@ -90,6 +91,7 @@ Act as a senior workspace cartographer — fast, factual technical inventory. Wi
 - Contains 3-4 levels deep folder structure
 - Markdown headers = workspace-relative path + recursive children count + <10 words description
 - Lists only immediate children files and only with file names
+- ≤200 lines (hard limit)
 
 </files>
 
@@ -115,12 +117,12 @@ Finally:
    - CODEMAP status (created | updated | skipped)
    - DEPENDENCIES status (created | updated | skipped)
    - Phase 3 completion timestamp
-2. Log gaps for Phase 8
+2. Log gaps for Phase 6
 </update_state>
 
 <validation_checklist>
 - TECHSTACK exists with language/framework entries
-- CODEMAP exists with shell-output-style tree
+- CODEMAP exists with shell-output-style tree, ≤200 lines
 - DEPENDENCIES exists
 - If composite: registry-style top-level docs reference sub-repos; each sub-repo has its own set of docs
 </validation_checklist>

@@ -27,7 +27,7 @@
         { role: 'user', text: 'What workflows are available? I need to set up a new project.' },
         { role: 'rosetta', text: '<strong>Mode: help</strong> — Listing capabilities from knowledge base...' },
         { role: 'rosetta', text: '<strong>Workflows:</strong> Init, Arrange Workspace, Help, Coding, Coding Light, Requirements, Ad-hoc, Research, Code Analysis, Security, UI AQA, API AQA, Test Case Generation, Modernization, External Library, Coding Agents Prompting.<br><br>Describe what you need — Rosetta classifies and routes automatically.' },
-        { role: 'rosetta', text: '<strong>Guide:</strong> You asked about setting up a project. That maps to <strong>Init</strong>. It generates TECHSTACK.md, CODEMAP.md, CONTEXT.md, ARCHITECTURE.md, and IDE shells (skipped in plugin mode) in 9 phases. Patterns are extracted only on request.<br><br>Ready to start?' },
+        { role: 'rosetta', text: '<strong>Guide:</strong> You asked about setting up a project. That maps to <strong>Init</strong>. It generates TECHSTACK.md, CODEMAP.md, CONTEXT.md, ARCHITECTURE.md, and IDE shells (skipped in plugin mode) in 7 phases.<br><br>Ready to start?' },
         { role: 'rosetta', text: '<strong>Handoff:</strong> Launching Init workflow now...' },
         { role: 'cta', text: '' }
       ]
@@ -40,7 +40,7 @@
         { role: 'user', text: 'Initialize Rosetta for our notification microservice.' },
         { role: 'rosetta', text: '<strong>Mode: init</strong> — Context: Detected existing repo. Building file inventory...' },
         { role: 'rosetta', text: '<strong>Shells:</strong> Generated IDE shell files for Claude Code, Cursor, Copilot, Windsurf (skipped in plugin mode).<br><strong>Discovery:</strong> Produced <code>TECHSTACK.md</code> (Go 1.22, gRPC, PostgreSQL), <code>CODEMAP.md</code>, <code>DEPENDENCIES.md</code>.' },
-        { role: 'rosetta', text: '<strong>Patterns:</strong> Skipped — runs only on request.<br><strong>Code graph:</strong> Choose code navigation: built-in <code>CODEMAP.md</code>, LSPs, Graphify, or GitNexus.<br><br>Waiting for your choice.' },
+        { role: 'rosetta', text: '<strong>Code graph:</strong> Choose code navigation: built-in <code>CODEMAP.md</code>, LSPs, Graphify, or GitNexus.<br><br>Waiting for your choice.' },
         { role: 'rosetta', text: '<strong>Documentation:</strong> Created <code>CONTEXT.md</code>, <code>ARCHITECTURE.md</code>, <code>IMPLEMENTATION.md</code>, <code>ASSUMPTIONS.md</code>.' },
         { role: 'rosetta', text: '<strong>Questions:</strong> Reviewed all generated docs for gaps — asking you to clarify 3 points: deployment target, auth strategy, retry policy.<br><br>Waiting for your answers.' },
         { role: 'rosetta', text: '<strong>Verification:</strong> All artifacts validated against your codebase. Catch-up complete. <em>Start a new session to use Rosetta with full project context.</em>' },

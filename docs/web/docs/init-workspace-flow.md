@@ -14,11 +14,11 @@ OSS
 
 Use this workflow to initialize Rosetta in a repository, upgrade an existing Rosetta workspace, or prepare a composite workspace before feature work starts.
 
-The workflow has 9 phases. The coding agent detects mode, creates shells (skipped in plugin mode), analyzes the repository, offers a code graph or LSP setup, writes the core workspace docs, asks gap-filling questions, and verifies completeness. Pattern extraction is off by default and runs only if you ask for it.
+The workflow has 7 phases. The coding agent detects mode, creates shells (skipped in plugin mode), analyzes the repository, offers a code graph or LSP setup, writes the core workspace docs, asks gap-filling questions, and verifies completeness.
 
 The main artifacts are `agents/init-workspace-flow-state.md`, discovery docs, and the core workspace docs used by later workflows.
 
-Phase 6 asks you to choose a code navigation backend. Phase 8 is the main question-and-correction checkpoint, where you answer reflective questions and correct gaps. Phase 9 then verifies completeness and tells you to start a new chat before normal work.
+Phase 4 asks you to choose a code navigation backend. Phase 6 is the main question-and-correction checkpoint, where you answer reflective questions and correct gaps. Phase 7 then verifies completeness and tells you to start a new chat before normal work.
 
 ## When To Use This Workflow
 
@@ -26,7 +26,6 @@ Phase 6 asks you to choose a code navigation backend. Phase 8 is the main questi
 - Upgrade an older Rosetta workspace to R3 (from R2)
 - Generate shells for skills, agents, and workflows in non-plugin setups
 - Build the first `docs/TECHSTACK.md`, `docs/CODEMAP.md`, `docs/DEPENDENCIES.md`, `docs/CONTEXT.md`, and `docs/ARCHITECTURE.md`
-- Extract reusable patterns into `docs/PATTERNS/`, only when you ask for it
 - Choose a code navigation backend: built-in `CODEMAP.md`, LSPs, Graphify, or GitNexus
 - Initialize a composite workspace that needs top-level registry docs pointing to sub-repositories
 
@@ -43,9 +42,7 @@ Phase 6 asks you to choose a code navigation backend. Phase 8 is the main questi
 - Be ready to answer questions about business purpose, architecture boundaries, module ownership, and conventions.
 - If this is an upgrade, identify any human-curated docs or rules that must be preserved.
 - If this is a composite workspace, know which repositories belong to the workspace and which docs must stay repo-local.
-- Do not expect local rules generation from this workflow. The active top-level workflow keeps Phase 4 disabled.
-- If you want pattern docs, ask for them in the init request. Phase 5 is skipped otherwise.
-- Check your organization's policy on third-party code tools before Phase 6. Graphify and GitNexus get access to your code, and GitNexus needs a paid license for commercial use.
+- Check your organization's policy on third-party code tools before Phase 4. Graphify and GitNexus get access to your code, and GitNexus needs a paid license for commercial use.
 
 For shared setup and installation details, use the [Usage Guide](/rosetta/docs/usage-guide/) and [Overview](/rosetta/docs/overview/).
 
@@ -83,12 +80,6 @@ Initialize this repository using the respective Rosetta workflow, dead code is i
 Upgrade this repository to Rosetta R3
 ```
 
-**Include pattern extraction:**
-
-```text
-Initialize this repository using the respective Rosetta workflow, also extract patterns
-```
-
 **Initialize subagents and workflows:**
 
 ```text
@@ -103,7 +94,7 @@ In practice, that changes the user experience in four ways:
 
 - The workflow is state-driven. Each phase reads and updates `agents/init-workspace-flow-state.md` instead of improvising phase order.
 - The workflow is mode-aware. Plugin sessions skip shell generation. Upgrade sessions preserve existing content. Composite workspaces produce registry-style top-level docs.
-- Missing facts are surfaced instead of guessed. Gaps accumulate through earlier phases and are resolved in Phase 8 through targeted questions and file updates.
+- Missing facts are surfaced instead of guessed. Gaps accumulate through earlier phases and are resolved in Phase 6 through targeted questions and file updates.
 - The workflow ends with a forced reset. You must start a new chat so the coding agent reloads the newly created shells and workspace docs.
 
 ## Workflow At A Glance
@@ -113,12 +104,10 @@ In practice, that changes the user experience in four ways:
 | 1. Context | Repository access and current session context | Detect install, upgrade, or plugin mode, detect composite status, inventory existing Rosetta files | `agents/init-workspace-flow-state.md` updated with mode, flags, and inventory | No |
 | 2. Shells | Nothing extra unless upgrade context matters | Generate or preserve shells, bootstrap rule, and load-project-context shell, or skip in plugin mode | Shell configs, bootstrap rule, load-project-context shell, state update | No |
 | 3. Discovery | Codebase access | Analyze tech stack, structure, dependencies, file count, and composite layout | `docs/TECHSTACK.md`, `docs/CODEMAP.md`, `docs/DEPENDENCIES.md`, state update | No |
-| 4. Rules | Nothing. This phase is disabled in the active workflow. | Record disabled or skipped status and continue | Explicit disabled or skipped status in state | No. Disabled in the active workflow |
-| 5. Patterns | A direct request for patterns. Skipped otherwise. | When requested, extract recurring coding and architecture patterns, often with module-scoped subagents | When requested: `docs/PATTERNS/INDEX.md`, pattern files, `docs/PATTERNS/CHANGES.md`; otherwise skipped status in state | No |
-| 6. Code graph | Your choice of code navigation backend | Show options (built-in `CODEMAP.md`, LSPs, Graphify, GitNexus), warn about licenses and IP, give install steps for your choice; never install anything | Your selection, `docs/CONTEXT.md` note, state update | Yes. You choose |
-| 7. Documentation | Source code plus outputs from Phase 3 (and Phase 5 if it ran) | Build the core workspace docs and agent memory files | `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`, `agents/IMPLEMENTATION.md`, `docs/ASSUMPTIONS.md`, `agents/MEMORY.md`, state update | No |
-| 8. Questions | Answers to reflective questions | Review docs for gaps, ask targeted questions, update affected files through subagents | Updated docs, resolved or deferred gaps in state | Yes |
-| 9. Verification | Review attention and approval to move on | Run completeness checks, catch up failed checkpoints, suggest next steps, mark state complete | Verification results, remediation actions, final state | Yes. Review results, then start a new chat |
+| 4. Code graph | Your choice of code navigation backend | Show options (built-in `CODEMAP.md`, LSPs, Graphify, GitNexus), warn about licenses and IP, give install steps for your choice; never install anything | Your selection, `docs/CONTEXT.md` note, state update | Yes. You choose |
+| 5. Documentation | Source code plus outputs from Phase 3 | Build the core workspace docs and agent memory files | `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`, `agents/IMPLEMENTATION.md`, `docs/ASSUMPTIONS.md`, `agents/MEMORY.md`, state update | No |
+| 6. Questions | Answers to reflective questions | Review docs for gaps, ask targeted questions, update affected files through subagents | Updated docs, resolved or deferred gaps in state | Yes |
+| 7. Verification | Review attention and approval to move on | Run completeness checks, catch up failed checkpoints, suggest next steps, mark state complete | Verification results, remediation actions, final state | Yes. Review results, then start a new chat |
 
 ## Workflow Overview
 
@@ -130,15 +119,10 @@ flowchart TD
     C -- "No" --> E["P2 Create or preserve shells"]
     D --> F["P3 Discovery: Create TECHSTACK, CODEMAP, DEPENDENCIES"]
     E --> F
-    F --> H["P4 Rules skipped: Phase disabled in active workflow"]
-    H --> P{"Patterns requested?"}
-    P -- "Yes" --> J["P5 Extract patterns"]
-    P -- "No" --> Q["P5 Patterns skipped"]
-    J --> G["P6 Code graph: User chooses CODEMAP, LSPs, Graphify, or GitNexus"]
-    Q --> G
-    G --> K["P7 Create core workspace docs"]
-    K --> L["P8 Ask reflective questions: Update affected files"]
-    L --> M["P9 Verify completeness: Mark COMPLETE"]
+    F --> G["P4 Code graph: User chooses CODEMAP, LSPs, Graphify, or GitNexus"]
+    G --> K["P5 Create core workspace docs"]
+    K --> L["P6 Ask reflective questions: Update affected files"]
+    L --> M["P7 Verify completeness: Mark COMPLETE"]
     M --> N["User reviews results"]
     N --> O["Start a new chat"]
 
@@ -159,17 +143,17 @@ sequenceDiagram
     A->>F: Create init state file
     A->>S: Run Phase 1 mode detection
     S->>F: Save mode, composite flag, inventory
-    A->>S: Run Phases 2 to 5 (Patterns only if requested)
+    A->>S: Run Phases 2 to 3
     S->>F: Create or update shells and discovery docs while preserving human content
-    A->>U: Phase 6: offer code graph or LSP options
+    A->>U: Phase 4: offer code graph or LSP options
     U->>A: Choose a backend
-    A->>S: Run Phase 7 documentation
+    A->>S: Run Phase 5 documentation
     S->>F: Create or update core docs while preserving human content
-    A->>U: Ask reflective questions from Phase 8
+    A->>U: Ask reflective questions from Phase 6
     U->>A: Clarifications and corrections
     A->>S: Update affected files only
     S->>F: Save corrected docs and gap status
-    A->>S: Run Phase 9 verification
+    A->>S: Run Phase 7 verification
     S->>F: Mark COMPLETE and record remediation if needed
     A->>U: Review outputs and start a new chat
 ```
@@ -231,42 +215,7 @@ sequenceDiagram
 
 **Watch for:** composite top-level docs should reference sub-repo docs, not duplicate their detail.
 
-### Phase 4. Rules
-
-**Goal:** carry the disabled phase forward transparently instead of implying local rules generation is available here.
-
-**Required user input:** none.
-
-**Agent actions:**
-- Carry the phase as disabled without generating local rules
-- Preserve state continuity and continue to Phase 5
-
-**Produced artifacts:** explicit disabled or skipped status in state
-
-**Review expectation:** confirm the workflow did not generate unexpected local rules files and that Phase 4 was reported as disabled.
-
-**Watch for:** requests to initialize rules should not make this page promise active rules generation when the active workflow source disables that phase.
-
-### Phase 5. Patterns
-
-**Goal:** extract recurring coding and architecture conventions into reusable patterns, only when you ask for it.
-
-**Required user input:** a direct request for patterns. Without it, the phase is marked skipped and nothing below runs.
-
-**Agent actions (when requested):**
-- Read `docs/CODEMAP.md` and source code
-- Partition work by module boundaries
-- Use subagents for pattern extraction
-- Merge and deduplicate results
-- Record gaps and completion in state
-
-**Produced artifacts:** when requested, `docs/PATTERNS/INDEX.md`, one or more pattern files, `docs/PATTERNS/CHANGES.md`; otherwise a skipped status in state
-
-**Review expectation:** check that patterns describe real recurring structures and conventions.
-
-**Watch for:** one-off implementation details should not be promoted into patterns.
-
-### Phase 6. Code graph
+### Phase 4. Code graph
 
 **Goal:** pick how agents navigate the code in later sessions.
 
@@ -286,14 +235,14 @@ sequenceDiagram
 
 **Watch for:** the agent never installs tools itself. You install them and run any setup command (for example `graphify .`). Codex does not support LSPs.
 
-### Phase 7. Documentation
+### Phase 5. Documentation
 
 **Goal:** create the shared workspace docs that later workflows read on every task.
 
 **Required user input:** no new approval gate here, but earlier discovery quality directly affects this phase.
 
 **Agent actions:**
-- Read discovery outputs, patterns (if Phase 5 ran), source code, mode, composite flag, and file count
+- Read discovery outputs, source code, mode, composite flag, and file count
 - Create or update the core workspace docs
 - Preserve human-added content in upgrade mode
 - Record gaps and per-file status in state
@@ -304,7 +253,7 @@ sequenceDiagram
 
 **Watch for:** `agents/MEMORY.md` is operational memory for agent behavior, not a second business-context document.
 
-### Phase 8. Questions
+### Phase 6. Questions
 
 **Goal:** resolve the gaps that automated analysis could not safely fill.
 
@@ -324,14 +273,14 @@ sequenceDiagram
 
 **Watch for:** unanswered questions should stay explicit as deferred gaps. The workflow should not guess to make the docs look complete.
 
-### Phase 9. Verification
+### Phase 7. Verification
 
 **Goal:** confirm the workspace is actually ready for normal Rosetta work.
 
 **Required user input:** review attention to the final outputs and remediation list.
 
 **Agent actions:**
-- Confirm Phases 1 through 8 are complete
+- Confirm Phases 1 through 6 are complete
 - Run the verification checklist
 - Run catch-up for failed checkpoints
 - Revalidate `docs/ASSUMPTIONS.md`
@@ -349,17 +298,16 @@ sequenceDiagram
 
 Review the outputs in two passes.
 
-**After Phase 8**
+**After Phase 6**
 
 - Check `docs/CONTEXT.md` for business purpose, domain terms, and scope boundaries
 - Check `docs/ARCHITECTURE.md` for component boundaries, integrations, and major technical constraints
 - Check `docs/ASSUMPTIONS.md` for gaps that should be resolved now versus deferred explicitly
 - Confirm wrong assumptions were corrected in the actual files, not only in chat
 
-**After Phase 9**
+**After Phase 7**
 
 - Confirm `docs/TECHSTACK.md`, `docs/CODEMAP.md`, and `docs/DEPENDENCIES.md` are specific enough to guide future discovery
-- If you requested patterns, confirm `docs/PATTERNS/` covers major modules or gives explicit skip reasons
 - In upgrade mode, confirm human-written content was preserved
 - In composite workspaces, confirm top-level docs act as registries and sub-repo docs remain the detailed source
 - Read `agents/init-workspace-flow-state.md` and verify the final status matches the files on disk
@@ -367,11 +315,10 @@ Review the outputs in two passes.
 
 ## Workflow-Specific Customization
 
-- Give precise domain corrections in Phase 8. This workflow is only as good as the facts that end up in `docs/CONTEXT.md` and `docs/ARCHITECTURE.md`.
+- Give precise domain corrections in Phase 6. This workflow is only as good as the facts that end up in `docs/CONTEXT.md` and `docs/ARCHITECTURE.md`.
 - For composite workspaces, initialize each repository first, then initialize the top-level workspace so registry docs can point to real sub-repo docs.
 - Call out human-curated files before upgrades. The workflow is designed to preserve them, but only if the agent can identify what must be treated conservatively.
 - If the workspace is large and discovery sets `state.file_count >= 100`, expect later phases to partition work more aggressively.
-- Do not plan around local rules generation in this workflow. The current active source keeps that phase disabled.
 
 ## Artifacts You Will Get
 
@@ -380,23 +327,20 @@ Review the outputs in two passes.
 - `docs/TECHSTACK.md`
 - `docs/CODEMAP.md`
 - `docs/DEPENDENCIES.md`
-- `docs/PATTERNS/INDEX.md`, `docs/PATTERNS/CHANGES.md`, and pattern files, only if you requested patterns
-- A code navigation note in `docs/CONTEXT.md` when you choose a non-default backend in Phase 6
+- A code navigation note in `docs/CONTEXT.md` when you choose a non-default backend in Phase 4
 - `docs/CONTEXT.md`
 - `docs/ARCHITECTURE.md`
 - `agents/IMPLEMENTATION.md`
 - `docs/ASSUMPTIONS.md`
 - `agents/MEMORY.md`
-- Verification results and remediation actions from Phase 9
+- Verification results and remediation actions from Phase 7
 
 ## Common Mistakes
 
-- Starting feature work before Phase 9 finishes and before the new chat starts
+- Starting feature work before Phase 7 finishes and before the new chat starts
 - Treating plugin mode as a filesystem condition instead of a session condition
 - Assuming a fresh state file means a fresh install
-- Letting the agent guess missing domain facts instead of answering Phase 8 questions
-- Expecting `docs/PATTERNS/` without asking for pattern extraction
-- Expecting local rules to appear from a workflow whose active source keeps the Rules phase disabled
+- Letting the agent guess missing domain facts instead of answering Phase 6 questions
 - Duplicating sub-repository detail in composite top-level docs instead of using registry-style references
 
 ## Source Files
@@ -405,7 +349,6 @@ Review the outputs in two passes.
 - [init-workspace-flow-context.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/init-workspace-flow-context.md)
 - [init-workspace-flow-shells.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/init-workspace-flow-shells.md)
 - [init-workspace-flow-discovery.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/init-workspace-flow-discovery.md)
-- [init-workspace-flow-patterns.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/init-workspace-flow-patterns.md)
 - [init-workspace-flow-codegraph.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/init-workspace-flow-codegraph.md)
 - [init-workspace-flow-documentation.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/init-workspace-flow-documentation.md)
 - [init-workspace-flow-questions.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/init-workspace-flow-questions.md)

@@ -13,7 +13,7 @@ OSS
 ## TL;DR
 
 - Use this workflow to arrange an already-initialized workspace: pick a layout, onboard reference code, interview about missing business and technical context, capture modernization goals, and show ecosystem tooling recommendations.
-- It assumes Rosetta setup is done. It does not generate shells, run discovery, or extract patterns — that is [Init Workspace Flow](/rosetta/docs/init-workspace-flow/)'s job.
+- It assumes Rosetta setup is done. It does not generate shells or run discovery — that is [Init Workspace Flow](/rosetta/docs/init-workspace-flow/)'s job.
 - Six phases, executed sequentially by a single agent (no subagents). The agent loads one phase at a time (JIT), executes it with you, updates `arrange-state.md`, then proceeds.
 - Phases 2 and 5 are conditional: reference source code only applies to Single Repo Workspace layout, modernization only applies when the project goal is modernization.
 - Context phases interview you about what's missing using starter topics. Confirmed answers go to `docs/CONTEXT.md` or `docs/ARCHITECTURE.md`; unconfirmed inferences go to `docs/ASSUMPTIONS.md`.
@@ -29,7 +29,7 @@ OSS
 
 ## When Not To Use This Workflow
 
-- Do not use it to initialize a fresh repository, generate shells, run discovery, or extract patterns. Use [Init Workspace Flow](/rosetta/docs/init-workspace-flow/).
+- Do not use it to initialize a fresh repository, generate shells, or run discovery. Use [Init Workspace Flow](/rosetta/docs/init-workspace-flow/).
 - Do not use it for feature implementation, bug fixes, or refactoring. Use the [Coding Flow](/rosetta/docs/coding-flow/).
 - Do not use it to onboard an external library as reusable reference material with a compressed learning flow. Use the [External Library Flow](/rosetta/docs/external-lib-flow/).
 - Do not use it to run the actual migration work after a modernization goal is confirmed. Use the [Modernization Flow](/rosetta/docs/modernization-flow/).
@@ -225,7 +225,7 @@ Goal: point you at recommended MCPs, CLIs, and plugins without turning it into a
 
 ## Common Mistakes
 
-- Running this workflow expecting it to also generate shells, run discovery, or extract patterns — that's [Init Workspace Flow](/rosetta/docs/init-workspace-flow/).
+- Running this workflow expecting it to also generate shells or run discovery — that's [Init Workspace Flow](/rosetta/docs/init-workspace-flow/).
 - Ignoring a phase's skip/apply condition — for example running Phase 2 on a composite layout, or Phase 5 without a confirmed modernization goal.
 - Re-answering context or architecture questions that were already covered — the interview should only ask about what's missing.
 - Expecting the ecosystem phase to install anything on your behalf.

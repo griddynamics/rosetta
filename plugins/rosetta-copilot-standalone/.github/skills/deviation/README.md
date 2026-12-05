@@ -10,7 +10,7 @@ Without this skill a capable model treats surprise, low confidence, or a stalled
 
 ## When to engage
 
-No `<when_to_use_skill>` block; engagement is driven by the frontmatter `description` (CRITICAL/guardrail form) and by `instructions/bootstrap-alwayson.instructions.md`'s `skill_engagement_rules`, which lists `deviation` in the all-agents line: `"All agents: USE SKILL \`sensitive-data\`, \`dangerous-actions\`, \`deviation\`, \`self-learning\`, \`self-organization\`."` — applies to every agent type, not just the orchestrator. Per the description, MUST activate on: unclear intent, can't follow original intent, can't reliably solve the problem, SURPRISE or UNEXPECTED result, can't bet $100 on the solution, unknowns/assumptions that critically affect the solution, detected deviation from original intent, panic, or user asked to UNDO.
+No `<when_to_use_skill>` block; engagement is driven by the frontmatter `description` (CRITICAL/guardrail form) and by `instructions/bootstrap-alwayson.instructions.md`'s `skill_engagement_rules` (its all-agents skill list was removed 2026-12-04; "even 1% chance → invoke to check" still applies) — applies to every agent type, not just the orchestrator. Per the description, MUST activate on: unclear intent, can't follow original intent, can't reliably solve the problem, SURPRISE or UNEXPECTED result, can't bet $100 on the solution, unknowns/assumptions that critically affect the solution, detected deviation from original intent, panic, or user asked to UNDO.
 
 ## How it works
 
@@ -29,7 +29,7 @@ Single flat `SKILL.md`, no `assets/` or `references/` subfolders, no `<role>`, `
 - Frontmatter `name: deviation` must equal the folder name and match the registration in `docs/definitions/skills.md` (line 32: `- deviation`).
 - `description` must keep the guardrail form per `docs/schemas/skill.md`: `"Rosetta CRITICAL MUST skill. MUST activate when <condition>"` — this is what routes engagement since there is no `<when_to_use_skill>` section; do not convert it to the generic verb form.
 - `user-invocable: false` must stay: the skill must remain model-invocable (fires proactively on surprise/panic) and hidden from the `/` menu (background reflex, not a user-run command).
-- `grep -rn "deviation" . --include="*.md"` returns ~9 hits, but only `instructions/bootstrap-alwayson.instructions.md:72` names the *skill* (backtick `deviation` in the `skill_engagement_rules` all-agents list). Every other hit (`coding-flow.md`, `ui-aqa-flow-selector-implementation.md`, `init-workspace-flow-shells.md`, `subagent-directives/SKILL.md`, `pa-knowledge-base.md`, `orchestration/SKILL.md`, `coding-agents-farm/SKILL.md`) uses the plain English word "deviation"/"deviations" and is not a coupling to this skill — do not treat those as inbound references when editing.
+- `grep -rn "deviation" . --include="*.md"` returns ~9 hits, but none names the *skill* (the `bootstrap-alwayson.md` all-agents list was removed 2026-12-04). Every hit (`coding-flow.md`, `ui-aqa-flow-selector-implementation.md`, `init-workspace-flow-shells.md`, `subagent-directives/SKILL.md`, `pa-knowledge-base.md`, `orchestration/SKILL.md`, `coding-agents-farm/SKILL.md`) uses the plain English word "deviation"/"deviations" and is not a coupling to this skill — do not treat those as inbound references when editing.
 
 ## Editing guide
 

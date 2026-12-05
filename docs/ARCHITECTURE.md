@@ -207,8 +207,8 @@ A new folder is a new sibling folder here plus a `folders` entry of a set in `sr
 
 | Set | Skills | Workflows | Workflow files | Rules | Agents |
 | --- | ------ | --------- | -------------- | ----- | ------ |
-| `core` | 43 | 17 | 70 | 5 | 10 |
-| **total (`rosetta`)** | **43** | **17** | **70** | **5** | **10** |
+| `core` | 43 | 17 | 69 | 5 | 10 |
+| **total (`rosetta`)** | **43** | **17** | **69** | **5** | **10** |
 
 "Workflows" = entry points (front-matter `tags` contains `workflow`); 15 of them are distinct request types. "Workflow files" = every workflow and phase file.
 
@@ -368,7 +368,7 @@ All plugins are generated from the **release-selected** source tree (`instructio
 
 An unknown token throws inside `buildVfs` and kills every target at once, so a typo fails the build rather than silently dropping a file.
 
-Each standard plugin has a preserved config folder (`.claude-plugin/`, `.cursor-plugin/`, `.github/`, `.codex-plugin/`) holding the IDE manifest (`plugin.json`) and static configs. `hooks/` is also preserved for Claude, Cursor, and Copilot: for Claude and Cursor it carries the plugin-form `hooks.json.tmpl`, while for Copilot it carries the standalone-form one (Copilot's plugin form lives at `.github/plugin/hooks.json.tmpl`). Cursor additionally preserves a root-level `hooks.json.tmpl` (standalone-form). Each template carries its own document's literal structure; the generator supplies values, not shape. Everything outside preserved paths is wiped and regenerated per sync. Bootstrap payloads are embedded in Claude/Codex hook templates; Cursor and Copilot rely on rules and instructions instead.
+Each standard plugin has a preserved config folder (`.claude-plugin/`, `.cursor-plugin/`, `.github/`, `.codex-plugin/`) holding the IDE manifest (`plugin.json`) and static configs. `hooks/` is also preserved for Claude, Cursor, and Copilot: for Claude and Cursor it carries the plugin-form `hooks.json.tmpl`, while for Copilot it carries the standalone-form one (Copilot's plugin form lives at `.github/plugin/hooks.json.tmpl`). Cursor additionally preserves a root-level `hooks.json.tmpl` (standalone-form). Each template carries its own document's literal structure; the generator supplies values, not shape. Everything outside preserved paths is wiped and regenerated per sync. Bootstrap payloads are embedded in the Claude, Codex, and Copilot marketplace plugin hook templates (Copilot: `.github/plugin/hooks.json.tmpl`); Cursor and Copilot standalone rely on rules and instructions instead.
 
 **Standalone plugins** (`<set>-cursor-standalone`, `<set>-copilot-standalone`) are a second-pass derivative built from the already-synced main plugins (including their hook bundles) and placed entirely under the IDE's expected subfolder (`.cursor/` or `.github/`). Wiped and recreated per sync. Each IDE expects hooks at a different relative path, so the templates and cleanup differ:
 
@@ -386,7 +386,7 @@ When the source plugin contains a directory whose name matches the standalone's 
 
 Hooks are lightweight scripts that run in response to IDE tool calls (PostToolUse, PreToolUse). They inject advisory context into the AI's context window — nothing is displayed directly to the user.
 
-**Hook contracts — source of truth:** `docs/hooks/<ide>.md` (`claude-code`/`codex`/`cursor`/`copilot`/`windsurf`/`antigravity`) — empirically verified per-IDE I/O, exit codes, matchers. (`antigravity` is one combined adapter for all three Google Antigravity surfaces — 2.0/CLI/IDE — verified identical.) Adapters and the IDE guides under `instructions/r3/core/skills/harness/references/configure/` reconcile TO these specs, never the reverse; protocol in `docs/hooks-verify.md`.
+**Hook contracts — source of truth:** `docs/hooks/<ide>.md` (`claude-code`/`codex`/`cursor`/`copilot`/`windsurf`/`antigravity`) — empirically verified per-IDE I/O, exit codes, matchers. (`antigravity` is one combined adapter for all three Google Antigravity surfaces — 2.0/CLI/IDE — verified identical.) Adapters and the IDE guides under `instructions/r3/core/skills/harness/references/configure/` reconcile TO these specs, never the reverse; protocol in `docs/hooks-verify.md`. Cross-runtime subagent bootstrap facts: `docs/hooks/subagent-bootstrap.md`.
 
 Source lives in `src/hooks/` and is compiled per-IDE before sync:
 

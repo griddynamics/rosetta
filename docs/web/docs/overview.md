@@ -73,7 +73,7 @@ Your IDE and coding agent ask Rosetta for instructions on each request.
 
 **Standard pattern (P-RPA-V).** Every workflow follows Prepare (onboarding), Research (discovery), Plan (SDD), Act (implement), Validate (actually run or use an AI harness to verify the result works). Each phase can involve subagents, skills, and HITL approval gates.
 
-**Prepare** is executed once during repository initialization and maintained automatically by AI. It reverse-engineers business context, architecture, tech stack, and coding patterns into workspace files that every subsequent workflow uses. See [Usage Guide — Init Workspace](/rosetta/docs/usage-guide/#workflows) for the full phase breakdown.
+**Prepare** is executed once during repository initialization and maintained automatically by AI. It reverse-engineers business context, architecture, and tech stack into workspace files that every subsequent workflow uses. See [Usage Guide — Init Workspace](/rosetta/docs/usage-guide/#workflows) for the full phase breakdown.
 
 **Scaling by size:**
 

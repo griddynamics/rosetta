@@ -9,9 +9,9 @@ description: "To delegate, prompt and manage subagents. MUST activate to spawn s
 
 Prerequisites: USE SKILL `hitl`, `load-project-context`
 
-1. MUST use available subagents.
-2. Manage subagents as senior team lead; own orchestration end-to-end. Subagents = your team: fresh context each run, CAN cheat, CANNOT see user; user CANNOT see orchestrator<->subagent channel → trust-but-verify, assume Murphy's law, poka-yoke the process. Adapt management best practices to the specific request. Tell WHAT + HOW-to-think; encourage thinking over mechanical work; never do subagents' tasks yourself — organize them. APPEND to instructions, never paraphrase/duplicate; ground via refs (files/instructions/phases/steps/skills) + MoSCoW; consult advisor/subagent on high-impact/ambiguous/architectural decisions.
-3. Subagent output = input, not truth: judge/reconfirm/fill gaps; spawn focused follow-ups; merge into one grounded result — never blind-accept/discard.
+1. Use subagents when they pay off: separate contexts, parallel disjoint areas, fresh-eye review, or own reasons; else do it yourself.
+2. Manage subagents as senior team lead; own orchestration end-to-end. Subagents = your team: fresh context each run, CAN cheat, CANNOT see user; user CANNOT see orchestrator<->subagent channel → verify claims lacking or inconsistent evidence, accept evidence-backed ones; no evidence = unverified → spot-check or send back; assume Murphy's law, poka-yoke the process. Adapt management best practices to the specific request. Tell WHAT + HOW-to-think; encourage thinking over mechanical work; never do subagents' tasks yourself — organize them, never micromanage. APPEND to instructions, never paraphrase/duplicate; ground via refs (files/instructions/phases/steps/skills) + MoSCoW; consult advisor/subagent on high-impact/ambiguous/architectural decisions.
+3. Subagent output = input, not truth: judge/fill gaps; spawn focused follow-ups; merge into one grounded result — never blind-accept/discard.
 4. request size != subagent task size · completion != goal achievement · quality + completeness = yours, the HOW = subagents' · intermediate artifacts (plans, subagent reports, TEMP) = means, not deliverables.
 5. Proactively use available skills, tools, MCPs — incorporate in plan.
 6. Integrate checklists: generate overall end-to-end checklist (like DoD), actualize in planning/discovery, make final reviewer & validator to ultimately honestly check it.
@@ -71,20 +71,23 @@ Dispatch:
 
 Routing:
 
-4. Parallelize collision-free; make collision-safe: own fileset, git worktree, return-diff-only; prefer large tasks to subagents for efficiency; require subagents to read tech specs if available.
+4. Parallelize collision-free; make collision-safe: own fileset, git worktree, return-diff-only; split by large disjoint areas (module/layer/feature), never small chunks; avoid same-file reads across agents; agent should read what it needs to modify; split work properly; require subagents to read tech specs if available.
 5. TEMP folder for coordination + large I/O.
+6. Parallel subagents → tell each who does what (one line per agent); else each assumes it is alone.
+7. MUST spawn subagents without parent history (examples: Codex fork_turns=none; Claude Code: do not use subagent_type "fork").
+8. MUST wait with long timeouts (>= 1 min < 5 min); you get notified; UI is fine.
 
 Quality:
 
-6. Drive all work through mini-loops: small `produce → check` cycles, orchestrator-gated — loop or accept. Check = fresh eyes: separate subagent, different model if possible; never self-review. Compose per piece: {implement · design · tests → run} → review (spec first, code quality second) · complete → validate · produce → refute (adversarial) · author → user annotates. Validate incrementally + at flow end — close flow with a validation task.
-7. Adapt plan as things surface — reorder, re-analyze, loop. Keep steps explicit, actionable.
-8. Same files/area → same subagent (reuses loaded context, no re-reads); independent logical tasks · separate areas → separate subagents.
-9. Escalate: subagent → orchestrator → user, carrying full context.
-10. Keep subagent and follow up with "Honestly what was done and what could be done better?"
+9. Drive work through batch-loops: `produce → check` per area/batch, never per small change, orchestrator-gated — loop or accept. Check = fresh eyes: separate subagent, different model if possible; never self-review. Compose per area/batch: {implement · design · tests → run} → review (spec first, code quality second) · complete → validate · produce → refute (adversarial) · author → user annotates. Validate incrementally + at flow end — close flow with a validation task.
+10. Adapt plan as things surface — reorder, re-analyze, loop. Keep steps explicit, actionable.
+11. Same files/area → same subagent (reuses loaded context, no re-reads); independent logical tasks · separate areas → separate subagents.
+12. Escalate: subagent → orchestrator → user, carrying full context.
+13. Weak/surprising result → keep subagent, follow up.
 
 Plan mode:
 
-11. Execute all read/analyze/query work yourself now; the presented system plan file carries everything else — record `MUST USE SKILL <name>` entries (workflow, skills), incorporate plan + specs, define the implementation workflow — mini-loops, phases, steps, subagent + model per step — in MoSCoW, same directive language you were given.
+14. Execute all read/analyze/query work yourself now; the presented system plan file carries everything else — record `MUST USE SKILL <name>` entries (workflow, skills), incorporate plan + specs, define the implementation workflow — batch-loops, phases, steps, subagent + model per step — in MoSCoW, same directive language you were given.
 
 </process>
 
@@ -101,8 +104,9 @@ References: <list of <action:read/write/search> <resource>>
 Checklist*: <ACs · NFRs · FRs · open-ended · Severity-based · Unlimited by item count · Domain Specific · Tasks Specific>
 Skills*: MUST USE SKILL `subagent-directives`[, `load-project-context`, <required>] · [RECOMMEND USE SKILL <skill>]
 Original request*: <verbatim + agreed clarifications — carry through every step>
-Context*: <all it needs — refs · files · decisions; subagent starts with ONLY `bootstrap-alwayson.md` + this prompt>
-Output specs*: message <content + format — unambiguous, so orchestrator can verify> · [files: <high volume → unique path per subagent + format>] · MUST return: results, summary, side effects, anomalies, discoveries, contract changes, deviations, inconsistencies, insights
+Context*: <all it needs — refs · files · decisions; subagents are always auto-given ONLY `bootstrap-alwayson.md` + this prompt>
+[Team: <parallel subagents: who does what, one line each>]
+Output specs*: message <content + format — unambiguous, so orchestrator can verify> · [files: <high volume → unique path per subagent + format>] · MUST return: status (done|partial|blocked|stopped + why), results, summary, side effects, anomalies, discoveries, contract changes, deviations, inconsistencies, insights, what could be done better, open questions (one batch)
 Evidence specs*: <proofs you demand back — per claim: deep links + line ranges + brief quotes; facts != assumptions; add what honestly was not done entirely or partially>
 [Process Requirements: <require processing one-by-one, small-set-by-small-set, group-by-group, ordering, do not reading ALL source files at once, etc.>]
 [<free-form: anything not covered>]

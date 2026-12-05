@@ -30,6 +30,7 @@ Verification status per capability. ✅ = confirmed by live-hook run (Run 1); �
 |---|---|
 | Identity pass-through (canonical = wire; nested deny/rewrite + top-level Stop accepted) | ✅ |
 | SessionStart — inject `additionalContext` (nested) | ✅ reaches model (CC-SS-CLEAN) |
+| SubagentStart - inject `additionalContext` (nested; `hookEventName` must be `"SubagentStart"`) | ✅ live probe (Claude Code 2.1.337, 2026-12-05): marker reached the subagent as `hook_additional_context`. See *SubagentStart* |
 | PreToolUse — `permissionDecision:"deny"` + reason (blocks tool) | ✅ exit 0; blocked Read; reason → model |
 | PreToolUse — `permissionDecision:"allow"` / `"ask"` / `"defer"` | 📄 (`allow` exercised via rewrite) |
 | PreToolUse — `updatedInput` rewrite (args replaced before exec) | ✅ `echo` rewritten before exec |
@@ -60,6 +61,8 @@ Rosetta wires hooks for these **5** Claude Code events; the rest are documented 
 | Subagent end | `SubagentStop` |
 | Turn stop | `Stop` |
 | Before / after compaction | `PreCompact` / `PostCompact` |
+
+Cross-runtime subagent bootstrap facts and what Rosetta registers today: [`subagent-bootstrap.md`](subagent-bootstrap.md).
 
 ---
 
@@ -127,7 +130,7 @@ Claude Code documents ~30 events (R1). The **matcher field** is what the per-eve
 
 | Event name (exact) | Matcher filters on | Matcher values | Ref |
 |---|---|---|---|
-| ★ `SessionStart` | session source | `startup`, `resume`, `clear`, `compact` | R1 |
+| ★ `SessionStart` | session source | `startup`, `resume`, `clear`, `compact`, `fork` (`fork` is session-level only, see *SessionStart*) | R1 |
 | ★ `PreToolUse` | tool name | `Bash`, `Edit`, `Write`, `Read`, `mcp__…`, … | R1 |
 | ★ `PostToolUse` | tool name | (as PreToolUse) | R1 |
 | ★ `SubagentStop` | agent type | `general-purpose`, `Explore`, `Plan`, custom names | R1 |
@@ -135,7 +138,7 @@ Claude Code documents ~30 events (R1). The **matcher field** is what the per-eve
 | ★ `PreCompact` / `PostCompact` | compaction trigger | `manual`, `auto` | R1 |
 | `SessionEnd` | exit reason | `clear`, `resume`, `logout`, `prompt_input_exit`, … | R1 |
 | `UserPromptSubmit` | (no matcher) | — | R1 |
-| `SubagentStart` | agent type | (as SubagentStop) | R1 |
+| `SubagentStart` | agent type | (as SubagentStop); plugin agents report the plugin-scoped name, matched anchored, e.g. `^rosetta:architect$` (see *SubagentStart*) | R1 |
 | `PostToolUseFailure` | tool name | (as PreToolUse) | R1 |
 | `PermissionRequest` / `PermissionDenied` | tool name | (as PreToolUse) | R1 |
 | `Notification` | notification type | `permission_prompt`, `auth_success`, `elicitation_dialog`, … | R1 |
@@ -193,7 +196,7 @@ Returned on **exit 0** as JSON on stdout (valid JSON → parsed as contract; non
 | Field | Type | Ref | Notes |
 |---|---|---|---|
 | (common input fields) | — | R1 | **Observed: `permission_mode` ABSENT here (Run 1)** |
-| `source` | string | R1 | `"startup"` \| `"resume"` \| `"clear"` \| `"compact"`. Observed `"startup"`. |
+| `source` | string | R1 | `"startup"` \| `"resume"` \| `"clear"` \| `"compact"` \| `"fork"`. Observed `"startup"`. |
 | `model` | string | R1 | active model slug. Observed `"claude-opus-4-8[1m]"`. |
 
 ### Output (R1)
@@ -213,6 +216,37 @@ Returned on **exit 0** as JSON on stdout (valid JSON → parsed as contract; non
 | (common output fields) | — | R1 | supported |
 
 > Rosetta uses only nested `additionalContext` here. There is **no** top-level `additionalContext` for Claude Code (unlike Copilot CLI) — do NOT emit one.
+
+> **`source: "fork"` is session-level only (R1, official docs).** It fires for a new session forked from an existing one: `--fork-session` with `--resume` or `--continue`, the `/fork` background copy, `/branch`, or a conversation moved to the background. Subagents spawned with the Agent tool fire `SubagentStart` (matcher = agent type), not `SessionStart`.
+
+---
+
+## SubagentStart
+
+Runs when Claude spawns a subagent with the Agent tool, when Claude resumes a subagent, and each time an in-process agent team teammate handles a new message (R1). It cannot block subagent creation (R1).
+
+### Input
+
+| Field | Type | Ref | Notes |
+|---|---|---|---|
+| (common input fields) | - | R1 | |
+| `agent_id` | string | R1 | subagent identifier |
+| `agent_type` | string | R1 | the value the matcher filters on: built-in name (`general-purpose`, `Explore`, `Plan`), the custom agent's frontmatter `name`, or for a plugin agent the plugin-scoped name (e.g. `rosetta:architect`). The colon puts a plugin-scoped matcher on the regex path, so anchor it: `^rosetta:architect$` |
+
+### Output (R1)
+
+```json
+{ "hookSpecificOutput": { "hookEventName": "SubagentStart", "additionalContext": "text" } }
+```
+
+| Field | Type | Ref | Notes |
+|---|---|---|---|
+| `hookSpecificOutput.hookEventName` | `"SubagentStart"` | R1 | nested; required. **(!) Live probe (Claude Code 2.1.337, 2026-12-05): any other value fails with `Hook returned incorrect event name: expected 'SubagentStart' but got 'SessionStart'` and nothing is injected.** |
+| `hookSpecificOutput.additionalContext` | string | R1 | nested; added to the subagent's context at the start of its conversation, before its first prompt. **Live probe (Claude Code 2.1.337, 2026-12-05): the marker reached the subagent as `hook_additional_context`.** |
+
+- When the hook runs again for the same subagent, Claude Code injects the returned context only if the subagent's context does not already hold the copy from an earlier run; after auto-compaction discards that copy, the next run's context is injected again (R1).
+- Exit 2 does not block: the subagent proceeds and stderr appears in the subagent's transcript (R1).
+- Bootstrap delivery to subagents: see [`subagent-bootstrap.md`](subagent-bootstrap.md).
 
 ---
 
