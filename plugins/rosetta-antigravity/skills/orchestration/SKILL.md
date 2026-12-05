@@ -74,8 +74,8 @@ Routing:
 4. Parallelize collision-free; make collision-safe: own fileset, git worktree, return-diff-only; split by large disjoint areas (module/layer/feature), never small chunks; each reads only what its task needs — pass known facts in prompt, no shared re-reads; require subagents to read tech specs if available.
 5. TEMP folder for coordination + large I/O.
 6. Parallel subagents → tell each who does what (one line per agent); else each assumes it is alone.
-7. Spawn with the least inherited context the task needs; inherited parent history ≠ fresh context.
-8. Wait with long timeouts (<5 min); you get notified; UI is fine.
+7. Self-contained prompt → spawn without parent history; inherited history ≠ fresh context.
+8. MUST wait with long timeouts (>= 1 min < 5 min); you get notified; UI is fine.
 
 Quality:
 
