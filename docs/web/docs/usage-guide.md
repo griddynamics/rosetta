@@ -34,19 +34,18 @@ Each workflow is invoked with its slash command. Use the slash command, add your
 
 Sets up a repository so AI coding agents can work with Rosetta context from the first real task. Use it for fresh repositories, upgrades, plugin-based setups, and composite workspaces that need a top-level documentation registry.
 
-**Use when:** initialize or upgrade a repo, generate IDE/agent shell files, create workspace documentation, extract patterns, or inspect an existing codebase before feature work.
+**Use when:** initialize or upgrade a repo, generate IDE/agent shell files, create workspace documentation, or inspect an existing codebase before feature work.
 
 **Phases:**
 1. Context — detect fresh, upgrade, plugin, or composite mode; inventory existing Rosetta files and create `agents/init-workspace-flow-state.md`
 2. Shells — generate shell files for skills, agents, and workflows unless plugin mode makes local shells unnecessary
 3. Discovery — analyze project structure and produce `docs/TECHSTACK.md`, `docs/CODEMAP.md`, and `docs/DEPENDENCIES.md`
-4. Rules — optional local rule configuration; present in the workflow but disabled by default
-5. Patterns — optional, disabled by default; runs only if you ask: extract reusable coding and architecture patterns into `docs/PATTERNS/`
-6. Documentation — create or update `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`, `agents/IMPLEMENTATION.md`, `docs/ASSUMPTIONS.md`, and memory
-7. Questions — ask targeted gap questions and update affected docs through subagents
-8. Verification — validate completeness, report remediation, and require a new chat session
+4. Code graph: choose a code navigation backend (built-in `CODEMAP.md`, LSPs, Graphify, or GitNexus)
+5. Documentation — create or update `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`, `agents/IMPLEMENTATION.md`, `docs/ASSUMPTIONS.md`, and memory
+6. Questions — ask targeted gap questions and update affected docs through subagents
+7. Verification — validate completeness, report remediation, and require a new chat session
 
-**Expect:** built-in subagents for mode detection, discovery, pattern extraction, documentation, gap filling, and verification. Your responsibility is to answer domain and architecture questions, review generated docs, and restart the chat after initialization so new shell/context files are loaded.
+**Expect:** built-in subagents for mode detection, discovery, documentation, gap filling, and verification. Your responsibility is to answer domain and architecture questions, review generated docs, and restart the chat after initialization so new shell/context files are loaded.
 
 **Greenfield (new repository):**
 
@@ -86,7 +85,7 @@ Upgrade this repository from Rosetta R2 to R3
 Initialize subagents and workflows
 ```
 
-For composite workspaces, init each repository separately, then init at workspace level. The rules phase exists but is disabled by default.
+For composite workspaces, init each repository separately, then init at workspace level.
 
 Read full workflow: [Init Workspace Flow](/rosetta/docs/init-workspace-flow/)
 
@@ -95,7 +94,7 @@ Read full workflow: [Init Workspace Flow](/rosetta/docs/init-workspace-flow/)
 <details markdown="1">
 <summary><b>Arrange Workspace</b></summary>
 
-Arranges an already-initialized workspace: picks a layout for multi-repo work, onboards read-only reference code, interviews you about missing business and technical context, captures modernization goals if applicable, and shows ecosystem tooling recommendations. Distinct from Init Workspace, which handles shells, discovery, and patterns — this flow assumes Rosetta setup is already done.
+Arranges an already-initialized workspace: picks a layout for multi-repo work, onboards read-only reference code, interviews you about missing business and technical context, captures modernization goals if applicable, and shows ecosystem tooling recommendations. Distinct from Init Workspace, which handles shells and discovery — this flow assumes Rosetta setup is already done.
 
 **Use when:** deciding between a single-repo or composite workspace layout, bringing in reference codebases the agent cannot otherwise see, documenting missing business or technical context, setting up a modernization project, or getting guidance on recommended MCPs/CLIs/plugins.
 
@@ -554,8 +553,6 @@ Reusable units of work that workflows and subagents invoke. Each skill focuses o
 | **Init Workspace Context** | Classify initialization mode and build existing file inventory |
 | **Init Workspace Discovery** | Produce TECHSTACK.md, CODEMAP.md, DEPENDENCIES.md from workspace analysis |
 | **Init Workspace Documentation** | Create CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, MEMORY.md |
-| **Init Workspace Patterns** | Extract recurring coding and architectural patterns into reusable templates |
-| **Init Workspace Rules** | Create local cached agent rules configured for IDE/OS/project context |
 | **Init Workspace Shells** | Generate IDE/CodingAgent shell files from Rosetta schemas |
 | **Init Workspace Verification** | Verify initialization completeness and run catch-up for missed artifacts |
 | **Backward Compatibility** | Ensure changes preserve backward compatibility |
