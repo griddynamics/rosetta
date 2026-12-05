@@ -32,7 +32,8 @@ Goal: lower cost and wall time with same or better output quality; every change 
 ## Method (write to `<eval>/METHOD.md`)
 
 - Objective: cost ≤ 0.8 × baseline median, wall ≤ baseline median, quality no regression, every changed line followed or explained.
-- Controls: same repo state (reset clean copy per run), same CLI version, prompt, sandbox, root model; plugin build verified on disk AND in the rollout (bootstrap marker, plugin path); n ≥ 2 per variant; interleave variants; never swap plugin during a run.
+- Controls: same repo state (reset clean copy per run), same CLI version, prompt, sandbox, root model; plugin build verified on disk AND in the rollout (bootstrap marker, plugin path); runs per arm sized from the measured same-build spread, never judged at n=2; interleave variants; never swap plugin during a run.
+- Runs per arm: same-build spread on saleor is about ±9% for cost and about ±25% for wall time. Detecting a 20% effect needs about 4 runs per arm for cost, and many more for wall time.
 - Environment drift kills comparisons: compare only within one series. Record skills catalog size, hook trust mode, CLI version per run.
 - Final gate: a large real workspace (multi-repo, thousands of files) after small-repo runs pass; small repos hide gains.
 
@@ -54,7 +55,7 @@ For every changed line: expected observable and where it shows in the logs. Judg
 
 1. Observe dollars, not tokens: `assets/phasecost.py` gives cost per workflow phase (root cost split by phase spawn time). Lead every comparison with this table. Cached first-turn size and similar token trivia are noise; do not report them.
 2. Orient on the dominant phase (init-workspace-flow: documentation = 55-85% of cost, the top-tier architect). Decompose its agent with `assets/docdiag.py`: read$ (uncached input) · write$ (output) · replay$ (cached × turns) · turns · source/instruction KB · rewrites · nested spawns.
-3. Find what varies. Seen: read$ and write$ roughly fixed; replay$ scales with turns. Classify tool calls per turn: messages with parent, waits/listing, separate source reads (unbatched), writes, instruction reads. Extra turns came from mid-task parent↔child messages, unbatched reads, and waiting on a dependency.
+3. Find what varies. Seen: read$ and write$ roughly fixed; replay$ scales with turns. Classify tool calls per turn: messages with parent, waits/listing, separate source reads (unbatched), writes, instruction reads. Withdrawn: "turns follow messages". Turns did not follow messages: one run sent 0 messages and still took 22 turns. What sets turn count is unknown.
 4. Decide one change per hypothesis with its expected per-phase effect; consult the advisor; show before/after.
 5. Act, then measure the same tables again. Label what the logs cannot show (encrypted messages) as hypotheses.
 
@@ -64,6 +65,7 @@ For every changed line: expected observable and where it shows in the logs. Judg
 - Composite workspace (several repos, no root git): say so in the prompt ("It is a composite workspace") and add `--skip-git-repo-check`.
 - Small repos hide gains; the large workspace is the final gate after small runs pass.
 - Ultimate check: a second runtime (Claude Code, `claude -p --model claude-sonnet-5-5 --effort high --permission-mode bypassPermissions --plugin-dir <local plugin> --settings '{"enabledPlugins":{"rosetta@rosetta":false}}'`) onboarding both the small and the large workspace; confirm from its transcript which plugin loaded.
+- Claude Code subagents also receive no Rosetta bootstrap (0 of 22 seen); only the root does. Codex subagents started without parent history get none either.
 
 ## Run-series scripts
 
@@ -76,7 +78,7 @@ For every changed line: expected observable and where it shows in the logs. Judg
 - Plugin test install: copy `plugins/rosetta-codex/{.agents,.codex/agents,.codex/hooks.json}` into the user profile (`~/.agents`, `~/.codex`). Workspace must sit under the home folder for the plugin-path hook.
 - Headless: `codex exec --dangerously-bypass-hook-trust [--skip-git-repo-check] -C <vetted clone> -s workspace-write --json -o last.md '<prompt>' < /dev/null`. Use only on vetted temp copies with no `.codex/`.
 - Rollouts: `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, one per agent; copy all (filter by cwd and `originator: codex_exec`) BEFORE any resume.
-- Inter-agent messages (spawn/send/followup `message`) are encrypted server-side in V2. For diagnosis runs add `-c features.multi_agent_v2.non_code_mode_only=false` (collaboration tools go through code mode, messages become plaintext `input_text`); verify no `gAAAAA` in rollouts. It may shift tool-call shape: do not mix with cost runs.
+- Inter-agent messages (spawn/send/followup `message`) are encrypted server-side in V2. `-c features.multi_agent_v2.non_code_mode_only=false` makes them plaintext `input_text` but changes agent behaviour (seen: one run had 0 architect messages, another spawned no subagents). Not usable for diagnosis.
 - `spawn_agent` `fork_turns` defaults to `all`. Subagents started without parent history receive NO Rosetta bootstrap (SessionStart hooks do not fire for subagent threads); they re-orient by reading many instruction files, may load orchestrator-only skills, and cost more. Inherited history carries the bootstrap.
 - Predefined roles fix model and effort; workflow model lists cannot override them.
 - The root tends to poll `wait_agent` every 10-20 s regardless of the runtime's own "prefer minutes" guidance.
@@ -86,7 +88,7 @@ For every changed line: expected observable and where it shows in the logs. Judg
 
 1. Load context: `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`; read the instruction files involved in full.
 2. Write METHOD.md, ledger, pre-registration.
-3. Baseline: current `main` plugin, n ≥ 2, same series as the candidate.
+3. Baseline: current `main` plugin, runs per arm sized from the measured spread (never n=2), same series as the candidate.
 4. Candidate runs; extract metrics; read every agent trace (files read, actions, messages, gaps).
 5. Per changed line: expected → observed → verdict (followed · not followed · not exercised · unverifiable) with log pointer.
 6. Per inefficiency: cause class + evidence; negative-side review; then decide a change with expected effect and risk.
