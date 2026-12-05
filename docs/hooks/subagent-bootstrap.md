@@ -54,7 +54,7 @@ Per-IDE hook I/O contracts: `claude-code.md`, `codex.md`, `copilot.md`, `cursor.
 
 ### JetBrains
 
-- Hooks support is documented inconsistently and limited (preview: `userPromptSubmitted`, `preToolUse`, `postToolUse`, `errorOccurred`) (official docs). Not probed.
+- Hooks support is conflicting/limited (preview: `userPromptSubmitted`, `preToolUse`, `postToolUse`, `errorOccurred`). Provenance not recorded in the source notes. Not probed.
 
 ## Cursor 3.30.14
 

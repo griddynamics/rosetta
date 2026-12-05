@@ -96,7 +96,7 @@ Cross-runtime subagent bootstrap facts and what Rosetta registers today: [`subag
 
 All fields cite **R1** unless a row is marked otherwise.
 
-> **R1 redirects (checked 2026-12-05 with `curl`):** `https://cursor.com/docs/reference/hooks` returns HTTP 308 to `https://docs.grok.com/build/agents-window/hooks` (page title "Agents Window hooks"). The `subagentStart` notes marked "R1, 2026-12-05" were read from that redirect target. The Cursor subagents page likewise redirects to `https://docs.grok.com/build/agents-window/subagents` (R2 below).
+> **R1 redirects (checked 2026-12-05 with `curl`):** `https://cursor.com/docs/reference/hooks` returns HTTP 308 to `https://docs.grok.com/build/agents-window/hooks` (page title "Agents Window hooks"). The `subagentStart` notes marked "R1, 2026-12-05" were read from that redirect target. The Cursor subagents page likewise redirects to `https://docs.grok.com/build/agents-window/subagents` (R2).
 
 ---
 

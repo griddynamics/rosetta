@@ -241,7 +241,7 @@ Runs when Claude spawns a subagent with the Agent tool, when Claude resumes a su
 
 | Field | Type | Ref | Notes |
 |---|---|---|---|
-| `hookSpecificOutput.hookEventName` | `"SubagentStart"` | R1 | nested; required. **(!) Live probe (Claude Code 2.1.337, 2026-12-05): any other value fails with `Hook returned incorrect event name: expected 'SubagentStart' but got 'SessionStart'` and nothing is injected.** A `SessionStart` payload cannot be reused unchanged. |
+| `hookSpecificOutput.hookEventName` | `"SubagentStart"` | R1 | nested; required. **(!) Live probe (Claude Code 2.1.337, 2026-12-05): any other value fails with `Hook returned incorrect event name: expected 'SubagentStart' but got 'SessionStart'` and nothing is injected.** |
 | `hookSpecificOutput.additionalContext` | string | R1 | nested; added to the subagent's context at the start of its conversation, before its first prompt. **Live probe (Claude Code 2.1.337, 2026-12-05): the marker reached the subagent as `hook_additional_context`.** |
 
 - When the hook runs again for the same subagent, Claude Code injects the returned context only if the subagent's context does not already hold the copy from an earlier run; after auto-compaction discards that copy, the next run's context is injected again (R1).

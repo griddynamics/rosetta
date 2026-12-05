@@ -1,6 +1,6 @@
 # Copilot Hooks Contract
 
-Target agent: **GitHub Copilot** (VS Code IDE + GitHub Copilot CLI). JetBrains is not covered: not probed, and its documented hooks support is conflicting/limited (preview list: `userPromptSubmitted`, `preToolUse`, `postToolUse`, `errorOccurred`). Unverified.
+Target agent: **GitHub Copilot** (VS Code IDE + GitHub Copilot CLI). JetBrains is not covered: not probed. Its hooks support is reported as conflicting/limited (preview list: `userPromptSubmitted`, `preToolUse`, `postToolUse`, `errorOccurred`); the source of that report is not recorded. Unverified.
 
 Status: **COMPLETE — empirically verified (Runs 1–8, VS Code + Copilot CLI) and approved 2026-06-26**
 
