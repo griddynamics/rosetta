@@ -30,7 +30,7 @@ Verification status per hook capability. ✅ = confirmed by live-hook run; 📄 
 |---|---|
 | Strict per-event schema validation (invalid output → hook fails, runs unhooked) | ✅ |
 | SessionStart — inject `additionalContext` (nested) | ✅ accepted |
-| SubagentStart — inject `additionalContext` | 📄 |
+| SubagentStart — inject `additionalContext` | ✅ live probe (Codex 0.174.0, 2026-12-05): marker reached both a default-forked child and a `fork_turns=none` child. See *SubagentStart* |
 | PreToolUse — `permissionDecision:"deny"` + reason (blocks tool) | ✅ exit 0; reason → model |
 | PreToolUse — `updatedInput` rewrite (args replaced before exec) | ✅ |
 | PreToolUse — `additionalContext` advise (no block) | 📄 |
@@ -57,6 +57,8 @@ Rosetta wires hooks for these **5** Codex events; the rest are documented for co
 | Post-tool advisory | `PostToolUse` |
 | Subagent end | `SubagentStop` |
 | Turn stop | `Stop` |
+
+Cross-runtime subagent bootstrap facts and what Rosetta registers today: [`subagent-bootstrap.md`](subagent-bootstrap.md).
 
 Codex supports a project hooks file (`.codex/hooks.json`) and an inline `config.toml` equivalent, gated by `[features] hooks = true` — see *Hook Configuration & Locations*.
 
@@ -122,7 +124,7 @@ Plugin command environment: `PLUGIN_ROOT`, `PLUGIN_DATA` (compatibility aliases 
 
 | Event name (exact) | Matcher filters on | Matcher values | Ref |
 |---|---|---|---|
-| `SessionStart` | start source | `startup`, `resume`, `clear`, `compact` | R1 |
+| `SessionStart` | start source | `startup`, `resume`, `clear`, `compact`; `fork` for a forked root thread only (source, see *SessionStart*) | R1 |
 | `SubagentStart` | agent type | subagent-type values | R1 |
 | `PreToolUse` | tool name | `Bash`, `apply_patch` (aliases `Edit`, `Write`), MCP tools (`mcp__…`) | R1 |
 | `PermissionRequest` | tool name | `Bash`, `apply_patch` (`Edit`, `Write`), MCP tools | R1 |
@@ -175,7 +177,7 @@ For `PreToolUse`, `PostToolUse`, `PermissionRequest`, and `SubagentStart`, these
 | Field | Type | Ref | Notes |
 |---|---|---|---|
 | (common input fields) | — | R1 | see Common Input Fields |
-| `source` | string | R1 | `"startup"` \| `"resume"` \| `"clear"` \| `"compact"` |
+| `source` | string | R1 | `"startup"` \| `"resume"` \| `"clear"` \| `"compact"`; also `"fork"` (source, see below) |
 
 ### Output (R1)
 
@@ -188,6 +190,8 @@ For `PreToolUse`, `PostToolUse`, `PermissionRequest`, and `SubagentStart`, these
 | `hookSpecificOutput.hookEventName` | `"SessionStart"` | R1 | nested |
 | `hookSpecificOutput.additionalContext` | string | R1 | nested; added as extra developer context |
 | (common output fields) | — | R1 | `continue`, `stopReason`, `systemMessage`, `suppressOutput` supported |
+
+> **Spawned threads do not fire `SessionStart` (source: Codex 0.174.0 `core/src/hook_runtime.rs:141-161`, test `subagent_start_replaces_session_start_and_injects_context`).** A spawned thread (`fork_turns` all or none) fires `SubagentStart`, never `SessionStart`. `SessionStart` with source `"fork"` fires only for a root thread that has a `forked_from_id`.
 
 ---
 
@@ -207,7 +211,11 @@ For `PreToolUse`, `PostToolUse`, `PermissionRequest`, and `SubagentStart`, these
 | Field | Type | Ref | Notes |
 |---|---|---|---|
 | `hookSpecificOutput.hookEventName` | `"SubagentStart"` | R1 | nested |
-| `hookSpecificOutput.additionalContext` | string | R1 | nested; added as extra developer context for the subagent |
+| `hookSpecificOutput.additionalContext` | string | R1 | nested; added as extra developer context for the subagent. **Live probe (Codex 0.174.0, 2026-12-05): the marker reached both a default-forked child and a `fork_turns=none` child.** |
+
+- Fires for every spawned thread in place of `SessionStart` (source, see *SessionStart*).
+- Live probe (Codex 0.174.0, 2026-12-05): Codex did not enforce `hookEventName` on this output.
+- Bootstrap delivery to subagents (history inheritance, rollout counts): see [`subagent-bootstrap.md`](subagent-bootstrap.md).
 
 ---
 

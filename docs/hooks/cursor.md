@@ -58,7 +58,8 @@ Verification status per hook capability. ✅ = confirmed by a live-hook run (Run
 | `beforeReadFile` — `permission` allow/deny | ✅ CLI check (PR #426): `deny` blocked the `Read`; `postToolUseFailure` followed with `failure_type:"permission_denied"`; the `user_message` text reached the model. Not repeated in the IDE app |
 | `beforeReadFile` — `additional_context` (returned with `permission:"allow"`) | Not delivered — CLI check (PR #426): the read proceeded and the model reported no message. Not an R1 output field for this event; put an advisory file-read guard on `preToolUse` |
 | `beforeMCPExecution` / `afterMCPExecution` — `permission` + messages | 📄 (no MCP server in test harness) |
-| `subagentStart` / `subagentStop` (`followup_message`) | ✅ fired (Run 4); `subagent_type:"general-purpose"` observed; `modified_files`/`summary` absent on this run (Practical Conclusion 14). `followup_message` itself not exercised (📄) |
+| `subagentStart` / `subagentStop` (`followup_message` is a `subagentStop` output only) | ✅ fired (Run 4); `subagent_type:"general-purpose"` observed; `modified_files`/`summary` absent on this run (Practical Conclusion 14). `followup_message` itself not exercised (📄) |
+| `subagentStart` - inject context into the subagent | No documented output for it: R1 lists only `permission` and `user_message`. Not probed |
 | `afterFileEdit` | ✅ fired (Run 4); `edits:[]` for a brand-new file (Practical Conclusion 14) |
 | `sessionEnd` | 📄 fired once incidentally (Run 4, a stale conversation closing) — input shape not targeted/verified |
 | Exit code 2 ≡ `permission:"deny"`, NO body | ✅ CONFIRMED (Run 4) — blocks with no reason shown |
@@ -80,6 +81,8 @@ Rosetta's 5 target lifecycle events, mapped to Cursor's event model. The remaini
 | Subagent end | `subagentStop` |
 | Turn / session stop | `stop` (turn end) · `sessionEnd` (session end) |
 
+Cross-runtime subagent bootstrap facts and what Rosetta registers today: [`subagent-bootstrap.md`](subagent-bootstrap.md).
+
 > **(!) Pre/PostToolUse layering (R1):** Cursor fires BOTH a generic `preToolUse`/`postToolUse` and a granular per-tool hook. The generic hook sees every tool (`Shell`/`Read`/`Write`/`Task`/`MCP:*`); the granular hooks see one tool class with richer input (e.g. `beforeShellExecution` gets the raw `command` + `sandbox`). Pick ONE layer per guard to avoid double-fire.
 
 ---
@@ -89,8 +92,11 @@ Rosetta's 5 target lifecycle events, mapped to Cursor's event model. The remaini
 | ID | System | URL |
 |---|---|---|
 | R1 | Cursor — Hooks reference | https://cursor.com/docs/reference/hooks |
+| R2 | Cursor subagents | https://cursor.com/docs/subagents |
 
 All fields cite **R1** unless a row is marked otherwise.
+
+> **R1 redirects (checked 2026-12-05 with `curl`):** `https://cursor.com/docs/reference/hooks` returns HTTP 308 to `https://docs.grok.com/build/agents-window/hooks` (page title "Agents Window hooks"). The `subagentStart` notes marked "R1, 2026-12-05" were read from that redirect target. The Cursor subagents page likewise redirects to `https://docs.grok.com/build/agents-window/subagents` (R2 below).
 
 ---
 
@@ -410,8 +416,12 @@ No output fields.
 
 | Field | Type | Ref | Notes |
 |---|---|---|---|
-| `permission` | `"allow"` \| `"deny"` | R1 | gate subagent start |
+| `permission` | `"allow"` \| `"deny"` | R1 | gate subagent start. R1, 2026-12-05: *"`ask` is not supported for subagentStart and is treated as `deny`."* |
 | `user_message` | string | R1 | optional; shown to the user on deny |
+
+- **No documented context-injection output.** R1 lists only `permission` and `user_message` for `subagentStart`; there is no `additional_context` field for it. Not probed.
+- **Subagents start with a clean context** (R2, verbatim): *"Subagents start with a clean context. The parent agent includes relevant information in the prompt since subagents don't have access to prior conversation history."*
+- Rule inheritance by subagents is unverified; see [`subagent-bootstrap.md`](subagent-bootstrap.md).
 
 ---
 
@@ -558,7 +568,7 @@ Real captures via `docs/hooks/tester.js` → `~/.rosetta/hooks.log`; run repo `/
 
 **How Cursor surfaces hook output in the UI** (NOT proof of model ingestion): a denied tool shows the `user_message` in the client, and Cursor appends *"Agent note: Do not suggest workarounds to the blocked tool."* The `cat`/Shell deny via `preToolUse` prefixes the UI display with `Rejected: ` (Run 1) — but this prefix is NOT present in the `error_message` field the model actually reads (see Practical Conclusion 4 for what IS in that field, and how it differs for a `beforeShellExecution` deny).
 
-**Events that fired (Run 1):** `beforeSubmitPrompt`, `stop`, `preToolUse`, `beforeShellExecution`, `postToolUse`, `postToolUseFailure`, `afterShellExecution`, `afterAgentThought`, `afterAgentResponse`, `preCompact`. **Run 2 (fresh conversation `3cf8e158-…`)** added `sessionStart`. **Run 3** added `beforeReadFile` (confirmed fires) and the `Grep` tool kind; confirmed `beforeShellExecution` deny in isolation. **Did NOT fire (any run):** `sessionEnd`, `before/afterMCPExecution`, `afterFileEdit`, `subagentStart/Stop`.
+**Events that fired (Run 1):** `beforeSubmitPrompt`, `stop`, `preToolUse`, `beforeShellExecution`, `postToolUse`, `postToolUseFailure`, `afterShellExecution`, `afterAgentThought`, `afterAgentResponse`, `preCompact`. **Run 2 (fresh conversation `3cf8e158-…`)** added `sessionStart`. **Run 3** added `beforeReadFile` (confirmed fires) and the `Grep` tool kind; confirmed `beforeShellExecution` deny in isolation. **Did NOT fire (Runs 1-3):** `sessionEnd`, `before/afterMCPExecution`, `afterFileEdit`, `subagentStart/Stop`. Run 4 later fired `subagentStart`/`subagentStop` and `afterFileEdit`, and `sessionEnd` once incidentally (Practical Conclusion 14, Capability Matrix).
 
 ### Captured INPUT payloads (snake_case; flat)
 
