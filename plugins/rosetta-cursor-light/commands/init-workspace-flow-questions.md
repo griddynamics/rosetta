@@ -21,7 +21,7 @@ Validation: Every accumulated gap has a resolution; each answer traces to at lea
 - Phase 8 of 9 in init-workspace-flow
 - Input: all docs from Phases 1–7, accumulated gaps from state
 - Output: answers integrated into docs, affected files updated directly
-- Questions go to the USER. No HITL/auto mode: record open questions in `docs/ASSUMPTIONS.md`; phase status deferred.
+- These are intentional questions to the USER, auto mode / no approvals / etc ARE NOT APPLICABLE
 
 </workflow_context>
 
@@ -44,6 +44,7 @@ Validation: Every accumulated gap has a resolution; each answer traces to at lea
 
 <pitfalls>
 
+- Auto mode classifier defers user questions
 - Do not re-ask questions answered as in-phase blockers — check state
 - Unanswered questions: log as deferred gap, do not guess
 

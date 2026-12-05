@@ -71,10 +71,10 @@ Dispatch:
 
 Routing:
 
-4. Parallelize collision-free; make collision-safe: own fileset, git worktree, return-diff-only; split by large disjoint areas (module/layer/feature), never small chunks; each reads only what its task needs — pass known facts in prompt, no shared re-reads; require subagents to read tech specs if available.
+4. Parallelize collision-free; make collision-safe: own fileset, git worktree, return-diff-only; split by large disjoint areas (module/layer/feature), never small chunks; avoid same-file reads across agents; agent should read what it needs to modify; split work properly; require subagents to read tech specs if available.
 5. TEMP folder for coordination + large I/O.
 6. Parallel subagents → tell each who does what (one line per agent); else each assumes it is alone.
-7. Self-contained prompt → spawn without parent history; inherited history ≠ fresh context.
+7. MUST spawn subagents without parent history (example: fork_turns=none).
 8. MUST wait with long timeouts (>= 1 min < 5 min); you get notified; UI is fine.
 
 Quality:
@@ -104,8 +104,8 @@ References: <list of <action:read/write/search> <resource>>
 Checklist*: <ACs · NFRs · FRs · open-ended · Severity-based · Unlimited by item count · Domain Specific · Tasks Specific>
 Skills*: MUST USE SKILL `subagent-directives`[, `load-project-context`, <required>] · [RECOMMEND USE SKILL <skill>]
 Original request*: <verbatim + agreed clarifications — carry through every step>
-Context*: <all it needs — refs · files · decisions; subagents are always auto-given `bootstrap-alwayson.md` + this prompt>
-[Team: <parallel subagents — who does what, one line each>]
+Context*: <all it needs — refs · files · decisions; subagents are always auto-given ONLY `bootstrap-alwayson.md` + this prompt>
+[Team: <parallel subagents: who does what, one line each>]
 Output specs*: message <content + format — unambiguous, so orchestrator can verify> · [files: <high volume → unique path per subagent + format>] · MUST return: status (done|partial|blocked|stopped + why), results, summary, side effects, anomalies, discoveries, contract changes, deviations, inconsistencies, insights, what could be done better, open questions (one batch)
 Evidence specs*: <proofs you demand back — per claim: deep links + line ranges + brief quotes; facts != assumptions; add what honestly was not done entirely or partially>
 [Process Requirements: <require processing one-by-one, small-set-by-small-set, group-by-group, ordering, do not reading ALL source files at once, etc.>]

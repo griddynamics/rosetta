@@ -22,7 +22,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 2. MUST ALWAYS use todo tasks ledger, ASAP. Load phases only when needed, not in advance, once dependencies resolved. Independent tasks can run in parallel.
 3. MUST FOLLOW THIS WORKFLOW EXACTLY AND FULLY.
 4. Large workflow: use subagents per `orchestration`, split by large disjoint areas (modules).
-5. Each phase updates `agents/init-workspace-flow-state.md`. Skipped, deferred, partial phases marked as such — never complete. Keep state file very brief.
+5. Each phase updates `agents/init-workspace-flow-state.md`. Optional phases marked as skipped. Keep state file very brief.
 6. No rush, Take your time, Be thorough, ACCURACY > SPEED
 7. Dual-mode: every phase reads `state.mode` → check-exists → identify-gaps → create/update → preserve-human-content → report-changes.
 8. Composite workspace: documentation phases to create top-level index referencing sub-repository docs.
@@ -32,6 +32,7 @@ Validation: State file tracks every phase with file inventory; verification conf
   - If you have already in context "RUNNING AS A PLUGIN": MUST NOT EXECUTE "shells" phase 2
   - Else MUST EXECUTE "shells" phase 2
   - MUST NOT EXECUTE "patterns" phase 5 unless user directly requests it; mark skipped
+  - If explicitly requested with "No HITL" or "Fully Autonomously": MUST NOT EXECUTE "questions" phase 8; mark skipped
 12. Note: `rosetta@rosetta` is an MCP connector, not a plugin — it follows the normal path (shells phase 2 executes)
 13. If user says to initialize rules, subagents, agents, workflows, commands it ONLY means to execute "shells" phase 2.
 14. Upgrade from R2 to R3 is exactly the same process as define here, but you already have some files available, which you can reuse.
@@ -40,7 +41,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 17. Remember: subagents always start with fresh context on every run. User can not see orchestrator and subagent communication.
 18. Subagent prompt must be concise, terse, factual, specific, DRY, grounded, etc.
 19. Predefined subagents have fixed models; ENFORCE listed models/efforts only where the runtime allows.
-20. Complete every phase fully; final report per phase per task: status (done|skipped|deferred|partial) + evidence.
+20. Complete every phase fully; final report per phase per task.
 
 </prerequisites>
 
@@ -116,7 +117,7 @@ DISABLED by default. Execute only if user directly requests patterns.
 
 1. Verify all files exist, run validation checklist, suggest next steps.
 2. APPLY PHASE `init-workspace-flow-verification.md`
-3. Mark state COMPLETE, or PARTIAL listing deferred/partial phases.
+3. Mark state as COMPLETE.
 
 </verification>
 

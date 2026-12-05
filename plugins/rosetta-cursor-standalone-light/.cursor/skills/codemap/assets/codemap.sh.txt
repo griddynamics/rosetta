@@ -232,7 +232,7 @@ echo "Scanning workspace: $WORKSPACE (depth: $MAX_DEPTH)"
 
 # Write header
 cat > "$OUTFILE" << 'EOF'
-# CODEMAP raw — input for docs/CODEMAP.md
+# CODEMAP raw: input for docs/CODEMAP.md
 
 > Auto-generated source map. Do not edit manually.
 > Regenerate with `./codemap.sh`

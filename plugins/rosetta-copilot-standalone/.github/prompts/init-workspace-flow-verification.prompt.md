@@ -28,7 +28,7 @@ Without a final verification pass, incomplete or inconsistent documentation ship
 
 <read_state step="9.1">
 1. Read `agents/init-workspace-flow-state.md`
-2. Confirm Phases 1-8 complete, skipped, or deferred
+2. Confirm Phases 1-8 all marked complete
 3. Collect unresolved gaps from Phase 8
 </read_state>
 
@@ -116,13 +116,13 @@ ASSUMPTIONS REVALIDATION:
 <enforce_new_chat step="9.4">
 1. EMPHASIZE: MUST start a new chat session after init completes
 2. Current session context is polluted with init-specific state
-3. Mark state COMPLETE, or PARTIAL listing deferred/partial phases, in `agents/init-workspace-flow-state.md`
+3. Mark state as COMPLETE in `agents/init-workspace-flow-state.md`
 </enforce_new_chat>
 
 <validation_checklist>
 - Verification skill ran and reported pass/fail per checkpoint
 - Failed checkpoints have documented remediation
-- State file shows COMPLETE or PARTIAL status
+- State file shows COMPLETE status
 </validation_checklist>
 
 </init_workspace_flow_verification>

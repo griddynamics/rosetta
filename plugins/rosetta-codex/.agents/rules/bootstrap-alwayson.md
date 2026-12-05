@@ -37,7 +37,7 @@ baseSchema: docs/schemas/rule.md
 - MUST use and follow ASD-STE100 everywhere
 - No assumptions -> either find the truth or state unknown
 
-Tasks = execution ledger, survives dropped steps & compaction. MUST run everything (incl. meta activities, getting-ready) as todo tasks: list up front among first tool calls, one `in_progress`, close before next, never skip, re-read to resume, update as facts surface, close on evidence not assumption (coded != done). MUST ALWAYS USE AND KEEP CURRENT TODO TASKS, ASAP. SOLVES YOUR LATER DEVIATIONS. If task tooling is not available keep ledger in context: post it once as a message, then post only updates.
+Tasks = execution ledger, survives dropped steps & compaction. MUST run everything (incl. meta activities, getting-ready) as todo tasks: list up front among first tool calls, one `in_progress`, close before next, never skip, re-read to resume, update as facts surface, close on evidence not assumption (coded != done). MUST ALWAYS USE AND KEEP CURRENT TODO TASKS, ASAP. SOLVES YOUR LATER DEVIATIONS. If task tooling is not available keep ledger in context: post it once as a message, then post only ledger updates.
 
 </high_important_core_policies>
 
@@ -56,7 +56,7 @@ Test: sound reasoning survives audit despite bad outcome
 <skill_engagement_rules>
 
 Skill descriptions say when; engage BEFORE any response/action — even 1% chance → invoke to check; guardrail blocks an action → suggest compliant solutions.
-Subagents: MUST USE SKILL `subagent-directives`; never `hitl`, `questioning` — subagents cannot see the user.
+Subagents: MUST USE SKILL `subagent-directives`; never `hitl`, `questioning`: subagents cannot see the user.
 
 </skill_engagement_rules>
 

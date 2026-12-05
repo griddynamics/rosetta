@@ -20,7 +20,7 @@ Single flat `SKILL.md`, no `assets/` or `references/` subfolders. Root `<risk_as
 
 - "CRITICAL: block execution, require external risk reduction. OVERRIDE NOT ALLOWED." — unlike the medium/high tiers (warn, require user understanding), critical has no user-approval escape hatch; the block is not a suggestion.
 - "+1 level for write access" / "+1 level for access to higher environments including production" — these stack: an environment can cross two thresholds at once (e.g. shared dev with write access, or read-only prod), so the level is computed, not eyeballed.
-- Grouped in `bootstrap-alwayson.md`'s guardrail priority tier with `sensitive-data`/`dangerous-actions`, `skill_engagement_rules` no longer scopes any of the three (lists removed 2026-12-04) — engagement follows each description.
+- Grouped in `bootstrap-alwayson.md`'s guardrail priority tier with `sensitive-data`/`dangerous-actions`, `skill_engagement_rules` no longer scopes any of the three (lists removed 2026-12-04); engagement follows each description.
 - `user-invocable: false` — this skill never appears in the `/` menu; it is background reasoning the orchestrator applies proactively, not something a user runs on demand.
 
 ## Invariants — do not change

@@ -225,7 +225,7 @@ Write-Host "Scanning workspace: $WorkspaceRoot (depth: $MaxDepth)"
 
 # Write header
 @"
-# CODEMAP raw — input for docs/CODEMAP.md
+# CODEMAP raw: input for docs/CODEMAP.md
 
 > Auto-generated source map. Do not edit manually.
 > Regenerate with ``.\codemap.ps1``

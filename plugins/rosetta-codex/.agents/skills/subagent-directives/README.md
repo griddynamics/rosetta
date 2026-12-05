@@ -16,10 +16,10 @@ Actor: subagents only. `rules/bootstrap-alwayson.md`: "Subagents: USE SKILL `sub
 
 ## Mental hooks & unexpected rules
 - "Look around to better understand the input — never deviate from the assigned task." — exploration is fine, scope creep is not; the two are not the same action.
-- "Ambiguity or blocker → finish all independent work first; return questions in ONE batch." — no per-question round trips.
+- "Ambiguity or blocker → finish all independent work first; return questions in ONE batch.": no per-question round trips.
 - "Blocking condition (… off-plan · would exceed scope) or any STOP from any instruction → halt that action, step back, rethink; unresolved → report to orchestrator" — "I found a better way" is still a STOP condition, not license to proceed.
-- "You cannot see or reach the user: any 'ask/wait for/report to user' → orchestrator." — subagents forget they don't see the user.
-- "Pushing solvable work into questions = cheating." — own area → dig and decide.
+- "You cannot see or reach the user: any 'ask/wait for/report to user' → orchestrator.": subagents forget they don't see the user.
+- "Pushing solvable work into questions = cheating.": own area → dig and decide.
 - The `EXECUTION_CONTROLLER` asset has no fallback path on CLI failure (contrast the orchestrator side, which has a todo-task fallback) — a subagent that can't run the CLI must stop, not paper over it with manual tracking.
 
 ## Invariants — do not change
