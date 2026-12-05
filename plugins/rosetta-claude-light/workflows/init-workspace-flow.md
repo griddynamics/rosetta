@@ -21,7 +21,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 1. All Rosetta prep steps MUST be FULLY completed
 2. MUST ALWAYS use todo tasks ledger, ASAP. Load phases only when needed, not in advance, once dependencies resolved. Independent tasks can run in parallel.
 3. MUST FOLLOW THIS WORKFLOW EXACTLY AND FULLY.
-4. Large workflow: use subagents per `orchestration`, split by large disjoint areas (modules).
+4. MUST use subagents as this is a large workflow.
 5. Each phase updates `agents/init-workspace-flow-state.md`. Optional phases marked as skipped. Keep state file very brief.
 6. No rush, Take your time, Be thorough, ACCURACY > SPEED
 7. Dual-mode: every phase reads `state.mode` → check-exists → identify-gaps → create/update → preserve-human-content → report-changes.

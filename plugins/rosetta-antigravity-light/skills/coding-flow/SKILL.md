@@ -78,7 +78,7 @@ Execute strongly in the specified order. A step MUST NOT start before the previo
 4. Required skills: `coding`
 5. Recommended skills: `debugging`, `sensitive-data`, `testing`, `dangerous-actions`
 6. If requirements are used code must contain comments refs to requirements identifiers
-7. Split by large disjoint areas (no shared files); spawn parallel implementation agents only if reasonable.
+7. Split by large disjoint areas (no dependencies, no shared files); spawn parallel implementation agents only if reasonable.
 8. Update `coding-flow-state.md`
 
 </implementation>
