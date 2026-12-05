@@ -74,7 +74,7 @@ Routing:
 4. Parallelize collision-free; make collision-safe: own fileset, git worktree, return-diff-only; split by large disjoint areas (module/layer/feature), never small chunks; avoid same-file reads across agents; agent should read what it needs to modify; split work properly; require subagents to read tech specs if available.
 5. TEMP folder for coordination + large I/O.
 6. Parallel subagents → tell each who does what (one line per agent); else each assumes it is alone.
-7. MUST spawn subagents without parent history (example: fork_turns=none).
+7. MUST spawn subagents without parent history (examples: Codex fork_turns=none; Claude Code: do not use subagent_type "fork").
 8. MUST wait with long timeouts (>= 1 min < 5 min); you get notified; UI is fine.
 
 Quality:
