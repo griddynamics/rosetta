@@ -63,14 +63,21 @@ describe('late completion hooks on the Claude transcript', () => {
     expect(boundary.take([], events(user('Recheck'), assistant('All', 'done.')))).toEqual([]);
   });
 
-  it('correlates a pasted prompt and a final hook across Claude background notifications', () => {
+  it.each(['9631', 'f85f', '81d7'])('correlates pasted prompt %s and a final hook across Claude background notifications', (id) => {
     const prompt = 'Check the following.\n\n1. Reopen the product.\n2. Verify its fields.';
     const boundary = new CheckpointTurn(events().length, prompt);
-    const pasted = `\n\n<pasted_content id="9631">\n${prompt}\n</pasted_content id="9631">\n`;
+    const pasted = `\n\n<pasted_content id="${id}">\n${prompt}\n</pasted_content id="${id}">\n`;
     const notification = user('<task-notification><status>completed</status></task-notification>');
     const fresh = events(user(pasted), notification, assistant('All done.'), notification);
     expect(fresh[old.length]?.payload).toMatchObject({ text: pasted, submittedText: prompt });
     expect(boundary.take([stop], fresh)).toEqual([stop]);
+  });
+
+  it('does not correlate a pasted prompt with mismatched envelope ids', () => {
+    const prompt = 'Recheck';
+    const boundary = new CheckpointTurn(events().length, prompt);
+    const fresh = events(user(`<pasted_content id="f85f">\n${prompt}\n</pasted_content id="81d7">`), assistant('All done.'));
+    expect(boundary.take([stop], fresh)).toEqual([]);
   });
 
   it('retains a genuine question until its prompt and assistant text flush, discarding different old finals', () => {

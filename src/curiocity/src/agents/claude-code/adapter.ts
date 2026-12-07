@@ -101,7 +101,7 @@ interface ClaudeLine {
 /** Claude wraps long pasted prompts in its transcript. Preserve that literal
  * evidence and expose the submitted text for correlating the next agent reply. */
 function userTextPayload(text: string): { text: string; submittedText?: string } {
-  const pasted = /^\s*<pasted_content id="(\d+)">\s*([\s\S]*?)\s*<\/pasted_content id="\1">\s*$/u.exec(text);
+  const pasted = /^\s*<pasted_content id="([a-zA-Z0-9]+)">\s*([\s\S]*?)\s*<\/pasted_content id="\1">\s*$/u.exec(text);
   return pasted ? { text, submittedText: pasted[2] } : { text };
 }
 
