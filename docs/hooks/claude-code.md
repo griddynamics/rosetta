@@ -246,6 +246,7 @@ Runs when Claude spawns a subagent with the Agent tool, when Claude resumes a su
 
 - When the hook runs again for the same subagent, Claude Code injects the returned context only if the subagent's context does not already hold the copy from an earlier run; after auto-compaction discards that copy, the next run's context is injected again (R1).
 - Exit 2 does not block: the subagent proceeds and stderr appears in the subagent's transcript (R1).
+- Rosetta registers `SubagentStart` with matcher `""` (`plugins/rosetta-claude/hooks/hooks.json`). Live probe (Claude Code 2.1.337, 2026-12-07): 4 subagents (`rosetta:discoverer`, 2 `general-purpose`, 1 `fork`) each got 1 `hook_additional_context`; no `incorrect event name` error.
 - Bootstrap delivery to subagents: see [`subagent-bootstrap.md`](subagent-bootstrap.md).
 
 ---

@@ -420,6 +420,7 @@ No output fields.
 | `user_message` | string | R1 | optional; shown to the user on deny |
 
 - **No documented context-injection output.** R1 lists only `permission` and `user_message` for `subagentStart`; there is no `additional_context` field for it. Not probed.
+- Rosetta assembles the subagent bootstrap payload for Cursor but does not register a `subagentStart` hook (`hooks` is `{}`).
 - **Subagents start with a clean context** (R2, verbatim): *"Subagents start with a clean context. The parent agent includes relevant information in the prompt since subagents don't have access to prior conversation history."*
 - Rule inheritance by subagents is unverified; see [`subagent-bootstrap.md`](subagent-bootstrap.md).
 

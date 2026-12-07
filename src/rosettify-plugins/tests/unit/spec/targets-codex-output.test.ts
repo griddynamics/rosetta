@@ -108,6 +108,7 @@ describe('core-codex — generated output shape (FR-VAR-0041, FR-VAR-0042, FR-ST
       release: 'r1',
       deterministic_hooks: RELEASE.deterministicHooks,
       bootstrap_hooks: '',
+      subagent_bootstrap_hooks: '',
     });
     for (const processor of coreCodex.pluginProcessors) {
       frame = processor(frame);

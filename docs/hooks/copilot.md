@@ -35,7 +35,7 @@ Derived from real captures: **VS Code Copilot** (gpt-5.4) and **Copilot CLI** (S
 | Compaction hook | ✗ none | `PreCompact` only (no PostCompact) |
 | Exit code used | 0 (JSON) | 0 (JSON) |
 
-**Confirmed firing:** `SessionStart`, `PreToolUse`, `PostToolUse`, `SubagentStop`, `Stop` (both runtimes); `agentStop` + camelCase keys + `sessionEnd` (CLI only; `sessionEnd` on exit); `PreCompact` (CLI only, both casings; see item 10). **Not observed/tested:** `PostCompact`, `SubagentStart` (see *SubagentStart / subagentStart*), `UserPromptSubmit`, `errorOccurred`, `notification`, etc.; Stop/SubagentStop/PostToolUse *block* outputs; exit-code-2 path; `source` values other than `"new"`; `reason` values other than `"user_exit"`.
+**Confirmed firing:** `SessionStart`, `PreToolUse`, `PostToolUse`, `SubagentStop`, `Stop` (both runtimes); `agentStop` + camelCase keys + `sessionEnd` (CLI only; `sessionEnd` on exit); `PreCompact` (CLI only, both casings; see item 10). **Not observed/tested:** `PostCompact`, VS Code `SubagentStart` (CLI `subagentStart`: see *SubagentStart / subagentStart*), `UserPromptSubmit`, `errorOccurred`, `notification`, etc.; Stop/SubagentStop/PostToolUse *block* outputs; exit-code-2 path; `source` values other than `"new"`; `reason` values other than `"user_exit"`.
 
 > **Observed column legend** (added to tables below): ✓**VC** = captured in VS Code (gpt-5.4); ✓**CLI-c** = CLI camelCase fire; ✓**CLI-s** = CLI/PascalCase snake_case fire; **—** = not observed in our runs (NOT a claim it is absent). Values are real captures (2026-06-26).
 
@@ -82,7 +82,7 @@ Derived from real captures: **VS Code Copilot** (gpt-5.4) and **Copilot CLI** (S
 | `sessionEnd` | R1 | Session terminates | ✓ CLI-c (on exit, `reason:"user_exit"`) |
 | `PreCompact` | R4 | Before context compaction | ✓ CLI (both casings; `trigger`+`custom_instructions`); ✗ VC |
 | `SubagentStart` | R4 | Subagent starts | not observed (VS Code not probed) |
-| `subagentStart` | R1 | A subagent is spawned (before it runs); not emitted by the built-in `general-purpose` agent | not observed (CLI 1.0.97 probe: no hooks fired, see *SubagentStart / subagentStart*) |
+| `subagentStart` | R1 | A subagent is spawned (before it runs); not emitted by the built-in `general-purpose` agent CLI 1.0.97 fired it with `--plugin-dir` (live probe, 2026-12-07); earlier probe 2026-12-05: no hooks fired. See *SubagentStart / subagentStart* |
 
 > No `PostCompact`/`postCompact` fired in either runtime (registered as candidates; never invoked) — CLI has a **pre-compaction hook only**.
 
@@ -255,9 +255,16 @@ Two SEPARATE events, documented exactly as each manufacturer defines — no merg
 
 - R1, in the agent-scoped hooks "Trust" block, verbatim: *"Repository and inherited-agent hooks require workspace admission."*
 
+Rosetta registers `subagentStart` (camelCase, no matcher) in the marketplace plugin (`plugins/rosetta-copilot/.github/plugin/hooks.json`).
+
 ### CLI probe (Copilot CLI 1.0.97, 2026-12-05)
 
-- Hooks did not fire at all in this probe, likely because of workspace admission (`trustedFolders` empty). Cause not confirmed; `subagentStart` injection is still untested. Bootstrap result of the same probe: see [`subagent-bootstrap.md`](subagent-bootstrap.md).
+- Hooks did not fire at all in this probe, likely because of workspace admission (`trustedFolders` empty). Cause not confirmed. Bootstrap result of the same probe: see [`subagent-bootstrap.md`](subagent-bootstrap.md).
+
+### CLI probe with the Rosetta plugin (Copilot CLI 1.0.97, 2026-12-07)
+
+- Run with `--plugin-dir plugins/rosetta-copilot`: hooks fired. `sessionStart` ran for the parent; for `rosetta:discoverer` a `subagentStart` hook ended in success with the bootstrap as `additionalContext`, and the subagent's first user message held `<rosetta:bootstrap_alwayson ` once (live probe, `events.jsonl`).
+- Not probed: the built-in `general-purpose` agent.
 
 ### VS Code (`SubagentStart`): unverified
 

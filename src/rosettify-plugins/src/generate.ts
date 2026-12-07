@@ -310,6 +310,7 @@ export async function generate(options: GenerateOptions): Promise<number> {
       release: releaseName,
       deterministic_hooks: release.deterministicHooks,
       bootstrap_hooks: '',
+      subagent_bootstrap_hooks: '', // FR-VAR-0070, FR-GEN-0011: seed every placeholder key
     };
 
     for (const spec of build.specs) {

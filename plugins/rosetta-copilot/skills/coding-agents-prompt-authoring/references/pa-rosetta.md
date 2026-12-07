@@ -23,7 +23,7 @@ Rosetta commands/commands AT LEAST MUST declare in prerequisite phase 0:
 4. MUST just-in-time load/execute/update each phase's: instructions, definitions, skills, state file; do not load/act IN ADVANCE.
 ```
 
-Spawned subagents do NOT run this startup chain: they start with only `bootstrap-alwayson.md` + the orchestrator's dispatch prompt, MUST USE SKILL `subagent-directives`, and load `load-project-context` or other skills only when the prompt requires them.
+Spawned subagents do NOT run this startup chain: they start with only the orchestrator's dispatch prompt + at most the session's bootstrap (mode rule + `bootstrap-alwayson.md`), MUST USE SKILL `subagent-directives`, and load `load-project-context` or other skills only when the prompt requires them.
 
 # Instructions Folder Structure
 

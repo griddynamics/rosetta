@@ -20,6 +20,12 @@ WHAT IT ASSERTS, per (set x target)
     F  HASH      sha256 per document, printed, so any future content change is
                  visible in a diff of this gate's output rather than silently permitted
 
+    I  SUBAGENT  FR-VAR-0070: Claude, Codex (both documents) and the Copilot plugin form
+                 (both documents) register a non-empty subagent-start group (grouped
+                 `SubagentStart` for Claude/Codex, flat `subagentStart` for Copilot);
+                 every other hooks.json (Copilot standalone form, Cursor, Antigravity)
+                 registers no subagent event key
+
     G  NO-HOOK   the sets that carry no hooks (NO_HOOK_SETS) hold 0 hooks.json and
                  0 *.js outside skills/harness/references/hooks/, at both postures
     H  FOLDERS   every expected folder exists; a missing folder is a FAIL, never a skip
@@ -78,14 +84,18 @@ HARNESS_HOOKS_REF = "skills/harness/references/hooks/"
 TARGETS = {
     "antigravity": {
         "paths": ["hooks.json"],
+        "no_subagent": ["hooks.json"],
     },
     "claude": {
         "paths": ["hooks/hooks.json"],
+        "subagent": {"key": "SubagentStart", "grouped": True, "paths": ["hooks/hooks.json"]},
     },
     "codex": {
         # .codex/hooks.json is a sync-time mirror of .codex-plugin/hooks.json
         "paths": [".codex-plugin/hooks.json", ".codex/hooks.json"],
         "identical": [(".codex-plugin/hooks.json", ".codex/hooks.json")],
+        "subagent": {"key": "SubagentStart", "grouped": True,
+                     "paths": [".codex-plugin/hooks.json", ".codex/hooks.json"]},
     },
     "copilot": {
         # FR-VAR-0030: exactly three documents, three purposes.
@@ -98,10 +108,14 @@ TARGETS = {
         "distinct": [("hooks.json", "hooks/hooks.json")],
         "standalone_form": ["hooks/hooks.json"],
         "plugin_form": ["hooks.json", ".github/plugin/hooks.json"],
+        "subagent": {"key": "subagentStart", "grouped": False,
+                     "paths": ["hooks.json", ".github/plugin/hooks.json"]},
+        "no_subagent": ["hooks/hooks.json"],
     },
     "copilot-standalone": {
         "paths": [".github/hooks/hooks.json"],
         "standalone_form": [".github/hooks/hooks.json"],
+        "no_subagent": [".github/hooks/hooks.json"],
     },
     "cursor": {
         #   hooks.json (root)   -- the STANDALONE form, staging for cursor-standalone
@@ -110,9 +124,11 @@ TARGETS = {
         # At posture=false both legitimately reduce to {"version":1,"hooks":{}},
         # so the distinctness of the two forms is only observable at posture=true.
         "distinct_at_true": [("hooks.json", "hooks/hooks.json")],
+        "no_subagent": ["hooks.json", "hooks/hooks.json"],
     },
     "cursor-standalone": {
         "paths": [".cursor/hooks.json"],
+        "no_subagent": [".cursor/hooks.json"],
     },
 }
 
@@ -213,6 +229,9 @@ def check_plugin(tree: pathlib.Path, plugin: str, spec: dict, posture_true: bool
         else:
             c.ok()
 
+    # --- I. SUBAGENT ----------------------------------------------------------
+    check_subagent(plugin, spec, parsed, c)
+
     # --- D. FORM MARKERS ----------------------------------------------------
     for rel in spec.get("standalone_form", []):
         text = present[rel].read_text()
@@ -235,6 +254,45 @@ def check_plugin(tree: pathlib.Path, plugin: str, spec: dict, posture_true: bool
         if STANDALONE_FORM_MARKER in present[rel].read_text():
             c.fail(plugin, f"{rel} is the plugin form but addresses hooks at "
                            f"{STANDALONE_FORM_MARKER!r}, the standalone path")
+        else:
+            c.ok()
+
+
+def check_subagent(plugin: str, spec: dict, parsed: dict, c: Check):
+    """I. SUBAGENT (FR-VAR-0070): registered where the payload is injected, absent elsewhere."""
+    def events(rel):
+        doc = parsed.get(rel, {})
+        hooks = doc.get("hooks", {}) if isinstance(doc, dict) else {}
+        # Antigravity wraps everything under one arbitrary key; unwrap it for the key scan.
+        if len(doc) == 1 and isinstance(next(iter(doc.values())), dict):
+            hooks = next(iter(doc.values()))
+        return hooks if isinstance(hooks, dict) else {}
+
+    for rel in spec.get("no_subagent", []):
+        found = [k for k in events(rel) if k.lower() == "subagentstart"]
+        if found:
+            c.fail(plugin, f"{rel} must register no subagent event, found {found}")
+        else:
+            c.ok()
+
+    sub = spec.get("subagent")
+    if not sub:
+        return
+    for rel in sub["paths"]:
+        hooks = events(rel)
+        groups = hooks.get(sub["key"])
+        others = [k for k in hooks if k.lower() == "subagentstart" and k != sub["key"]]
+        if others:
+            c.fail(plugin, f"{rel}: subagent event key must be exactly {sub['key']!r}, found {others}")
+            continue
+        if not isinstance(groups, list) or not groups:
+            c.fail(plugin, f"{rel}: missing or empty {sub['key']!r} group")
+            continue
+        entries = [e for g in groups for e in g.get("hooks", [])] if sub["grouped"] else groups
+        if sub["grouped"] and not all(isinstance(g, dict) and "hooks" in g for g in groups):
+            c.fail(plugin, f"{rel}: {sub['key']!r} entries must be grouped {{matcher, hooks}}")
+        elif not entries:
+            c.fail(plugin, f"{rel}: {sub['key']!r} group holds no hook entries")
         else:
             c.ok()
 

@@ -38,6 +38,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { generate } from '../../src/index.js';
 import type { ResolvedSources } from '../../src/types.js';
+import { decodeBashPayload, decodePsDocPayload, type BootstrapPayload } from '../helpers/decode-bootstrap-entry.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Repo root: up from tests/e2e/ → tests/ → rosettify-plugins/ → src/ → <repo root>.
@@ -234,6 +235,75 @@ describe('Bootstrap SessionStart real-instruction counts (FR-HOOK-0007)', () => 
       const outputDir = label.endsWith('r2') ? outR2 : outR3;
       const raw = fs.readFileSync(path.join(outputDir, relPath), 'utf-8');
       expect(raw).not.toContain('ALWAYS MUST FULLY READ THIS ENTIRE CONTEXT');
+    });
+  });
+  // T9 — FR-HOOK-0010 AC1-AC3, FR-VAR-0070 AC4/AC5. Decodes every embedded payload (shell-unquote,
+  // then JSON.parse) and asserts the parsed hookSpecificOutput.hookEventName: session entries name
+  // SessionStart, subagent entries name SubagentStart. Entries are never substring-matched.
+  describe('SessionStart and SubagentStart payloads name their own event (FR-HOOK-0010, FR-VAR-0070)', () => {
+    const event = (p: BootstrapPayload) => p.hookSpecificOutput?.hookEventName;
+    const sessionOf = (doc: any, key: string): CommandHook[] =>
+      Array.isArray(doc.hooks[key]) && doc.hooks[key][0] && 'hooks' in doc.hooks[key][0]
+        ? flattenGrouped(doc.hooks[key])
+        : doc.hooks[key];
+
+    const cases: Array<[string, string[], string, string]> = [
+      ['claude', ['core-claude', 'hooks', 'hooks.json'], 'SessionStart', 'SubagentStart'],
+      ['codex .codex-plugin', ['core-codex', '.codex-plugin', 'hooks.json'], 'SessionStart', 'SubagentStart'],
+      ['codex .codex mirror', ['core-codex', '.codex', 'hooks.json'], 'SessionStart', 'SubagentStart'],
+      ['copilot .github/plugin', ['core-copilot', '.github', 'plugin', 'hooks.json'], 'sessionStart', 'subagentStart'],
+      ['copilot root mirror', ['core-copilot', 'hooks.json'], 'sessionStart', 'subagentStart'],
+    ];
+
+    for (const release of ['r2', 'r3'] as const) {
+      it.each(cases)(`${release} %s: session and subagent entries name their event, counts derived`, (_label, rel, sessionKey, subagentKey) => {
+        const doc = readJson(path.join(release === 'r2' ? outR2 : outR3, ...rel)) as any;
+        const session = sessionOf(doc, sessionKey);
+        const subagent = sessionOf(doc, subagentKey);
+        const count = session.length;
+        expect(count).toBeGreaterThan(0);
+        expect(subagent.length).toBe(count);
+        const decode = (e: CommandHook) => decodeBashPayload((e.bash ?? e.command) as string);
+        expect(session.map((e) => event(decode(e)))).toEqual(Array(count).fill('SessionStart'));
+        expect(subagent.map((e) => event(decode(e)))).toEqual(Array(count).fill('SubagentStart'));
+        // Same bodies in the same order; the last entry is the plugin-root entry.
+        const ctx = (e: CommandHook) => decode(e).hookSpecificOutput?.additionalContext;
+        expect(subagent.map(ctx)).toEqual(session.map(ctx));
+        expect(ctx(subagent.at(-1)!)).toContain('Rosetta Plugin Path:');
+        if (sessionKey === 'sessionStart') {
+          // Copilot: top-level additionalContext equals the nested one; PowerShell names the event too.
+          for (const e of subagent) {
+            const p = decode(e);
+            expect(p.additionalContext).toBe(p.hookSpecificOutput?.additionalContext);
+          }
+          for (const e of subagent.slice(0, -1)) {
+            expect(event(decodePsDocPayload(e.powershell as string))).toBe('SubagentStart');
+          }
+        }
+      });
+    }
+
+    it.each(['r2', 'r3'])('%s claude: SubagentStart group matcher is "" and entries keep once:true', (release) => {
+      const doc = readJson(path.join(release === 'r2' ? outR2 : outR3, 'core-claude', 'hooks', 'hooks.json')) as any;
+      expect(doc.hooks.SubagentStart).toHaveLength(1);
+      expect(doc.hooks.SubagentStart[0].matcher).toBe('');
+      expect(doc.hooks.SubagentStart[0].hooks.every((e: CommandHook) => e.once === true)).toBe(true);
+    });
+
+    // FR-VAR-0070 AC6: forms that do not inject the payload register no subagent key.
+    it.each(['r2', 'r3'])('%s standalone/cursor/antigravity outputs register no subagent event', (release) => {
+      const out = release === 'r2' ? outR2 : outR3;
+      const found = [
+        ['core-copilot', 'hooks', 'hooks.json'],
+        ['core-copilot-standalone', '.github', 'hooks', 'hooks.json'],
+        ['core-cursor', 'hooks.json'],
+        ['core-cursor', 'hooks', 'hooks.json'],
+        ['core-cursor-standalone', '.cursor', 'hooks.json'],
+        ['core-antigravity', 'hooks.json'],
+      ].map((rel) => path.join(out, ...rel));
+      for (const f of found) {
+        expect(JSON.stringify(readJson(f)).toLowerCase(), f).not.toContain('subagentstart');
+      }
     });
   });
 });

@@ -1,6 +1,6 @@
 # plugin-generator — Traceability
 
-Goal -> requirement -> acceptance criteria -> verification method. Covers the profiles change (G1-G5) the plugin-set change (G6-G14, ticket #315), and customization sources with the publish filter (G15-G16).
+Goal -> requirement -> acceptance criteria -> verification method. Covers the profiles change (G1-G5) the plugin-set change (G6-G14, ticket #315), customization sources with the publish filter (G15-G16), and the subagent bootstrap (G17).
 
 ## Goals
 
@@ -20,6 +20,7 @@ Goal -> requirement -> acceptance criteria -> verification method. Covers the pr
 - **G14** `configure/` and `templates/` leave the plugin output; the per-IDE guides ship as `harness` skill references and keep verbatim treatment.
 - **G15** An organization adds, extends or replaces instructions from its own folders without forking Rosetta.
 - **G16** The catalog can declare sets that are read and validated but not shipped.
+- **G17** Subagents receive the Rosetta bootstrap through the runtime's subagent-start hook.
 
 ## Matrix
 
@@ -154,10 +155,12 @@ Criteria owned by units another file authors are marked `(other file)`; their `.
 | G15 | FR-ARCH-0022 | (other file — FR-ARCH.md) | Test |
 | G15 | FR-CLI-0035 | (other file — FR-CLI.md) | Test |
 | G16 | FR-CLI-0036 | (other file — FR-CLI.md) | Test |
+| G17 | FR-HOOK-0010 | (other file — FR-HOOK.md) | Test |
+| G17 | FR-VAR-0070 | (other file — FR-VAR.md) | Inspection |
 
 ## Coverage
 
-- Every goal G1–G14 traces to at least one unit.
+- Every goal G1–G17 traces to at least one unit.
 - Every listed unit traces to at least one goal:
   DATA-CFG-0002 (G9,G14) · DATA-CFG-0003 (G6) · DATA-CFG-0005 (G10) ·
   DATA-CFG-0006 (G1,G2,G9) · DATA-CFG-0007 (G6,G9) · FR-ARCH-0001 (G13) ·
@@ -188,8 +191,9 @@ Criteria owned by units another file authors are marked `(other file)`; their `.
   FR-VAR-0081 (G14) · FR-VAR-0083 (G11) · INT-IDE-0001 (G14) ·
   INT-IDE-0002 (G14) · INT-IDE-0003 (G6,G14) · NFR-0001 (G7) ·
   FR-CUST-0001 (G15) · FR-CUST-0002 (G15) · FR-CUST-0003 (G15) · FR-ARCH-0024 (G15) ·
-  FR-ARCH-0026 (G15) · FR-CLI-0035 (G15) · FR-CLI-0036 (G16).
-- No orphan goal, no orphan unit. 16 goals, 91 distinct units, 126 goal-to-unit links.
+  FR-ARCH-0026 (G15) · FR-CLI-0035 (G15) · FR-CLI-0036 (G16) ·
+  FR-HOOK-0010 (G17) · FR-VAR-0070 (G17).
+- No orphan goal, no orphan unit. 17 goals, 94 distinct units, 129 goal-to-unit links.
 - `DATA-CFG-0008` (per-target hook-layout descriptor) was retired on 2026-09-03 and carries no row: it
   traced no goal of its own, the goal it served (G11) being traced through `FR-GEN-0011`, `FR-SET-0070`
   and `FR-VAR-0071`, which now own the hook-document-structure contract.

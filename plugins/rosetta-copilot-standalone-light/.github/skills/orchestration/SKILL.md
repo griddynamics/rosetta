@@ -106,7 +106,7 @@ References: <list of <action:read/write/search> <resource>>
 Checklist*: <ACs · NFRs · FRs · open-ended · Severity-based · Unlimited by item count · Domain Specific · Tasks Specific>
 Skills*: MUST USE SKILL `subagent-directives`[, `load-project-context`, <required>] · [RECOMMEND USE SKILL <skill>]
 Original request*: <verbatim + agreed clarifications — carry through every step>
-Context*: <all it needs — refs · files · decisions; subagents are always auto-given ONLY `bootstrap-alwayson.md` + this prompt>
+Context*: <all it needs — refs · files · decisions; from Rosetta, subagents get ONLY this prompt + at most the session's bootstrap (mode rule + `bootstrap-alwayson.md`); never repeat it>
 [Team: <parallel subagents: who does what, one line each>]
 Output specs*: message <content + format — unambiguous, so orchestrator can verify> · [files: <high volume → unique path per subagent + format>] · MUST return: status (done|partial|blocked|stopped + why), results, summary, side effects, anomalies, discoveries, contract changes, deviations, inconsistencies, insights, what could be done better, open questions (one batch)
 Evidence specs*: <proofs you demand back — per claim: deep links + line ranges + brief quotes; facts != assumptions; add what honestly was not done entirely or partially>

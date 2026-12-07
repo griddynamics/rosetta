@@ -856,20 +856,20 @@ Architecture requirements: the configuration-driven generation model — uniform
 
 <req id="FR-ARCH-0055" type="FR" level="System" ticketId="" classification="technical">
   <title>pluginAssembleBootstrap() processor</title>
-  <statement>The `pluginAssembleBootstrap()` processor shall assemble the target's session-start bootstrap context payload from the present bootstrap frames, in the order of the `PluginSpec`'s bootstrap manifest, per the FR-HOOK bootstrap requirements (assembly, prefix, escaping, size limit, per-IDE entry shape), and shall record the resulting placeholder key-values into the `PluginProcessingFrame`'s `templateContext` (alongside the release variables) for `pluginRenderTemplates()` to consume. The payload serialization shall reproduce the current generator's exact byte layout (NFR-0001).</statement>
+  <statement>The `pluginAssembleBootstrap()` processor shall assemble the target's bootstrap context payloads — session-start and subagent-start (FR-HOOK-0010) — from the present bootstrap frames, in the order of the `PluginSpec`'s bootstrap manifest, per the FR-HOOK bootstrap requirements (assembly, prefix, escaping, size limit, per-IDE entry shape), and shall record the resulting placeholder key-values into the `PluginProcessingFrame`'s `templateContext` (alongside the release variables) for `pluginRenderTemplates()` to consume. The payload serialization shall reproduce the current generator's exact byte layout (NFR-0001).</statement>
   <rationale>Bootstrap-payload assembly needs the whole-plugin view (it reads multiple bootstrap frames in a defined order), so it is a `PluginProcessor`; the detailed contract lives in FR-HOOK. Its output is the template placeholder values, carried on the frame's `templateContext`.</rationale>
   <source>User</source>
   <priority>Must</priority>
   <status>Approved</status>
-  <approved_by>User</approved_by>
-  <changed>2026-06-11</changed>
+  <approved_by>isolomatov-gd</approved_by>
+  <changed>2026-12-07</changed>
   <verification>Test</verification>
   <acceptance>
-    <criteria>Given: a target's present bootstrap frames When: assembled Then: the payload is built in manifest order per FR-HOOK and exposed to template rendering.</criteria>
+    <criteria>Given: a target's present bootstrap frames When: assembled Then: each payload is built in manifest order per FR-HOOK and exposed to template rendering.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
-  <implementationNotes>src/rosettify-plugins/src/plugin-processors/plugin-assemble-claude-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-cursor-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-copilot-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-codex-bootstrap.ts. All 4 assemblers call callback-driven assembleBootstrapPayload(p, buildEntry, buildRootEntry) and write templateContext['bootstrap_hooks'] (one fixed key). Cursor generates a full bootstrap payload that is never injected, because neither Cursor hook configuration template carries a bootstrap placeholder (FR-GEN-0011); the delivery rule is FR-VAR-0070. Monolithic plugin-assemble-bootstrap.ts deleted.</implementationNotes>
-  <depends>FR-HOOK-0001, FR-HOOK-0009, FR-HOOK-0005</depends>
+  <implementationNotes>Implemented: src/rosettify-plugins/src/plugin-processors/plugin-assemble-claude-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-cursor-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-copilot-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-codex-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-antigravity-bootstrap.ts. Claude, Codex and Copilot call collectBootstrapBodies once and joinBootstrapEntries once per event, writing templateContext['bootstrap_hooks'] and ['subagent_bootstrap_hooks']; Cursor and Antigravity call callback-driven assembleBootstrapPayload(p, buildEntry, buildRootEntry) once and write the same string to both keys (all in src/rosettify-plugins/src/bootstrap/payload.ts). Cursor generates a full bootstrap payload that is never injected, because neither Cursor hook configuration template carries a bootstrap placeholder (FR-GEN-0011); the delivery rule is FR-VAR-0070. Monolithic plugin-assemble-bootstrap.ts deleted. Tests: src/rosettify-plugins/tests/unit/plugin-processors/plugin-assemble-subagent-bootstrap.test.ts.</implementationNotes>
+  <depends>FR-HOOK-0001, FR-HOOK-0009, FR-HOOK-0005, FR-HOOK-0010</depends>
 </req>
 
 <req id="FR-ARCH-0056" type="FR" level="System" ticketId="" classification="technical">

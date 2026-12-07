@@ -1,5 +1,27 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-07 — Subagent-start bootstrap payload
+
+**Files:** `FR-HOOK.md`, `FR-VAR.md`, `FR-GEN.md`, `FR-ARCH.md`, `FR-SET.md`, `MODEL.md`, `STRUCTURES.md`, `GLOSSARY.md`, `TRACE.md`
+
+- `FR-HOOK-0010` added: every target assembles a subagent-start payload with the same entries and order as the session-start payload, embedding `SubagentStart` wherever its entry shape carries an event name, published as `subagent_bootstrap_hooks`; one size check per document per target. `Draft`, `NotStarted`.
+- `FR-HOOK-0005`: the entry-shape rules cover both payloads; the Claude entry keeps `"once": true` in both; Copilot's embedded `hookEventName` is per payload; the join criterion names both context values.
+- `FR-HOOK-0007`: the plugin-path entry is appended to each payload; the entry-count criterion applies per payload; the Claude and Copilot root entries embed the payload's event name.
+- `FR-VAR-0070`: the flag-and-placeholder conjunction also decides subagent-start delivery; three criteria fix the registrations (Claude/Codex `SubagentStart` group, matcher `""`, after `SessionStart`; Copilot flat camelCase `subagentStart`; none in both Cursor templates, Copilot standalone and Antigravity); notes (4) Copilot casing reach and (5) accepted duplicate copies (Codex default fork, Claude Code `fork`). Section intro names both context values.
+- `FR-GEN-0011`: one raw-injection placeholder per delivered bootstrap payload; payload fragments plural.
+- `FR-GEN-0010`: AC2 render context carries the two bootstrap payload values.
+- `GLOSSARY.md`: Bootstrap files, Bootstrap context payload and Bootstrap file manifest name both payloads.
+- `FR-ARCH-0055`: assembles the session-start and subagent-start payloads.
+- `FR-SET-0070`: an unset flag requests no bootstrap block of either event; AC1 and AC5 name both blocks.
+- `DATA-CFG-0007`: `bootstrap` declares both bootstrap blocks.
+- FR-VAR per-target prose (Claude, Copilot, Codex) and `STRUCTURES.md` headers (Claude, Copilot, Codex): bootstrap via session-start and subagent-start hooks. The Copilot header drops "dedup lock": the generated Copilot hooks carry no lock (`plugin-assemble-copilot-bootstrap.ts`).
+- `TRACE.md`: goal `G17` added with `FR-HOOK-0010` and `FR-VAR-0070`; coverage counts recounted from the matrix (17 goals, 94 units, 129 links).
+- `Approved` -> `Draft`, pending approval (`approved_by` cleared), `changed` -> `2026-12-07`, `implementation` `Implemented` -> `ToBeModified`: `FR-HOOK-0005`, `FR-HOOK-0007`, `FR-VAR-0070`, `FR-GEN-0010`, `FR-GEN-0011`, `FR-ARCH-0055`, `FR-SET-0070`, `DATA-CFG-0007`.
+- The 9 units above (`FR-HOOK-0010` and the 8 listed in the preceding bullet) were approved by `isolomatov-gd` on 2026-12-07: `Draft` -> `Approved`, `approved_by` -> `isolomatov-gd`, `changed` 2026-12-07; `implementation` unchanged.
+- `implementation` -> `Implemented` for the 9 units (`FR-HOOK-0010` from `NotStarted`, the other 8 from `ToBeModified`); `status` stays `Approved`. `implementationNotes` rewritten by symbol and path with the covering tests and the `scripts/verify/ac_hooks_content.py` check I; the `FR-HOOK-0005` note now names both template context keys, `bootstrap_hooks` and `subagent_bootstrap_hooks`.
+
+---
+
 ## 2026-12-01 — The generator owns its output folder (#431)
 
 **Files:** `FR-CLI.md`

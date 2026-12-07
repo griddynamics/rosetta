@@ -215,6 +215,7 @@ For `PreToolUse`, `PostToolUse`, `PermissionRequest`, and `SubagentStart`, these
 
 - Fires for every spawned thread in place of `SessionStart` (source, see *SessionStart*).
 - Live probe (Codex 0.174.0, 2026-12-05): Codex did not enforce `hookEventName` on this output.
+- Rosetta registers `SubagentStart` with matcher `""` (`plugins/rosetta-codex/.codex-plugin/hooks.json`). Live probe (Codex 0.174.0, 2026-12-07, `codex exec --trust`): default-forked child 2 copies of the bootstrap, `fork_turns=none` child 1 copy.
 - Bootstrap delivery to subagents (history inheritance, rollout counts): see [`subagent-bootstrap.md`](subagent-bootstrap.md).
 
 ---

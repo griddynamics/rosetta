@@ -2,6 +2,7 @@
 // Decoded from baseline agents/TEMP/old-gen-r2/core-claude/hooks/hooks.json
 
 import type { BootstrapEntryRef } from '../types.js';
+import type { BootstrapHookEvent } from './hook-events.js';
 
 /**
  * The canonical ordered manifest of bootstrap document basenames.
@@ -27,19 +28,20 @@ export const BOOTSTRAP_MANIFEST_ORDER: ReadonlyArray<BootstrapEntryRef> = [
 
 /**
  * The fixed manifest for the plugin-root entry (GT-3.4).
- * One per IDE target, decoded from baseline.
+ * One per IDE target, decoded from baseline. The hook event name is a value argument
+ * (FR-HOOK-0007, FR-HOOK-0010, FR-ARCH-0005): for the session-start event the result is the
+ * same bytes as the former constant.
  */
-export const CLAUDE_PLUGIN_ROOT_ENTRY = {
-  command: `printf '%s' "{\\"hookSpecificOutput\\":{\\"hookEventName\\":\\"SessionStart\\",\\"additionalContext\\":\\"Rosetta Plugin Path: \${CLAUDE_PLUGIN_ROOT}\\"}}"`,
-};
+export const CLAUDE_PLUGIN_ROOT_COMMAND = (event: BootstrapHookEvent): string =>
+  `printf '%s' "{\\"hookSpecificOutput\\":{\\"hookEventName\\":\\"${event}\\",\\"additionalContext\\":\\"Rosetta Plugin Path: \${CLAUDE_PLUGIN_ROOT}\\"}}"`;
 
-export const CODEX_PLUGIN_ROOT_COMMAND =
+export const CODEX_PLUGIN_ROOT_COMMAND = (event: BootstrapHookEvent): string =>
   `workspace_root="$PWD"; ` +
   `while [ "$workspace_root" != "/" ] && [ ! -f "$workspace_root/.agents/rules/plugin-files-mode.md" ]; do ` +
   `workspace_root="$(dirname "$workspace_root")"; ` +
   `done; ` +
   `if [ -f "$workspace_root/.agents/rules/plugin-files-mode.md" ]; then ` +
-  `printf '%s' "{\\"hookSpecificOutput\\":{\\"hookEventName\\":\\"SessionStart\\",\\"additionalContext\\":\\"Rosetta Plugin Path: $workspace_root/.agents\\"}}"; ` +
+  `printf '%s' "{\\"hookSpecificOutput\\":{\\"hookEventName\\":\\"${event}\\",\\"additionalContext\\":\\"Rosetta Plugin Path: $workspace_root/.agents\\"}}"; ` +
   `fi`;
 
 // Copilot needs additionalContext at BOTH top-level (Copilot CLI) AND nested in
@@ -56,19 +58,19 @@ export const CODEX_PLUGIN_ROOT_COMMAND =
 // `commands/coding-flow.md`, which lives in the `workflows` set (not `core`) and made this probe
 // a permanent no-op for every `core`-based Copilot plugin (FR-HOOK-0007). It is also, not
 // coincidentally, the file this probe itself lives alongside in the output tree.
-export const COPILOT_PLUGIN_ROOT_BASH = (destination: string): string =>
+export const COPILOT_PLUGIN_ROOT_BASH = (destination: string, event: BootstrapHookEvent): string =>
   `for base in "$HOME/.vscode/agent-plugins" "$HOME/.local/share/Code/agentPlugins"; ` +
   `do root="$base/github.com/griddynamics/rosetta/plugins/${destination}"; ` +
   `if [ -f "$root/.github/plugin/plugin.json" ]; then ` +
-  `printf '%s' "{\\"additionalContext\\":\\"Rosetta Plugin Path: $root\\",\\"hookSpecificOutput\\":{\\"hookEventName\\":\\"SessionStart\\",\\"additionalContext\\":\\"Rosetta Plugin Path: $root\\"}}"; ` +
+  `printf '%s' "{\\"additionalContext\\":\\"Rosetta Plugin Path: $root\\",\\"hookSpecificOutput\\":{\\"hookEventName\\":\\"${event}\\",\\"additionalContext\\":\\"Rosetta Plugin Path: $root\\"}}"; ` +
   `break; ` +
   `fi; ` +
   `done`;
 
-export const COPILOT_PLUGIN_ROOT_POWERSHELL = (destination: string): string =>
+export const COPILOT_PLUGIN_ROOT_POWERSHELL = (destination: string, event: BootstrapHookEvent): string =>
   `$root = "$env:LOCALAPPDATA\\Code\\agentPlugins\\github.com\\griddynamics\\rosetta\\plugins\\${destination.replace(/\//g, '\\')}"; ` +
   `if (Test-Path "$root\\.github\\plugin\\plugin.json") { ` +
-  `Write-Output ('{"additionalContext":"Rosetta Plugin Path: ' + $root + '","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"Rosetta Plugin Path: ' + $root + '"}}') ` +
+  `Write-Output ('{"additionalContext":"Rosetta Plugin Path: ' + $root + '","hookSpecificOutput":{"hookEventName":"${event}","additionalContext":"Rosetta Plugin Path: ' + $root + '"}}') ` +
   `}`;
 
 /**
