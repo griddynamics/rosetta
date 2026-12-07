@@ -65,7 +65,7 @@ For every changed line: expected observable and where it shows in the logs. Judg
 - Composite workspace (several repos, no root git): say so in the prompt ("It is a composite workspace") and add `--skip-git-repo-check`.
 - Small repos hide gains; the large workspace is the final gate after small runs pass.
 - Ultimate check: a second runtime (Claude Code, `claude -p --model claude-sonnet-5-5 --effort high --permission-mode bypassPermissions --plugin-dir <local plugin> --settings '{"enabledPlugins":{"rosetta@rosetta":false}}'`) onboarding both the small and the large workspace; confirm from its transcript which plugin loaded.
-- Claude Code subagents got no Rosetta bootstrap (0 of 22 seen); only the root did. Codex subagents started without parent history got none either. Cause: Rosetta registers the bootstrap only on `SessionStart`. Subagents need a `SubagentStart` hook on Claude Code and Codex (both inject its `additionalContext` into the subagent; Claude Code requires `hookEventName` `SubagentStart`). Copilot is untested. Cursor has no hook context.
+- Subagent bootstrap: before `rosettify-plugins` 3.5.7, Claude Code subagents got no Rosetta bootstrap (0 of 22 seen) and Codex subagents started without parent history got none, because Rosetta registered it only on `SessionStart`. Since 3.5.7 the Claude, Codex and Copilot marketplace plugins register `SubagentStart` (Copilot: `subagentStart`) with the session entries; live probe 2026-12-07: every subagent got 1 copy, a Codex default-forked child 2 (history + hook). Cursor and Antigravity register none. Runs on older builds lack it: compare only within one build. Facts: `docs/hooks/subagent-bootstrap.md`.
 
 ## Run-series scripts
 
@@ -79,7 +79,7 @@ For every changed line: expected observable and where it shows in the logs. Judg
 - Headless: `codex exec --dangerously-bypass-hook-trust [--skip-git-repo-check] -C <vetted clone> -s workspace-write --json -o last.md '<prompt>' < /dev/null`. Use only on vetted temp copies with no `.codex/`.
 - Rollouts: `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, one per agent; copy all (filter by cwd and `originator: codex_exec`) BEFORE any resume.
 - Inter-agent messages (spawn/send/followup `message`) are encrypted server-side in V2. `-c features.multi_agent_v2.non_code_mode_only=false` makes them plaintext `input_text` but changes agent behaviour (seen: one run had 0 architect messages, another spawned no subagents). Not usable for diagnosis.
-- `spawn_agent` `fork_turns` defaults to `all`. Subagents started without parent history receive NO Rosetta bootstrap: `SessionStart` hooks do not fire for subagent threads, and Rosetta registers no `SubagentStart` hook. They re-orient by reading many instruction files, may load orchestrator-only skills, and cost more. Inherited history carries the bootstrap.
+- `spawn_agent` `fork_turns` defaults to `all`. `SessionStart` hooks do not fire for subagent threads; `SubagentStart` does. Builds before 3.5.7 register no `SubagentStart` hook, so their subagents without parent history get NO bootstrap: they re-orient by reading many instruction files, may load orchestrator-only skills, and cost more. From 3.5.7, `fork_turns=none` children get 1 copy from the hook and default-forked children 2 (history + hook). A project-local `.codex/hooks.json` runs only after `codex exec --trust` (writes a `[projects."<path>"]` entry to `~/.codex/config.toml`; back it up and restore); inline `-c hooks.SubagentStart=[...]` did not fire in the 2026-12-07 probe.
 - Predefined roles fix model and effort; workflow model lists cannot override them.
 - The root tends to poll `wait_agent` every 10-20 s regardless of the runtime's own "prefer minutes" guidance.
 - `codex exec` exposes no todo tool; ledger rules must work in-context.
@@ -109,3 +109,9 @@ For every changed line: expected observable and where it shows in the logs. Judg
 - Guessing causes from totals instead of decomposing the dominant agent turn by turn.
 - Removing a mandate ("MUST use subagents") or a must-assign line without proof it was needed; it can turn off cheap delegation that saves top-tier reads.
 - Sorting changes by who typed the words instead of by whose requirement they serve.
+
+If you learned something new which is reusable, there are process efficiency improvements, you can prevent future failures, update `## Lessons learned` below for self-improvement.
+
+## Lessons learned (self-improvement, keep updating, first line is template, keep template, follow "<instructions>", high confidence only):
+
+- **<key action item, less then 7 words>** <concise/terse: what happened, why, root cause, reasoning, less then 25 words>.
