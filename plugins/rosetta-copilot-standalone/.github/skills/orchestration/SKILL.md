@@ -76,7 +76,7 @@ Routing:
 4. Parallelize collision-free; make collision-safe: own fileset, git worktree, return-diff-only; split by large disjoint areas (module/layer/feature), never small chunks; avoid same-file reads across agents; agent should read what it needs to modify; split work properly; require subagents to read tech specs if available.
 5. TEMP folder for coordination + large I/O.
 6. Parallel subagents → tell each who does what (one line per agent); else each assumes it is alone.
-7. MUST spawn subagents without parent history (examples: Codex fork_turns=none; Claude Code: do not use subagent_type "fork").
+7. MUST spawn subagents without parent history (fork_turns=none; do not use subagent_type "fork"; for subagents to focus on their work).
 8. MUST wait with long timeouts (>= 1 min < 5 min); you get notified; UI is fine.
 
 Quality:
@@ -104,7 +104,8 @@ Scope*: root <path> [git worktree] · DO <in-scope + expected outputs> · DO NOT
 [Constraints: <naming · patterns · case sensitivity>]
 References: <list of <action:read/write/search> <resource>>
 Checklist*: <ACs · NFRs · FRs · open-ended · Severity-based · Unlimited by item count · Domain Specific · Tasks Specific>
-Skills*: MUST USE SKILL `subagent-directives`[, `load-project-context`, <required>] · [RECOMMEND USE SKILL <skill>]
+Rosetta Prep Steps*: {full | skip}
+Skills*: MUST USE SKILL `subagent-directives`[, <required>] · [RECOMMEND USE SKILL <skill>]
 Original request*: <verbatim + agreed clarifications — carry through every step>
 Context*: <all it needs — refs · files · decisions; from Rosetta, subagents get ONLY this prompt + at most the session's bootstrap (mode rule + `bootstrap-alwayson.md`); never repeat it>
 [Team: <parallel subagents: who does what, one line each>]
@@ -114,7 +115,7 @@ Evidence specs*: <proofs you demand back — per claim: deep links + line ranges
 [<free-form: anything not covered>]
 ```
 
-Orchestrator decides: include `load-project-context` only when needed — omit for self-contained tasks or exact-file prompts.
+Orchestrator decides `Rosetta Prep Steps` per dispatch: `skip` by default; `full` when the task relies on project context or similar.
 
 </subagent_prompt_template>
 

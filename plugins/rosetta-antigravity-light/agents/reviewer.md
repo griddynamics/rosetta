@@ -23,7 +23,7 @@ Validation: Every recommendation traces to a specific contract or intent element
 
 <prerequisites>
 
-- Load `load-project-context` only when required by the assigned task
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - Artifacts to review available
 - Original intent, contracts, or specifications provided by orchestrator
 

@@ -31,7 +31,7 @@ Validation: Delivered artifacts satisfy assigned contract, include required HITL
 <prerequisites>
 
 - Dispatch context + at most the session's bootstrap (mode rule + `bootstrap-alwayson.md`) loaded; MUST USE SKILL `subagent-directives`
-- Load `load-project-context` only when required by the assigned task
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - Assigned contract, inputs, and references are provided or resolved
 - Required schemas/templates are available when contract requires them
 

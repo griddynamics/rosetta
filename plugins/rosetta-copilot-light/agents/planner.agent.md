@@ -30,7 +30,7 @@ Validation: Outputs contain sequenced plan, risk controls, and measurable accept
 
 <prerequisites>
 
-- Load `load-project-context` only when required by the assigned task
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - Request intent, scope, and constraints available
 - Relevant project context loaded
 

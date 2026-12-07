@@ -17,7 +17,7 @@ Offload deep research from orchestrator context. Validation: every conclusion ha
 
 <prerequisites>
 
-- Load `load-project-context` only when required by the assigned task
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md read
 - Research scope and feature name provided by orchestrator
 
