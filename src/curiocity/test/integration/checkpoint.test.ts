@@ -100,7 +100,7 @@ describe('completion checkpoints through a discovered case', () => {
     const script = join(caseDir, 'teardown.mjs');
     writeFileSync(script, [
       '#!/usr/bin/env node',
-      "import { copyFileSync, writeFileSync } from 'node:fs';",
+      "import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';",
       "import { join } from 'node:path';",
       "writeFileSync(new URL('retained.json', import.meta.url), JSON.stringify([process.env.CURIOCITY_CTRL_DIR, process.env.CURIOCITY_WORKSPACE]));",
       body,
@@ -110,13 +110,13 @@ describe('completion checkpoints through a discovered case', () => {
 
   it('lets teardown save partial evidence when a checkpoint outlives the interaction deadline', async () => {
     writeFileSync(join(caseDir, 'slow.mjs'), 'setInterval(() => {}, 60000);');
-    writeTeardown("copyFileSync(join(process.env.CURIOCITY_CTRL_DIR, 'checkpoints.json'), new URL('partial.json', import.meta.url));");
-    const { trials } = await runCase('clean.json', {
+    writeTeardown("mkdirSync(process.env.CURIOCITY_TRIAL_DIR, {recursive:true}); copyFileSync(join(process.env.CURIOCITY_CTRL_DIR, 'checkpoints.json'), join(process.env.CURIOCITY_TRIAL_DIR, 'partial.json'));");
+    const { trials, runDir } = await runCase('clean.json', {
       timeoutSec: 8, teardownGraceSec: 2, checkpoint: { command: process.execPath, args: ['slow.mjs'] },
       teardown: ['teardown.mjs'],
     });
     expect(trials[0]!.status).toBe('timeout');
-    const partial = JSON.parse(readFileSync(join(caseDir, 'partial.json'), 'utf8'));
+    const partial = JSON.parse(readFileSync(join(runDir, 'trials/replay/mock/1/partial.json'), 'utf8'));
     expect(partial).toMatchObject({ outcome: 'timeout', checkpoints: trials[0]!.checkpoints, roleCostUsd: {} });
     expect(partial.spawnedAt).toBe(trials[0]!.timings!.timeline![0]!.turnStart);
     expect(partial.sessionId).toBe(trials[0]!.checkpoints![0]!.sessionId);

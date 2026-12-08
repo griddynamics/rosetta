@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { execa } from 'execa';
 import { agentProfileSchema, provisionSchema, type AgentProfile } from '../config/schema';
 import type { TrialSpec } from '../shared/ipc';
@@ -19,7 +19,7 @@ import {
   type TrialStatus,
   type Verdict,
 } from '../results/schema';
-import type { TrialArtifacts } from '../results/store';
+import { trialDir, type TrialArtifacts } from '../results/store';
 import { runEvaluatorPipeline } from './evaluate';
 import { buildAgentEffortRecord, buildAgentModelRecord } from './agent-model';
 import { computeTurnMetrics } from '../results/turn-metrics';
@@ -93,6 +93,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
 
   const scriptEnv = {
     workspace: '',
+    trialDir: resolve(trialDir(spec.runDir, { case: spec.caseName, agent: spec.agentId, repeat: spec.repeat })),
     caseName: spec.caseName,
     agentId: spec.agentId,
     repeat: spec.repeat,
