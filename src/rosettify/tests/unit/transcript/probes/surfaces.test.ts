@@ -7,7 +7,7 @@ import * as path from "node:path";
 import { registerTranscriptSubs } from "../../../../src/frontends/cli.js";
 import { dispatch } from "../../../../src/shared/dispatch.js";
 import { transcriptToolDef, type TranscriptInput } from "../../../../src/commands/transcript/index.js";
-import { transcriptHelpContent } from "../../../../src/commands/transcript/help-content.js";
+import { PROBES_TOPIC, transcriptHelpContent } from "../../../../src/commands/transcript/help-content.js";
 import { transcriptSchemasDict } from "../../../../src/commands/transcript/schemas.js";
 import { Thread, mainWithCalls, session, toolUse, usage } from "../engine/dig-lookup/helpers.js";
 
@@ -83,9 +83,10 @@ describe("six layers (FR-TRNS-0003.AC3)", () => {
     expect(names).toEqual(expect.arrayContaining(["probes", "tool", "role"]));
     expect(transcriptHelpContent.inputs.find((i) => i.name === "query")?.default).toBe("required unless probes is given");
     expect(transcriptHelpContent.errors.usage).toContain("invalid_probe");
-    expect(transcriptHelpContent.notes.join(" ")).toContain("the tool ships no probes");
-    const ex = transcriptHelpContent.subcommands.find((s) => s.name === "lookup")!.examples as Record<string, unknown>;
-    expect(JSON.stringify(ex["probes_mcp"])).toContain("order_scope");
+    // probe rules and examples live in the help topic probes; the default help names the topic
+    expect(transcriptHelpContent.notes.join(" ")).toContain("help topic probes");
+    expect(PROBES_TOPIC.notes.join(" ")).toContain("the tool ships no probes");
+    expect(JSON.stringify(PROBES_TOPIC.examples.mcp)).toContain("order_scope");
   });
   it("the probe item schema and output shapes are in the dict", () => {
     for (const n of ["TranscriptProbe", "ProbeRow", "ProbeOrder", "ProbeSummary"]) expect(transcriptSchemasDict[n]).toBeDefined();

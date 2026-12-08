@@ -21,19 +21,35 @@ describe("turns (FR-TRNS-0066)", () => {
     expect(th.turns[1]).toMatchObject({ status: "aborted", durationS: 1.5 });
     expect(th.failedTurns).toBe(1);
   });
+  it("wait_user runs from the previous turn's task_complete to the next task_started; thread_settings_applied idle at the end is wait_user (0077)", async () => {
+    const t = mk().started("a").context("a").user("a", "hello").tick(5).reason("a").tur("a", "r1", u(10)).tick(2).complete("a")
+      .tick(600).raw("event_msg", { type: "thread_settings_applied" }).tick(1).started("b").context("b").user("b", "again").tick(3)
+      .tur("b", "r2", u(10)).complete("b").tick(5000).raw("event_msg", { type: "thread_settings_applied" });
+    const th = threadOf(await run([{ thread: t }]), A);
+    expect(th.time?.wait_user_s).toBe(601 + 5000);
+    expect(th.turns[0]!.time?.wait_user_s).toBe(601);
+  });
+  it("a compacted record keeps its window_number on the compaction", async () => {
+    const t = mk().started("a").context("a").user("a", "x").raw("compacted", { message: "", window_number: 2 }).complete("a");
+    expect(threadOf(await run([{ thread: t }]), A).compactions).toEqual([{ pos: "5", window: 2 }]);
+  });
+  it("session_meta payload.timestamp is the thread's creation time (it can precede the first record time)", async () => {
+    const t = new CodexThread(A).meta({ timestamp: "2026-01-01T00:00:00.000Z" }).started("a").context("a").user("a", "x").complete("a");
+    expect(threadOf(await run([{ thread: t }]), A).created).toBe("2026-01-01T00:00:00.000Z");
+  });
   it("reports a task_started without end with status and duration not recorded (0066.AC3)", async () => {
     const t = mk().started("a").context("a").user("a", "x").reason("a").tur("a", "r1", u(10));
     const turn = threadOf(await run([{ thread: t }]), A).turns[0];
     expect(turn?.status).toBeUndefined();
     expect(turn?.durationS).toBeUndefined();
   });
-  it("counts a later UserMessage of a running turn as injected input, not a second prompt", async () => {
+  it("counts a later UserMessage of a running turn as injected input, not a second turn; it is a second user prompt in stats (0074)", async () => {
     const t = mk().started("a").context("a").user("a", "one").reason("a").user("a", "steer").tur("a", "r1", u(10)).complete("a");
     const r = await run([{ thread: t }]);
     const th = threadOf(r, A);
     expect(th.turns).toHaveLength(1);
     expect(th.turns[0]?.injected).toEqual({ mid_turn_user: 1 });
-    expect(r.state.stats?.counts.prompts).toBe(1);
+    expect(r.state.stats?.counts.prompts).toBe(2);
   });
   it("labels tagged developer and user messages as injected inputs by their tag", async () => {
     const t = mk().started("a").tagged("developer", "a", "permissions").tagged("user", "a", "environment_context").tagged("developer", "a", "multi_agent_role", "role body")

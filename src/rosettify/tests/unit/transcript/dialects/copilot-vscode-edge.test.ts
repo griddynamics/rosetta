@@ -38,6 +38,19 @@ describe("reqInfo joins tool parts to the calls of the rounds", () => {
     const sub = reqInfo(0, { ...round(calls), response: [{ kind: "toolInvocationSerialized", toolId: "copilot_readFile", subAgentInvocationId: "s" }] });
     expect(sub.rounds.size).toBe(0);
   });
+  it("per tool name in order when that tool has as many parts as calls, the other tools' counts aside; renamed tools join (0108)", () => {
+    const calls = [{ name: "grep_search", arguments: { query: "a" } }, { name: "read_file", arguments: { filePath: "/x" } }, { name: "read_file", arguments: { filePath: "/y" } }, { name: "run_in_terminal", arguments: {} }];
+    const info = reqInfo(0, { ...round(calls), response: [
+      { kind: "toolInvocationSerialized", toolId: "copilot_readFile" }, { kind: "toolInvocationSerialized", toolId: "copilot_findTextInFiles" },
+      { kind: "toolInvocationSerialized", toolId: "copilot_readFile" },
+    ] });
+    expect([0, 1, 2].map((j) => info.rounds.get(j)?.args)).toEqual([{ filePath: "/x" }, { query: "a" }, { filePath: "/y" }]);
+  });
+  it("an unjoined part with no raw input has no input key, so it is never an identical call (0108)", () => {
+    const f = tool({ toolId: "copilot_readFile", toolCallId: "z" }).find((x) => x.call);
+    expect(f?.call?.inputKey).toBeUndefined();
+    expect(tool({ toolId: "copilot_readFile", toolCallId: "z", toolSpecificData: { rawInput: { p: 1 } } }).find((x) => x.call)?.call?.inputKey).toBeDefined();
+  });
   it("ignores malformed rounds, calls and parts", () => {
     const info = reqInfo(0, { result: { metadata: { toolCallRounds: [5, { toolCalls: [7, { name: 3 }] }] } }, response: [5, { kind: "markdown" }] });
     expect(info.calls).toBe(2);
@@ -84,7 +97,7 @@ describe("request entries", () => {
     expect(c[0]?.intervention).toEqual({ kind: "interrupt", method: "format" });
     expect(c.at(-1)?.turn).toEqual({ end: { key: "request0", status: "canceled" } });
     const e = request({ result: { errorDetails: { message: "boom\nx" } } });
-    expect(e.at(-1)?.turn).toEqual({ end: { key: "request0", status: "failed", errorText: "boom" } });
+    expect(e.at(-1)?.turn).toEqual({ end: { key: "request0", status: "failed" } });
     const e2 = request({ errorDetails: { code: 1 } });
     expect(e2.at(-1)?.turn).toEqual({ end: { key: "request0", status: "failed" } });
   });

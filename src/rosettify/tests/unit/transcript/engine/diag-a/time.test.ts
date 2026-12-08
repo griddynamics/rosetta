@@ -20,11 +20,33 @@ describe("0077 time breakdown", () => {
     expect(t.turns[1]!.time).toMatchObject({ model_s: 2, wait_user_s: 0, active_s: 2 });
     expect(r.state.diag?.waitUserS).toBe(600);
   });
-  it("AC1: idle that passes through a record doing no work before the next prompt is wait_user too (not unexplained)", async () => {
+  it("AC1: the wait before a prompt starts at the last record before it, a record doing no work included", async () => {
     const r = await runDiag([prompt(0), use(2, "a"), answer(5), at(300, { type: "meta", model: "m" }), prompt(605), use(607, "b")]);
-    expect(main(r).time).toMatchObject({ wait_user_s: 600, active_s: 7 });
-    expect(main(r).turns[0]!.time).toMatchObject({ wait_user_s: 600 });
-    expect(r.state.diag?.waitUserS).toBe(600);
+    expect(main(r).time).toMatchObject({ wait_user_s: 305, active_s: 302 });
+    expect(main(r).turns[0]!.time).toMatchObject({ wait_user_s: 305 });
+    expect(r.state.diag?.waitUserS).toBe(305);
+  });
+  it("session lifecycle records (table list, prefix or hook event) do not end the wait: it starts at the last other record", async () => {
+    const table = diagTable(undefined, { lifecycle: ["session.", "hook:sessionEnd"] });
+    const r = await runDiag([
+      prompt(0), use(2, "a"), answer(5), at(50, { type: "meta", hook: { event: "preCompact" } }),
+      at(60, { type: "session.compaction_start" }), at(90, { type: "session.compaction_complete" }), prompt(600), use(601, "b"),
+    ], { table });
+    // 50 -> 600 is the wait (the compaction records are lifecycle); 5 -> 50 stays active
+    expect(main(r).time).toMatchObject({ wait_user_s: 550, active_s: 51 });
+    const tail = await runDiag([prompt(0), use(2, "a"), answer(5), at(900, { type: "meta", hook: { event: "sessionEnd" } })], { table });
+    expect(main(tail).time).toMatchObject({ wait_user_s: 895, active_s: 5 });
+  });
+  it("with waitFromTurnEnd (Codex) the wait runs from the previous turn's last end record to the next prompt; a later end moves it", async () => {
+    const table = diagTable(undefined, { waitFromTurnEnd: true, lifecycle: ["settings"] });
+    const r = await runDiag([
+      prompt(0), use(2, "a"), call(3, "x"), at(10, { type: "turn_end", status: "aborted" }), use(20, "late"),
+      at(30, { type: "turn_end" }), at(500, { type: "settings" }), prompt(530), use(531, "b"), at(532, { type: "turn_end" }),
+      at(10_532, { type: "settings" }),
+    ], { table });
+    // 30 -> 530 (wait before turn 2), the call left open at the aborted end is no tool time; 532 -> 10532 idle after the last end
+    expect(main(r).time).toMatchObject({ wait_user_s: 10_500, tool_s: 7 });
+    expect(main(r).turns[0]!.time).toMatchObject({ wait_user_s: 500 });
   });
   it("AC2: a wait_agent call lasting 120 s adds 120 s to wait_subagents and nothing to tool", async () => {
     const r = await runDiag([prompt(0), call(1, "w", "wait_agent"), result(121, "w"), use(123, "a")]);

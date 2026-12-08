@@ -73,11 +73,11 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-SHRD-0001"
      implementation="Implemented">
   <title>Listed parameters are optional inputs with defaults</title>
-  <statement>Every parameter in this table SHALL be an optional input of the subcommands shown, with the default shown; per-agent tables, alias maps, exclude lists and heuristic lists are data in code (FR-TRNS-0031, FR-TRNS-0036). A non-positive number where a positive one is required SHALL be rejected with `invalid_parameter`.
+  <statement>Every parameter in this table SHALL be an optional input of the subcommands shown, with the default shown; per-agent tables, alias maps, exclude lists and heuristic lists are data in code (FR-TRNS-0031, FR-TRNS-0036). A non-positive number where a positive one is required, or a negative `offset`, SHALL be rejected with `invalid_parameter`.
 
 | Input | Subcommands | Default | Default source | Governed by |
 |---|---|---|---|---|
@@ -89,7 +89,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
 | `truncate_words` | dig, lookup | 100 | User (example value) | FR-TRNS-0034, FR-TRNS-0096 |
 | `exclude_add`, `exclude_remove` (field-path lists per level) | all | empty | Inferred | FR-TRNS-0031 |
 | `budget_bytes` | extract | 25000 | User ("about 25 KB") | FR-TRNS-0065 |
-| `budget_bytes` | dig | 32000 | User | FR-TRNS-0091 |
+| `budget_bytes` | dig | 28000 | User | FR-TRNS-0091 |
 | `collapse_min` | extract | 2 | Inferred | FR-TRNS-0062 |
 | `top_n` | extract | 20 | Inferred | FR-TRNS-0063, FR-TRNS-0071 |
 | `gap_seconds` | extract | 60 | Inferred | FR-TRNS-0069 |
@@ -99,7 +99,9 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
 | `include_subagent_meta`, `include_tool_results`, `include_workspace_meta` | all | false | User (off) | FR-TRNS-0022 |
 | `query` | lookup | required unless `probes` is given | User | FR-TRNS-0095 |
 | `regex`, `kind`, `tool`, `role`, `max_matches` | lookup | false, none, none, none, 50 | Inferred | FR-TRNS-0096 |
-| `probes` (file path or JSON list, at most 200) | lookup | none | Inferred | FR-TRNS-0097 | The help payload SHALL list each input as `{name, type, subcommands, default, description}`. A help topic `schemas` (CLI `help transcript --topic schemas` or `transcript --help --topic schemas`; MCP help with topic `schemas`) SHALL return a flat `schemas` dictionary of the named input and output shapes, without defaults or field descriptions, and SHALL NOT be part of the default help. CLI flags SHALL be kebab-case (`--budget-bytes`), with the snake_case form accepted. A non-integer value for an integer input SHALL fail input validation as a usage error (FR-SHRD-0001); `invalid_parameter` SHALL apply to numbers below 1.</statement>
+| `probes` (file path or JSON list, at most 200) | lookup | none | Inferred | FR-TRNS-0097 |
+| `offset` | extract, lookup | none (extract: page mode off), 0 (lookup) | Inferred | FR-TRNS-0100 |
+| `part` | dig | 1 | Inferred | FR-TRNS-0091 | The help payload SHALL list each input as `{name, type, subcommands, default, description}`. A help topic `schemas` (CLI `help transcript --topic schemas` or `transcript --help --topic schemas`; MCP help with topic `schemas`) SHALL return a flat `schemas` dictionary of the named input and output shapes, without defaults or field descriptions, and SHALL NOT be part of the default help. CLI flags SHALL be kebab-case (`--budget-bytes`), with the snake_case form accepted. A non-integer value for an integer input SHALL fail input validation as a usage error (FR-SHRD-0001); `invalid_parameter` SHALL apply to numbers below 1.</statement>
   <rationale>User: "All parameters are overridable via optional args"; `path` + `agent` as the only required session inputs; 100 words, 1,000 chars, about 25 KB, truncation "for example 100 words" and defaults-off are user-given. Other defaults are Inferred, as the table states. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0003.AC1" ears="event" when="extract runs with large_words 50" system="the transcript command" shall="treat a 60-word value as large"/>
@@ -666,17 +668,19 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0080, FR-TRNS-0082, FR-TRNS-0083"
      implementation="Implemented">
   <title>Session aggregates with refs</title>
-  <statement>extract SHALL aggregate per session and per thread, each item with its count and its first `top_n` refs plus the omitted count: files (path, op read/write/edit/delete/list/search, method, count, output chars of reads, marked shared when one shell command read several files); tools (normalized name, calls, failures, per layer for codex); skills loaded and skills available, separately; rules and instructions; hooks (event, runs, failures, total duration); web requests (URL or query); MCP calls (server, tool, count, failures); subagent spawns (alias, type, model, spawn arguments the format records, for example Codex `fork_context`/`fork_turns`, Claude `run_in_background`). Lists SHALL be ordered by count, descending. File ops SHALL be read, write, append, edit, delete, list, search, copy, move, create, or `unspecified` when the source gives none, and each file item SHALL list every method that found it. `read_chars` SHALL come only from calls that read exactly one file, and `shared: true` SHALL mark a read when one call has more than one shell-heuristic read. Every item SHALL carry `count`, `refs` and `omitted`; session lists sit under `aggregates.session`, per-thread lists under `aggregates.threads[alias]`. `skills_available` SHALL be `{listings, names}`. `hooks` SHALL be omitted when the format does not record hooks; hook items are `{event, name, runs, failed, duration_ms}`, web items `{kind: url|query, value}`, and each spawn call is one item `{alias, type, model, args}`.</statement>
+  <statement>extract SHALL aggregate per session and per thread, each item with its count and its first `top_n` refs plus the omitted count: files (path, op read/write/edit/delete/list/search, method, count, output chars of reads, marked shared when one shell command read several files); tools (normalized name, calls, failures, per layer for codex); skills loaded and skills available, separately; rules and instructions; hooks (event, runs, failures, total duration); web requests (URL or query); MCP calls (server, tool, count, failures); subagent spawns (alias, type, model, spawn arguments the format records, for example Codex `fork_context`/`fork_turns`, Claude `run_in_background`). Lists SHALL be ordered by count, descending. File ops SHALL be read, write, append, edit, delete, list, search, copy, move, create, or `unspecified` when the source gives none, and each file item SHALL list every method that found it. `read_chars` SHALL come only from calls that read exactly one file, and `shared: true` SHALL mark a read when one call has more than one shell-heuristic read. Every item SHALL carry `count`, `refs` and `omitted`; session lists sit under `aggregates.session`, per-thread lists under `aggregates.threads[alias]`. `skills_available` SHALL be `{listings, names}`. `hooks` SHALL be omitted when the format does not record hooks; hook items are `{event, name, runs, failed, duration_ms}`, web items `{kind: url|query, value}`, and each spawn call is one item `{alias, type, model, args}`. `skills_available.names` SHALL be a list like the others: shown from `offset`, cut to `top_n` by the item cut, the names after the shown ones counted in `omitted_items["skills_available.names"]`.</statement>
   <rationale>User: "files, tools, skills, hooks, web and warnings aggregated with refs". Inferred: op set, ordering, loaded vs available, read volume. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0063.AC1" ears="event" when="a file is read 30 times and top_n is 20" system="extract" shall="list the file with count 30, 20 refs and 10 omitted"/>
     <criteria id="FR-TRNS-0063.AC2" ears="event" when="a Codex session spawns a child with fork_context true" system="extract" shall="report fork_context true on that spawn"/>
+    <criteria id="FR-TRNS-0063.AC3" ears="event" when="a session lists 727 available skill names and extract runs with top_n 20 and offset 0" system="extract" shall="show 20 names and count 707 in omitted_items skills_available.names"/>
   </acceptance>
   <implementationNotes>Implemented: engine/aggregates.ts, engine/overview-agg.ts, engine/overview.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0064 Warnings section
@@ -703,17 +707,19 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0003, FR-TRNS-0071"
      implementation="Implemented">
-  <title>extract budget is a soft target</title>
-  <statement>extract SHALL treat `budget_bytes` (default 25000) as a soft target for its serialized result: while over it, extract SHALL cut sections in priority order (FR-TRNS-0071) down to an uncut part that is always returned, even when that part alone exceeds the target; then the result SHALL say that it overflowed. Detail cut SHALL stay reachable through `dig` or a narrower `extract`, and the result SHALL list what was cut. The result SHALL carry `overflowed` (boolean) next to `cut`, and the `budget_exceeded` warning SHALL give the uncut size and the budget. The measured size SHALL include `warnings` and `cut`.</statement>
+  <title>extract budget: cut in order, then page, nothing lost</title>
+  <statement>extract SHALL treat `budget_bytes` (default 25000) as a soft target for its serialized result: while over it, extract SHALL cut sections in priority order (FR-TRNS-0071) down to an uncut part; when that part alone exceeds the target, extract SHALL page it down to the target under the output ceiling (FR-TRNS-0100) and SHALL say that it overflowed. Detail cut SHALL stay reachable: the result SHALL list what was cut, each with a follow-up call, and following those calls SHALL reach every cut item (FR-TRNS-0100). The result SHALL carry `overflowed` (boolean) next to `cut`, and the `budget_exceeded` warning SHALL give the uncut size and the budget. The measured size SHALL include `warnings` and `cut`. The `budget_exceeded` warning SHALL then give the cut size and the budget and say what was paged.</statement>
   <rationale>User: the budget is a soft target; cut by priority to an always-shown uncut part; the output says it overflowed. Default about 25 KB is user-given. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0065.AC1" ears="event" when="a 17-line session's overview is 6 KB" system="extract" shall="cut nothing and return an empty cut list"/>
-    <criteria id="FR-TRNS-0065.AC2" ears="event" when="a synthetic 100-thread session's uncut part is 40 KB" system="extract" shall="return the uncut part and a budget_exceeded warning"/>
+    <criteria id="FR-TRNS-0065.AC2" ears="event" when="a synthetic 100-thread session's uncut part is 40 KB" system="extract" shall="return a result at or under budget_bytes with overflowed true, a budget_exceeded warning and a cut entry naming the call for each paged part"/>
+    <criteria id="FR-TRNS-0065.AC3" ears="event" when="the cut calls of a synthetic 150-thread session are followed from the default extract" system="extract" shall="reach all 151 thread rows and all 150 read files, each output at or under 28,000 bytes"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/budget.ts:fitToBudget, params.ts.</implementationNotes>
+  <implementationNotes>Implemented: engine/budget.ts:fitToBudget, params.ts; engine/page.ts (paging).</implementationNotes>
+  <notes>Amended 2026-12-08 (iterations 6 and 8, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0071 Overview cut order
@@ -778,19 +784,21 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0039, FR-TRNS-0063, FR-TRNS-0070, FR-TRNS-0071"
      implementation="Implemented">
   <title>extract facets and stats</title>
-  <statement>The extract result SHALL hold `stats` and `facets`, computed from raw records (FR-TRNS-0039) over the session, or over the threads and ranges of `area` when given (FR-TRNS-0072). `stats` SHALL give session totals: threads, turns, user prompts, injected inputs, model calls, tool calls, failed calls, failed or aborted turns, file reads, writes, edits and deletes, distinct files, web requests, MCP calls, skills loaded, hook runs, subagents spawned, tokens by class, and wall time. `facets` SHALL give, per dimension, a list of `{value, count}` sorted by count descending: tool (normalized name), record type (discriminator value), entry role, file op, artifact method, file op by method, model, thread, skill, rule or instruction file, hook event, MCP server, web host, injected-input kind, failed tool. Values beyond the first `top_n` of a dimension SHALL fold into one `{value: "other", count, distinct}` item. A metric or dimension the format does not record SHALL be omitted and reported per FR-TRNS-0070, never given as 0. `stats.advisor_tokens {calls, input, output, cache_read, cache_write}` SHALL sum the advisor sub-calls in scope, outside `stats.tokens`. Stats SHALL be named threads, turns, prompts, injected, model_calls, tool_calls (call layer), failed_calls (each operation once), failed_turns, file_reads, file_writes (write, append, create), file_edits, file_deletes, distinct_files, web_requests, mcp_calls, skills_loaded, hook_runs, subagents, tokens, wall_s (exact times only). Facet dimensions SHALL be named tool, record_type, role, file_op, method, file_op_method, model, thread, skill, rule, hook_event, mcp_server, web_host, injected_kind, failed_tool, permission_denial, hook_block, intervention_kind; ties sort by value. Where failures are recorded for some tools only, a `failed_calls` of 0 SHALL be omitted.</statement>
+  <statement>The extract result SHALL hold `stats` and `facets`, computed from raw records (FR-TRNS-0039) over the session, or over the threads and ranges of `area` when given (FR-TRNS-0072). `stats` SHALL give session totals: threads, turns, user prompts, injected inputs, model calls, tool calls, failed calls, failed or aborted turns, file reads, writes, edits and deletes, distinct files, web requests, MCP calls, skills loaded, hook runs, subagents spawned, tokens by class, and wall time. `facets` SHALL give, per dimension, a list of `{value, count}` sorted by count descending: tool (normalized name), record type (discriminator value), entry role, file op, artifact method, file op by method, model, thread, skill, rule or instruction file, hook event, MCP server, web host, injected-input kind, failed tool. Values beyond the first `top_n` of a dimension SHALL fold into one `{value: "other", count, distinct}` item. A metric or dimension the format does not record SHALL be omitted and reported per FR-TRNS-0070, never given as 0. `stats.advisor_tokens {calls, input, output, cache_read, cache_write}` SHALL sum the advisor sub-calls in scope, outside `stats.tokens`. `prompts` SHALL count every record with role prompt (a codex UserMessage within a running turn included), at least one per turn a prompt started. Facet `item_type` SHALL count item-layer records by item type (codex `item_completed` `item.type`), once per record, and SHALL be absent where the format has no item layer. Stats SHALL be named threads, turns, prompts, injected, model_calls, tool_calls (call layer), failed_calls (each operation once), failed_turns, `all_methods {file_reads, file_writes (write, append, create), file_edits, file_deletes, distinct_files}` (every method mixed, given after `file_scopes`, FR-TRNS-0102), web_requests, mcp_calls, skills_loaded, hook_runs, subagents, tokens, wall_s (exact times only). Facet dimensions SHALL be named tool, record_type, role, file_op, method, file_op_method, model, thread, skill, rule, hook_event, mcp_server, web_host, injected_kind, failed_tool, permission_denial, hook_block, intervention_kind; ties sort by value. Where failures are recorded for some tools only, a `failed_calls` of 0 SHALL be omitted.</statement>
   <rationale>User: "extract sub-command should provide facets (like with web searches with counts) and stats: how many tool calls by type, user inputs, file reads, turns, etc." Inferred: the dimension list, the stats list, folding into "other" by `top_n`. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0074.AC1" ears="event" when="a session makes 12 Read, 5 Bash and 1 Write calls" system="extract" shall="return a tool facet listing Read 12, Bash 5, Write 1 in that order and stats tool calls 18"/>
     <criteria id="FR-TRNS-0074.AC2" ears="event" when="a tool facet has 30 distinct values and top_n is 20" system="extract" shall="list 20 values and one other item with the remaining count and distinct 10"/>
     <criteria id="FR-TRNS-0074.AC3" ears="event" when="extract runs on a Cursor session without include_sqlite" system="extract" shall="omit the model facet and token stats and report them not recorded"/>
     <criteria id="FR-TRNS-0074.AC4" ears="event" when="extract runs with area set to one subagent alias" system="extract" shall="compute stats and facets from that thread only"/>
+    <criteria id="FR-TRNS-0074.AC5" ears="event" when="a codex main thread has 11 turns and 14 UserMessage items, 3 of them inside running turns" system="extract" shall="give prompts 14, turns 11 and item_type UserMessage 14"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/stats.ts, engine/overview-stats.ts, engine/recorded.ts.</implementationNotes>
+  <implementationNotes>Implemented: engine/stats.ts (promptRecords, item_type), engine/overview-stats.ts, engine/overview-stats.ts, engine/recorded.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 8 group B, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0066 Turn boundaries per agent
@@ -799,18 +807,20 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0036"
      implementation="Implemented">
   <title>What starts a turn per agent</title>
-  <statement>A turn SHALL start at a prompt, per agent: claude main thread = a `user` record with `origin.kind` human, not a tool result, `isMeta` not true; in a thread that records no `origin` on any record (older versions), a non-meta `user` record whose content is a string or text list [claude §3/4; oracle-qa]; claude subagent thread = its first record and each later non-meta, non-tool-result `user` record (defined metric; no recorded turn field [oracle-qa]); codex = `event_msg:task_started`, ended by `task_complete` or `turn_aborted` with the same `turn_id`, its prompt being the `UserMessage` item (fork children have none) [codex §4; oracle-qa]; copilot CLI = `user.message` [copilot S1 §4]; copilot VS Code = one element of `requests[]` [copilot S4 §4]; cursor = a `user` record containing `<user_query>` [cursor §4; oracle-qa]. On the claude main thread, peer, task-notification, scheduled and system messages, system reminders and tagged injections SHALL be injected inputs counted on the current turn with their origin, not turn starts. No phase names SHALL be hard-coded. On the claude main thread, interrupt markers (`interruptedMessageId` or `[Request interrupted by user]`), `isCompactSummary` records and `queued_command` attachments SHALL be injected inputs of kinds `interrupt`, `compaction-summary` and `queued_command` or `queued_notification`. A cursor user record with no wrapper tag SHALL also start a turn. A codex `task_complete` with `error` SHALL give turn status `failed`, and `turn_aborted` status `aborted`.</statement>
+  <statement>A turn SHALL start at a prompt, per agent: claude main thread = a `user` record with `origin.kind` human, not a tool result, `isMeta` not true; in a thread that records no `origin` on any record (older versions), a non-meta `user` record whose content is a string or text list [claude §3/4; oracle-qa]; claude subagent thread = its first record and each later non-meta, non-tool-result `user` record (defined metric; no recorded turn field [oracle-qa]); codex = `event_msg:task_started`, ended by `task_complete` or `turn_aborted` with the same `turn_id`, its prompt being the `UserMessage` item (fork children have none) [codex §4; oracle-qa]; copilot CLI = `user.message` [copilot S1 §4]; copilot VS Code = one element of `requests[]` [copilot S4 §4]; cursor = a `user` record containing `<user_query>` [cursor §4; oracle-qa]. On the claude main thread, peer, task-notification, scheduled and system messages, system reminders and tagged injections SHALL be injected inputs counted on the current turn with their origin, not turn starts. No phase names SHALL be hard-coded. On the claude main thread, interrupt markers (`interruptedMessageId` or `[Request interrupted by user]`), `isCompactSummary` records and `queued_command` attachments SHALL be injected inputs of kinds `interrupt`, `compaction-summary` and `queued_command` or `queued_notification`. A cursor user record with no wrapper tag SHALL also start a turn. A codex `task_complete` with `error` SHALL give turn status `failed`, and `turn_aborted` status `aborted`. The codex entry role `prompt` SHALL belong to every `UserMessage` item (the turn's prompt and each mid-turn message, which also stays an injected input `mid_turn_user` of its turn); `task_started` SHALL start the turn with role `metadata`.</statement>
   <rationale>Generic turns let the consumer derive phases from main-thread turns (intent: no hard-coded phase names). Rules follow the oracle answer keys. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0066.AC1" ears="event" when="a Claude main-thread user record has origin.kind task-notification" system="the engine" shall="count it as an injected input on the current turn"/>
     <criteria id="FR-TRNS-0066.AC2" ears="event" when="a Cursor user record holds only `&lt;timestamp&gt;` and `&lt;git_status&gt;` wrappers" system="the engine" shall="not start a turn"/>
     <criteria id="FR-TRNS-0066.AC3" ears="event" when="a Codex task_started has no matching end" system="extract" shall="report the turn with end and duration not recorded"/>
+    <criteria id="FR-TRNS-0066.AC4" ears="event" when="a codex turn holds two UserMessage items" system="lookup with role prompt" shall="match both items and not the task_started record"/>
   </acceptance>
-  <implementationNotes>Implemented: dialects/claude-facts.ts, dialects/claude-attach.ts, engine/turns.ts, dialects/codex-events.ts, dialects/cursor-facts.ts.</implementationNotes>
+  <implementationNotes>Implemented: dialects/claude-facts.ts, dialects/claude-attach.ts, engine/turns.ts, dialects/codex-events.ts, dialects/cursor-facts.ts; dialects/codex-events.ts, dialects/codex-items.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 6, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0067 Tokens only
@@ -837,7 +847,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0070"
      implementation="Implemented">
   <title>Model-call counting and token classes per agent</title>
@@ -847,7 +857,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
 - copilot CLI: one call per distinct `assistant.message` `messageId` with its `outputTokens`; per-call input and context not recorded [copilot S1 §5]; session input, cache and output = the sum over `session.shutdown` events, each covering its own run segment, with `tokenDetails.input` as uncached input [oracle-qa]; `currentTokens` of the last shutdown as the session context snapshot.
 - copilot VS Code: calls per request = `toolCallRounds` length; request `result.metadata.promptTokens` and `outputTokens` where present (162 of 246 requests); `promptTokens` is the context of the request's first model call [copilot S4 §5; oracle-qa]; model = `modelId`, else `result.metadata.resolvedModel`.
 - cursor: tokens, models and calls not recorded in JSONL [cursor §5; oracle-qa].
-Compaction events SHALL be listed with pre and post tokens where recorded. claude: when `usage.iterations` holds more than one `message` item, context per call SHALL use the last one; `advisor_message` items SHALL go only to `advisor_tokens`; the `advisor` server tool SHALL count as a tool call and its result as opaque characters. codex: model SHALL be the `token_usage_record` `model` when present, else `turn_context.model`; `token_count` events SHALL be used only while the thread has had no `token_usage_record`; input SHALL be clamped at 0. copilot VS Code: `promptTokens` SHALL count as input and as the context of the request's first model call, with `result.usage` as fallback, and model SHALL be `modelId` unless absent or `auto`.</statement>
+Compaction events SHALL be listed with pre and post tokens where recorded, and the context window number where recorded (codex `compacted.window_number`, as `window`). claude: when `usage.iterations` holds more than one `message` item, context per call SHALL use the last one; `advisor_message` items SHALL go only to `advisor_tokens`; the `advisor` server tool SHALL count as a tool call and its result as opaque characters. codex: model SHALL be the `token_usage_record` `model` when present, else `turn_context.model`; `token_count` events SHALL be used only while the thread has had no `token_usage_record`; input SHALL be clamped at 0. copilot VS Code: `promptTokens` SHALL count as input and as the context of the request's first model call, with `result.usage` as fallback, and model SHALL be `modelId` unless absent or `auto`.</statement>
   <rationale>Each format records usage differently; summing Claude group records, raw Codex token_count events, or Codex input plus cached double-counts [claude §5, codex §5, oracle-qa]. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0068.AC1" ears="event" when="a Claude message.id has 3 records with identical usage" system="the engine" shall="count one call with that usage once"/>
@@ -856,6 +866,7 @@ Compaction events SHALL be listed with pre and post tokens where recorded. claud
     <criteria id="FR-TRNS-0068.AC4" ears="event" when="a Claude subagent's meta.json says opus and its records say claude-opus-5-5" system="extract" shall="report model claude-opus-5-5"/>
   </acceptance>
   <implementationNotes>Implemented: dialects/copilot-cli.ts (context_snapshot = `currentTokens` of the last shutdown).</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 8 group B, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0069 Timing
@@ -864,18 +875,21 @@ Compaction events SHALL be listed with pre and post tokens where recorded. claud
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0070"
      implementation="Implemented">
   <title>Times, durations and idle gaps</title>
-  <statement>Times SHALL be emitted as ISO-8601 UTC; where the source records a non-UTC offset (Cursor `<timestamp>` tags), the original offset SHALL be kept in an added field. Sources: claude, codex, copilot CLI = record `timestamp` [claude §6, codex §6, copilot S1 §6]; codex turn `duration_ms` where present; copilot VS Code = request `timestamp` (epoch ms) and `result.timings.totalElapsed` [copilot S4 §6]; cursor = `<timestamp>` tags, minute resolution, labelled approximate, plus SQLite times when included [cursor §6]. A tool call's duration SHALL be result time minus call time; a negative difference SHALL be reported as an anomaly warning and no duration. Per thread, extract SHALL list gaps longer than `gap_seconds` between consecutive timestamped entries in file order, not time order (Claude timestamps step backward within a file [oracle-qa]), with the refs on both sides. The source offset SHALL be kept once as `session.start_offset`, with `session.approx: true`; approximate times SHALL produce no gaps and no `stats.wall_s`. A gap item SHALL be `{s, from, to, next_role, next_reasoning_tokens, next_thinking_ms}`. Negative durations SHALL give one `anomaly` warning with `count` and `first_ref`.</statement>
+  <statement>Times SHALL be emitted as ISO-8601 UTC; where the source records a non-UTC offset (Cursor `<timestamp>` tags), the original offset SHALL be kept in an added field. Sources: claude, codex, copilot CLI = record `timestamp` [claude §6, codex §6, copilot S1 §6]; codex turn `duration_ms` where present; copilot VS Code = request `timestamp` (epoch ms) and `result.timings.totalElapsed` [copilot S4 §6]; cursor = `<timestamp>` tags, minute resolution, labelled approximate, plus SQLite times when included [cursor §6]. A tool call's duration SHALL be result time minus call time; a negative difference SHALL be reported as an anomaly warning and no duration. Per thread, extract SHALL list gaps longer than `gap_seconds` between consecutive timestamped entries in file order, not time order (Claude timestamps step backward within a file [oracle-qa]), with the refs on both sides. The source offset SHALL be kept once as `session.start_offset`, with `session.approx: true`; approximate times SHALL produce no gaps and no `stats.wall_s`. A gap item SHALL be `{s, from, to, next_role, next_reasoning_tokens, next_thinking_ms}`. Negative durations SHALL give one `anomaly` warning with `count` and `first_ref`. Durations, gaps, spans and wall times in seconds SHALL be rounded to 0.1 s. A thread row SHALL carry `steps {longest?: {ms, from, to}, backward}`: the longest step between consecutive timed entries in file order in exact milliseconds, the first on ties, with both refs, and the count of steps to an earlier time than the entry before. A thread row SHALL carry `created` where the format records a thread creation time (codex `session_meta.payload.timestamp`); it can precede `start`.</statement>
   <rationale>User asked for timing. Gap listing serves the consumer's "gaps > 60 s" metric. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0069.AC1" ears="event" when="two consecutive entries of main are 75 s apart" system="extract" shall="list one gap of 75 s with both refs"/>
     <criteria id="FR-TRNS-0069.AC2" ears="event" when="a tool result is timestamped 2 s before its call" system="extract" shall="omit that duration and add one anomaly warning"/>
+    <criteria id="FR-TRNS-0069.AC4" ears="event" when="three gaps of main measure 3300.111 s, 3300.122 s and 3300.111 s and 163 steps go back in time" system="extract" shall="give steps.longest ms 3300122 with the refs of the second gap and backward 163"/>
+    <criteria id="FR-TRNS-0069.AC5" ears="event" when="a codex child's session_meta payload timestamp is 20:56:09.357Z and its first record is at 21:08:02.507Z" system="extract" shall="give created 20:56:09.357Z and start 21:08:02.507Z"/>
     <criteria id="FR-TRNS-0069.AC3" ears="event" when="agent is cursor and include_sqlite is false" system="extract" shall="label session start approximate and per-call durations not recorded"/>
   </acceptance>
-  <implementationNotes>Implemented: extract.ts (`tool_durations` in ROW_METRICS: Cursor reports per-call durations not recorded).</implementationNotes>
+  <implementationNotes>Implemented: engine/analyzer.ts:noteTime (steps), dialects/codex-events.ts:sessionMeta (created), engine/overview.ts; extract.ts (`tool_durations` in ROW_METRICS: Cursor reports per-call durations not recorded); engine/analyzer.ts, engine/stats.ts, engine/thread-data.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 6, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 8 group B, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0070 Unavailable is not zero
@@ -884,16 +898,18 @@ Compaction events SHALL be listed with pre and post tokens where recorded. claud
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      implementation="Implemented">
   <title>Unrecorded metrics reported as not recorded</title>
-  <statement>A metric the format or the active sources do not record SHALL be omitted from rows and reported once as a `not_recorded` warning with the metric name, the threads it applies to, and the reason (format does not record it, or which switch supplies it). It SHALL NOT be emitted as 0. The `not_recorded` warning SHALL list `threads` up to 5 aliases, else `all_threads: true`, with the reason `the format does not record it` or `needs <switch>`. A format that records failures for some tools only SHALL get one `per_call_failures(partial)` warning, and a format that records times but whose session holds none a `timestamps` warning.</statement>
+  <statement>A metric the format or the active sources do not record SHALL be omitted from rows and reported once as a `not_recorded` warning with the metric name, the threads it applies to, and the reason (format does not record it, or which switch supplies it). It SHALL NOT be emitted as 0. The `not_recorded` warning SHALL list `threads` up to 5 aliases, else `all_threads: true`, with the reason `the format does not record it` or `needs <switch>`. A format that records failures for some tools only SHALL get one `per_call_failures(partial)` warning, and a format that records times but whose session holds none a `timestamps` warning. Facts a format never records that callers ask for SHALL also be named once each as `not_recorded` with a reason: claude `context_window_limit`, `tool_call_duration` (time.tool_s is derived from timestamps), `message_delivery`; codex `reasoning_text` (encrypted_content and summary only), `tool_call_duration`; copilot CLI `per_call_input_tokens`, `per_subagent_input_tokens`, `context_window_limit`, `tool_call_duration`; copilot VS Code `per_round_tokens`, `cache_tokens`, `context_window_limit`, `per_record_timestamps`, `thinking_tokens`.</statement>
   <rationale>A zero reads as a measurement; Cursor tokens, Codex hooks and Copilot CLI per-call input are absent, not zero [cursor §5, codex §9, copilot S1 §5]. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0070.AC1" ears="event" when="extract runs on a Codex session" system="extract" shall="report hooks not recorded once and emit no hook count of 0"/>
     <criteria id="FR-TRNS-0070.AC2" ears="event" when="extract runs on a Cursor session" system="extract" shall="emit no token field on any thread row"/>
+    <criteria id="FR-TRNS-0070.AC3" ears="event" when="extract runs on a Claude session" system="extract" shall="warn that context_window_limit, tool_call_duration and message_delivery are not recorded, each with its reason"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/stats.ts, extract.ts.</implementationNotes>
+  <implementationNotes>Implemented: engine/stats.ts, extract.ts; tables/claude.ts, tables/codex.ts, tables/copilot.ts (partialNotRecorded).</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 6, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0073 Failure per agent
@@ -926,17 +942,19 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0036"
      implementation="Implemented">
   <title>Per-agent call roles for diagnostics</title>
-  <statement>For each agent the engine SHALL hold, as data in code, a map from normalized tool name (and, for shell commands, leading verb) to call roles used by the diagnostics: `wait` (waits on subagents or background tasks, for example Codex `wait_agent`, `wait` [codex §7], Claude `Monitor` [claude §7]), `sleep` (shell `sleep`), `status` (status or listing polls, for example Codex `list_agents` [codex §7]), `ask_user` (Claude `AskUserQuestion` [claude §7], Codex `request_user_input` [codex §7], Cursor `AskQuestion` [cursor §7], VS Code `vscode_askQuestions` [copilot S4 §7]), `plan` (Claude `TodoWrite`, `TaskCreate`, `TaskUpdate` [claude §7], Codex `update_plan` [codex §7], VS Code `manage_todo_list` [copilot S4 §7], Cursor `TodoWrite` [cursor §7]). A tool with no role SHALL get none; diagnostics that need a role SHALL ignore it. claude SHALL also map `TaskOutput` → `wait`, `Sleep` → `sleep`, and `BashOutput`, `TaskList`, `TaskGet` → `status`; copilot CLI SHALL map only shell `sleep`. Claude `TodoWrite` is not in the format profile [claude §7].</statement>
+  <statement>For each agent the engine SHALL hold, as data in code, a map from normalized tool name (and, for shell commands, leading verb) to call roles used by the diagnostics: `wait` (waits on subagents or background tasks, for example Codex `wait_agent`, `wait` [codex §7], Claude `Monitor` [claude §7]), `sleep` (shell `sleep`), `status` (status or listing polls, for example Codex `list_agents` [codex §7]), `ask_user` (Claude `AskUserQuestion` [claude §7], Codex `request_user_input` [codex §7], Cursor `AskQuestion` [cursor §7], VS Code `vscode_askQuestions` [copilot S4 §7]), `plan` (Claude `TodoWrite`, `TaskCreate`, `TaskUpdate` [claude §7], Codex `update_plan` [codex §7], VS Code `manage_todo_list` [copilot S4 §7], Cursor `TodoWrite` [cursor §7]). A tool with no role SHALL get none; diagnostics that need a role SHALL ignore it. claude SHALL also map `TaskOutput` → `wait`, `Sleep` → `sleep`, and `BashOutput`, `TaskList`, `TaskGet` → `status`; copilot CLI SHALL map only shell `sleep`. Claude `TodoWrite` is not in the format profile [claude §7]. The leading verb SHALL be the command word of the first statement after environment prefixes (`A=1 cmd`); a first statement of assignments only (`f=x; sleep 9`) SHALL have no verb.</statement>
   <rationale>Diagnostics must not hard-code tool names in their rules; the map is data the test loop may tune. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0052.AC1" ears="event" when="a Codex thread calls wait_agent" system="the engine" shall="give the call role wait"/>
     <criteria id="FR-TRNS-0052.AC2" ears="event" when="a Cursor thread calls AskQuestion" system="the engine" shall="give the call role ask_user"/>
+    <criteria id="FR-TRNS-0052.AC3" ears="event" when="a Bash command is `f=/tmp/o; sleep 100; tail $f`" system="the engine" shall="give the call no role"/>
   </acceptance>
   <implementationNotes>Implemented: tables/copilot.ts (VS Code `shell:sleep` row).</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 8, group D, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0059 Assistant text per turn
@@ -945,16 +963,18 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0062"
      implementation="Implemented">
   <title>Assistant text messages counted per turn</title>
-  <statement>Each turn row SHALL carry the count of assistant text messages in the turn and the ref of the last one: claude `text` content blocks [claude §2]; codex `message` items with role assistant [codex §2]; copilot CLI `assistant.message` with non-empty `content` [copilot S1 §2]; copilot VS Code markdown response parts [copilot S4 §2]; cursor assistant `text` parts [cursor §2]. Cut slot: with turn rows (FR-TRNS-0071 steps 3 and 5). Turn rows SHALL carry `assistant_texts` (0 when none and the format records assistant text) and `last_text_ref`; an empty or whitespace-only text SHALL NOT count.</statement>
+  <statement>Each turn row SHALL carry the count of assistant text messages in the turn and the ref of the last one: claude `text` content blocks [claude §2]; codex `message` items with role assistant [codex §2]; copilot CLI `assistant.message` with non-empty `content` [copilot S1 §2]; copilot VS Code markdown response parts [copilot S4 §2]; cursor assistant `text` parts [cursor §2]. Cut slot: with turn rows (FR-TRNS-0071 steps 3 and 5). Turn rows SHALL carry `assistant_texts` (0 when none and the format records assistant text) and `last_text_ref`; an empty or whitespace-only text SHALL NOT count. Thread rows SHALL carry `assistant_texts {max, max_ref, mean, turns}` over the turns that record the metric, `max_ref` being the first entry of the first turn with the most texts.</statement>
   <rationale>Shows how often the agent reported progress and where its last word in a turn sits, without reading the text. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0059.AC1" ears="event" when="a turn holds 3 assistant text messages, the last at main:220" system="extract" shall="report count 3 and last ref main:220 on that turn row"/>
+    <criteria id="FR-TRNS-0059.AC2" ears="event" when="turn 1 of the main thread has 1 assistant text and turn 2, starting at main:5, has 3" system="extract" shall="give the main thread row assistant_texts max 3 and max_ref main:5"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/assistant-text.ts, engine/overview.ts:turnRow, dialects/*-facts.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 8, group D, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0075 Path classes and output characters
@@ -963,18 +983,24 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0039, FR-TRNS-0070, FR-TRNS-0080"
      implementation="Implemented">
   <title>Tool-output characters by caller path class, tool, thread and turn</title>
-  <statement>extract SHALL accept `path_classes`, a list of `{pattern, class, instruction}` items (glob over artifact paths, first match wins; `instruction` optional boolean; default empty list); a path matching no pattern SHALL be class `unclassified`. For every tool result the engine SHALL count its output characters as recorded (the result text the model received: claude `tool_result` content [claude §7]; codex call-layer `function_call_output`/`custom_tool_call_output` output [codex §2]; copilot CLI `tool.execution_complete.result.content` [copilot S1 §2]; copilot VS Code `resultDetails` output [copilot S4 §7]; opaque values counted separately), and attribute it to the normalized tool, the thread, the turn, and the class of the call's file artifacts (class `mixed` when they span several classes; a call with none per the table rules below). The command SHALL report characters, not token estimates. Output: stats `tool_output_chars`; a session list of classes with characters and the refs of the top_n largest results per class; per thread row and per turn row, characters by class and by tool (top_n tools). Cursor tool output is not recorded in JSONL (FR-TRNS-0070) [cursor §7]. Cut slots: session class list refs step 6, items step 7; per-thread breakdown step 4; per-turn breakdown with turn rows. When `path_classes` is not given, a default class table kept as data SHALL apply, classing as `instruction` the paths of agent instruction locations common to the supported agents (agent config folders, skill, agent, workflow and rule folders, and instruction file names such as SKILL.md, AGENTS.md, CLAUDE.md, *.instructions.md); the result SHALL say which table applied. The default table SHALL be `generic-agent-instructions`, first match wins, `instruction` true except the last item: `**/SKILL.md`, `**/skills/**` → skill; `**/agents/*.md` → agent; `**/.claude/commands/**` → command; `**/.cursor/rules/**`, `**/rules/**`, `**/*.mdc` → rule; `**/AGENTS.md`, `**/CLAUDE.md`, `**/GEMINI.md`, `**/copilot-instructions.md`, `**/*.instructions.md` → agents-file; `**/.github/prompts/**`, `**/*.prompt.md` → prompt; `**` → project. Under the default table a path-less call SHALL be class `project`; under a caller table an unmatched path stays `unclassified` and a path-less call `none`. The result SHALL name the table in `session.path_classes {table: caller|default, name?, count}`. Output SHALL be `diagnostics.output_by_class[] {class, chars, first_ref, last_ref, refs, omitted}` and, on thread and turn rows, `output_chars {chars, opaque, by_class, by_tool}`; opaque characters SHALL be in no class. Copilot VS Code output SHALL fall back to `toolSpecificData.terminalCommandOutput.text`, or for a subagent part `toolSpecificData.result`.</statement>
+  <statement>extract SHALL accept `path_classes`, a list of `{pattern, class, instruction}` items (glob over artifact paths, first match wins; `instruction` optional boolean; default empty list); a path matching no pattern SHALL be class `unclassified`. For every tool result the engine SHALL count its output characters as recorded (the result text the model received: claude `tool_result` content [claude §7]; codex call-layer `function_call_output`/`custom_tool_call_output` output [codex §2]; copilot CLI `tool.execution_complete.result.content` [copilot S1 §2]; copilot VS Code `resultDetails` output [copilot S4 §7]; opaque values counted separately), and attribute it to the normalized tool, the thread, the turn, and the class of the call's file artifacts (class `mixed` when they span several classes; a call with none per the table rules below). The command SHALL report characters, not token estimates. Output: stats `tool_output_chars`; a session list of classes with characters and the refs of the top_n largest results per class; per thread row and per turn row, characters by class and by tool (top_n tools). Cursor tool output is not recorded in JSONL (FR-TRNS-0070) [cursor §7]. Cut slots: session class list refs step 6, items step 7; per-thread breakdown step 4; per-turn breakdown with turn rows. When `path_classes` is not given, a default class table kept as data SHALL apply, classing as `instruction` the paths of agent instruction locations common to the supported agents (agent config folders, skill, agent, workflow and rule folders, and instruction file names such as SKILL.md, AGENTS.md, CLAUDE.md, *.instructions.md); the result SHALL say which table applied. The default table SHALL be `generic-agent-instructions`, first match wins, `instruction` true except the last item: `**/SKILL.md`, `**/skills/**` → skill; `**/agents/*.md` → agent; `**/.claude/commands/**` → command; `**/.cursor/rules/**`, `**/rules/**`, `**/*.mdc` → rule; `**/AGENTS.md`, `**/CLAUDE.md`, `**/GEMINI.md`, `**/copilot-instructions.md`, `**/*.instructions.md` → agents-file; `**/.github/prompts/**`, `**/*.prompt.md` → prompt; `**` → project. Under the default table a path-less call SHALL be class `project`; under a caller table an unmatched path stays `unclassified` and a path-less call `none`. The result SHALL name the table in `session.path_classes {table: caller|default, name?, count}`. Output SHALL be `diagnostics.output_by_class[] {class, chars, first_ref, last_ref, refs, omitted}` and, on thread and turn rows, `output_chars {chars, opaque, by_class, by_tool}`; opaque characters SHALL be in no class. Copilot VS Code output SHALL fall back to `toolSpecificData.terminalCommandOutput.text`, or for a subagent part `toolSpecificData.result`. The paths that class a call SHALL be: an explicit path field of its input (`file_path`, `path`, `notebook_path`, `filePath`); for a skill-load call, `skills/<name>/SKILL.md`; else the path tokens (`~`, `.`, `..` or a relative first segment, then one or more `/segment`; longer than 2 characters; no unresolved `$` variable) of its `command`, `cmd` or `pattern` field (a list of strings joined by spaces), or of a raw non-JSON input; prose fields (prompts, messages, URLs) SHALL NOT class a call; and only when the input names no path, the call's file artifacts. Opaque characters SHALL stay out of every class. Codex item-layer output (CommandExecution `aggregated_output`, FileChange `stdout` and `stderr`, McpToolCall result text parts; image data opaque) SHALL be reported apart in `diagnostics.output_item_layer {chars, opaque, results, by_class, by_tool}`, classed by the command's path tokens and parsed paths together, and SHALL NOT count in stats, thread or turn output characters. Characters SHALL be counted as Unicode code points (an astral character, stored as a UTF-16 surrogate pair, counts once). A codex output given as a list of text parts SHALL count the sum of its parts, no separator between them.</statement>
   <rationale>Lets a caller split context spend into its own categories (for example instruction vs project files) without the tool knowing project names. Characters are exact; token estimates would be invented. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0075.AC1" ears="event" when="path_classes maps `**/skills/**` to instruction and a Read of skills/a/SKILL.md returns 4,000 characters" system="extract" shall="add 4,000 characters to class instruction for that tool, thread and turn"/>
     <criteria id="FR-TRNS-0075.AC2" ears="event" when="a shell command reads one file of class project and one of class instruction" system="extract" shall="attribute its output characters to class mixed"/>
     <criteria id="FR-TRNS-0075.AC3" ears="event" when="agent is cursor" system="extract" shall="report tool output characters not recorded"/>
+    <criteria id="FR-TRNS-0075.AC4" ears="event" when="a Bash call runs `cd /w/repo &amp;&amp; cat skills/a/SKILL.md` and returns 500 characters" system="extract" shall="add 500 characters to class mixed (project and skill under the default table)"/>
+    <criteria id="FR-TRNS-0075.AC5" ears="event" when="a Skill call loads skill hitl and returns 74 characters" system="extract" shall="add 74 characters to class skill"/>
+    <criteria id="FR-TRNS-0075.AC6" ears="event" when="an Agent call's prompt names /w/skills/a/SKILL.md and /w/src/b.ts" system="extract" shall="class its output project under the default table"/>
+    <criteria id="FR-TRNS-0075.AC7" ears="event" when="a Codex exec call outputs 4 characters and its CommandExecution item 6" system="extract" shall="give stats tool_output_chars 4 and output_item_layer chars 6"/>
+    <criteria id="FR-TRNS-0075.AC8" ears="event" when="a Codex exec output is the two input_text parts `ab` and `c😀`" system="extract" shall="count 4 characters for that result"/>
   </acceptance>
-  <implementationNotes>Implemented: tables/path-classes.ts, params.ts, engine/diag/output-chars.ts, engine/diag/index.ts, engine/overview.ts.</implementationNotes>
+  <implementationNotes>Implemented: tables/path-classes.ts, params.ts, engine/diag/output-chars.ts, engine/diag/index.ts, engine/overview.ts; engine/diag/roles.ts:classPathsOf, engine/diag/output-chars.ts. Iteration 10: engine/measure.ts (cpLen), dialects/codex-content.ts (outText), the dialects' character counts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 6, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 8, group D, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0076 Context jumps
@@ -983,17 +1009,19 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0068, FR-TRNS-0070"
      implementation="Implemented">
   <title>Largest per-call context increases with the preceding result</title>
-  <statement>Per session, extract SHALL list the top_n model calls with the largest increase in context per call (FR-TRNS-0068) over the previous call of the same thread, each with the call ref, the increase, and the ref of the last tool result or injected input between the two calls, labelled `heuristic`. A call after a compaction SHALL be compared with the first call after it, not across it. Where context per call is not recorded (copilot CLI, copilot VS Code per call, cursor) the list SHALL be reported not recorded (FR-TRNS-0070). Cut slots: refs step 6, items step 7. Context per call SHALL exclude advisor sub-calls (FR-TRNS-0068). Items SHALL be `diagnostics.context_jumps[] {ref, increase, prev_ref, cause_ref?, method: heuristic}`, largest first, with the rest counted in `omitted_items.context_jumps`.</statement>
+  <statement>Per session, extract SHALL list the top_n model calls with the largest increase in context per call (FR-TRNS-0068) over the previous call of the same thread, each with the call ref, the increase, the ref of the last tool result or injected input between the two calls in file order (none when a prompt comes after it), and the largest tool result between the two calls in file order (output characters, ref; the first on ties), labelled `heuristic`. A call after a compaction SHALL be compared with the first call after it, not across it. Where context per call is not recorded (copilot CLI, copilot VS Code per call, cursor) the list SHALL be reported not recorded (FR-TRNS-0070). Cut slots: refs step 6, items step 7. Context per call SHALL exclude advisor sub-calls (FR-TRNS-0068). Items SHALL be `diagnostics.context_jumps[] {ref, increase, prev_ref, cause_ref?, largest_result? {chars, ref}, method: heuristic}`, largest first, with the rest counted in `omitted_items.context_jumps`.</statement>
   <rationale>Points at the inputs that grew context most; the preceding result is a likely, not proven, cause. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0076.AC1" ears="event" when="a Claude call's context is 40,000 tokens above the previous call and a 30,000-character tool result sits between them" system="extract" shall="list that call with increase 40000 and the tool result's ref, labelled heuristic"/>
+    <criteria id="FR-TRNS-0076.AC3" ears="event" when="a 90,000-character result comes before the earlier call and results of 500, 700 and 700 characters lie between the two calls" system="extract" shall="give largest_result 700 with the ref of the first 700-character result"/>
     <criteria id="FR-TRNS-0076.AC2" ears="event" when="agent is copilot" system="extract" shall="report context jumps not recorded"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/context-jumps.ts, engine/analyzer.ts, dialects/claude-facts.ts, dialects/codex-events.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 8 group B, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0077 Time breakdown
@@ -1002,19 +1030,23 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0052, FR-TRNS-0069, FR-TRNS-0070"
      implementation="Implemented">
   <title>Wall time split into model, tool, waiting and unexplained</title>
-  <statement>Per thread and per turn, extract SHALL split wall time into: `model` (from the input entry preceding a model call to the call's first response entry); `tool` (call to result, calls without a waiting role); `wait_subagents` (durations of calls with role `wait`, and gaps that end at a subagent or task notification); `wait_user` (from a turn's last entry to the next prompt, and durations of calls with role `ask_user`); `unexplained` (the rest). Intervals SHALL be taken in file order and overlaps counted once, in the priority model, tool, wait_subagents, wait_user. `active` SHALL be wall minus wait_user. Recorded durations SHALL be shown beside the derived ones where present (claude `thinkingDurationMs` [claude §6], codex `time_to_first_token_ms` and `duration_ms` [codex §6], copilot CLI `totalApiDurationMs` [copilot S1 §5], VS Code `result.timings` [copilot S4 §6]). Each gap (FR-TRNS-0069) SHALL carry what follows it: the next entry's role and the next model call's reasoning or thinking tokens or duration where recorded. Copilot VS Code SHALL report only request time and wait_user between requests; cursor SHALL report the breakdown not recorded [cursor §6]. Output: stats `active_time`, `wait_user_time`; thread rows and turn rows carry the breakdown. Cut slots: thread fields uncut; turn fields with turn rows; gap labels with gap lists (step 1). Stats SHALL be named `active_s` and `wait_user_s`; session `wait_user_s` SHALL be the union of every thread's wait_user, and `active_s` = `wall_s` − `wait_user_s`. The row field `time` SHALL be `{model_s, tool_s, wait_subagents_s, wait_user_s, unexplained_s, active_s, recorded?}`, with `recorded` keys claude `thinking_ms`, codex `ttft_ms`, `turn_ms`, copilot CLI `api_total_ms`, VS Code `request_total_ms`, `ttft_ms`. Time before a thread's first turn SHALL count in the thread row only; idle time after its last working entry SHALL count as wait_user.</statement>
+  <statement>Per thread and per turn, extract SHALL split wall time into: `model` (from the input entry preceding a model call to the call's first response entry); `tool` (call to result, calls without a waiting role); `wait_subagents` (durations of calls with role `wait`, and gaps that end at a subagent or task notification); `wait_user` (from the wait anchor to the next prompt, whatever calls were left open, and durations of calls with role `ask_user`); `unexplained` (the rest). Intervals SHALL be taken in file order and overlaps counted once, in the priority model, tool, wait_subagents, wait_user. `active` SHALL be wall minus wait_user. Recorded durations SHALL be shown beside the derived ones where present (claude `thinkingDurationMs` [claude §6], codex `time_to_first_token_ms` and `duration_ms` [codex §6], copilot CLI `totalApiDurationMs` [copilot S1 §5], VS Code `result.timings` [copilot S4 §6]). Each gap (FR-TRNS-0069) SHALL carry what follows it: the next entry's role and the next model call's reasoning or thinking tokens or duration where recorded. Copilot VS Code SHALL report only request time and wait_user between requests; cursor SHALL report the breakdown not recorded [cursor §6]. Output: stats `active_time`, `wait_user_time`; thread rows and turn rows carry the breakdown. Cut slots: thread fields uncut; turn fields with turn rows; gap labels with gap lists (step 1). Stats SHALL be named `active_s` and `wait_user_s`; session `wait_user_s` SHALL be the union of every thread's wait_user, and `active_s` = `wall_s` − `wait_user_s`. The row field `time` SHALL be `{model_s, tool_s, wait_subagents_s, wait_user_s, unexplained_s, active_s, recorded?}`, with `recorded` keys claude `thinking_ms`, codex `ttft_ms`, `turn_ms`, copilot CLI `api_total_ms`, VS Code `request_total_ms`, `ttft_ms`. Time before a thread's first turn SHALL count in the thread row only; idle time after its last record that is not a session lifecycle record SHALL count as wait_user. The wait anchor SHALL be the last record before the prompt that is not a session lifecycle record; for codex it SHALL be the previous turn's last end record (`task_complete` or `turn_aborted`) when one was recorded since that turn started. Session lifecycle records SHALL be: copilot CLI `session.*` records, `system.message`, and hooks of type `sessionStart` or `sessionEnd`; codex `session_meta` and `thread_settings_applied`; claude none.</statement>
   <rationale>Separates time the user spent from time the harness spent, and latency from thinking. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0077.AC1" ears="event" when="a turn's final answer is followed 600 s later by the next prompt" system="extract" shall="add 600 s to wait_user and exclude it from active"/>
     <criteria id="FR-TRNS-0077.AC2" ears="event" when="a Codex wait_agent call lasts 120 s" system="extract" shall="add 120 s to wait_subagents"/>
     <criteria id="FR-TRNS-0077.AC3" ears="event" when="a 90 s gap is followed by a Claude call with thinkingDurationMs 80000" system="extract" shall="label the gap with the next call and its thinking duration"/>
     <criteria id="FR-TRNS-0077.AC4" ears="event" when="agent is cursor" system="extract" shall="report the time breakdown not recorded"/>
+    <criteria id="FR-TRNS-0077.AC5" ears="event" when="a copilot CLI turn ends at 0 s, a preCompact hook runs at 45 s, session.compaction_complete is at 76 s and the next prompt at 1800 s" system="extract" shall="add 1755 s to wait_user (from the hook, the last record that is not a lifecycle record)"/>
+    <criteria id="FR-TRNS-0077.AC6" ears="event" when="a codex turn is aborted at 10 s, work of that turn continues to a task_complete at 30 s and the next task_started is at 530 s" system="extract" shall="add 500 s to wait_user"/>
+    <criteria id="FR-TRNS-0077.AC7" ears="event" when="a codex thread ends with a task_complete followed 5000 s later by thread_settings_applied" system="extract" shall="add the 5000 s to wait_user"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/diag/time.ts, engine/collect.ts, engine/overview-stats.ts, output-types.ts.</implementationNotes>
+  <implementationNotes>Implemented: engine/diag/time.ts (wait anchor, lifecycle), tables/codex.ts, tables/copilot.ts (`lifecycle`, `waitFromTurnEnd`), engine/collect.ts, engine/overview-stats.ts, output-types.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 8 group B, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0078 Repetition signals
@@ -1023,18 +1055,20 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0052, FR-TRNS-0073, FR-TRNS-0080"
      implementation="Implemented">
   <title>Repeated calls, failure runs, rewrites and polling loops</title>
-  <statement>Per session, extract SHALL list, each top_n with counts and refs: (a) identical calls repeated in a thread, keyed by normalized tool name plus input with whitespace collapsed, count at least 2; (b) runs of at least 2 consecutive failed calls (FR-TRNS-0073) in a thread, with length, tools and ref range; (c) files written or edited at least twice, with count and refs; (d) polling loops: runs of at least 2 consecutive calls with role `wait`, `sleep` or `status`, with count, the timeout values found in their inputs (for example Codex `timeout_ms` [codex §7], Claude `Monitor` `timeout_ms` [claude §7], Bash `timeout`) and, where recorded, how many returned on timeout. Stats SHALL give `repeated_calls`, `failure_runs`, `rewritten_files`, `polling_calls`. Cut slots: refs step 6, items step 7. An `append` SHALL NOT count toward rewritten files (only write, create, edit). The identical-call key SHALL be the tool plus the input as canonical JSON with whitespace collapsed (codex custom tools: the raw input), item-layer calls excluded. Output SHALL be `repeated_calls[] {tool, thread, count, first_ref, last_ref, refs, omitted}`, `failure_runs[] {thread, length, tools, first_ref, last_ref, refs}`, `rewritten_files[] {path, count, first_ref, last_ref, refs, omitted}`, `polling[] {thread, count, roles, timeouts_ms, timed_out?, first_ref, last_ref, refs}`. Timeouts SHALL come from input `timeout_ms` or `timeout` (claude, codex) and `block_until_ms` or `timeout_ms` (cursor); a timed-out return from claude `toolUseResult.timedOutAfterMs` or codex output `timed_out: true`. Where per-call failures are not recorded or recorded in part, `failure_runs` SHALL be absent.</statement>
+  <statement>Per session, extract SHALL list, each top_n with counts and refs: (a) identical calls repeated in a thread, keyed by normalized tool name plus input with whitespace collapsed, count at least 2; (b) runs of at least 2 consecutive failed calls (FR-TRNS-0073) in a thread, with length, tools and ref range; (c) files written or edited at least twice, with count and refs; (d) polling loops: runs of at least 2 consecutive calls with role `wait`, `sleep` or `status`, with count, the timeout values found in their inputs (for example Codex `timeout_ms` [codex §7], Claude `Monitor` `timeout_ms` [claude §7], Bash `timeout`) and, where recorded, how many returned on timeout. Stats SHALL give `repeated_calls`, `failure_runs`, `rewritten_files`, `polling_calls`. Cut slots: refs step 6, items step 7. An `append` SHALL NOT count toward rewritten files (only write, create, edit); neither SHALL a shell-heuristic create (mkdir, touch, cp, mv) or a directory token (`.`, `..`, a path ending in a separator). A result that names files its call changed (Claude `bashEditDiff`) SHALL count with its call as one operation, at the call ref. The identical-call key SHALL be the tool plus the input as canonical JSON with whitespace collapsed (codex custom tools: the raw input), item-layer calls excluded. Output SHALL be `repeated_calls[] {tool, thread, count, first_ref, last_ref, refs, omitted}`, `failure_runs[] {thread, length, tools, first_ref, last_ref, refs}`, `rewritten_files[] {path, count, first_ref, last_ref, refs, omitted}`, `polling[] {thread, count, roles, timeouts_ms, timed_out?, first_ref, last_ref, refs}`. Timeouts SHALL come from input `timeout_ms` or `timeout` (claude, codex) and `block_until_ms` or `timeout_ms` (cursor); a timed-out return from claude `toolUseResult.timedOutAfterMs` or codex output `timed_out: true`. Where per-call failures are not recorded or recorded in part, `failure_runs` SHALL be absent. Each polling loop SHALL carry `tools` (calls per tool); diagnostics SHALL give `polling_by_tool` and `polling_by_thread`, the calls of every loop per tool and per thread alias whatever top_n keeps of the list. Shell-heuristic operations SHALL count toward rewritten files only as file operands of `>`, tee and `sed -i` (the FR-TRNS-0102 shell scope rule); curl or wget outputs and interpreter one-liner writes SHALL NOT.</statement>
   <rationale>Loops, retries and rewrites are the main rework signals; counts with refs let a caller dig the cases. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0078.AC1" ears="event" when="a thread calls Read with the same input 4 times" system="extract" shall="list one repeated-call item with count 4 and 4 refs"/>
     <criteria id="FR-TRNS-0078.AC2" ears="event" when="a file is edited 5 times" system="extract" shall="list it under rewritten files with count 5"/>
     <criteria id="FR-TRNS-0078.AC3" ears="event" when="a Codex thread calls wait_agent 6 times in a row with timeout_ms 30000" system="extract" shall="list one polling loop with count 6 and timeout 30000"/>
+    <criteria id="FR-TRNS-0078.AC4" ears="event" when="a thread runs Bash sleep 5 then Monitor, and another thread runs Monitor twice" system="extract" shall="give polling_by_tool {Bash: 1, Monitor: 3} and polling_by_thread with 2 for each thread"/>
   </acceptance>
-  <implementationNotes>Implemented: dialects/codex-state.ts, dialects/codex-calls.ts, dialects/codex-items.ts (a FileChange item whose id is no call id repeats the oldest unanswered `apply_patch` call, so one edit counts once in rewritten files).</implementationNotes>
+  <implementationNotes>Implemented: dialects/codex-state.ts, dialects/codex-calls.ts, dialects/codex-items.ts (a FileChange item whose id is no call id repeats the oldest unanswered `apply_patch` call, so one edit counts once in rewritten files). Iteration 10: engine/diag/repetition.ts (countedShellOp).</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 8, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 8, group D, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0079 Failure signatures
@@ -1043,17 +1077,21 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0073, FR-TRNS-0074"
      implementation="Implemented">
   <title>Failed calls grouped by signature; denials and hook blocks</title>
-  <statement>Per session, extract SHALL group failed calls (FR-TRNS-0073) by signature = normalized tool name plus the first non-empty line of the error text, with digit runs replaced by `#`, paths by `<path>`, hex ids by `<id>`, cut to 120 characters, and list the top_n signatures with count, first ref and threads. Error text: claude `tool_result` content when `is_error` [claude §7]; codex output text or item error [codex §7]; copilot CLI `data.error` [copilot S1 §2]; VS Code `resultDetails` output [copilot S4 §7]; cursor `turn_ended.error` as a turn-level signature [cursor §2]. Facets SHALL add `permission_denial` (claude `toolDenialKind` and `permissionDecision` reject [claude §7]; copilot CLI `permission.completed` results that deny, value set unverified [copilot S1 §2]) and `hook_block` (claude `stop_hook_summary.preventedContinuation` and `hook_cancelled` [claude §9]); a format that does not record one SHALL report it not recorded. Cut slots: refs step 6, items step 7. The signature SHALL be `<tool>: <line>`, the line masked, whitespace collapsed and cut to 120 characters. A codex or cursor turn end with error text SHALL add a signature with tool `turn`; codex per-call error text SHALL be the call-layer output only. `permission_denial` and `hook_block` SHALL count by the blocked call's tool name; copilot CLI SHALL count `permission.completed` whose `result.kind` starts with `denied`. Items SHALL be `failure_signatures[] {signature, count, first_ref, last_ref, threads, threads_omitted?}`.</statement>
+  <statement>Per session, extract SHALL group failed calls (FR-TRNS-0073) by signature = normalized tool name plus the first non-empty line of the error text, with digit runs replaced by `#`, paths by `<path>`, hex ids by `<id>`, cut to 120 characters, and list the top_n signatures with count, first ref and threads. Error text: claude `tool_result` content when `is_error` [claude §7]; codex output text or item error [codex §7]; copilot CLI `data.error` [copilot S1 §2]; VS Code `resultDetails` output [copilot S4 §7]; cursor `turn_ended.error` as a turn-level signature [cursor §2]. Facets SHALL add `permission_denial` (claude `toolDenialKind` and `permissionDecision` reject [claude §7]; copilot CLI `permission.completed` results that deny, value set unverified [copilot S1 §2]) and `hook_block` (claude `stop_hook_summary.preventedContinuation` and `hook_cancelled` [claude §9]); a format that does not record one SHALL report it not recorded. Cut slots: refs step 6, items step 7. The signature SHALL be `<tool>: <line>`, the line masked, whitespace collapsed and cut to 120 characters. A codex or cursor turn end with error text SHALL add a signature with tool `turn`; codex per-call error text SHALL be the call-layer output only. `permission_denial` and `hook_block` SHALL count by the blocked call's tool name; copilot CLI SHALL count `permission.completed` whose `result.kind` starts with `denied`. Items SHALL be `failure_signatures[] {signature, count, first_ref, last_ref, threads, threads_omitted?}`. Each signature item SHALL carry `hash` = the first 8 hex characters of the SHA-1 of its signature string `<tool>: <masked line>`. The codex error line SHALL be the first non-empty line of the call-layer output text, also when that line is a caption such as `Script completed` or `Script failed`. A codex call whose `CommandExecution` items failed SHALL count as one failed call under that line, however many of its items failed, and its items SHALL add no failure of their own. A path to mask SHALL be a token that starts with a drive, `~/`, `./`, `../` or a separator and runs to whitespace, a colon or a quote, or a relative run of three or more segments, or a relative run ending in a file extension. Turn-level signatures SHALL be listed in `turn_failure_signatures` (FR-TRNS-0109), not in `failure_signatures`.</statement>
   <rationale>Grouping turns many failures into a few causes; masking keeps one cause from splitting by path or number. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0079.AC1" ears="event" when="3 Bash calls fail with `ls: /tmp/a1: No such file`, `/tmp/b2` and `/tmp/c3`" system="extract" shall="list one signature with count 3"/>
     <criteria id="FR-TRNS-0079.AC2" ears="event" when="a Claude tool result carries toolDenialKind" system="extract" shall="count it in the permission_denial facet"/>
+    <criteria id="FR-TRNS-0079.AC3" ears="event" when="a signature reads `Bash: Exit code #`" system="extract" shall="give hash 41fdf9d8"/>
+    <criteria id="FR-TRNS-0079.AC4" ears="event" when="two CommandExecution items fail inside one exec call whose output reads `Script failed`, `Output:`, `Script error:`, `zsh:1: command not found: ffmpeg`" system="extract" shall="list one signature `exec: Script failed` with count 1"/>
+    <criteria id="FR-TRNS-0079.AC5" ears="event" when="a Claude tool result fails with `This agent is isolated in /w/a/b, use it`" system="extract" shall="give the signature `Bash: This agent is isolated in &lt;path&gt; use it`"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/diag/signatures.ts, engine/stats.ts, dialects/claude-facts.ts, dialects/claude-attach.ts, dialects/copilot-cli-facts.ts, dialects/codex-events.ts.</implementationNotes>
+  <implementationNotes>Implemented: engine/diag/signatures.ts, engine/stats.ts, dialects/claude-facts.ts, dialects/claude-attach.ts, dialects/copilot-cli-facts.ts, dialects/codex-events.ts; engine/diagnostics-shape.ts (hash). Iteration 10: dialects/codex-content.ts (errorLine = first non-empty line), engine/diag/signatures.ts (one failure per call; path mask).</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 6, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0084 Human intervention events
@@ -1081,18 +1119,20 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0050, FR-TRNS-0061, FR-TRNS-0077"
      implementation="Implemented">
   <title>Spawn efficiency, subtree totals and cross-thread reads</title>
-  <statement>extract SHALL give, per spawn, a row: child alias, prompt words of the spawn input, fork or context mode where recorded (codex `fork_context`, `fork_turns` [codex §7]; claude fork agents [claude §1]; otherwise not recorded), child first-call input and cached tokens, and child re-reads: files the child read that its parent read before the spawn ref, with count and first refs. Each thread row SHALL add subtree totals over the thread and all its descendants: tokens by class, model calls, tool calls, active time (FR-TRNS-0077). Per session, extract SHALL list files read by more than one thread (path, threads, reads; top_n with refs). Cut slots: spawn rows step 4; subtree totals uncut; cross-thread list refs step 6, items step 7. Each spawn row SHALL carry `parent_tokens_before`: the parent thread's cumulative tokens by class and per model up to and including the model call that issued the spawn, so a consumer can split the parent's cost into the segments between spawns; the segment after the last spawn is the parent total minus the last row's value. There SHALL be one row per spawn call, linked or not: `spawn_rows[] {ref, child, prompt_words?, mode?, first_call? {input, cache_read}, rereads {count, first_ref?, refs?}, parent_tokens_before?}`. `mode` SHALL be `fork` for a claude fork spawn and, for codex, the `fork_turns` value, else `fork_context` when that is true. `parent_tokens_before` SHALL be a per-model token list of the parent before the spawn. Thread rows SHALL carry `subtree {tokens?, model_calls?, tool_calls, active_s?}`; `cross_thread_reads[] {path, threads, threads_omitted?, reads, first_ref, last_ref, refs, omitted}` SHALL be ordered by thread count, then reads.</statement>
+  <statement>extract SHALL give, per spawn, a row: child alias, prompt words of the spawn input, fork or context mode where recorded (codex `fork_context`, `fork_turns` [codex §7]; claude fork agents [claude §1]; otherwise not recorded), child first-call input, cached and cache-write tokens and its context (FR-TRNS-0068), and child re-reads: files the child read that its parent read before the spawn ref, with count and first refs. Each thread row SHALL add subtree totals over the thread and all its descendants: tokens by class, model calls, tool calls, active time (FR-TRNS-0077). Per session, extract SHALL list files read in the native scope (FR-TRNS-0102) by more than one thread (path, threads, native reads; top_n with refs); a shell-heuristic or format read SHALL NOT make a file cross-thread. Cut slots: spawn rows step 4; subtree totals uncut; cross-thread list refs step 6, items step 7. Each spawn row SHALL carry `parent_tokens_before`: the parent thread's cumulative tokens by class and per model up to and including the model call that issued the spawn, so a consumer can split the parent's cost into the segments between spawns; the segment after the last spawn is the parent total minus the last row's value. There SHALL be one row per spawn call, linked or not: `spawn_rows[] {ref, child, prompt_words?, mode?, first_call? {input, cache_read}, rereads {count, first_ref?, refs?}, parent_tokens_before?}`. `mode` SHALL be `fork` for a claude fork spawn and, for codex, the `fork_turns` value, else `fork_context` when that is true. `parent_tokens_before` SHALL be a per-model token list of the parent before the spawn. Thread rows SHALL carry `subtree {tokens?, model_calls?, tool_calls, active_s?}`; `cross_thread_reads[] {path, threads, threads_omitted?, reads, first_ref, last_ref, refs, omitted}` SHALL be ordered by thread count, then reads. A child linked only through its sidecar (claude meta.json `toolUseId`, FR-TRNS-0050) SHALL fill the spawn row of that call. When spawn rows stay without a child while the sidecar switch is off and a thread is unlinked, an `unlinked_thread` warning SHALL name the switch, the row count and the first row ref.</statement>
   <rationale>Shows what delegation cost and where children repeat their parent's reading. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0085.AC1" ears="event" when="a child reads 5 files its parent read before spawning it" system="extract" shall="report 5 re-reads on that spawn row"/>
     <criteria id="FR-TRNS-0085.AC2" ears="event" when="main spawns s1 which spawns s2" system="extract" shall="include s2's tokens in s1's and main's subtree totals"/>
     <criteria id="FR-TRNS-0085.AC3" ears="event" when="a file is read by main and two subagents" system="extract" shall="list it with 3 threads"/>
+    <criteria id="FR-TRNS-0085.AC4" ears="event" when="an Agent call is rejected (its result names no agentId) and the child meta.json names the call in toolUseId" system="extract" shall="give the spawn row the child and its first call with include_subagent_meta, and without it a warning naming --include-subagent-meta"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/diag/delegation.ts, engine/analyzer.ts, engine/diagnostics-shape.ts, engine/overview.ts:threadRow.</implementationNotes>
+  <implementationNotes>Implemented: engine/diag/delegation.ts, engine/analyzer.ts, engine/diagnostics-shape.ts, engine/overview.ts:threadRow; engine/analyzer.ts (first call cache_write, context).</implementationNotes>
+  <notes>Amended 2026-12-08 (iterations 6 and 8, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 8, group D, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0086 Task ledger
@@ -1101,17 +1141,19 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0052"
      implementation="Implemented">
   <title>Todo and plan items over time</title>
-  <statement>Per thread, extract SHALL replay calls with role `plan` into a ledger: items created, completed, and open at the thread's end, with the status changes as a timeline (item, status, ref; top_n per thread). Snapshot-style tools (whole list per call, for example `TodoWrite`, `update_plan`, `manage_todo_list`) SHALL be diffed call to call; event-style tools (for example `TaskCreate`, `TaskUpdate`) SHALL be replayed per event. Stats SHALL give `ledger_items`, `ledger_completed`, `ledger_open_at_end`. Cut slots: timelines step 2 (to per-thread counts). `completed` SHALL count moves into status completed, complete or done (an item first seen completed counts); `open_at_end` SHALL exclude completed and dropped items (deleted, cancelled, canceled); snapshot items SHALL be keyed by id, else by text cut to 120 characters. Output SHALL be `diagnostics.ledger[alias] = {created, completed, open_at_end, timeline?}`, the timeline replaced by `events` (status-change count) at cut step 2.</statement>
+  <statement>Per thread, extract SHALL replay calls with role `plan` into a ledger: items created, completed, and open at the thread's end, with the status changes as a timeline (item, status, ref; top_n per thread). Snapshot-style tools (whole list per call, for example `TodoWrite`, `update_plan`, `manage_todo_list`) SHALL be diffed call to call; event-style tools (for example `TaskCreate`, `TaskUpdate`) SHALL be replayed per event. Stats SHALL give `ledger_items`, `ledger_completed`, `ledger_open_at_end`. Cut slots: timelines step 2 (to per-thread counts). `completed` SHALL count moves into status completed, complete or done (an item first seen completed counts); `open_at_end` SHALL exclude completed and dropped items (deleted, cancelled, canceled); snapshot items SHALL be keyed by id, else by text cut to 120 characters. Output SHALL be `diagnostics.ledger[alias] = {created, completed, open_at_end, timeline?}`, the timeline replaced by `events` (status-change count) at cut step 2. A `todos` value given as a JSON string of the list, and `merge` given as the string `true` or `false` (cursor), SHALL be read like the list and the boolean. Each ledger row SHALL add `items_at_end` and `completed_at_end` (the list after the thread's last plan call in the area, dropped items left out), `updates` (plan calls in the area) and `last_ref` (the last of them).</statement>
   <rationale>Shows whether the agent kept its task list and what it left open. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0086.AC1" ears="event" when="a thread's last TodoWrite lists 5 items, 3 completed" system="extract" shall="report 5 items, 3 completed and 2 open at end"/>
     <criteria id="FR-TRNS-0086.AC2" ears="event" when="a thread makes no plan-role call" system="extract" shall="omit its ledger"/>
+    <criteria id="FR-TRNS-0086.AC3" ears="event" when="a Cursor thread makes 5 TodoWrite calls whose todos are JSON strings and the last lists 7 items, none completed" system="extract" shall="report updates 5, items_at_end 7, completed_at_end 0, open_at_end 7 and last_ref at the fifth call"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/diag/ledger.ts, dialects/claude-facts.ts, dialects/codex-calls.ts, dialects/copilot-shared.ts, dialects/cursor-content.ts.</implementationNotes>
+  <implementationNotes>Implemented: engine/diag/ledger.ts, dialects/claude-facts.ts, dialects/codex-calls.ts, dialects/copilot-shared.ts, dialects/cursor-content.ts. Iteration 10: dialects/cursor-content.ts (todoItems), dialects/cursor-facts.ts (merge), engine/diag/ledger.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0087 Instruction-load timeline
@@ -1120,18 +1162,21 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0075, FR-TRNS-0082, FR-TRNS-0083"
      implementation="Implemented">
   <title>Instructions loaded per thread, when and at what size</title>
-  <statement>Per thread, extract SHALL list instruction loads in file order, each with kind, name or path, turn, ref and characters: `skill` and `rule` (FR-TRNS-0082); `agent_definition` (codex `multi_agent_role` developer messages [codex §8]; elsewhere not recorded); `hook_context` (claude `hook_additional_context` [claude §8]; VS Code hook parts with `systemMessage` [copilot S4 §9]; copilot CLI `hook.end` output [copilot S1 §9]; codex and cursor not recorded [codex §9, cursor §9]); and reads of paths whose `path_classes` item has `instruction` true, with the class as kind. It SHALL list duplicates (same kind and name loaded more than once in a thread, with count and refs) and the threads with no `hook_context` load where the format records hook context. Cut slots: timelines step 2 (to per-thread counts by kind); duplicates and no-context lists refs step 6, items step 7. Output SHALL be `diagnostics.instructions[alias] = {load_counts, duplicates, loads?, omitted_loads?}`, `loads` holding at most 500 per thread and dropped at cut step 2. Thread rows SHALL carry `hook_context` (boolean) and the session `no_hook_context`, both only where the format records hook context. In `event_refs`, `skill_load` SHALL be the only instruction-load kind. A load's characters SHALL come from the format, else the loading call's result, else 0; the codex `agent_definition` name SHALL be `multi_agent_role`.</statement>
+  <statement>Per thread, extract SHALL list instruction loads in file order, each with kind, name or path, turn, ref and characters: `skill` and `rule` (FR-TRNS-0082); `agent_definition` (codex `multi_agent_role` developer messages [codex §8]; elsewhere not recorded); `hook_context` (claude `hook_additional_context` [claude §8]; VS Code hook parts with `systemMessage` [copilot S4 §9]; copilot CLI `hook.end` output [copilot S1 §9]; codex and cursor not recorded [codex §9, cursor §9]); and reads of paths whose `path_classes` item has `instruction` true, with the class as kind. It SHALL list duplicates (same kind and name loaded more than once in a thread, with count and refs) and the threads with no `hook_context` load where the format records hook context. Cut slots: timelines step 2 (to per-thread counts by kind); duplicates and no-context lists refs step 6, items step 7. Output SHALL be `diagnostics.instructions[alias] = {load_counts, duplicates, loads?, omitted_loads?}`, `loads` holding at most 500 per thread and dropped at cut step 2. Thread rows SHALL carry `hook_context` (boolean) and the session `no_hook_context`, both only where the format records hook context. In `event_refs`, `skill_load` SHALL be the only instruction-load kind. A load's characters SHALL come from the format, else the loading call's result, else 0; the codex `agent_definition` name SHALL be `multi_agent_role`. Loads SHALL be native only: a shell-heuristic read of an instruction file SHALL NOT be a load and SHALL be counted per thread in `shell_reads`. One format record that names several rule files (a Claude `instructions` attachment) SHALL be one rule load, its characters summed. Each thread SHALL carry `loads_total`, the sum of `load_counts`. A copilot CLI `hook.end` SHALL be a `hook_context` load only when its output is a non-empty string or carries a non-empty `additionalContext`.</statement>
   <rationale>Shows which instructions each thread actually received, in what order and at what size, and which threads received none. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0087.AC1" ears="event" when="a subagent loads skill x twice" system="extract" shall="list skill x under duplicates with count 2"/>
     <criteria id="FR-TRNS-0087.AC2" ears="event" when="a Claude subagent thread has no hook_additional_context record" system="extract" shall="list it among threads with no hook context"/>
     <criteria id="FR-TRNS-0087.AC3" ears="event" when="path_classes marks `**/workflows/**` as instruction class workflow and a thread reads workflows/a.md" system="extract" shall="list a workflow load with its characters"/>
+    <criteria id="FR-TRNS-0087.AC4" ears="event" when="a Claude instructions attachment names CLAUDE.md and AGENTS.md and a Bash call runs cat skills/x/SKILL.md" system="extract" shall="list one rule load with both files' characters, give loads_total 1 and shell_reads 1"/>
+    <criteria id="FR-TRNS-0087.AC5" ears="event" when="a copilot CLI hook.end output holds a permission decision and no additionalContext" system="extract" shall="list no hook_context load for it"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/instructions.ts, engine/diag/index.ts, engine/diagnostics-shape.ts (under the default table a skill or rule file read is one load; per-thread `duplicates` and `no_hook_context` are the first top_n, the rest counted in `diagnostics.omitted_items` as `instruction_duplicates` and `no_hook_context`).</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 8, AI-authored, pending approval): native loads only, one load per attachment, loads_total, shell_reads, copilot CLI additionalContext; see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0088 Outcome
@@ -1159,17 +1204,19 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0068"
      implementation="Implemented">
   <title>Per-call cache-read share and cache drops</title>
-  <statement>For each model call with recorded cache data (claude, codex [claude §5, codex §5]), the engine SHALL compute the cache-read share = cache_read ÷ (input + cache_read + cache_write). Thread rows SHALL carry the mean share; per session, extract SHALL list the top_n calls whose cache_read fell below the previous call of the same thread, with both refs, the drop, and a model change or compaction between them when one occurred. Other agents SHALL report cache reuse not recorded. Cut slots: refs step 6, items step 7. For a claude call with several own requests, share and drops SHALL use the last own request, advisor sub-calls excluded. Thread rows SHALL carry `cache_read_share`, the mean over in-area calls to 4 decimals. Drops SHALL be `cache_drops[] {ref, prev_ref, drop, cause?: model_change|compaction}`, model change winning when both occurred, the rest counted in `omitted_items.cache_drops`.</statement>
+  <statement>For each model call with recorded cache data (claude, codex [claude §5, codex §5]), the engine SHALL compute the cache-read share = cache_read ÷ (input + cache_read + cache_write). Thread rows SHALL carry the mean share; per session, extract SHALL list the top_n calls whose cache_read fell below the previous call of the same thread, with both refs, the drop, and a model change or compaction between them when one occurred. Other agents SHALL report cache reuse not recorded. Cut slots: refs step 6, items step 7. For a claude call with several own requests, share and drops SHALL use the last own request, advisor sub-calls excluded. Thread rows SHALL carry `cache_read_share`, the mean over in-area calls to 4 decimals. Drops SHALL be `cache_drops[] {ref, prev_ref, drop, cause?: model_change|compaction}`, model change winning when both occurred, the rest counted in `omitted_items.cache_drops`. Per session, diagnostics SHALL give `cache_share {calls, mean}`: the in-area calls with a share and the mean of their shares over every thread, to 4 decimals.</statement>
   <rationale>A cache drop re-bills context as uncached input; refs point at where it happened. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0089.AC1" ears="event" when="a Claude call reads 900 cached tokens of 1,000 total input" system="the engine" shall="compute share 0.9"/>
     <criteria id="FR-TRNS-0089.AC2" ears="event" when="cache_read falls from 200,000 to 10,000 after a model change" system="extract" shall="list the drop with both refs and the model change"/>
+    <criteria id="FR-TRNS-0089.AC3" ears="event" when="two threads hold three calls with shares 0.9, 0.8 and 1.0" system="extract" shall="give diagnostics cache_share calls 3 and mean 0.9"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/cache.ts, dialects/claude-facts.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 8, group D, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ## Artifacts, Skills, Hooks
@@ -1180,18 +1227,21 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0081"
      implementation="Implemented">
   <title>Artifacts found from tools, patches, hints and shell commands</title>
-  <statement>The engine SHALL detect file paths, URLs and search queries touched by an entry from: native tool inputs (method `native`); patch headers in apply-patch inputs (method `patch`); hints the format provides, namely Claude `bashEditDiff.changedFiles`, Codex `parsed_cmd` and `FileChange.changes`, Copilot `shellToolInfo.possiblePaths` and `hasWriteFileRedirection` (method `format`) [claude §7, codex §7, copilot S1 §7]; and shell command parsing (method `shell-heuristic`, FR-TRNS-0081). For codex, operations run inside code-mode `exec` appear only as `item_completed` items (CommandExecution, FileChange, McpToolCall, WebSearch) [codex §2, §7; oracle-qa]; those items SHALL be artifact sources, and an item and a direct call for one operation SHALL both be listed, each with its layer. Each artifact SHALL carry its method; one artifact found by several methods SHALL list each. URLs SHALL be recorded and never fetched. Hints SHALL map: Claude `bashEditDiff.changedFiles` → edit; codex `parsed_cmd` read, search, list_files → read, search, list; codex `FileChange` add → create, delete → delete, else edit, `move_path` → move plus create; Copilot `possiblePaths` → write when `hasWriteFileRedirection`, else read. Patch headers SHALL map Add File → create, Update File → edit, Delete File → delete, Move to → move plus create. An item that repeats a direct call SHALL add only the artifacts the call lacked.</statement>
+  <statement>The engine SHALL detect file paths, URLs and search queries touched by an entry from: native tool inputs (method `native`); patch headers in apply-patch inputs (method `patch`); hints the format provides, namely Claude `bashEditDiff.changedFiles`, Codex `parsed_cmd` and `FileChange.changes`, Copilot `shellToolInfo.possiblePaths` and `hasWriteFileRedirection` (method `format`) [claude §7, codex §7, copilot S1 §7]; and shell command parsing (method `shell-heuristic`, FR-TRNS-0081). For codex, operations run inside code-mode `exec` appear only as `item_completed` items (CommandExecution, FileChange, McpToolCall, WebSearch) [codex §2, §7; oracle-qa]; those items SHALL be artifact sources, and an item and a direct call for one operation SHALL both be listed, each with its layer. Each artifact SHALL carry its method; one artifact found by several methods SHALL list each. URLs SHALL be recorded and never fetched. Hints SHALL map: Claude `bashEditDiff.changedFiles` → edit; codex `parsed_cmd` read, search, list_files → read, search, list; codex `FileChange` add → create, delete → delete, else edit, `move_path` → move plus create; Copilot `possiblePaths` → write when `hasWriteFileRedirection`, else read. Patch headers SHALL map Add File → create, Update File → edit, Delete File → delete, Move to → move plus create. An item that repeats a direct call SHALL add only the artifacts the call lacked. In addition, the engine SHALL sweep every string field of each entry that holds a tool call or a tool result with regular expressions for path-like tokens (absolute, `~/`, `./`, `../`, relative with a `/` and an extension, known file names), URLs (http, https, file, git@) and, for search tools, the query; each result SHALL be a candidate artifact with method `regex-heuristic` and source `input` (under an input-like key: input, arguments, args, params, command, script, code, patch) or `output`, listed once per entry. Candidates SHALL be reported apart (`aggregates.candidates`, `stats.candidates`, facet `method` value `regex-heuristic`) and SHALL NOT be added to any exact file, web, tool, native, format, patch or shell-heuristic count. A token holding an unresolved shell variable SHALL be left out. The regex sweep SHALL read only strings under input-like keys (source input) and, on a result entry, under result-like keys (content, output, result, stdout, stderr, toolUseResult, aggregated_output, resultDetails, error, text; source output), never record envelope fields; it SHALL drop device files and interpreter launchers (`/dev/null`, `/dev/stdout`, `/dev/stderr`, `/dev/stdin`, `/dev/tty`, `/usr/bin/env`, `/bin/sh`, `/bin/bash`, `/bin/zsh`) and SHALL skip encoded binary (a string of 256 or more base64 characters, or a base64 data URI). Distinct candidates past the per-scope cap SHALL be counted once each in `candidates_untracked`.</statement>
   <rationale>User: AI reads and writes through scripts and shells, so heuristics are needed. Inferred: the method label, so the consumer can tell exact from heuristic (the consumer skill warns that regex read lists undercount), and the Codex item layer. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0080.AC1" ears="event" when="a Claude Bash result lists a file in bashEditDiff.changedFiles" system="the engine" shall="report an edit of that file with method format"/>
     <criteria id="FR-TRNS-0080.AC2" ears="event" when="a Codex apply_patch input holds an Update File header for src/a.ts" system="the engine" shall="report an edit of src/a.ts with method patch"/>
     <criteria id="FR-TRNS-0080.AC3" ears="event" when="a command contains a curl URL" system="the transcript command" shall="record the URL and open no network connection"/>
+    <criteria id="FR-TRNS-0080.AC4" ears="event" when="a python script body in a Bash input names /tmp/w/a.txt" system="the engine" shall="report a candidate file /tmp/w/a.txt with method regex-heuristic and source input, and leave the exact file counts unchanged"/>
+    <criteria id="FR-TRNS-0080.AC5" ears="event" when="a Claude tool result record has cwd /w/repo and content naming /w/repo/a.ts" system="extract" shall="list /w/repo/a.ts as an output candidate and not /w/repo"/>
   </acceptance>
-  <implementationNotes>Implemented: heuristics/artifacts.ts, dialects/claude-facts.ts, dialects/codex-items.ts, dialects/copilot-shared.ts, engine/analyzer.ts.</implementationNotes>
+  <implementationNotes>Implemented: heuristics/artifacts.ts, heuristics/candidates.ts (regex sweep), engine/aggregates.ts, engine/collect.ts, dialects/claude-facts.ts, dialects/codex-items.ts, dialects/copilot-shared.ts, engine/analyzer.ts; heuristics/candidates.ts, engine/aggregates.ts (distinct untracked).</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 6, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0081 Shell heuristics
@@ -1200,10 +1250,10 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      implementation="Implemented">
   <title>Shell command parsing for artifacts</title>
-  <statement>For every shell command input (Claude Bash `command`, Codex `exec_command` `cmd`, Copilot `bash` `command`, VS Code terminal `commandLine.original`, Cursor Shell `command`) [claude §7, codex §7, copilot S1 §2, S4 §7, cursor §7], the engine SHALL split the command at pipes, `;`, `&&`, `||` and heredoc bodies and SHALL detect: reads (cat, head, tail, nl, `sed` without `-i`); searches and listings (rg, grep, find, ls path arguments); writes (`>`, `>>`, tee); edits (`sed -i`); copy, move, delete, create (cp, mv, rm, mkdir); files opened by python or node one-liners; URLs (curl, wget, any `http(s)://` token); git operations, recorded as `git <subcommand>` with their path arguments. Codex code-mode `exec` input is JavaScript and SHALL NOT be shell-parsed. An unparseable command SHALL yield no artifacts and no warning. `>>`, `&>>` and `tee -a` SHALL give op `append`, and `<` a read. `append` SHALL count in `stats.file_writes`, `distinct_files` and the file-op facets, not in rewritten files or outcome. Verbs SHALL be data: reads cat, head, tail, nl, less, more, bat, tac, wc, sed, awk (`sed -i` = edit); searches rg, grep, egrep, fgrep, ag, ack, find (patterns as `query` artifacts, `rg --files` = list); listings ls, tree; cp → copy, mv → move (destination = create); rm, rmdir, unlink → delete; mkdir, touch → create; curl or wget output → write. Commands SHALL also split at `|&`, `&` and newlines; `bash|sh|zsh -c` strings SHALL be parsed again up to depth 3; wrappers (sudo, env, time, timeout) SHALL be skipped; paths with an unresolved `$var` and null devices SHALL be ignored. Git paths SHALL take the op of the subcommand (rm delete, mv move, restore or checkout write, diff, log, show, blame read; others none).</statement>
+  <statement>For every shell command input (Claude Bash `command`, Codex `exec_command` `cmd`, Copilot `bash` `command`, VS Code terminal `commandLine.original`, Cursor Shell `command`) [claude §7, codex §7, copilot S1 §2, S4 §7, cursor §7], the engine SHALL split the command at pipes, `;`, `&&`, `||` and heredoc bodies and SHALL detect: reads (cat, head, tail, nl, `sed` without `-i`); searches and listings (rg, grep, find, ls path arguments); writes (`>`, `>>`, tee); edits (`sed -i`); copy, move, delete, create (cp, mv, rm, mkdir); files opened by python or node one-liners; URLs (curl, wget, any `http(s)://` token); git operations, recorded as `git <subcommand>` with their path arguments. Codex code-mode `exec` input is JavaScript and SHALL NOT be shell-parsed; the shell string of a Codex `CommandExecution` item that repeats no direct `exec_command` call (the last element of its `command` argv) SHALL be parsed instead, at the item layer. An unparseable command SHALL yield no artifacts and no warning. `>>`, `&>>` and `tee -a` SHALL give op `append`, and `<` a read. `append` SHALL count in `stats.all_methods.file_writes`, `distinct_files` and the file-op facets, not in rewritten files, the shell file scope (FR-TRNS-0102, listed in `shell.by_source` only) or outcome. Verbs SHALL be data: reads cat, head, tail, nl, less, more, bat, tac, wc, sed, awk (`sed -i` = edit); searches rg, grep, egrep, fgrep, ag, ack, find (patterns as `query` artifacts, `rg --files` = list); listings ls, tree; cp → copy, mv → move (destination = create); rm, rmdir, unlink → delete; mkdir, touch → create; curl or wget output → write. Commands SHALL also split at `|&`, `&` and newlines; `bash|sh|zsh -c` strings SHALL be parsed again up to depth 3; wrappers (sudo, env, time, timeout) SHALL be skipped; paths with an unresolved `$var` and null devices SHALL be ignored. Git paths SHALL take the op of the subcommand (rm delete, mv move, restore or checkout write, diff, log, show, blame read; others none). Each shell-heuristic file artifact SHALL carry `via`, its source: the verb, `sed -i`, `tee -a` or the redirect (`>`, `>>`, `<`).</statement>
   <rationale>Codex has no read tool and only about 22% of exec calls carry `parsed_cmd` [codex §7]; this user's Claude sessions search via Bash, not Grep [claude §7]. The verb list is data the test loop may extend. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0081.AC1" ears="event" when="a command is `sed -n 1,80p docs/A.md | head`" system="the engine" shall="report a read of docs/A.md with method shell-heuristic"/>
@@ -1211,6 +1261,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0081.AC3" ears="event" when="a command is `git add src/a.ts`" system="the engine" shall="record git add with path src/a.ts"/>
   </acceptance>
   <implementationNotes>Implemented: heuristics/shell.ts, tables/shell.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 8, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0082 Skills and rules
@@ -1278,17 +1329,19 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-08"
      depends="FR-TRNS-0039, FR-TRNS-0090"
      implementation="Implemented">
   <title>dig returns rendered entries within a budget</title>
-  <statement>dig SHALL return the entries of the area in area-item order, physical order within each item, each with ref, type, enrichment and its fields after the level's exclude list and large-field rules, plus `warnings`. Output SHALL stop between entries before `budget_bytes` (default 32000) would be exceeded; the first entry SHALL always be returned whole, even alone over budget, and no field SHALL be cut at level `full`. When output stops early, the result SHALL carry `next`: the area that continues from the first entry not returned. The dig result SHALL be `{entries, omitted, missing, next?, warnings}`, each entry `{ref, type, role?, pair?, tool?, artifacts?, copied?, copied_unowned?, persisted_output?, record}`. An entry the second pass cannot re-read SHALL be left out with one `anomaly` warning.</statement>
-  <rationale>Full means no truncation (user-given), so the budget can only cut between entries. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
+  <statement>dig SHALL return the entries of the area in area-item order, physical order within each item, each with ref, type, enrichment and its fields after the level's exclude list and large-field rules, plus `warnings`. Output SHALL stop between entries before `budget_bytes` (default 28000) would be exceeded; the first entry SHALL always be returned and no field SHALL be cut beyond the level's rules. A first entry that alone exceeds `budget_bytes` at any level SHALL be paged: entry part `part` (default 1) carries `part` = `{n, of}` and a `record` that maps leaf paths to values in document order, a string too long for one part split into slices whose key names the character range; the parts SHALL depend only on the entry, the level options and `budget_bytes`, so a call with the same options and `next` with `next_part` continues; while parts remain, `next` SHALL name the area from that entry and `next_part` the following part; the last part SHALL set `next` to the following entry. A `part` past the last SHALL return the last part with an `anomaly` warning. A position that is not the file line (codex ordinal, VS Code request index) SHALL add `file_line` = `<file name>:L<1-based line>` to the entry. When output stops early, the result SHALL carry `next`: the area that continues from the first entry not returned. The dig result SHALL be `{entries, omitted, missing, next?, next_part?, warnings}`, each entry `{ref, type, role?, pair?, tool?, artifacts?, copied?, copied_unowned?, persisted_output?, part?, record}`. An entry the second pass cannot re-read SHALL be left out with one `anomaly` warning.</statement>
+  <rationale>Full means no truncation (user-given), so the budget can only cut between entries; an entry over the budget is paged, not cut (user: "We still don't cut, but instead we allow to paginate"). Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0091.AC1" ears="event" when="area main:1-500 renders to 120 KB at truncated" system="dig" shall="return entries up to the budget and next starting at the first entry left out"/>
-    <criteria id="FR-TRNS-0091.AC2" ears="event" when="one entry alone renders to 80 KB at full" system="dig" shall="return that entry whole and set next to the following entry"/>
+    <criteria id="FR-TRNS-0091.AC2" ears="event" when="one entry alone renders to 80 KB at full with budget_bytes 28000" system="dig" shall="return part 1 of 3 or more parts with next naming that entry and next_part 2; the calls with part 2 to the last return every character of the entry, and the last sets next to the following entry"/>
+    <criteria id="FR-TRNS-0091.AC3" ears="event" when="truncate_words and large_chars are large enough that the first entry at level truncated is 60 KB" system="dig" shall="return part 1 at or under 28,000 bytes"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/dig-emit.ts, engine/dig-index.ts, engine/area.ts:nextArea, dig.ts.</implementationNotes>
+  <implementationNotes>Implemented: engine/dig-emit.ts, engine/dig-index.ts, engine/area.ts:nextArea, dig.ts; engine/dig-emit.ts (entry parts, file_line), engine/entry-parts.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iterations 6 and 8, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0092 Area grammar
@@ -1431,6 +1484,192 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
   <implementationNotes>Implemented: errors.ts, index.ts:checkInput, session/resolve.ts, engine/area.ts, engine/area-match.ts, probes.ts, types.ts:WarningCode.</implementationNotes>
 </req>
 
+## Output Ceiling and Token Leaders
+
+### FR-TRNS-0100 Output ceiling
+<req id="FR-TRNS-0100" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="business"
+     source="Inferred"
+     priority="Must" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-08"
+     depends="FR-TRNS-0065, FR-TRNS-0071, FR-TRNS-0091, FR-TRNS-0096"
+     implementation="Implemented">
+  <title>No output over 28,000 bytes</title>
+  <statement>Every output of extract, dig, lookup and of each help topic SHALL be at or under 28,000 bytes of compact JSON, apart from the warnings a call cannot drop. A `budget_bytes` above 28000 SHALL be lowered to 28000 with a `budget_clamped` warning. extract, when its cut result is still over the budget, SHALL page whole units out and name, in `cut`, a call that shows each page: first whole sections when the call selected several (largest first, each reached by a call of that section alone), then thread rows (pages of thread aliases, `--sections threads --area <aliases>`), then per-thread maps inside diagnostics (pages of thread aliases), then a lone section left with narrower calls. No content SHALL be lost: following the calls named in `cut` SHALL reach every item the call would show without a budget. extract SHALL take `offset`: given, every list of aggregates and every list of measures in diagnostics shows at most `top_n` items from item `offset` on (page mode), the section carries `offset`, and while items follow, `cut` SHALL name the call of the next page. The item cut of a list (FR-TRNS-0071 steps 7 and 9) SHALL name the page call that continues after the items shown. A narrower call SHALL be a smaller `top_n` for a lone section (list sections in page mode, from `offset` 0 when the call gave none), or one call per half of the covered threads for a cut named by the current call; a call that shows what the current call shows, the first page of the same `top_n` included, SHALL never be named. A page call SHALL keep the call's area and, for list sections, its offset. lookup SHALL keep matches with snippets while they fit, then the refs of further matches in `more_refs`, then count the rest in `unshown`; lookup SHALL skip the first `offset` matches (default 0) and, while matches follow the shown ones, SHALL give `next_offset`, the offset of the call that continues. The help topic of schemas SHALL be split into `schemas` (extract), `schemas-diagnostics` (the diagnostics section) and `schemas-dig-lookup` so each stays under the ceiling; the default path class table and the probe rules SHALL be served by the help topics `path-classes` and `probes`, and the default help SHALL stay under 15,000 characters. A page call SHALL never name the call that names it.</statement>
+  <rationale>User: every tool output stays at or under 28,000 characters by design; the harness moves a longer output to a file and the reader sees 2 KB. Bytes are never fewer than characters, so a byte ceiling holds the character rule. User: "We still don't cut, but instead we allow to paginate." Inferred: the paging order, the field names, `offset` page mode and the topic split.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0100.AC1" ears="event" when="extract runs with no options on a session of 98 threads whose cut result is 168 KB" system="extract" shall="return at most 28,000 bytes with overflowed true and cut entries naming the calls for the sections paged out"/>
+    <criteria id="FR-TRNS-0100.AC2" ears="event" when="extract --sections threads runs on that session" system="extract" shall="return the thread rows that fit and one cut entry per page of the rest, each with a threads call whose area lists the page's aliases"/>
+    <criteria id="FR-TRNS-0100.AC3" ears="event" when="a call passes budget_bytes 90000" system="extract or dig" shall="use 28000 and add a budget_clamped warning"/>
+    <criteria id="FR-TRNS-0100.AC4" ears="event" when="lookup finds 800 matches with max_matches 2000" system="lookup" shall="return at most 28,000 bytes: snippets first, then more_refs, then unshown, adding up to 800"/>
+    <criteria id="FR-TRNS-0100.AC5" ears="unwanted" if="a lone selected section stays over the budget after its rows and per-thread maps are paged" system="extract" shall="drop that section and name narrower calls that show it between them"/>
+    <criteria id="FR-TRNS-0100.AC6" ears="event" when="extract --sections aggregates --top-n 40 --offset 0 runs on a session of 150 read files" system="extract" shall="show 40 files and name the call with offset 40; following the next-page calls reaches all 150 files in 4 calls"/>
+    <criteria id="FR-TRNS-0100.AC7" ears="event" when="lookup finds 70 matches with max_matches 20" system="lookup" shall="give next_offset 20; the calls with each next_offset return all 70 matches in 4 calls"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/page.ts (narrower, pageCalls), engine/budget.ts (pageEntries, continuation), engine/overview-agg.ts and engine/diagnostics-shape.ts (page mode), extract.ts, dig.ts, engine/dig-emit.ts, lookup.ts (offset, next_offset), index.ts (schemas topics), help-content.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 8, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
+</req>
+
+### FR-TRNS-0101 Token leaders and phases
+<req id="FR-TRNS-0101" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="business"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-08"
+     depends="FR-TRNS-0061, FR-TRNS-0062, FR-TRNS-0068, FR-TRNS-0070, FR-TRNS-0085"
+     implementation="Implemented">
+  <title>Where the tokens went: main versus subagents, largest threads, phases</title>
+  <statement>Over the threads of the call's area, `stats.token_split` SHALL give the token total (input + cache_read + cache_write + output; reasoning is inside output), the main and subagents totals and shares, the largest thread (alias, total, share, peak context) and up to 3 subagent threads with the most tokens. When the main thread is in the area, `diagnostics.phases` SHALL give one row per main-thread prompt record (phase number from 1, the prompt's ref, tokens, share of the area total), a prompt inside a running turn starting a phase too, plus phase 0 before the first prompt when it holds tokens; the tokens of a row SHALL be its own model calls (a call belongs to the phase where its usage is recorded) plus every subagent spawned in it with its descendants, a child of main with no spawning call counting in the phase of its creation time (else its first record time); and the largest row. Rows SHALL be `{phase, ref, tokens, share}`. Shares SHALL be rounded to 4 decimals. Both SHALL be absent when no thread in the area recorded tokens (FR-TRNS-0070).</statement>
+  <rationale>Diagnosing a harness starts with where tokens went: which thread, which user request and its delegated work. One call answers it instead of summing per-thread rows. Inferred: the shape, the top-3 limit and the rounding.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0101.AC1" ears="event" when="main holds 75 of 100 tokens and two subagents 20 and 5" system="extract" shall="give main_share 0.75, subagents_share 0.25, largest main and top_subagents in order 20, 5"/>
+    <criteria id="FR-TRNS-0101.AC2" ears="event" when="turn 1 of main spends 10 tokens and spawns a subagent whose subtree spends 70, and turn 2 spends 20" system="extract" shall="give phase rows 80 (share 0.8) and 20 (share 0.2), largest turn 1"/>
+    <criteria id="FR-TRNS-0101.AC4" ears="event" when="a codex main thread's prompt 4 and prompt 5 fall in one turn, and a guardian child created before the first prompt has no spawning call" system="extract" shall="give phases 4 and 5 their own rows and count the child in phase 0"/>
+    <criteria id="FR-TRNS-0101.AC3" ears="event" when="agent is cursor" system="extract" shall="leave out token_split and phases"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/leaders.ts (phasesOf by prompt), engine/thread-data.ts (promptPhases), engine/analyzer.ts, engine/overview.ts, output-types.ts, schemas.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 8 group B, AI-authored, pending approval): see CHANGES.md.</notes>
+</req>
+
+### FR-TRNS-0102 File scopes
+
+<req id="FR-TRNS-0102" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="business"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-08"
+     depends="FR-TRNS-0063, FR-TRNS-0074, FR-TRNS-0080, FR-TRNS-0081, FR-TRNS-0085"
+     implementation="Implemented">
+  <title>File counts per scope next to the all-method totals</title>
+  <statement>Over the call's area, `stats.file_scopes` SHALL count file operations per scope: `native` (the agent's own file tools, plus the Codex `CommandExecution` parsed_cmd and `FileChange` items), `format`, `patch` and `shell` (shell-heuristic), each with `reads` and `distinct_read`, `written` and `distinct_written` (write, append, edit and create; a shell-heuristic create, which is mkdir, touch, cp or mv, and a directory token `.`, `..` or a path ending in a separator are no written file; in the `shell` scope only the file operands named below, no append), `deleted` (distinct paths) and `most_read {count, files_at_max, paths}` (at most 3 paths, ties in first-seen order). Every scope SHALL be given, a scope with no operation as zeros. `native` SHALL add `cross_thread_reads` (distinct paths read natively by more than one thread) and, when subagent threads are in the area with the main thread, `subagents_distinct_written` (native and patch scopes) and `subagents_written_also_by_main`. `file_scopes.distinct_written_any` SHALL count distinct written paths over every scope. Each Codex parsed_cmd read entry SHALL count once, also when one command lists the same path twice. `aggregates` SHALL list files per `<scope>:<group>` (groups read, written, deleted) as `{path, count, ops?, threads?, refs}` ranked by count and cut like the other aggregate lists; `ops` SHALL name the operations of a written file and `threads` the threads that read it when more than one. `facets` SHALL add `fetch_host` (hosts of URLs of fetch and search tools) and `shell_host` (hosts of shell-heuristic URLs) next to `web_host`, each host counted once per call; `shell_host` SHALL fold values beyond the first 20 (or `top_n` when smaller) into `other`. The all-method totals SHALL be `stats.all_methods {file_reads, file_writes, file_edits, file_deletes, distinct_files}` (FR-TRNS-0074), given after `file_scopes`. The `shell` scope SHALL count only file operands: reads by cat, head, tail, nl, less, more, bat, tac and `sed` without `-i`; writes by `>` and tee without `-a`; edits by `sed -i`; deletes by rm; an operand counts only when it holds no glob character, is no directory token and has a file extension or is an absolute or home path. Appends (`>>`, `tee -a`), wc and awk operands, interpreter one-liner paths, fetch outputs and git paths SHALL stay out of the shell scope; they stay in the all-method totals and the file lists. `shell.by_source` SHALL give `{ops, distinct}` per source group: `cat|head|tail`, `sed -n`, `nl|less|more|bat|tac`, `>`, `tee`, `sed -i`, and `>>|tee -a` (appends, listed only there).</statement>
+  <rationale>A native-only count and a mixed count next to each other were read as one: answers took the shell-inflated total. Separate scopes answer "what did the agent read with its read tool" and "what did the shell touch" without merging guesses into exact counts. Inferred: the scope names, the native tool list for Codex, the written-group rule and the field names.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0102.AC1" ears="event" when="a thread reads a.md with Read twice and with cat once" system="extract" shall="give native reads 2, distinct_read 1 and shell reads 1, while all_methods.file_reads is 3"/>
+    <criteria id="FR-TRNS-0102.AC2" ears="event" when="a Codex CommandExecution item lists parsed_cmd read a.md twice and an ImageView item reads shot.png" system="extract" shall="give native reads 2, distinct_read 1 and format reads 1"/>
+    <criteria id="FR-TRNS-0102.AC3" ears="event" when="main and a subagent both Read a.md and only the subagent reads b.md with cat" system="extract" shall="give native cross_thread_reads 1 and list only a.md under diagnostics cross_thread_reads"/>
+    <criteria id="FR-TRNS-0102.AC4" ears="event" when="a Bash call runs mkdir d and writes out.txt with a redirect" system="extract" shall="list out.txt under aggregates file_scopes shell:written and not d"/>
+    <criteria id="FR-TRNS-0102.AC5" ears="event" when="WebFetch fetches https://a.test/x and a Bash command holds https://b.test/y" system="extract" shall="give facet fetch_host a.test 1, shell_host b.test 1 and web_host both"/>
+    <criteria id="FR-TRNS-0102.AC6" ears="event" when="a Bash command runs `cat a.md; wc -l b.md; echo x &gt;&gt; l.log; echo y &gt; w.txt`" system="extract" shall="give shell distinct_read 1 and distinct_written 1, and by_source `cat|head|tail` 1, `&gt;&gt;|tee -a` 1 and `&gt;` 1"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/aggregates.ts (scopeOf, groupOf, scoped), engine/file-scopes.ts, engine/collect.ts, engine/overview-agg.ts, engine/overview-stats.ts, engine/stats.ts (fetch_host, shell_host), engine/diag/delegation.ts (native cross-thread reads), dialects/codex-items.ts (parsed_cmd multiplicity), tables/codex.ts (nativeFormatTools), output-types.ts, schemas.ts, help-content.ts. Iteration 10: heuristics/shell.ts (via, countedShellOp, shellSourceOf), engine/aggregates.ts (shellSources), engine/overview-stats.ts (all_methods).</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
+</req>
+
+### FR-TRNS-0108 Highest repeat count below the threshold
+
+<req id="FR-TRNS-0108" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-08"
+     depends="FR-TRNS-0078"
+     implementation="Implemented">
+  <title>Highest identical-call count when no call repeats</title>
+  <statement>When no call in the area repeats (FR-TRNS-0078 (a) lists none), extract SHALL give `diagnostics.repeat_max` = `{count: 1, below_threshold: true, tool, thread, first_ref}` naming the first call with a recorded input in processing order; it SHALL be absent when a repeat is listed. A call whose input is not recorded (a copilot VS Code tool part joined to no `toolCallRounds` call and holding no `rawInput`) SHALL have no identity key and SHALL NOT count toward identical calls. A copilot VS Code tool part SHALL be joined to its round call by call id, else, per tool name in order, when that tool has as many unjoined parts as unjoined calls, part and round names compared without the `copilot_` prefix, case and separators and with the renamed tools mapped (`findTextInFiles` = `grep_search`, `findFiles` = `file_search`, `listDirectory` = `list_dir`, `replaceString` = `replace_string_in_file`, `multiReplaceString` = `multi_replace_string_in_file`, `searchCodebase` = `semantic_search`).</statement>
+  <rationale>Asked for the highest repeat count, an answer with no repeats gave the count without the tool, thread or ref; the first call is the stable pick among equal counts. An empty input key made every unjoined VS Code part of a tool look identical. Per-tool joining recovers arguments when the round total differs from the part total.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0108.AC1" ears="event" when="a session has 7 calls with 7 different inputs, the first a Read at main:20" system="extract" shall="give repeat_max {count 1, below_threshold true, tool Read, thread main, first_ref main:20} and an empty repeated_calls"/>
+    <criteria id="FR-TRNS-0108.AC2" ears="event" when="a VS Code request has 6 copilot_readFile parts joined to no round call and no rawInput" system="extract" shall="list no repeated call for them"/>
+    <criteria id="FR-TRNS-0108.AC3" ears="event" when="a VS Code request has 2 copilot_readFile parts and 1 copilot_findTextInFiles part against round calls read_file x2, grep_search x1 and run_in_terminal x1" system="extract" shall="give each part the arguments of its round call in order"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/diag/repetition.ts (firstCall), engine/diagnostics-shape.ts (repeat_max), dialects/copilot-vscode-facts.ts (reqInfo per-tool join, ROUND_NAME, inputKey).</implementationNotes>
+</req>
+
+### FR-TRNS-0109 Not-recorded fields named, never 0
+
+<req id="FR-TRNS-0109" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="business"
+     source="Inferred"
+     priority="Must" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-08"
+     depends="FR-TRNS-0070, FR-TRNS-0073, FR-TRNS-0079"
+     implementation="Implemented">
+  <title>Fields a format lacks are absent and named</title>
+  <statement>A field the format does not record SHALL be absent, never 0, an empty list or a hash, and a `not_recorded` warning SHALL name it: the `per_call_failures` warning SHALL name `failure_signatures`, `failure_runs` and the failed counts; the `hook_context` warning SHALL name `hook_context`, `no_hook_context` and hook-context loads; copilot CLI subagent thread rows SHALL have no `turns` (no turn event names an agent), with a `subagent_turns` warning. `failure_signatures` SHALL hold call failures only. Turn-level error signatures (tool `turn`, codex and cursor turn ends, FR-TRNS-0079) SHALL be listed apart in `turn_failure_signatures`, present only when one was found, with `omitted_items.turn_failure_signatures`. A copilot VS Code request with `errorDetails` SHALL give no signature. `stats.not_recorded` and `diagnostics.not_recorded` SHALL map each failure field left out to its reason (stats: `failed_calls`, `failure_runs`, `facets.failed_tool`; diagnostics: `failure_runs`, `failure_signatures`, `event_refs.failed_call`), so a reader answers not recorded, never 0 or none. A format that records call failures for some tool kinds only SHALL give `diagnostics.failures_recorded_for {tool_kinds, calls, failed}` over the area; there `failure_runs` SHALL be absent, and `failure_signatures` SHALL be listed (an empty list meaning none of those calls failed) when at least one such call is in the area, else absent together with `event_refs.failed_call` and the `failed_tool` facet.</statement>
+  <rationale>Answers gave a 0 or "none" where the format records nothing (copilot CLI subagent turns, Cursor failure signatures) and gave turn-level errors (a cursor user abort, a VS Code cancel) as tool-failure signatures. An absent field named in a warning reads as "not recorded"; an absent field not named reads as cut or paged.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0109.AC1" ears="event" when="a Cursor session without SQLite has 10 turn ends with error User aborted request" system="extract" shall="give no failure_signatures, a turn_failure_signatures item `turn: User aborted request` with count 10, and a per_call_failures warning naming failure_signatures"/>
+    <criteria id="FR-TRNS-0109.AC2" ears="event" when="a copilot CLI session has one explore subagent" system="extract" shall="give its thread row no turns and add a subagent_turns not_recorded warning"/>
+    <criteria id="FR-TRNS-0109.AC3" ears="event" when="a VS Code request is canceled with errorDetails Canceled" system="extract" shall="list no failure or turn signature for it"/>
+    <criteria id="FR-TRNS-0109.AC4" ears="event" when="a VS Code session has no MCP tool part" system="extract" shall="give no failure_runs, failure_signatures or event_refs.failed_call, and name all three in diagnostics.not_recorded"/>
+    <criteria id="FR-TRNS-0109.AC5" ears="event" when="a VS Code session has one MCP tool part that did not fail" system="extract" shall="give failure_signatures as an empty list, failures_recorded_for {tool_kinds [mcp], calls 1, failed 0}, and failure_runs named in diagnostics.not_recorded"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/diag/signatures.ts (turnItems), engine/diagnostics-shape.ts, engine/stats.ts (NOT_RECORDED_FIELDS), engine/overview.ts, tables/copilot.ts (subagentTurnsNotRecorded), dialects/copilot-vscode-facts.ts. Iteration 10: engine/recorded.ts (failureGaps), engine/diag/index.ts (failureCover), engine/overview-stats.ts.</implementationNotes>
+  <notes>Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
+</req>
+
+### FR-TRNS-0110 Subagent link mechanism
+
+<req id="FR-TRNS-0110" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-08"
+     depends="FR-TRNS-0041, FR-TRNS-0050"
+     implementation="Implemented">
+  <title>How a subagent is linked to its parent, per format</title>
+  <statement>The `session` section SHALL carry `subagent_link`, a fixed text per format naming how a subagent is linked to its parent, given whether or not the session holds a subagent: claude a separate file `<session>/subagents/agent-<agentId>.jsonl`, records carrying agentId and the parent sessionId, the parent Agent or Task result carrying `toolUseResult.agentId`; codex a separate rollout file whose session_meta carries `parent_thread_id` (`forked_from_id` for forks) and `source.subagent`; copilot CLI inline events carrying agentId and `data.parentToolCallId`; copilot VS Code inline tool parts carrying `subAgentInvocationId`; cursor folder nesting `<parent>/subagents/<id>.jsonl` only, with no parent id key.</statement>
+  <rationale>An answer about a session without subagents could not say how the format links them; the mechanism is a property of the format, not of the session.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0110.AC1" ears="event" when="extract runs on a Cursor session with no subagent file" system="extract" shall="give session.subagent_link naming folder nesting and no parent id key"/>
+  </acceptance>
+  <implementationNotes>Implemented: tables/claude.ts, tables/codex.ts, tables/copilot.ts, tables/cursor.ts (subagentLink), engine/overview.ts (sessionOf).</implementationNotes>
+</req>
+
+### FR-TRNS-0111 User records per thread
+
+<req id="FR-TRNS-0111" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-08"
+     depends="FR-TRNS-0061"
+     implementation="Implemented">
+  <title>User records that carry no tool result, per thread</title>
+  <statement>For claude, each thread row SHALL carry `user_records`: the records of type `user` in the thread file that hold no `tool_result` block (prompts, injected inputs, skill bodies, peer messages), copies excluded. A format whose dialect does not mark user records SHALL leave the field out.</statement>
+  <rationale>A subagent has one turn (its spawn prompt) but often several user inputs; turns alone hide them.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0111.AC1" ears="event" when="a claude subagent file holds a first prompt, one skill-body meta record, one follow-up user record and one tool result record" system="extract" shall="give that thread row user_records 3 and turns 1"/>
+  </acceptance>
+  <implementationNotes>Implemented: dialects/claude-facts.ts (userRecord), engine/analyzer.ts, engine/thread-data.ts, engine/overview.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0112 Empty-input tool calls
+
+<req id="FR-TRNS-0112" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-08"
+     depends="FR-TRNS-0063, FR-TRNS-0074"
+     implementation="Implemented">
+  <title>Count of tool calls with an empty input</title>
+  <statement>stats SHALL give `empty_input_calls`: call-layer tool calls in the area whose input is empty (an object with no key, an empty string or null), an item-layer call that repeats a direct call excluded. The count SHALL be 0, not absent, when no call has an empty input.</statement>
+  <rationale>Empty-input calls (for example advisor calls) are a call pattern a diagnosis asks about; 0 is a recorded value because every format records call input.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0112.AC1" ears="event" when="a session has one advisor call with input {} and one Bash call with a command" system="extract" shall="give stats empty_input_calls 1"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/stats.ts, engine/overview-stats.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0113 VS Code session header
+
+<req id="FR-TRNS-0113" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Could" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-08"
+     depends="FR-TRNS-0002, FR-TRNS-0070"
+     implementation="Implemented">
+  <title>Header of a VS Code chat session</title>
+  <statement>For a copilot VS Code session, `session.header` SHALL give `version`, `initial_location`, `creation_date` (ISO) from the session object, `canceled_requests` (requests with `isCanceled` true after replay) and, for a `.jsonl` mutation log, `log_lines`, `log_kinds` (lines per kind) and `log`: the first 50 lines as `{line, kind, path?}`, `path` being the first two keys of the mutation path and never a value, the rest counted in `log_omitted`. Other formats SHALL leave `header` out.</statement>
+  <rationale>Session identity and the shape of the mutation log are in no entry, so neither dig nor lookup reaches them.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0113.AC1" ears="event" when="a VS Code log holds a kind 0 line, a kind 1 line on customTitle and a kind 2 line pushing a canceled request" system="extract" shall="give header log_lines 3, log_kinds {0: 1, 1: 1, 2: 1}, the three (line, kind, path) rows and canceled_requests 1"/>
+  </acceptance>
+  <implementationNotes>Implemented: dialects/copilot-vscode-replay.ts (log), dialects/copilot-vscode.ts (headerOf), session/files.ts, extract.ts, engine/overview.ts.</implementationNotes>
+</req>
+
 ## Non-Functional
 
 ### NFR-TRNS-0001 Read-only
@@ -1511,7 +1750,9 @@ Settled by measurement in the test loop, then shown to the user: NFR-TRNS-0002 l
 | Intent line (U) | Units |
 |---|---|
 | AI sees clean, compact info about the entire session; subagents have own files | FR-TRNS-0015, 0050, 0060-0065 |
-| Original files large, AI misses reading them | FR-TRNS-0034, 0065, 0091, NFR-TRNS-0002 |
+| Original files large, AI misses reading them | FR-TRNS-0034, 0065, 0091, 0100, NFR-TRNS-0002 |
+| Every tool output at or under 28,000 characters by design (user, iteration 6) | FR-TRNS-0100 |
+| An AI diagnoses harness issues easily and clearly (user, iteration 6) | FR-TRNS-0070, 0075, 0101 |
 | Integrated into optimize-harness; generic, no hard-coded phase names | FR-TRNS-0061, 0062, 0063, 0066, 0069, 0073 |
 | Name `transcript`; subcommands extract, dig, lookup | FR-TRNS-0001 |
 | lookup = search inside one session | FR-TRNS-0095, 0096 |

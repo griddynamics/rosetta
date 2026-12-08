@@ -89,6 +89,15 @@ When one package pins a just-published sibling package version, gate the depende
 Prep Step 2 requires reading both `CONTEXT.md` AND `ARCHITECTURE.md` in full before proceeding. Skipping either leads to wrong execution path (e.g., editing generated files instead of source files).
 - Before the first HITL question, also read `agents/MEMORY.md` headers and the open PR/issue the user names (`gh pr view`): the issue, prior decisions and design intent are often written there. Questions the repo can answer are a prep failure.
 
+### A Loop With An Exit Criterion Runs Until It Is Met Or Its Hard Cap — Context Pressure Means Hand Off, Not Stop [ACTIVE]
+Stopping a test/improve loop below its agreed exit (95%) because of own context use or "scorer noise", then reporting delivery as done, is a failure to meet intent. Rules: never stop below the exit criterion before the hard iteration cap; when context runs low, persist a resume note and continue in a fresh session/subagent; a report leads with "goal NOT met" when it is not met, never with "done and pushed". Also: when a measure is noisy, stabilize it (fixed call protocol, two scorers), do not explain it away.
+
+### Extract Artifacts From All Text, Not Only From Known Command Verbs [ACTIVE]
+Agents read/write/fetch through arbitrary scripts (python -c, node, heredocs, xargs, custom CLIs). Verb-based shell parsing misses most of them. Always add a generic regex sweep over every string field (inputs, script bodies, outputs) for path-like and URL-like tokens, labelled as candidates with their method, alongside exact sources.
+
+### When Agents Break A Usage Rule In Trials, Tighten The Instruction With MUST/ALWAYS/NEVER [ACTIVE]
+Trial agents repeatedly worked around the 30 KB output rule; the skill and help kept soft wording. A rule that agents break in observed runs must be restated as a hard directive (MUST/NEVER, the exact command form, the consequence) at the place they act, then re-tested.
+
 ### Approval Lives In Status Fields Only — Never Write It Into Rationale Or Notes [ACTIVE]
 Requirement units carry `status`/`approved_by`; approval or review-history text in `rationale`/`notes` duplicates them and is change narrative (CHANGES.md is the only change log). Failure: wrote "approved by the user with batch 2" into a rationale.
 

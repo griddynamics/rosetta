@@ -55,13 +55,24 @@ function cliTable(): AgentTable {
   t.callRoles = { "shell:sleep": "sleep" };
   t.instructionPaths = ["data.content", "data.output"];
   t.notificationKinds = [];
+  t.lifecycle = ["session.", "system.message", "hook:sessionStart", "hook:sessionEnd"];
   const rec: Metric[] = [
     "tokens", "model", "model_calls", "timestamps", "tool_durations", "hooks", "per_call_failures", "tool_results",
     "tool_output_chars", "time_breakdown", "interrupt", "permission_denial", "hook_context", "assistant_text", "turn_status",
     "workspace_folder", "compactions",
   ];
   for (const m of rec) t.capabilities[m] = "recorded";
+  // facts callers ask for that no record of the format holds (FR-TRNS-0070); named so an answer says "not recorded"
+  t.partialNotRecorded = [
+    { metric: "per_call_input_tokens", reason: "assistant.message records output tokens only" },
+    { metric: "per_subagent_input_tokens", reason: "session.shutdown modelMetrics aggregate per model, not per agent" },
+    { metric: "context_window_limit", reason: "no record holds the model's context-window size" },
+    { metric: "tool_call_duration", reason: "no record holds a per-call duration; time.tool_s is derived from tool.execution_start and tool.execution_complete timestamps" },
+    { metric: "subagent_turns", reason: "no turn_start or turn_end event carries an agentId; subagent thread rows have no turns" },
+  ];
+  t.subagentTurnsNotRecorded = true;
   for (const m of ["session_name", "summary", "client"] as const) t.capabilities[m] = { switch: "include_workspace_meta" };
+  t.subagentLink = "inline in the same events.jsonl; subagent events carry agentId and data.parentToolCallId = the parent task call's toolCallId";
   return t;
 }
 
@@ -118,7 +129,16 @@ function vscodeTable(): AgentTable {
     "turn_status",
   ];
   for (const m of rec) t.capabilities[m] = "recorded";
+  // facts callers ask for that no record of the format holds (FR-TRNS-0070); named so an answer says "not recorded"
+  t.partialNotRecorded = [
+    { metric: "per_round_tokens", reason: "tokens are recorded per request only" },
+    { metric: "cache_tokens", reason: "no cache read or cache write tokens are recorded" },
+    { metric: "context_window_limit", reason: "no record holds the model's context-window size" },
+    { metric: "per_record_timestamps", reason: "only request.timestamp, modelState.completedAt and result.timings carry times" },
+    { metric: "thinking_tokens", reason: "thinking text parts exist; no thinking token count is recorded" },
+  ];
   t.capabilities.workspace_folder = { switch: "include_workspace_meta" };
+  t.subagentLink = "inline in the same request; child tool parts carry subAgentInvocationId = the parent subagent part's toolCallId";
   return t;
 }
 

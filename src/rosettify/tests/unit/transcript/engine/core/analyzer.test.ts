@@ -167,7 +167,7 @@ describe("model calls and tokens (FR-TRNS-0068, 0061)", () => {
     expect(m.modelCalls).toBe(40);
     expect(m.tokens).toEqual([{ model: "mod-a", input: 400, cache_read: 200, cache_write: 40, output: 120 }]);
     expect(m.peakContext).toMatchObject({ tokens: 139, ref: "main:40", pos: "40" });
-    expect(m.firstCall).toEqual({ input: 10, cache_read: 5 });
+    expect(m.firstCall).toEqual({ input: 10, cache_read: 5, cache_write: 1, context: 100 });
   });
   it("0068.AC1: one key is one model call: a repeated key is not counted twice; classes never recorded stay absent", async () => {
     const r = await runFake(mainOnly([usage(1), usage(1, { input: 999 }), { type: "usage", key: "r", model: "mod-b", output: 7, reasoning: 2 }]));
@@ -229,6 +229,25 @@ describe("timing, gaps and anomalies (FR-TRNS-0069)", () => {
     const r = await runFake(mainOnly([{ type: "meta", ts: T(500) }, { type: "meta", ts: T(10) }, { type: "meta", ts: T(100) }]), { params: { gap_seconds: 60 } });
     expect(thread(r, "main").gaps).toEqual([{ s: 90, from: "2", to: "3" }]);
     expect(thread(r, "main")).toMatchObject({ start: T(10), end: T(500), spanS: 490 });
+    expect(thread(r, "main").steps).toEqual({ longest: { ms: 90_000, from: "main:2", to: "main:3" }, backward: 1 });
+  });
+  it("prompt phases: every prompt record starts a phase (mid-turn too); a call belongs to the phase where its usage is recorded", async () => {
+    const r = await runFake(mainOnly([
+      { type: "usage", key: "pre", input: 1, model: "m" }, { type: "prompt", text: "p" }, { type: "usage", key: "a", input: 10, model: "m" },
+      { type: "fact", x: { role: "prompt" } }, { type: "usage", key: "b", input: 100, model: "m" },
+    ]));
+    const ph = thread(r, "main").promptPhases!;
+    expect(ph.map((p) => p.tokens.input)).toEqual([1, 10, 100]);
+    expect(ph.map((p) => p.ref)).toEqual([undefined, "main:2", "main:4"]);
+    expect(thread(r, "main").turns).toHaveLength(1);
+  });
+  it("the longest step is chosen by exact ms (gaps that round alike keep their order) and the first wins a true tie", async () => {
+    const ms = (n: number): string => new Date(Date.UTC(2026, 0, 1) + n).toISOString();
+    const r = await runFake(mainOnly([
+      { type: "meta", ts: ms(0) }, { type: "meta", ts: ms(3_300_111) }, { type: "meta", ts: ms(6_600_233) }, { type: "meta", ts: ms(9_900_355) },
+    ]), { params: { gap_seconds: 60 } });
+    expect(thread(r, "main").gaps.map((g) => g.s)).toEqual([3300.1, 3300.1, 3300.1]);
+    expect(thread(r, "main").steps).toEqual({ longest: { ms: 3_300_122, from: "main:2", to: "main:3" }, backward: 0 });
   });
   it("gap_seconds is a parameter; entries with no time and approximate times take no part", async () => {
     const r = await runFake(mainOnly([

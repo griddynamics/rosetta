@@ -3,6 +3,7 @@ import { mergeArtifacts, patchArtifacts, withRoles } from "../heuristics/artifac
 import { shellArtifacts } from "../heuristics/shell.js";
 import type { Artifact, ToolKind } from "../types.js";
 import { type Rec, isRec, str } from "./claude-content.js";
+import { cpLen } from "../engine/measure.js";
 import type { AgentTable, EntryFacts } from "./types.js";
 
 export { type Rec, firstLine, inputKeyOf, isRec, shellVerbOf, str, textShape } from "./claude-content.js";
@@ -81,7 +82,7 @@ export function skillBlock(text: string): { chars: number; names: string[] } | u
   if (body === undefined) return undefined;
   const names = new Set<string>();
   for (const m of body.matchAll(/([^/\\\s'"`]+)[/\\]SKILL\.md/g)) names.add(m[1] as string);
-  return { chars: body.length, names: [...names] };
+  return { chars: cpLen(body), names: [...names] };
 }
 
 export interface ToolInfo { raw: string; name: string; ns?: string; kind: ToolKind; inner?: string }
@@ -156,10 +157,14 @@ export function callArtifacts(t: ToolInfo, input: unknown, work: Rec, table: Age
   return out.length > 0 ? withRoles(mergeArtifacts(out)) : out;
 }
 
-/** The todo items of a plan call: `{id?, content, status}` objects. */
+/** The todo items of a plan call: `{id?, content, status}` objects, given as a list or as a JSON string of one (FR-TRNS-0086). */
 export function todoItems(work: Rec): Array<{ id?: string; text: string; status: string }> | undefined {
-  if (!Array.isArray(work["todos"])) return undefined;
-  return work["todos"].filter(isRec).map((x) => ({
+  let todos: unknown = work["todos"];
+  if (typeof todos === "string") {
+    try { todos = JSON.parse(todos); } catch { return undefined; }
+  }
+  if (!Array.isArray(todos)) return undefined;
+  return todos.filter(isRec).map((x) => ({
     ...(str(x["id"]) !== undefined ? { id: x["id"] as string } : {}), text: str(x["content"]) ?? "", status: str(x["status"]) ?? "pending",
   }));
 }

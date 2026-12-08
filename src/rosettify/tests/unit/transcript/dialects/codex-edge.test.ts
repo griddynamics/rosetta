@@ -131,12 +131,16 @@ describe("content helpers", () => {
     expect(toolOf("mcp__S__go", undefined, codexTable)).toMatchObject({ ns: "S" });
     expect(toolOf("wait_agent", "collaboration", codexTable)).toMatchObject({ name: "wait_agent", ns: "collaboration", kind: "other" });
     expect(toolOf("zzz", "", codexTable)).toEqual({ raw: "zzz", name: "zzz", kind: "other" });
-    expect(outText([{ text: "a" }, { text: "b" }, { image_url: "data:abc" }, 5])).toEqual({ text: "a\nb", chars: 3, opaque: 8 });
+    // chars = the parts in code points, no separator counted; an astral character counts once (FR-TRNS-0075)
+    expect(outText([{ text: "a" }, { text: "b" }, { image_url: "data:abc" }, 5])).toEqual({ text: "a\nb", chars: 2, opaque: 8 });
+    expect(outText("x\u{1F600}y").chars).toBe(3);
     expect(outText(5)).toEqual({ text: "", chars: 0, opaque: 0 });
     expect(textFailed("Script failed\nOutput:\nx")).toBe(true);
     expect(textFailed("Process exited with code 0\nOutput:\nProcess exited with code 9")).toBe(false);
     expect(textFailed("Process exited with code 3")).toBe(true);
-    expect(errorLine("Script failed\nOutput:\nScript error:\nboom\nx")).toBe("boom");
+    // the first non-empty line, also when it is a caption (FR-TRNS-0079)
+    expect(errorLine("Script failed\nOutput:\nScript error:\nboom\nx")).toBe("Script failed");
+    expect(errorLine("\n  \nScript completed\nOutput:\nx")).toBe("Script completed");
     expect(errorLine("only one")).toBe("only one");
   });
 });

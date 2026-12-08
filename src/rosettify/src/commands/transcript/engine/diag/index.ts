@@ -23,6 +23,7 @@ import { RepetitionCollector, type RepetitionState } from "./repetition.js";
 import { CallRegistry } from "./roles.js";
 import { SignatureCollector, type SignaturesState } from "./signatures.js";
 import { TimeCollector } from "./time.js";
+import { failureGaps as failureGaps_ } from "../recorded.js";
 
 export interface DiagnosticsState {
   outputChars?: OutputCharsState;
@@ -43,6 +44,10 @@ export interface DiagnosticsState {
   notRecorded: Metric[];
   /** The format records call failures for some tool kinds only (FR-TRNS-0073): failure lists are left out. */
   failuresPartial?: true;
+  /** Failure fields left out, each with its reason (FR-TRNS-0109); absent when every one is recorded. */
+  failureGaps?: Record<string, string>;
+  /** Partial formats: the tool kinds whose failures are recorded, their in-area calls and how many failed. */
+  failureCover?: { kinds: string[]; calls: number; failed: number };
 }
 
 /** What the analyzer hands over for one fact. */
@@ -71,6 +76,9 @@ export class Diagnostics {
   private readonly events: EventRefsCollector;
   private readonly notRecorded: Metric[];
   private readonly failuresPartial: boolean;
+  private readonly table: AgentTable;
+  /** In-area call-layer calls of the tool kinds whose failures a partial format records. */
+  private kindCalls = 0;
 
   constructor(
     table: AgentTable, params: Pick<Params, "top_n" | "path_classes"> & Partial<Pick<Params, "path_classes_table">>, private readonly inArea: InArea,
@@ -86,18 +94,21 @@ export class Diagnostics {
     this.rep = new RepetitionCollector(params.top_n);
     this.sig = new SignatureCollector(params.top_n);
     this.iv = new InterventionCollector(params.top_n);
-    this.del = new DelegationCollector(params.top_n);
+    this.del = new DelegationCollector(params.top_n, table.nativeFormatTools);
     this.ledger = new LedgerCollector(params.top_n);
     this.ins = new InstructionCollector(params.top_n, on("hook_context"), params.path_classes, params.path_classes_table === "default");
     this.outcome = new OutcomeCollector(params.top_n);
     this.events = new EventRefsCollector(new Set<EventKind>(EVENT_KINDS.filter((k) =>
       k === "skill_load" || k === "spawn" ? true : k === "failed_call" ? on("per_call_failures") : on(k))));
     this.failuresPartial = table.failureKinds !== undefined;
+    this.table = table;
     this.notRecorded = [...DIAG_METRICS, "per_call_failures" as const].filter((m) => !on(m));
   }
 
   fact(i: FactInput): void {
     const c: FactCtx = { ...i, inArea: this.inArea(this.alias(i.thread), i.f.pos ?? i.pos) };
+    const tool = c.f.call?.tool;
+    if (this.failuresPartial && c.inArea && tool && tool.layer !== "item" && (this.table.failureKinds as readonly string[]).includes(tool.kind)) this.kindCalls += 1;
     this.registry.attach(c);
     this.out.fact(c);
     this.jumps.fact(c);
@@ -130,17 +141,32 @@ export class Diagnostics {
     this.ins.endThread(t, turnOf);
   }
 
+  /** See DelegationCollector.unlinkedRows. */
+  unlinkedSpawnRows(): { count: number; first?: { parent: string; pos: string } } {
+    return this.del.unlinkedRows();
+  }
+
+  /** See DelegationCollector.linkChild. */
+  linkChild(parent: string, pos: string, child: string): void {
+    this.del.linkChild(parent, pos, child);
+  }
+
   result(): DiagnosticsState {
     const outputChars = this.out.result();
     const contextJumps = this.jumps.result();
     const cache = this.cache.result();
     const waitUserS = this.time.waitUserS();
+    const eventRefs = this.events.result();
+    const failed = eventRefs.failed_call?.count ?? 0;
+    const failureGaps = failureGaps_(this.table, this.kindCalls, failed);
     return {
       ...(outputChars ? { outputChars } : {}), ...(contextJumps ? { contextJumps } : {}), ...(cache ? { cache } : {}),
       ...(waitUserS !== undefined ? { waitUserS } : {}),
       repetition: this.rep.result(), signatures: this.sig.result(), interventions: this.iv.result(),
       delegation: this.del.result(), ledger: this.ledger.result(), instructions: this.ins.result(),
-      outcome: this.outcome.result(), eventRefs: this.events.result(), notRecorded: this.notRecorded, ...(this.failuresPartial ? { failuresPartial: true as const } : {}),
+      outcome: this.outcome.result(), eventRefs, notRecorded: this.notRecorded, ...(this.failuresPartial ? { failuresPartial: true as const } : {}),
+      ...(failureGaps ? { failureGaps } : {}),
+      ...(this.table.failureKinds ? { failureCover: { kinds: [...this.table.failureKinds], calls: this.kindCalls, failed } } : {}),
     };
   }
 }

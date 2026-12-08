@@ -4,6 +4,8 @@
  * (kind = the class). Characters come from the dialect fact, or from the result of the call that loaded
  * it (0 when none was recorded). A thread keeps at most `MAX_LOADS` loads in the timeline; kind counts
  * are complete. Duplicates and threads with no hook context are the first `top_n` (the rest counted); duplicates keep at most `top_n` refs.
+ * Loads are native only: a shell-heuristic read of an instruction file is counted apart (`shellReads`), never a load. One
+ * format record that names several rule files (a Claude `instructions` attachment) is one load, its characters summed.
  */
 import type { PathClass, Ref } from "../../types.js";
 import type { ThreadAnalysis } from "../analysis-types.js";
@@ -20,6 +22,10 @@ export interface InstructionTimeline {
   kindCounts: Record<string, number>;
   /** Loads beyond the timeline cap. */
   omitted: number;
+  /** Native loads, all kinds (the sum of `kindCounts`). */
+  total: number;
+  /** Shell-heuristic reads of instruction files: counted here, never loads. */
+  shellReads: number;
   /** The first `top_n` duplicates, most repeated first. */
   duplicates: InstructionDup[];
   /** Duplicates found, kept or not. */
@@ -43,6 +49,10 @@ interface Work {
   loads: Array<InstructionLoad & { seg: number }>;
   kindCounts: Record<string, number>;
   omitted: number;
+  shellReads: number;
+  /** Entry key of the last format rule load, and that load: rule files of one record join it. */
+  ruleEntry?: string;
+  ruleLoad?: InstructionLoad;
   dups: Map<string, { kind: string; name: string; count: number; refs: Ref[]; last: Ref }>;
 }
 
@@ -70,17 +80,23 @@ export class InstructionCollector {
     this.seen.add(c.thread);
     this.answer(c);
     const f = c.f;
-    const found = new Map<string, { kind: string; name?: string; chars?: number }>();
-    const put = (kind: string, name: string | undefined, chars?: number): void => {
+    const found = new Map<string, { kind: string; name?: string; chars?: number; record?: true }>();
+    const put = (kind: string, name: string | undefined, chars?: number, record?: true): void => {
       const k = `${kind}\0${name ?? ""}`;
       const prev = found.get(k);
-      if (!prev) found.set(k, { kind, ...(name !== undefined ? { name } : {}), ...(chars !== undefined ? { chars } : {}) });
+      if (!prev) found.set(k, { kind, ...(name !== undefined ? { name } : {}), ...(chars !== undefined ? { chars } : {}), ...(record ? { record } : {}) });
       else if (prev.chars === undefined && chars !== undefined) prev.chars = chars;
     };
-    if (f.instruction) put(f.instruction.kind, f.instruction.name, f.instruction.chars);
+    if (f.instruction) put(f.instruction.kind, f.instruction.name, f.instruction.chars, f.instruction.kind === "rule" ? true : undefined);
     if (f.skill?.state === "loaded") for (const n of f.skill.names ?? (f.skill.name !== undefined ? [f.skill.name] : [])) put("skill", n);
-    if (f.rule) put("rule", f.rule.path);
+    if (f.rule) put("rule", f.rule.path, undefined, true);
+    let shell = 0;
     for (const a of f.artifacts ?? []) {
+      // a shell-heuristic read is no load (FR-TRNS-0087): counted apart, once per instruction file
+      if (a.method === "shell-heuristic") {
+        if (a.kind === "file" && a.op === "read" && (fileRoleOf(a.value) !== undefined || this.classOf(a.value) !== undefined)) shell += 1;
+        continue;
+      }
       if (a.kind === "skill" || a.kind === "rule") put(a.kind, a.value);
       else if (a.kind === "file" && a.op === "read") {
         // under the default table a skill or rule file read is one load, the FR-TRNS-0082 one, not also a class read
@@ -89,11 +105,23 @@ export class InstructionCollector {
         if (cls !== undefined) put(cls, a.value);
       }
     }
+    if (shell > 0) this.workOf(c.thread).shellReads += shell;
     if (found.size === 0) return;
     const own = f.result?.outputChars;
+    const entry = `${c.thread}\0${c.f.pos ?? c.pos}`;
     for (const x of found.values()) {
+      const w = this.workOf(c.thread);
+      // the next rule file of the same record (an attachment naming several files) joins the record's one load
+      if (x.record && x.kind === "rule" && w.ruleEntry === entry) {
+        if (w.ruleLoad) w.ruleLoad.chars += x.chars ?? 0;
+        continue;
+      }
       const known = x.chars ?? own;
       const load = this.load(c, x.kind, x.name, known ?? 0);
+      if (x.record && x.kind === "rule") {
+        w.ruleEntry = entry;
+        w.ruleLoad = load;
+      }
       if (load && known === undefined && c.call) {
         const l = this.pending.get(c.call) ?? [];
         l.push(load);
@@ -102,9 +130,14 @@ export class InstructionCollector {
     }
   }
 
+  private workOf(thread: string): Work {
+    let w = this.work.get(thread);
+    if (!w) this.work.set(thread, (w = { loads: [], kindCounts: {}, omitted: 0, shellReads: 0, dups: new Map() }));
+    return w;
+  }
+
   private load(c: FactCtx, kind: string, name: string | undefined, chars: number): InstructionLoad | undefined {
-    let w = this.work.get(c.thread);
-    if (!w) this.work.set(c.thread, (w = { loads: [], kindCounts: {}, omitted: 0, dups: new Map() }));
+    const w = this.workOf(c.thread);
     const ref: Ref = { thread: c.thread, pos: c.f.pos ?? c.pos };
     w.kindCounts[kind] = (w.kindCounts[kind] ?? 0) + 1;
     if (kind === "hook_context") this.withHook.add(c.thread);
@@ -136,7 +169,8 @@ export class InstructionCollector {
     });
     const dups = new TopList<InstructionDup>(this.topN, (x) => x.count);
     for (const d of w.dups.values()) if (d.count >= 2) dups.push(d);
-    this.done.set(t.nativeId, { loads, kindCounts: w.kindCounts, omitted: w.omitted, duplicates: dups.items, duplicatesTotal: dups.total });
+    const total = Object.values(w.kindCounts).reduce((a, n) => a + n, 0);
+    this.done.set(t.nativeId, { loads, kindCounts: w.kindCounts, omitted: w.omitted, total, shellReads: w.shellReads, duplicates: dups.items, duplicatesTotal: dups.total });
   }
 
   result(): InstructionsState {

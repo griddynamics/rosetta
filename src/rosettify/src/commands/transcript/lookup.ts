@@ -4,8 +4,9 @@
  * once, under its owning ref: with no area its owner matches itself so every copy is skipped; with an area the copy is
  * reported under the owner ref unless the owner entry lies inside the area too (a copy with no nameable owner keeps its own ref).
  * `kind`, `tool` and `role` narrow the entries (FR-TRNS-0096). `probes` are evaluated on the same pass by the probe sink
- * (FR-TRNS-0097, 0098); `query` is then optional.
+ * (FR-TRNS-0097, 0098); `query` is then optional. `offset` skips matches; `next_offset` continues past the shown ones (FR-TRNS-0100).
  */
+import { basename } from "node:path";
 import type { RunEnvelope } from "../../registry/types.js";
 import { ok } from "../../shared/envelope.js";
 import { AreaMatcher } from "./engine/area-match.js";
@@ -22,6 +23,11 @@ import { TranscriptError } from "./errors.js";
 import type { LookupMatch, LookupResult } from "./output-types.js";
 import { openSession } from "./session/files.js";
 import type { Params } from "./types.js";
+import { OUTPUT_CEILING, measure } from "./engine/page.js";
+
+/** Bytes of matches with snippets, then of refs-only matches, so the whole result stays under the output ceiling. */
+const SNIPPET_ROOM = OUTPUT_CEILING - 8_000;
+const REF_ROOM = 5_000;
 
 export async function cmdLookup(p: Params): Promise<RunEnvelope<LookupResult>> {
   const s = await openSession(p);
@@ -44,7 +50,11 @@ export async function cmdLookup(p: Params): Promise<RunEnvelope<LookupResult>> {
   const probeSink = probes.length > 0
     ? new ProbeSink(probes, table, makeWalker(table, p), { hasArea: matcher !== undefined, inArea })
     : undefined;
+  const offset = p.offset ?? 0;
   const matches: LookupMatch[] = [];
+  const moreRefs: string[] = [];
+  let snippetBytes = 0;
+  let refBytes = 0;
   let total = 0;
   const sink: Sink = {
     onRecord(e, facts, v, owner, copy) {
@@ -70,7 +80,21 @@ export async function cmdLookup(p: Params): Promise<RunEnvelope<LookupResult>> {
       const hit = searcher.first(e.record);
       if (!hit) return;
       total += 1;
-      if (matches.length < p.max_matches) matches.push({ ref, type, path: hit.path, snippet: hit.snippet });
+      // offset skips the first matches; max_matches caps the matches after it (FR-TRNS-0100)
+      if (total <= offset || total - offset > p.max_matches) return;
+      const m: LookupMatch = {
+        ref, type, path: hit.path, snippet: hit.snippet,
+        // a position that is not the file line (codex ordinal) also names file and line (FR-TRNS-0042)
+        ...(!copy && e.pos !== String(e.line) ? { file_line: `${basename(discovered.files.find((f) => f.index === e.file)?.path ?? "")}:L${e.line}` } : {}),
+      };
+      // the output ceiling (FR-TRNS-0100): past the snippet room only refs are kept, past the ref room only the total
+      if (moreRefs.length === 0 && snippetBytes + measure(m) <= SNIPPET_ROOM) {
+        matches.push(m);
+        snippetBytes += measure(m) + 1;
+      } else if (refBytes + ref.length + 3 <= REF_ROOM) {
+        moreRefs.push(ref);
+        refBytes += ref.length + 3;
+      }
     },
   };
   await runEngine({
@@ -81,8 +105,25 @@ export async function cmdLookup(p: Params): Promise<RunEnvelope<LookupResult>> {
   if (reversed) return reversed.toEnvelope();
   const missing = matcher?.missing() ?? [];
   const rows = probeSink?.rows();
-  return ok({
-    total, matches, ...(missing.length > 0 ? { missing } : {}),
-    ...(rows ? { probes: rows.probes, probe_summary: rows.summary } : {}), warnings: warnings.list(),
-  });
+  const result = (): LookupResult => {
+    const shown = matches.length + moreRefs.length;
+    const after = Math.max(0, total - offset);
+    const window = Math.min(after, p.max_matches);
+    return {
+      total, matches, ...(moreRefs.length > 0 ? { more_refs: moreRefs } : {}),
+      ...(shown < window ? { unshown: window - shown } : {}),
+      // every match past the shown ones is reached by the same call with this offset
+      ...(shown < after ? { next_offset: offset + shown } : {}),
+      ...(missing.length > 0 ? { missing } : {}),
+      ...(rows ? { probes: rows.probes, probe_summary: rows.summary } : {}), warnings: warnings.list(),
+    };
+  };
+  // probe rows and warnings are never cut: snippets give way to refs, then refs to the unshown count (FR-TRNS-0100)
+  let out = result();
+  while (measure(out) > OUTPUT_CEILING && (matches.length > 0 || moreRefs.length > 0)) {
+    if (matches.length > 0) moreRefs.unshift(matches.pop()!.ref);
+    else moreRefs.pop();
+    out = result();
+  }
+  return ok(out);
 }

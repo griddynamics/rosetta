@@ -20,6 +20,8 @@ export interface PairedCall {
   ms?: number;
   /** Paths of the call's file artifacts. */
   files: string[];
+  /** Paths that class the call's output (FR-TRNS-0075): an explicit path field, else the path tokens of its command; absent = `files`. */
+  classPaths?: string[];
 }
 
 export interface FactCtx {

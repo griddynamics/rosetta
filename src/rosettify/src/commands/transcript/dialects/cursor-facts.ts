@@ -111,7 +111,8 @@ export function userFacts(r: Rec, p: CursorPriv, table: AgentTable): EntryFacts[
 function planFacts(t: ToolInfo, work: Rec, p: CursorPriv): { plan?: Plan; extra: EntryFacts[] } {
   const items = todoItems(work);
   if (t.kind !== "plan" || items === undefined) return { extra: [] };
-  if (work["merge"] !== true) {
+  // `merge` arrives as a boolean or as the string "true"/"false" (FR-TRNS-0086)
+  if (work["merge"] !== true && work["merge"] !== "true") {
     p.plan.clear();
     for (const i of items) if (i.id !== undefined) p.plan.add(i.id);
     return { plan: { mode: "snapshot", items }, extra: [] };

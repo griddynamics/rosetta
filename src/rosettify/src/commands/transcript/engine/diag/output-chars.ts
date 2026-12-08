@@ -12,6 +12,8 @@ export interface CharsBreakdown {
   opaque: number;
   byClass: Record<string, number>;
   byTool: Record<string, number>;
+  /** Characters per tool, then per class (FR-TRNS-0075). */
+  byToolClass: Record<string, Record<string, number>>;
 }
 
 export interface TopResult { chars: number; ref: Ref }
@@ -34,6 +36,9 @@ export interface OutputCharsState {
   /** Count descending by characters. */
   classes: ClassOutput[];
   byTool: Record<string, number>;
+  byToolClass: Record<string, Record<string, number>>;
+  /** Item-layer results (Codex items), counted apart so an operation is not counted twice (FR-TRNS-0075, 0113). */
+  item?: CharsBreakdown & { results: number };
 }
 
 /** Glob (`*`, `**`, `?`) over a path, whole-string match; `\` in a path is read as `/`. */
@@ -63,13 +68,15 @@ export function classifier(items: readonly PathClass[]): (path: string) => strin
   };
 }
 
-const empty = (): CharsBreakdown => ({ chars: 0, opaque: 0, byClass: {}, byTool: {} });
+const empty = (): CharsBreakdown => ({ chars: 0, opaque: 0, byClass: {}, byTool: {}, byToolClass: {} });
 const add = (b: CharsBreakdown, cls: string, tool: string, chars: number, opaque: number): void => {
   b.chars += chars;
   b.opaque += opaque;
   if (chars > 0) {
     b.byClass[cls] = (b.byClass[cls] ?? 0) + chars;
     b.byTool[tool] = (b.byTool[tool] ?? 0) + chars;
+    const tc = (b.byToolClass[tool] ??= {});
+    tc[cls] = (tc[cls] ?? 0) + chars;
   }
 };
 const merge = (into: CharsBreakdown, from: CharsBreakdown): void => {
@@ -77,6 +84,10 @@ const merge = (into: CharsBreakdown, from: CharsBreakdown): void => {
   into.opaque += from.opaque;
   for (const [k, v] of Object.entries(from.byClass)) into.byClass[k] = (into.byClass[k] ?? 0) + v;
   for (const [k, v] of Object.entries(from.byTool)) into.byTool[k] = (into.byTool[k] ?? 0) + v;
+  for (const [k, m] of Object.entries(from.byToolClass)) {
+    const tc = (into.byToolClass[k] ??= {});
+    for (const [cls, v] of Object.entries(m)) tc[cls] = (tc[cls] ?? 0) + v;
+  }
 };
 
 interface ThreadChars { total: CharsBreakdown; bySeg: Map<number, CharsBreakdown> }
@@ -86,6 +97,7 @@ export class OutputCharsCollector {
   private readonly threads = new Map<string, ThreadChars>();
   private readonly classes = new Map<string, ClassOutput>();
   private readonly session = empty();
+  private item?: CharsBreakdown & { results: number };
 
   /** `noFile`: class of a call with no file; `none`, or `project` under the shipped default table (every path is then project or instruction). */
   constructor(private readonly enabled: boolean, private readonly topN: number, items: readonly PathClass[], private readonly noFile = "none") {
@@ -93,7 +105,10 @@ export class OutputCharsCollector {
   }
 
   private callClass(paired: PairedCall | undefined, extraFiles: readonly string[]): string {
-    const files = new Set([...(paired?.files ?? []), ...extraFiles]);
+    // an item (Codex CommandExecution) is classed by its command's path tokens and its parsed paths together (FR-TRNS-0113)
+    const files = new Set(paired?.layer === "item"
+      ? [...(paired.classPaths ?? []), ...paired.files, ...extraFiles]
+      : paired?.classPaths ?? [...(paired?.files ?? []), ...extraFiles]);
     if (files.size === 0) return this.noFile;
     const classes = new Set([...files].map(this.classOf));
     return classes.size === 1 ? ([...classes][0] as string) : "mixed";
@@ -108,6 +123,13 @@ export class OutputCharsCollector {
     const tool = c.paired?.tool ?? "unknown";
     const extra = (c.f.artifacts ?? []).filter((a) => a.kind === "file").map((a) => a.value);
     const cls = this.callClass(c.paired, extra);
+    // an item repeats an operation of the call layer: its characters go to the item layer only (FR-TRNS-0113)
+    if (c.paired?.layer === "item") {
+      this.item ??= { ...empty(), results: 0 };
+      this.item.results += 1;
+      add(this.item, cls, tool, chars, opaque);
+      return;
+    }
     let t = this.threads.get(c.thread);
     if (!t) this.threads.set(c.thread, (t = { total: empty(), bySeg: new Map() }));
     let s = t.bySeg.get(c.seg);
@@ -149,8 +171,9 @@ export class OutputCharsCollector {
   result(): OutputCharsState | undefined {
     if (!this.enabled) return undefined;
     return {
-      chars: this.session.chars, opaque: this.session.opaque, byTool: this.session.byTool,
+      chars: this.session.chars, opaque: this.session.opaque, byTool: this.session.byTool, byToolClass: this.session.byToolClass,
       classes: [...this.classes.values()].sort((a, b) => b.chars - a.chars),
+      ...(this.item ? { item: this.item } : {}),
     };
   }
 }

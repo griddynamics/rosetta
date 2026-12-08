@@ -1,7 +1,7 @@
 /** Claude record helpers: content text, tool call parts. Pure, no state. FR-TRNS-0036, 0052, 0075, 0078, 0079, 0080. */
 import { fileRoleOf, mergeArtifacts, withRoles } from "../heuristics/artifacts.js";
 import { shellArtifacts } from "../heuristics/shell.js";
-import { collapseSpace, countLines, countWords } from "../engine/measure.js";
+import { collapseSpace, countLines, countWords, cpLen } from "../engine/measure.js";
 import type { AgentTable, EntryFacts } from "./types.js";
 import type { Artifact, ToolKind } from "../types.js";
 
@@ -18,13 +18,13 @@ export function textOf(content: unknown): string {
 
 /** Characters the model received from a tool result content, and the opaque characters (images) apart (FR-TRNS-0075). */
 export function resultChars(content: unknown): { chars: number; opaque: number } {
-  if (typeof content === "string") return { chars: content.length, opaque: 0 };
+  if (typeof content === "string") return { chars: cpLen(content), opaque: 0 };
   let chars = 0;
   let opaque = 0;
   if (Array.isArray(content)) {
     for (const b of content) {
       if (!isRec(b)) continue;
-      if (b["type"] === "text") chars += (str(b["text"]) ?? "").length;
+      if (b["type"] === "text") chars += cpLen(str(b["text"]) ?? "");
       else if (b["type"] === "image" && isRec(b["source"])) opaque += (str(b["source"]["data"]) ?? "").length;
     }
   }
@@ -33,9 +33,9 @@ export function resultChars(content: unknown): { chars: number; opaque: number }
 
 /** Characters of a free-form attachment content (string, list of strings or `text` objects). */
 export function looseChars(v: unknown): number {
-  if (typeof v === "string") return v.length;
+  if (typeof v === "string") return cpLen(v);
   if (Array.isArray(v)) return v.reduce<number>((n, x) => n + looseChars(x), 0);
-  if (isRec(v)) return typeof v["text"] === "string" ? v["text"].length : 0;
+  if (isRec(v)) return typeof v["text"] === "string" ? cpLen(v["text"]) : 0;
   return 0;
 }
 
@@ -49,14 +49,16 @@ export function firstLine(text: string, max = 500): string | undefined {
 }
 
 export function textShape(text: string): NonNullable<EntryFacts["assistantText"]> {
-  return { words: countWords(text), chars: text.length, lines: countLines(text), kind: "text" };
+  return { words: countWords(text), chars: cpLen(text), lines: countLines(text), kind: "text" };
 }
 
 /** Leading verb of a shell command, after env assignments; undefined when none. */
 export function shellVerbOf(cmd: string): string | undefined {
-  const m = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*([^\s;&|()<>]+)/.exec(cmd);
+  // environment prefixes (`A=1 cmd`) are skipped; a first statement of assignments only (`f=x; sleep 9`) has no verb (FR-TRNS-0052)
+  const m = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=[^\s;&|]*\s+)*([^\s;&|()<>]+)/.exec(cmd);
   const v = m?.[1];
-  return v === undefined ? undefined : (v.split("/").pop() ?? v);
+  if (v === undefined || /^[A-Za-z_][A-Za-z0-9_]*=/.test(v)) return undefined;
+  return v.split("/").pop() ?? v;
 }
 
 /** Canonical JSON (sorted keys), whitespace collapsed (FR-TRNS-0078). */

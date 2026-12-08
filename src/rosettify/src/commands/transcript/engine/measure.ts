@@ -81,19 +81,19 @@ function walkStrings(v: unknown, acc: { words: number; lines: number }): void {
 }
 
 export function measure(v: unknown): Measure {
-  if (typeof v === "string") return { words: countWords(v), chars: v.length, lines: countLines(v) };
+  if (typeof v === "string") return { words: countWords(v), chars: cpLen(v), lines: countLines(v) };
   if (isContainer(v)) {
     const acc = { words: 0, lines: 0 };
     walkStrings(v, acc);
     return {
       words: acc.words,
-      chars: (JSON.stringify(v) ?? "").length,
+      chars: cpLen(JSON.stringify(v) ?? ""),
       lines: acc.lines,
       items: Array.isArray(v) ? v.length : Object.keys(v).length,
     };
   }
   const text = String(v);
-  return { words: 1, chars: text.length, lines: 1 };
+  return { words: 1, chars: cpLen(text), lines: 1 };
 }
 
 /** Large when over either threshold (strictly more than). */
@@ -139,4 +139,19 @@ export function detectKind(v: unknown): DescriptorKind {
   if (DIFF_HEAD.test(v)) return "diff";
   if (parsesAsJson(v)) return "json";
   return "text";
+}
+
+const SURROGATE = /[\uD800-\uDFFF]/;
+/** Characters as Unicode code points (an astral character, stored as a UTF-16 surrogate pair, counts once; FR-TRNS-0075). */
+export function cpLen(s: string): number {
+  if (!SURROGATE.test(s)) return s.length;
+  let n = s.length;
+  for (let i = 0; i < s.length - 1; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const d = s.charCodeAt(i + 1);
+      if (d >= 0xdc00 && d <= 0xdfff) { n--; i++; }
+    }
+  }
+  return n;
 }

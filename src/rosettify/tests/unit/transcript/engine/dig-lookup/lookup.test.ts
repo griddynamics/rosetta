@@ -1,5 +1,6 @@
 /** lookup on synthetic sessions and the search set. FR-TRNS-0095, 0096, 0051; dig on Codex positions (0092.AC5). */
 import { describe, it, expect } from "vitest";
+import type { LookupResult } from "../../../../../src/commands/transcript/output-types.js";
 import { Thread, aliasOf, dig, lookup, mainWithCalls, session, textBlock, toolUse, usage } from "./helpers.js";
 import { emptyTable } from "../../../../../src/commands/transcript/dialects/types.js";
 import { makeSearcher, snippetOf } from "../../../../../src/commands/transcript/engine/search.js";
@@ -39,6 +40,30 @@ describe("0096 matching", () => {
     const few = await lookup({ agent: "claude", path: s.main, query: "echo", max_matches: 5 });
     expect(few.result?.matches).toHaveLength(5);
     expect(few.result?.total).toBe(70);
+  });
+  it("FR-TRNS-0100: offset skips matches and next_offset reaches every match past max_matches", async () => {
+    const s = session({ main: mainWithCalls(70, (i) => `hit ${i}`) });
+    const seen: string[] = [];
+    let offset: number | undefined = 0;
+    let calls = 0;
+    while (offset !== undefined) {
+      const r: LookupResult = (await lookup({ agent: "claude", path: s.main, query: "echo", max_matches: 20, offset })).result!;
+      expect(r.total).toBe(70);
+      seen.push(...r.matches.map((m) => m.ref), ...(r.more_refs ?? []));
+      offset = r.next_offset;
+      calls++;
+    }
+    expect(calls).toBe(4);
+    expect(new Set(seen).size).toBe(70);
+    const all = (await lookup({ agent: "claude", path: s.main, query: "echo", max_matches: 100 })).result!;
+    expect(seen).toEqual(all.matches.map((m) => m.ref));
+    expect(all.next_offset).toBeUndefined();
+  });
+  it("FR-TRNS-0100: offset must be a non-negative integer", async () => {
+    const s = session({ main: mainWithCalls(2) });
+    const bad = await lookup({ agent: "claude", path: s.main, query: "echo", offset: -1 });
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toMatch(/non-negative integer/);
   });
   it("AC2: an area limits the search to its threads; kind limits to a record type", async () => {
     const kid = new Thread(true, "aa11").plain("git push now").tick(1).assistant("k1", [textBlock("git push done")], usage(1, 0, 0, 1));

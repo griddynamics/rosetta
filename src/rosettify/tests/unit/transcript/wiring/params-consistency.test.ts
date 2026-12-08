@@ -5,7 +5,7 @@ import {
   TRANSCRIPT_PARAMS, TRANSCRIPT_SUBCOMMANDS, cliOptionsFor, parsePathClasses, type TranscriptField,
 } from "../../../../src/commands/transcript/params.js";
 import { transcriptInputSchema, transcriptSchemasDict } from "../../../../src/commands/transcript/schemas.js";
-import { transcriptHelpContent, PARAM_DESCRIPTIONS } from "../../../../src/commands/transcript/help-content.js";
+import { PATH_CLASSES_TOPIC, transcriptHelpContent, PARAM_DESCRIPTIONS } from "../../../../src/commands/transcript/help-content.js";
 import { OUTPUT_TYPE_NAMES } from "../../../../src/commands/transcript/output-types.js";
 import { transcriptToolDef } from "../../../../src/commands/transcript/index.js";
 import { getMcpTools, getCliTools } from "../../../../src/registry/index.js";
@@ -55,7 +55,7 @@ describe("TRANSCRIPT_PARAMS layers", () => {
     const byName = Object.fromEntries(transcriptHelpContent.inputs.map((i) => [i.name, i.default]));
     expect(byName["large_words"]).toBe("100");
     expect(byName["large_chars"]).toBe("1000");
-    expect(byName["budget_bytes"]).toBe("extract 25000, dig 32000");
+    expect(byName["budget_bytes"]).toBe("extract 25000, dig 28000");
     expect(byName["level"]).toBe('"truncated"');
     expect(byName["include_sqlite"]).toBe("false");
     expect(byName["agent"]).toBe("required");
@@ -98,16 +98,22 @@ describe("registration and schemas", () => {
     ]);
     // the schemas moved to the help topic `schemas` (FR-HELP-0002): the default help carries none
     expect((transcriptToolDef.helpContent as { schemas?: unknown }).schemas).toBeUndefined();
-    expect(transcriptToolDef.helpTopics?.["schemas"]?.["schemas"]).toBe(transcriptSchemasDict);
+    // three topics together hold the whole dict, none shared, each under the output ceiling
+    const a = transcriptToolDef.helpTopics?.["schemas"]?.["schemas"] as Record<string, unknown>;
+    const b = transcriptToolDef.helpTopics?.["schemas-dig-lookup"]?.["schemas"] as Record<string, unknown>;
+    const c = transcriptToolDef.helpTopics?.["schemas-diagnostics"]?.["schemas"] as Record<string, unknown>;
+    expect({ ...a, ...b, ...c }).toEqual(transcriptSchemasDict);
+    expect(Object.keys(a).length + Object.keys(b).length + Object.keys(c).length).toBe(Object.keys(transcriptSchemasDict).length);
+    for (const t of [a, b, c]) expect(JSON.stringify(t).length).toBeLessThan(28_000);
   });
   it("help carries a first-call recipe and a path_classes example that the command accepts", () => {
     const h = transcriptHelpContent;
     expect(h.first_call[0]).toContain("extract <agent> <path> --sections stats,facets,warnings");
-    expect(h.first_call[1]).toContain("--sections threads --area");
-    expect(h.first_call.join(" ")).toMatch(/--area[\s\S]*dig[\s\S]*lookup/);
-    const list = h.path_classes_example.mcp.path_classes;
+    expect(h.first_call[1]).toContain("--sections stats,facets --area main");
+    expect(h.first_call.join(" ")).toMatch(/--sections threads[\s\S]*lookup[\s\S]*dig/);
+    const list = PATH_CLASSES_TOPIC.path_classes_example.mcp.path_classes;
     expect(parsePathClasses(list)).toEqual({ ok: true, list: expect.arrayContaining([expect.objectContaining({ class: "skill", instruction: true })]) });
-    expect(h.path_classes_example.cli).toContain(JSON.stringify(list));
+    expect(PATH_CLASSES_TOPIC.path_classes_example.cli).toContain(JSON.stringify(list));
     expect(h.notes.join(" ")).toContain("--budget_bytes");
   });
 });

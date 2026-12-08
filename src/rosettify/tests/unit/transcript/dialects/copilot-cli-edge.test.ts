@@ -137,10 +137,10 @@ describe("skill.invoked, hooks, permissions, shutdown, compaction", () => {
     expect(facts(st, rec("hook.end", { hookInvocationId: "zz" }, T0))[0]?.hook?.duration_ms).toBeUndefined();
     expect(facts(st, rec("hook.end", {}))[0]?.hook).toEqual({ event: "unknown", phase: "end" });
   });
-  it("hook output becomes hook context: additionalContext, other record JSON, a string, none when empty", () => {
+  it("hook output becomes hook context: additionalContext or a string; an object without additionalContext (a deny reason) is none", () => {
     const ctx = (output: unknown): EntryFacts | undefined => facts(thread(), rec("hook.end", { hookInvocationId: "h", output })).find((f) => f.instruction);
     expect(ctx({ additionalContext: "abcd" })?.instruction).toEqual({ kind: "hook_context", chars: 4 });
-    expect(ctx({ a: 1 })?.instruction?.chars).toBe(JSON.stringify({ a: 1 }).length);
+    expect(ctx({ permissionDecision: "deny", permissionDecisionReason: "no" })).toBeUndefined();
     expect(ctx({})).toBeUndefined();
     expect(ctx("text")?.instruction?.chars).toBe(4);
     expect(ctx("")).toBeUndefined();

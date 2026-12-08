@@ -4,6 +4,7 @@
  * end, when every thread is known: files the child read whose first read by the parent lies before the
  * spawn position. At most `MAX_ROWS` spawn rows are kept.
  */
+import { scopeOf } from "../aggregates.js";
 import type { FirstCall, TokenClasses, TokenUsage } from "../../output-types.js";
 import type { Ref } from "../../types.js";
 import type { ThreadAnalysis } from "../analysis-types.js";
@@ -40,7 +41,8 @@ interface Spawn {
   mc?: string; seen?: number;
 }
 interface McUsage { key: string; model: string; classes: TokenClasses }
-interface ReadRec { pos: string; n: number }
+/** `n` reads by every method (child re-reads); `nn` and `npos` the native-scope reads (cross-thread reads, FR-TRNS-0085, 0102). */
+interface ReadRec { pos: string; n: number; nn: number; npos?: string }
 
 export class DelegationCollector {
   private readonly reads = new Map<string, Map<string, ReadRec>>();
@@ -52,7 +54,7 @@ export class DelegationCollector {
   /** The row of each spawn call, so the result that links the child fills the same row. */
   private readonly spawnOf = new WeakMap<PairedCall, Spawn>();
 
-  constructor(private readonly topN: number) {}
+  constructor(private readonly topN: number, private readonly nativeTools?: readonly string[]) {}
 
   fact(c: FactCtx): void {
     if (c.counted && c.usage && c.f.tokens) {
@@ -93,13 +95,31 @@ export class DelegationCollector {
       seen.add(a.value);
       let m = this.reads.get(c.thread);
       if (!m) this.reads.set(c.thread, (m = new Map()));
-      const r = m.get(a.value);
-      if (r) r.n += 1; else m.set(a.value, { pos: c.f.pos ?? c.pos, n: 1 });
+      const pos = c.f.pos ?? c.pos;
+      let r = m.get(a.value);
+      if (r) r.n += 1; else m.set(a.value, (r = { pos, n: 1, nn: 0 }));
+      if (scopeOf(a, c.f.call?.tool.raw, this.nativeTools) === "native") {
+        r.nn += a.n ?? 1;
+        r.npos ??= pos;
+      }
     }
   }
 
   endThread(t: ThreadAnalysis): void {
     if (t.firstCall) this.first.set(t.nativeId, t.firstCall);
+  }
+
+  /** Spawn rows with no linked child: their count and the first one. */
+  unlinkedRows(): { count: number; first?: { parent: string; pos: string } } {
+    const l = this.spawns.filter((s) => s.child === undefined);
+    return { count: l.length, ...(l[0] ? { first: { parent: l[0].parent, pos: l[0].pos } } : {}) };
+  }
+
+  /** A child linked through its sidecar (Claude meta.json `toolUseId`, FR-TRNS-0050) fills the spawn row of that call when no result linked it. */
+  linkChild(parent: string, pos: string, child: string): void {
+    if (this.spawns.some((s) => s.child === child)) return;
+    const row = this.spawns.find((s) => s.parent === parent && s.pos === pos && s.child === undefined);
+    if (row) row.child = child;
   }
 
   result(): DelegationState {
@@ -144,6 +164,7 @@ export class DelegationCollector {
     const byPath = new Map<string, Array<[string, ReadRec]>>();
     for (const [thread, m] of this.reads) {
       for (const [path, r] of m) {
+        if (r.nn === 0) continue;
         const l = byPath.get(path);
         if (l) l.push([thread, r]); else byPath.set(path, [[thread, r]]);
       }
@@ -152,9 +173,9 @@ export class DelegationCollector {
     for (const [path, l] of byPath) {
       if (l.length < 2) continue;
       top.push({
-        path, threads: l.map(([t]) => t), reads: l.reduce((n, [, r]) => n + r.n, 0),
-        refs: l.slice(0, this.topN).map(([t, r]) => ({ thread: t, pos: r.pos })),
-        last: { thread: (l[l.length - 1] as [string, ReadRec])[0], pos: (l[l.length - 1] as [string, ReadRec])[1].pos },
+        path, threads: l.map(([t]) => t), reads: l.reduce((n, [, r]) => n + r.nn, 0),
+        refs: l.slice(0, this.topN).map(([t, r]) => ({ thread: t, pos: r.npos ?? r.pos })),
+        last: { thread: (l[l.length - 1] as [string, ReadRec])[0], pos: (l[l.length - 1] as [string, ReadRec])[1].npos ?? (l[l.length - 1] as [string, ReadRec])[1].pos },
       });
     }
     return { total: top.total, items: top.items };

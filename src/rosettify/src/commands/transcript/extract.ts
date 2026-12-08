@@ -8,6 +8,7 @@ import { ok } from "../../shared/envelope.js";
 import type { Metric, SwitchName } from "./dialects/types.js";
 import { checkAliases, parseArea } from "./engine/area.js";
 import { fitToBudget } from "./engine/budget.js";
+import { OUTPUT_CEILING } from "./engine/page.js";
 import { DIAG_METRICS } from "./engine/diag/index.js";
 import { OverviewBuilder, effectiveTable } from "./engine/overview.js";
 import { runEngine } from "./engine/run.js";
@@ -74,9 +75,11 @@ export async function cmdExtract(p: Params): Promise<RunEnvelope<ExtractResult>>
   const builder = new OverviewBuilder({
     state: out.state, files: out.files, params: p, table, sessionId: resolved.sessionId, dialectId: resolved.dialect.id,
     ...(discovered.sqlite ? { sqlite: discovered.sqlite } : {}), ...(discovered.workspace ? { workspace: discovered.workspace } : {}),
-    ...(area ? { area } : {}),
+    ...(discovered.header ? { header: discovered.header } : {}), ...(area ? { area } : {}),
   });
   // the budget builds the uncut part and restores cut steps while the result fits (FR-TRNS-0065, 0071)
-  const fit = fitToBudget({ builder, sections: p.sections, budgetBytes: p.budget_bytes, warnings: warnings.list() });
+  // no output is over the ceiling: a larger budget_bytes is lowered to it (FR-TRNS-0100)
+  if (p.budget_bytes > OUTPUT_CEILING) warnings.add({ code: "budget_clamped", message: `budget_bytes ${p.budget_bytes} lowered to the output ceiling ${OUTPUT_CEILING}`, key: "budget_clamped" });
+  const fit = fitToBudget({ builder, sections: p.sections, budgetBytes: Math.min(p.budget_bytes, OUTPUT_CEILING), warnings: warnings.list(), ...(p.area && p.area.length > 0 ? { area: p.area.join(",") } : {}) });
   return ok(fit.result);
 }

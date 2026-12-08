@@ -8,12 +8,14 @@ import type { Ref } from "../../types.js";
 import type { ThreadAnalysis } from "../analysis-types.js";
 import type { FactCtx, PairedCall } from "./context.js";
 import { TopList, hash64 } from "./top-list.js";
+import { isDirToken } from "../aggregates.js";
+import { countedShellOp } from "../../heuristics/shell.js";
 
 export interface RepeatedCall { tool: string; thread: string; count: number; refs: Ref[]; last: Ref }
 export interface FailureRun { thread: string; length: number; tools: string[]; first: string; last: string }
 export interface RewrittenFile { path: string; count: number; refs: Ref[]; last: Ref }
 export interface PollingRun {
-  thread: string; count: number; roles: string[]; timeoutsMs: number[]; timedOut?: number; first: string; last: string;
+  thread: string; count: number; roles: string[]; tools: Record<string, number>; timeoutsMs: number[]; timedOut?: number; first: string; last: string;
 }
 
 export interface RepetitionState {
@@ -21,12 +23,14 @@ export interface RepetitionState {
   failureRuns: { total: number; items: FailureRun[] };
   rewritten: { total: number; items: RewrittenFile[] };
   /** `calls` = calls inside loops of 2 or more. */
-  polling: { total: number; calls: number; items: PollingRun[] };
+  polling: { total: number; calls: number; items: PollingRun[]; byTool: Record<string, number>; byThread: Record<string, number> };
+  /** The first call with a recorded input, in processing order: the top of a session where no call repeats (FR-TRNS-0108). */
+  firstCall?: { thread: string; tool: string; pos: string };
 }
 
 interface Seen { tool: string; count: number; refs: string[]; last: string }
 interface Run { length: number; tools: Set<string>; first: string; last: string }
-interface Poll { thread: string; count: number; roles: Set<string>; timeouts: Set<number>; timedOut: number; first: string; last: string }
+interface Poll { thread: string; count: number; roles: Set<string>; tools: Map<string, number>; timeouts: Set<number>; timedOut: number; first: string; last: string }
 interface ThreadRep {
   calls: Map<string, string | Seen>;
   run?: Run;
@@ -40,10 +44,14 @@ export class RepetitionCollector {
   private readonly threads = new Map<string, ThreadRep>();
   private readonly files = new Map<string, string | { thread: string; count: number; refs: Ref[]; last: Ref }>();
   private readonly pollOf = new WeakMap<PairedCall, Poll>();
+  /** Written paths of a call until its result arrives (thread and call position). */
+  private readonly callWrites = new Map<string, Set<string>>();
   private readonly repeated: TopList<RepeatedCall>;
   private readonly runs: TopList<FailureRun>;
   private readonly polling: TopList<PollingRun>;
   private pollingCalls = 0;
+  private readonly pollByTool = new Map<string, number>();
+  private readonly pollByThread = new Map<string, number>();
 
   constructor(private readonly topN: number) {
     this.repeated = new TopList(topN, (x) => x.count);
@@ -70,6 +78,7 @@ export class RepetitionCollector {
     const t = this.of(c.thread);
     const k = c.f.call?.inputKey;
     if (k !== undefined) {
+      this.firstCall ??= { thread: c.thread, tool: call.tool, pos: c.pos };
       const key = hash64(`${call.tool}\0${k}`);
       const prev = t.calls.get(key);
       if (prev === undefined) t.calls.set(key, c.pos);
@@ -82,10 +91,11 @@ export class RepetitionCollector {
     }
     if (call.role === "wait" || call.role === "sleep" || call.role === "status") {
       let p = t.poll;
-      if (!p) t.poll = p = { thread: c.thread, count: 0, roles: new Set(), timeouts: new Set(), timedOut: 0, first: c.pos, last: c.pos };
+      if (!p) t.poll = p = { thread: c.thread, count: 0, roles: new Set(), tools: new Map(), timeouts: new Set(), timedOut: 0, first: c.pos, last: c.pos };
       p.count += 1;
       p.last = c.pos;
       p.roles.add(call.role);
+      p.tools.set(call.tool, (p.tools.get(call.tool) ?? 0) + 1);
       const to = c.f.call?.timeoutMs;
       if (to !== undefined) p.timeouts.add(to);
       this.pollOf.set(call, p);
@@ -112,11 +122,18 @@ export class RepetitionCollector {
   }
 
   private rewrites(c: FactCtx): void {
+    // a result that names written files (Claude bashEditDiff) is the same operation as its call: one count, at the call's ref
+    const callKey = c.paired && !c.f.call ? `${c.paired.thread}\0${c.paired.pos}` : undefined;
+    const counted = callKey !== undefined ? this.callWrites.get(callKey) : undefined;
+    if (callKey !== undefined) this.callWrites.delete(callKey);
     const seen = new Set<string>();
     for (const a of c.f.artifacts ?? []) {
+      // shell-heuristic create is mkdir, touch, cp or mv; a directory token is no file (FR-TRNS-0078, 0102)
       if (a.kind !== "file" || a.op === undefined || !WRITE_OPS.has(a.op) || seen.has(a.value)) continue;
+      // shell: only `>`, tee and `sed -i` file operands (no append, interpreter or fetch output, no directory or glob)
+      if ((a.method === "shell-heuristic" && !countedShellOp(a)) || isDirToken(a.value) || counted?.has(a.value)) continue;
       seen.add(a.value);
-      const ref: Ref = { thread: c.thread, pos: c.f.pos ?? c.pos };
+      const ref: Ref = callKey !== undefined ? { thread: c.paired!.thread, pos: c.paired!.pos } : { thread: c.thread, pos: c.f.pos ?? c.pos };
       const prev = this.files.get(a.value);
       if (prev === undefined) this.files.set(a.value, c.thread + "\0" + ref.pos);
       else if (typeof prev === "string") {
@@ -128,6 +145,7 @@ export class RepetitionCollector {
         if (prev.refs.length < this.topN) prev.refs.push(ref);
       }
     }
+    if (c.call && c.f.call?.id !== undefined && seen.size > 0) this.callWrites.set(`${c.thread}\0${c.call.pos}`, seen);
   }
 
   endThread(t: ThreadAnalysis): void {
@@ -140,21 +158,29 @@ export class RepetitionCollector {
     }
     for (const p of w.polls) {
       this.pollingCalls += p.count;
+      this.pollByThread.set(p.thread, (this.pollByThread.get(p.thread) ?? 0) + p.count);
+      for (const [tool, n] of p.tools) this.pollByTool.set(tool, (this.pollByTool.get(tool) ?? 0) + n);
       this.polling.push({
-        thread: p.thread, count: p.count, roles: [...p.roles], timeoutsMs: [...p.timeouts].sort((a, b) => a - b),
+        thread: p.thread, count: p.count, roles: [...p.roles], tools: Object.fromEntries(p.tools), timeoutsMs: [...p.timeouts].sort((a, b) => a - b),
         ...(p.timedOut > 0 ? { timedOut: p.timedOut } : {}), first: p.first, last: p.last,
       });
     }
   }
+
+  private firstCall?: { thread: string; tool: string; pos: string };
 
   result(): RepetitionState {
     const rewritten = new TopList<RewrittenFile>(this.topN, (x) => x.count);
     for (const [path, v] of this.files) if (typeof v !== "string") rewritten.push({ path, count: v.count, refs: v.refs, last: v.last });
     return {
       repeated: { total: this.repeated.total, items: this.repeated.items },
+      ...(this.firstCall ? { firstCall: this.firstCall } : {}),
       failureRuns: { total: this.runs.total, items: this.runs.items },
       rewritten: { total: rewritten.total, items: rewritten.items },
-      polling: { total: this.polling.total, calls: this.pollingCalls, items: this.polling.items },
+      polling: {
+        total: this.polling.total, calls: this.pollingCalls, items: this.polling.items,
+        byTool: Object.fromEntries(this.pollByTool), byThread: Object.fromEntries(this.pollByThread),
+      },
     };
   }
 }

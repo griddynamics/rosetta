@@ -11,10 +11,10 @@ import {
 } from "./errors.js";
 import { KNOWN_ROLES_TEXT, isKnownRole, loadProbes } from "./probes.js";
 import {
-  TRANSCRIPT_BRIEF, TRANSCRIPT_DESCRIPTION, transcriptHelpContent,
+  PATH_CLASSES_TOPIC, PROBES_TOPIC, TRANSCRIPT_BRIEF, TRANSCRIPT_DESCRIPTION, transcriptHelpContent,
 } from "./help-content.js";
 import {
-  POSITIVE_INTEGER_FIELDS, SECTION_NAMES, TRANSCRIPT_SUBCOMMANDS, isAgent, parsePathClasses, resolveParams, toList, type TranscriptInput,
+  NON_NEGATIVE_INTEGER_FIELDS, POSITIVE_INTEGER_FIELDS, SECTION_NAMES, TRANSCRIPT_SUBCOMMANDS, isAgent, parsePathClasses, resolveParams, toList, type TranscriptInput,
 } from "./params.js";
 import { transcriptInputSchema, transcriptOutputSchema, transcriptSchemasDict } from "./schemas.js";
 import type { TranscriptProbe, TranscriptSubcommand } from "./types.js";
@@ -35,6 +35,10 @@ function checkInput(i: TranscriptInput, sub: TranscriptSubcommand, loaded: { pro
   for (const f of POSITIVE_INTEGER_FIELDS) {
     const v = fields[f];
     if (typeof v === "number" && !(v > 0)) return invalidParameter(f).toEnvelope();
+  }
+  for (const f of NON_NEGATIVE_INTEGER_FIELDS) {
+    const v = fields[f];
+    if (typeof v === "number" && !(Number.isInteger(v) && v >= 0)) return invalidParameter(f, "a non-negative integer").toEnvelope();
   }
   // 4b. path_classes items
   const pc = parsePathClasses(i.path_classes);
@@ -94,6 +98,16 @@ async function runTranscript(i: TranscriptInput): Promise<RunEnvelope<unknown>> 
   }
 }
 
+/** Schema names of dig and lookup (inputs, results, probes, rendered values). */
+const DIG_LOOKUP = /^(TranscriptDigInput|TranscriptLookupInput|TranscriptProbe|Dig|Lookup|Probe|Omission|Descriptor|Truncated|More)/;
+/** Schema names of the extract diagnostics section and its items. */
+const DIAGNOSTICS = /^(Diagnostics|ClassOutput|ContextJump|RepeatedCall|FailureRun|RewrittenFile|PollingRun|FailureSignature|Intervention|SpawnRow|CrossThreadRead|Ledger|Instruction|Outcome|CacheDrop|Phases|PhaseRow|Compaction|EventRefSummary)/;
+type SchemaPart = "extract" | "diagnostics" | "dig-lookup";
+const partOf = (k: string): SchemaPart => (DIG_LOOKUP.test(k) ? "dig-lookup" : DIAGNOSTICS.test(k) ? "diagnostics" : "extract");
+function schemasPart(part: SchemaPart): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(transcriptSchemasDict).filter(([k]) => partOf(k) === part));
+}
+
 export const transcriptToolDef: ToolDef<TranscriptInput, unknown> = {
   name: "transcript",
   brief: TRANSCRIPT_BRIEF,
@@ -104,5 +118,12 @@ export const transcriptToolDef: ToolDef<TranscriptInput, unknown> = {
   mcp: true,
   run: runTranscript,
   helpContent: transcriptHelpContent,
-  helpTopics: { schemas: { description: "Shapes of the inputs and of every output, as a flat dictionary", schemas: transcriptSchemasDict } },
+  helpTopics: {
+    // three topics, so each answer stays under the 28,000-byte output ceiling (FR-TRNS-0100)
+    schemas: { description: "Shapes of the extract input and output, as a flat dictionary (diagnostics: topic schemas-diagnostics; dig and lookup: topic schemas-dig-lookup)", schemas: schemasPart("extract") },
+    "schemas-diagnostics": { description: "Shapes of the extract diagnostics section and its items, as a flat dictionary", schemas: schemasPart("diagnostics") },
+    "schemas-dig-lookup": { description: "Shapes of the dig and lookup inputs and outputs, probes included, as a flat dictionary", schemas: schemasPart("dig-lookup") },
+    "path-classes": PATH_CLASSES_TOPIC,
+    probes: PROBES_TOPIC,
+  },
 };

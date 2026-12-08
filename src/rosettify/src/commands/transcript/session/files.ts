@@ -19,7 +19,7 @@ export async function discoverSession(r: ResolvedSession, p: Params): Promise<Di
   const found = await r.dialect.discover(r.path, p, w);
   return {
     files: found.files, threads: found.threads, heads: found.heads, warnings: w.list(),
-    ...(found.workspace ? { workspace: found.workspace } : {}), ...(found.sqlite ? { sqlite: found.sqlite } : {}),
+    ...(found.workspace ? { workspace: found.workspace } : {}), ...(found.sqlite ? { sqlite: found.sqlite } : {}), ...(found.header ? { header: found.header } : {}),
   };
 }
 

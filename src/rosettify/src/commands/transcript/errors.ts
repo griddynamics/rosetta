@@ -49,8 +49,8 @@ export const VALID_AGENTS_TEXT = AGENTS.join(", ");
 export const unsupportedAgent = (value: string): TranscriptError =>
   new TranscriptError("unsupported_agent", `${value} | valid: ${VALID_AGENTS_TEXT}`);
 
-export const invalidParameter = (field: string): TranscriptError =>
-  new TranscriptError("invalid_parameter", `${field} must be a positive integer`);
+export const invalidParameter = (field: string, what = "a positive integer"): TranscriptError =>
+  new TranscriptError("invalid_parameter", `${field} must be ${what}`);
 
 export const invalidSection = (value: string, valid: string): TranscriptError =>
   new TranscriptError("invalid_parameter", `sections: ${value} is not a section | valid: ${valid}`);

@@ -47,6 +47,11 @@ describe("assistant records", () => {
     expect(calls[2]).toMatchObject({ tool: { name: "mcp__srv__do", ns: "srv", kind: "mcp" } });
     expect(calls[2]?.inputKey).toBe('{"a":2,"b":1}');
   });
+  it("an advisor server-tool call keeps its input as identical-call key like any tool (0078: tool plus canonical JSON input)", () => {
+    const t = new Thread().prompt("go").assistant("m1", [{ type: "server_tool_use", id: "s1", name: "advisor", input: {} }], usage(1));
+    const c = all(t).flat.find((f) => f.call?.tool.name === "advisor")?.call;
+    expect(c?.inputKey).toBe("{}");
+  });
   it("detects artifacts of native tools, shell commands, URLs and queries (0080)", () => {
     const t = new Thread().prompt("go").assistant("m1", [
       toolUse("t1", "Read", { file_path: "/w/a.ts" }), toolUse("t2", "Write", { file_path: "/w/b.ts", content: "x" }),
@@ -58,7 +63,7 @@ describe("assistant records", () => {
     expect(art[0]).toEqual([{ kind: "file", value: "/w/a.ts", op: "read", method: "native" }]);
     expect(art[1]?.[0]).toMatchObject({ op: "write", value: "/w/b.ts" });
     expect(art[2]?.[0]).toMatchObject({ op: "edit" });
-    expect(art[3]).toEqual(expect.arrayContaining([{ kind: "file", value: "/w/d.txt", op: "write", method: "shell-heuristic" }]));
+    expect(art[3]).toEqual(expect.arrayContaining([{ kind: "file", value: "/w/d.txt", op: "write", method: "shell-heuristic", via: ">" }]));
     expect(art[4]?.[0]).toMatchObject({ kind: "url", value: "https://example.org/x" });
     expect(art[5]?.[0]).toMatchObject({ kind: "query", value: "q" });
     expect(art[6]).toEqual(expect.arrayContaining([{ kind: "skill", value: "s1", op: "read", method: "native" }]));

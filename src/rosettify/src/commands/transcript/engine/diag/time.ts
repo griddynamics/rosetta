@@ -55,10 +55,15 @@ interface ThreadTime {
   bySeg: Map<number, number[]>;
   cands: Cand[];
   /**
-   * Slices that ended at an entry doing no work (a shutdown or resume record) since the last input, response or result.
-   * Nothing after them works, so at the thread's end they are the idle time after the last turn (wait_user).
+   * Slices since the wait anchor: the last record that is not a session lifecycle record, or (Codex) the previous turn's own
+   * end record. A prompt makes them wait_user; the next ordinary record commits them as they are; at the thread's end the ones
+   * after the last ordinary record are the idle time after the last turn (wait_user).
    */
-  trail: Slice[];
+  held: Slice[];
+  /** A turn end record (Codex task_complete, turn_aborted) was seen since the last turn start: everything up to the next prompt is held. */
+  afterEnd: boolean;
+  /** Time of the last record that is not a session lifecycle record. */
+  lastWork?: number;
   /** wait_user ranges, merged when contiguous; flat start, end, seg. */
   waitUser: number[];
   min?: number;
@@ -83,7 +88,7 @@ export class TimeCollector {
     let t = this.threads.get(thread);
     if (!t) {
       this.threads.set(thread, (t = {
-        wmIn: false, prevSeg: 0, open: new Array<number>(KINDS).fill(0), pending: false, prov: [], bySeg: new Map(), cands: [], trail: [],
+        wmIn: false, prevSeg: 0, open: new Array<number>(KINDS).fill(0), pending: false, prov: [], bySeg: new Map(), cands: [], held: [], afterEnd: false,
         waitUser: [], segMin: new Map(), segMax: new Map(), rec: new Map(), recTotal: {}, awaiting: [], bound: new Map(),
       }));
     }
@@ -128,22 +133,30 @@ export class TimeCollector {
     const isInput = start !== undefined || label !== undefined || f.role === "injected" || f.result !== undefined;
     const isResponse = !f.result
       && (f.role === "model_call" || f.role === "tool_call" || f.tokens !== undefined || f.assistantText !== undefined || f.call !== undefined);
-    // idle ended by a prompt (a turn start after entries that did no work) is the user's wait (FR-TRNS-0077.AC1); nothing counts before the first turn
-    if (isInput || isResponse) this.flushTrail(t, start !== undefined && !start.fallback && c.seg - 1 >= 1);
+    const prompt = start !== undefined && !start.fallback;
+    const life = this.isLifecycle(f);
+    const turnEnd = this.table.waitFromTurnEnd === true && f.turn !== undefined && "end" in f.turn;
+    // the wait before a prompt runs from the wait anchor to the prompt (FR-TRNS-0077.AC1); nothing counts before the first turn
+    if (prompt && c.inArea) {
+      for (const p of t.held) this.add(t, c.seg - 1 >= 1 ? { ...p, kind: WAIT_USER } : p);
+      t.held = [];
+    } else if (!life && (!t.afterEnd || (turnEnd && c.inArea))) this.release(t); // a later turn end moves the anchor to itself
+    const hold = !prompt && ((t.afterEnd && !turnEnd) || life);
     const sliceStart = t.wm;
     const seg = t.prevSeg;
     const base = t.open[TOOL] ? TOOL : t.open[WAIT_SUB] ? WAIT_SUB : t.open[WAIT_USER] ? WAIT_USER : NONE;
     if (sliceStart !== undefined && ms > sliceStart && c.inArea && t.wmIn) {
       const s: Slice = { seg, kind: base, start: sliceStart, end: ms };
-      if (start?.fallback) {
+      if (hold) t.held.push(s);
+      else if (start?.fallback) {
         t.cands.push({
           seg, base, start: sliceStart, end: ms,
           notification: c.gap !== undefined && start.origin !== undefined && this.table.notificationKinds.includes(start.origin),
         });
       } else {
         if (start) {
-          // wait_user: from the last entry of the turn before to this prompt (nothing before the first turn)
-          if (c.seg - 1 >= 1 && base >= WAIT_USER) s.kind = WAIT_USER;
+          // wait_user: from the wait anchor to this prompt, whatever was left open (nothing before the first turn)
+          if (c.seg - 1 >= 1) s.kind = WAIT_USER;
         } else if (label !== undefined && c.gap && this.table.notificationKinds.includes(label) && base >= WAIT_SUB) {
           s.kind = WAIT_SUB;
         }
@@ -156,7 +169,6 @@ export class TimeCollector {
           this.commitProv(t);
           this.add(t, s);
         } else if (t.pending) t.prov.push(s);
-        else if (!isInput && !isResponse && !start && label === undefined) t.trail.push(s);
         else this.add(t, s);
       }
     }
@@ -168,15 +180,35 @@ export class TimeCollector {
       this.commitProv(t);
       t.pending = true;
     }
-    if (isInput && start && !start.fallback) t.open.fill(0); // calls still open at a new turn were never answered
+    if (prompt) { t.open.fill(0); t.afterEnd = false; } // calls still open at a new turn were never answered
+    if (turnEnd && c.inArea) {
+      // the turn's own end record anchors the wait before the next prompt; calls still open now are never answered
+      this.commitProv(t);
+      t.pending = false;
+      t.open.fill(0);
+      t.afterEnd = true;
+    }
+    if (!life && c.inArea) t.lastWork = ms;
     this.opens(t, c);
     if (t.wm === undefined || ms > t.wm) { t.wm = ms; t.wmIn = c.inArea; }
     t.prevSeg = c.seg;
   }
 
-  private flushTrail(t: ThreadTime, idleBeforeTurn = false): void {
-    for (const p of t.trail) this.add(t, idleBeforeTurn && p.kind >= WAIT_USER ? { ...p, kind: WAIT_USER } : p);
-    t.trail = [];
+  /** Commits held slices as they are (an ordinary record followed them); a pending model call may still claim them. */
+  private release(t: ThreadTime): void {
+    for (const p of t.held) {
+      if (t.pending) t.prov.push(p);
+      else this.add(t, p);
+    }
+    t.held = [];
+  }
+
+  /** A session lifecycle record (FR-TRNS-0077): type, a discriminator value or `hook:<event>` in the table's list (`x.` = prefix). */
+  private isLifecycle(f: FactCtx["f"]): boolean {
+    const list = this.table.lifecycle;
+    if (!list || list.length === 0) return false;
+    const names = [f.type, ...f.discriminators.map(([, v]) => v), ...(f.hook ? [`hook:${f.hook.event}`] : [])];
+    return list.some((l) => (l.endsWith(".") ? names.some((n) => n.startsWith(l)) : names.includes(l)));
   }
 
   private commitProv(t: ThreadTime): void {
@@ -242,9 +274,9 @@ export class TimeCollector {
     this.threads.delete(t.nativeId);
     if (!this.enabled || !w) return;
     this.commitProv(w);
-    // idle after the last entry that did work is not active time (FR-TRNS-0077): only unexplained or wait_user time moves
-    for (const s of w.trail) this.add(w, s.kind >= WAIT_USER ? { ...s, kind: WAIT_USER } : s);
-    w.trail = [];
+    // idle after the last record that is not a session lifecycle record is the user's wait (FR-TRNS-0077)
+    for (const s of w.held) this.add(w, w.lastWork === undefined || s.start >= w.lastWork ? { ...s, kind: WAIT_USER } : s);
+    w.held = [];
     // candidate starts that did not become turns are not user waits; a demoted notification is a subagent wait
     for (const k of w.cands) {
       let kind = k.base;

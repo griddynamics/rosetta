@@ -12,7 +12,8 @@ import type { ThreadAnalysis } from "../analysis-types.js";
 import type { FactCtx } from "./context.js";
 
 export interface LedgerEvent { item: string; status: string; ref: Ref }
-export interface Ledger { created: number; completed: number; openAtEnd: number; events: number; timeline: LedgerEvent[] }
+/** `updates` = plan calls in the area; `itemsAtEnd`, `completedAtEnd` = the item list after the thread's last plan call; `last` = that call. */
+export interface Ledger { created: number; completed: number; openAtEnd: number; events: number; timeline: LedgerEvent[]; updates: number; itemsAtEnd: number; completedAtEnd: number; last?: Ref }
 export interface LedgerState {
   /** Native thread id to ledger; a thread with no plan fact has none. */
   threads: Map<string, Ledger>;
@@ -36,8 +37,10 @@ export class LedgerCollector {
     const p = c.f.plan;
     if (!p) return;
     let w = this.work.get(c.thread);
-    if (!w) this.work.set(c.thread, (w = { items: new Map(), ledger: { created: 0, completed: 0, openAtEnd: 0, events: 0, timeline: [] } }));
+    if (!w) this.work.set(c.thread, (w = { items: new Map(), ledger: { created: 0, completed: 0, openAtEnd: 0, events: 0, timeline: [], updates: 0, itemsAtEnd: 0, completedAtEnd: 0 } }));
     const ref: Ref = { thread: c.thread, pos: c.f.pos ?? c.pos };
+    // one plan call is one update; the further events a merge call adds come as metadata facts of the same call
+    if (c.inArea && c.f.role !== "metadata") { w.ledger.updates += 1; w.ledger.last = ref; }
     if (p.mode === "snapshot") this.snapshot(w, p.items, ref, c.inArea);
     else this.event(w, p, ref, c.inArea);
   }
@@ -78,9 +81,16 @@ export class LedgerCollector {
     const w = this.work.get(t.nativeId);
     if (!w) return;
     this.work.delete(t.nativeId);
-    let open = 0;
-    for (const s of w.items.values()) if (!DONE.has(s) && !DROPPED.has(s)) open += 1;
+    let open = 0, done = 0, kept = 0;
+    for (const s of w.items.values()) {
+      if (DROPPED.has(s)) continue;
+      kept += 1;
+      if (DONE.has(s)) done += 1;
+      else open += 1;
+    }
     w.ledger.openAtEnd = open;
+    w.ledger.itemsAtEnd = kept;
+    w.ledger.completedAtEnd = done;
     // a thread whose plan facts all lie outside the area has no ledger there
     if (w.ledger.created > 0 || w.ledger.events > 0) this.done.set(t.nativeId, w.ledger);
   }

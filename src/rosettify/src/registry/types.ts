@@ -136,6 +136,10 @@ export interface CommandInput {
   probes?: string | Array<Record<string, unknown>>;
   /** lookup: cap on returned matches (FR-TRNS-0096). */
   max_matches?: number;
+  /** extract: items skipped at the start of each top_n list; lookup: matches skipped (FR-TRNS-0100). */
+  offset?: number;
+  /** dig: page of an entry that alone is over the budget (FR-TRNS-0091). */
+  part?: number;
 }
 
 // --- Run Delegate (FR-ARCH-0004) ---

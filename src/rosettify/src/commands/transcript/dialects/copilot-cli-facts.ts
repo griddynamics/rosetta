@@ -4,6 +4,7 @@
  */
 import { copilotCliTable } from "../tables/copilot.js";
 import { type Rec, callArtifacts, firstLine, inputKeyOf, isRec, newFact, num, parseArgs, shellVerbOf, spawnOf, str, textShape, toolOf } from "./copilot-shared.js";
+import { cpLen } from "../engine/measure.js";
 import type { EntryFacts, RawEntry, ThreadState } from "./types.js";
 
 /** Shutdown totals of one run segment: each shutdown covers its own segment, not the session so far. */
@@ -98,7 +99,7 @@ function completeFacts(e: CliEntry, type: string, d: Rec, p: CliPriv, out: Entry
   const id = str(d["toolCallId"]);
   const failed = d["success"] === false;
   const res = isRec(d["result"]) ? d["result"] : {};
-  const chars = (str(res["content"]) ?? "").length;
+  const chars = cpLen(str(res["content"]) ?? "");
   const err = isRec(d["error"]) ? str(d["error"]["message"]) : str(d["error"]);
   const text = failed && err !== undefined ? firstLine(err) : undefined;
   out.push(newFact(type, {
@@ -138,8 +139,9 @@ function hookFacts(type: string, d: Rec, ms: number | undefined, p: CliPriv, out
     },
   }));
   const o = d["output"];
-  const text = isRec(o) ? (str(o["additionalContext"]) ?? (Object.keys(o).length > 0 ? JSON.stringify(o) : undefined)) : str(o);
-  if (text !== undefined && text !== "") out.push(newFact(type, { role: "metadata", instruction: { kind: "hook_context", chars: text.length } }));
+  // only injected context counts (FR-TRNS-0087): a hook output object without additionalContext (a deny reason) is no context
+  const text = isRec(o) ? str(o["additionalContext"]) : str(o);
+  if (text !== undefined && text !== "") out.push(newFact(type, { role: "metadata", instruction: { kind: "hook_context", chars: cpLen(text) } }));
 }
 
 export function cliFacts(e: CliEntry, st: ThreadState): EntryFacts[] {
@@ -185,7 +187,7 @@ export function cliFacts(e: CliEntry, st: ThreadState): EntryFacts[] {
     }
     case "skill.invoked": {
       const name = str(d["name"]);
-      const chars = (str(d["content"]) ?? "").length;
+      const chars = cpLen(str(d["content"]) ?? "");
       // the same load as a `skill` call still waiting for its result: one load, at the call
       const call = name !== undefined ? [...p.skills].find(([, v]) => v.name === name) : undefined;
       if (call) p.skills.delete(call[0]);

@@ -40,7 +40,9 @@ describe("threads and links", () => {
     const spec = { main, subs: [{ agentId: "aa11", thread: sub("aa11").plain("t"), meta: { toolUseId: "tm" } }] };
     const without = await run(spec);
     expect(threadOf(without, "aa11").unlinked).toBe(true);
-    expect(without.warnings.map((w) => w.code)).toEqual(["unlinked_thread"]);
+    // the unlinked thread, and the spawn row with no child names the switch that links it (FR-TRNS-0085)
+    expect(without.warnings.map((w) => w.code)).toEqual(["unlinked_thread", "unlinked_thread"]);
+    expect(without.warnings[1]!.message).toContain("--include-subagent-meta");
     const withMeta = await run(spec, { include_subagent_meta: true });
     expect(threadOf(withMeta, "aa11")).toMatchObject({ parent: SESSION_ID, unlinked: false, spawnRef: { thread: SESSION_ID, pos: "2" }, role: "r" });
     expect(withMeta.warnings).toEqual([]);

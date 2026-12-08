@@ -1,9 +1,12 @@
 /** Shell heuristics. FR-TRNS-0081.AC1-AC3, FR-TRNS-0080.AC3, FR-TRNS-0039.AC1, FR-TRNS-0082.AC1. */
 import { describe, it, expect } from "vitest";
-import { shellArtifacts } from "../../../../src/commands/transcript/heuristics/shell.js";
+import { countedShellOp, shellArtifacts as withVia, shellSourceOf } from "../../../../src/commands/transcript/heuristics/shell.js";
+import type { Artifact } from "../../../../src/commands/transcript/types.js";
 import { withRoles } from "../../../../src/commands/transcript/heuristics/artifacts.js";
 
 const S = "shell-heuristic";
+/** The artifacts without their `via` source (its own tests are below). */
+const shellArtifacts = (cmd: string): Array<Omit<Artifact, "via">> => withVia(cmd).map(({ via: _via, ...a }) => a);
 const f = (value: string, op: string) => ({ kind: "file", value, op, method: S });
 const q = (value: string) => ({ kind: "query", value, op: "search", method: S });
 
@@ -143,6 +146,29 @@ describe("shellArtifacts", () => {
     it("duplicates collapse; unknown verbs yield nothing", () => {
       expect(shellArtifacts("cat a; cat a")).toEqual([f("a", "read")]);
       expect(shellArtifacts("frobnicate a b")).toEqual([]);
+    });
+  });
+
+  describe("source and counted file operands (FR-TRNS-0081, 0102)", () => {
+    const by = (cmd: string): Array<[string, string | undefined, string | undefined, boolean, string | undefined]> =>
+      withVia(cmd).filter((a) => a.kind === "file").map((a) => [a.value, a.op, a.via, countedShellOp(a), shellSourceOf(a)]);
+    it("names the verb or redirect of each file operand", () => {
+      expect(by("cat a.md; head -n 5 b.md; sed -n 1p c.md; wc -l d.md")).toEqual([
+        ["a.md", "read", "cat", true, "cat|head|tail"], ["b.md", "read", "head", true, "cat|head|tail"],
+        ["c.md", "read", "sed", true, "sed -n"], ["d.md", "read", "wc", false, undefined],
+      ]);
+      expect(by("echo x > w.txt; echo y >> l.log; echo z | tee t.md; sed -i '' s/a/b/ e.md")).toEqual([
+        ["w.txt", "write", ">", true, ">"], ["l.log", "append", ">>", false, ">>|tee -a"],
+        ["t.md", "write", "tee", true, "tee"], ["e.md", "edit", "sed -i", true, "sed -i"],
+      ]);
+    });
+    it("interpreter, fetch, git, glob, directory and extensionless relative operands are not counted", () => {
+      expect(by(`python3 -c "open('p.json').read()"; curl -o out.bin https://h.test; git diff -- g.ts; cat *.md docs/; cat README`).map((x) => x[3])).toEqual([false, false, false, false, false, false]);
+      expect(by("cat /etc/hosts ~/notes").map((x) => x[3])).toEqual([true, true]);
+      expect(by("rm old.txt")).toEqual([["old.txt", "delete", "rm", true, undefined]]);
+    });
+    it("a counted operand wins over another source for the same path and op", () => {
+      expect(by("wc -l a.md; cat a.md")).toEqual([["a.md", "read", "cat", true, "cat|head|tail"]]);
     });
   });
 });

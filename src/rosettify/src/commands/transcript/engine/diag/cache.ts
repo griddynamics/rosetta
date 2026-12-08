@@ -27,6 +27,9 @@ export interface CacheState {
   drops: CacheDrop[];
   /** Calls whose cache_read fell. */
   total: number;
+  /** Calls with a share and the mean of their shares, over every thread in the area (FR-TRNS-0089). */
+  calls: number;
+  meanShare?: number;
 }
 
 interface ThreadCache {
@@ -41,6 +44,8 @@ export class CacheCollector {
   private readonly threads = new Map<string, ThreadCache>();
   private readonly drops: CacheDrop[] = [];
   private total = 0;
+  private shareSum = 0;
+  private shareN = 0;
 
   constructor(private readonly enabled: boolean, private readonly topN: number) {}
 
@@ -69,6 +74,8 @@ export class CacheCollector {
     if (c.inArea) {
       t.sum += share;
       t.n += 1;
+      this.shareSum += share;
+      this.shareN += 1;
     }
     if (!prev || !c.inArea || k.cache_read >= prev.cacheRead) return;
     this.total += 1;
@@ -94,6 +101,10 @@ export class CacheCollector {
   }
 
   result(): CacheState | undefined {
-    return this.enabled ? { drops: this.drops, total: this.total } : undefined;
+    if (!this.enabled) return undefined;
+    return {
+      drops: this.drops, total: this.total, calls: this.shareN,
+      ...(this.shareN > 0 ? { meanShare: Math.round((this.shareSum / this.shareN) * 10000) / 10000 } : {}),
+    };
   }
 }

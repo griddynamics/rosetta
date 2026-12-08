@@ -11,8 +11,9 @@ import { copilotVscodeTable } from "../tables/copilot.js";
 import { readWorkspace, workspaceJsonPathOf } from "../session/sidecars/copilot.js";
 import type { Params, SessionFile, SessionFiles, ThreadInfo, Warnings } from "../types.js";
 import { type ReqInfo, type VsEntry, reqInfo, vsFacts } from "./copilot-vscode-facts.js";
-import { type Replay, replay } from "./copilot-vscode-replay.js";
-import { type Rec, isRec, num, str } from "./copilot-shared.js";
+import { LOG_LISTED, type Replay, replay } from "./copilot-vscode-replay.js";
+import { type Rec, isRec, isoOfMs, num, str } from "./copilot-shared.js";
+import type { SessionHeader } from "../output-types.js";
 import type { Dialect, RawEntry } from "./types.js";
 
 const quiet: Warnings = { add() {}, list: () => [] };
@@ -87,7 +88,22 @@ async function discover(main: string, p: Params, w: Warnings): Promise<SessionFi
     });
   }
   const workspace = p.include_workspace_meta ? await readWorkspace("json", workspaceJsonPathOf(main, pmOf(main)), w) : undefined;
-  return { files: [file], threads, heads: [rp.head], ...(workspace ? { workspace } : {}) };
+  return { files: [file], threads, heads: [rp.head], ...(workspace ? { workspace } : {}), header: headerOf(rp) };
+}
+
+/** The session header (FR-TRNS-0113): kind 0 values, the log by kind, canceled requests after replay. */
+function headerOf(rp: Replay): SessionHeader {
+  const h = isRec(rp.head) && isRec(rp.head["v"]) ? rp.head["v"] : isRec(rp.head) ? rp.head : {};
+  const created = num(h["creationDate"]);
+  const reqs = isRec(rp.state) && Array.isArray(rp.state["requests"]) ? rp.state["requests"].filter(isRec) : [];
+  const kinds = Object.values(rp.logKinds).reduce((a, n) => a + n, 0);
+  return {
+    ...(num(h["version"]) !== undefined ? { version: num(h["version"]) as number } : {}),
+    ...(str(h["initialLocation"]) !== undefined ? { initial_location: str(h["initialLocation"]) as string } : {}),
+    ...(created !== undefined ? { creation_date: isoOfMs(created) } : {}),
+    ...(kinds > 0 ? { log_lines: kinds, log_kinds: rp.logKinds, log: rp.log, ...(kinds > LOG_LISTED ? { log_omitted: kinds - LOG_LISTED } : {}) } : {}),
+    canceled_requests: reqs.filter((r) => r["isCanceled"] === true).length,
+  };
 }
 
 function* entries(rp: Replay, f: SessionFile, children: ReadonlySet<string>): Generator<VsEntry> {

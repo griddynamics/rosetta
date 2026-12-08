@@ -4,7 +4,9 @@
  * top_n item cut are applied when S6a shapes the output. Counts come from facts only (0039).
  */
 import type { EntryFacts } from "../dialects/types.js";
+import type { Candidate } from "../heuristics/candidates.js";
 import type { Artifact, Ref } from "../types.js";
+import { countedShellOp, shellSourceOf } from "../heuristics/shell.js";
 
 export interface Counted { count: number; refs: Ref[] }
 export interface FileItem extends Counted { path: string; op: string; methods: string[]; readChars?: number; shared?: true }
@@ -16,6 +18,34 @@ export interface HookItem extends Counted { event: string; name?: string; runs: 
 export interface WebItem extends Counted { kind: "url" | "query"; value: string }
 export interface McpItem extends Counted { server: string; tool: string; failed: number }
 export interface SpawnItem extends Counted { child?: string; type?: string; model?: string; args: Record<string, unknown>; promptWords?: number; mode?: string }
+/** A regex-heuristic candidate (FR-TRNS-0080): counted apart, once per entry, never merged into exact counts. */
+export interface CandidateItem extends Counted { kind: Candidate["kind"]; value: string; source: Candidate["source"] }
+/**
+ * File scope (FR-TRNS-0102): the method that found a file operation, except that a format artifact of a tool the table names
+ * (Codex parsed_cmd and FileChange items) counts as native. Groups: read; written (write, append, edit, and create except
+ * shell-heuristic create, which is mkdir, touch, cp or mv); deleted.
+ */
+export type FileScope = "native" | "format" | "patch" | "shell";
+export type FileGroup = "read" | "written" | "deleted";
+export interface ScopedFile extends Counted { scope: FileScope; group: FileGroup; path: string; ops: string[]; threads?: Set<string> }
+/** Directory tokens are no written file: `.`, `..` and paths ending in a separator. */
+export const isDirToken = (p: string): boolean => p === "." || p === ".." || /[\\/]$/.test(p);
+export function scopeOf(a: Artifact, toolRaw: string | undefined, nativeTools: readonly string[] | undefined): FileScope {
+  if (a.method === "shell-heuristic") return "shell";
+  if (a.method === "format" && toolRaw !== undefined && nativeTools?.includes(toolRaw) === true) return "native";
+  return a.method;
+}
+export function groupOf(op: string | undefined, scope: FileScope, path: string): FileGroup | undefined {
+  if (op === "read") return "read";
+  if (op === "delete") return "deleted";
+  if (op === "write" || op === "append" || op === "edit" || (op === "create" && scope !== "shell")) return isDirToken(path) ? undefined : "written";
+  return undefined;
+}
+/** Distinct candidates kept with refs for the session and for one thread; the distinct rest are counted in `candidatesUntracked`. */
+export const MAX_CANDIDATES = 5000;
+export const MAX_THREAD_CANDIDATES = 500;
+/** Distinct candidates counted past the cap (no refs kept); a count beyond it is a lower bound. */
+export const MAX_UNTRACKED = 200_000;
 /** Skill listings seen in a scope: how many, and (session scope only) the distinct names across them. A listing is never copied per scope or per thread. */
 export interface AvailableSkills { listings: number; names?: Set<string> }
 
@@ -30,6 +60,14 @@ export interface AggBucket {
   web: Map<string, WebItem>;
   mcp: Map<string, McpItem>;
   spawns: SpawnItem[];
+  candidates: Map<string, CandidateItem>;
+  /** File operations by scope and group (FR-TRNS-0102); key `<scope>\0<group>\0<path>`. */
+  scoped: Map<string, ScopedFile>;
+  /** Shell file operands per source group (`cat|head|tail`, `sed -n`, `>`, `tee`, `sed -i`, `>>|tee -a`, ...): path to operations (FR-TRNS-0102). */
+  shellSources: Map<string, Map<string, number>>;
+  /** Distinct candidates past the cap (count only). */
+  candidatesUntracked: number;
+  candidatesOver?: Set<string>;
   injected: Map<string, number>;
   messages: { sent: number; received: number; peers: Map<string, { sent: number; received: number }> };
   toolOutputChars?: number;
@@ -39,7 +77,7 @@ export interface AggBucket {
 
 export const newBucket = (): AggBucket => ({
   files: new Map(), tools: new Map(), skillsLoaded: new Map(), skillsAvailable: { listings: 0 }, rules: new Map(),
-  hooks: new Map(), web: new Map(), mcp: new Map(), spawns: [], injected: new Map(),
+  hooks: new Map(), web: new Map(), mcp: new Map(), spawns: [], candidates: new Map(), scoped: new Map(), shellSources: new Map(), candidatesUntracked: 0, injected: new Map(),
   messages: { sent: 0, received: 0, peers: new Map() }, failedOps: 0,
 });
 
@@ -78,7 +116,7 @@ export class Aggregator {
   private readonly open = new Map<string, OpenCall>();
   private readonly failedOps = new Set<string>();
 
-  constructor(private readonly topN: number) {}
+  constructor(private readonly topN: number, private readonly nativeTools?: readonly string[]) {}
 
   private bucketOf(thread: string): AggBucket {
     let b = this.byThread.get(thread);
@@ -90,10 +128,10 @@ export class Aggregator {
     return [this.session, this.bucketOf(thread)];
   }
 
-  private touch<T extends Counted>(map: Map<string, T>, key: string, make: () => T, ref: Ref): T {
+  private touch<T extends Counted>(map: Map<string, T>, key: string, make: () => T, ref: Ref, by = 1): T {
     let it = map.get(key);
     if (!it) map.set(key, (it = make()));
-    it.count += 1;
+    it.count += by;
     // refs grow by exact-size copies (at most top_n of them): a pushed-to array reserves room for 16 more elements per item
     if (it.refs.length < this.topN) it.refs = it.refs.length === 0 ? [ref] : it.refs.concat(ref);
     return it;
@@ -130,7 +168,7 @@ export class Aggregator {
         }
       }
     }
-    if (f.artifacts) this.artifacts(ref, f.artifacts, scopes, open, c?.tool.kind);
+    if (f.artifacts) this.artifacts(ref, f.artifacts, scopes, open, c?.tool.kind, c?.tool.raw);
     if (c?.id !== undefined) this.open.set(c.id, open);
     if (f.result) this.result(thread, f, scopes);
     if (f.skill) {
@@ -174,6 +212,25 @@ export class Aggregator {
     }
   }
 
+  /** Regex-heuristic candidates of one entry (already deduped per entry); one count per entry. */
+  candidates(thread: string, pos: string, list: readonly Candidate[]): void {
+    const ref: Ref = { thread, pos };
+    const keys = list.map((c) => `${c.kind}\0${c.source}\0${c.value}`);
+    for (const b of this.scopes(thread)) {
+      list.forEach((c, i) => {
+        const key = keys[i]!;
+        if (!b.candidates.has(key) && b.candidates.size >= (b === this.session ? MAX_CANDIDATES : MAX_THREAD_CANDIDATES)) {
+          // distinct candidates past the cap are counted once each, without refs
+          const over = (b.candidatesOver ??= new Set());
+          if (over.size < MAX_UNTRACKED) over.add(key);
+          b.candidatesUntracked = over.size;
+          return;
+        }
+        this.touch(b.candidates, key, () => ({ kind: c.kind, value: c.value, source: c.source, count: 0, refs: [] }), ref);
+      });
+    }
+  }
+
   private skillLoaded(b: AggBucket, name: string, method: string, ref: Ref): void {
     addMethod(this.touch(b.skillsLoaded, name, () => ({ name, methods: NO_METHODS, count: 0, refs: [] }), ref), method);
   }
@@ -183,17 +240,31 @@ export class Aggregator {
   }
 
   private artifacts(
-    ref: Ref, list: readonly Artifact[], scopes: AggBucket[], open: OpenCall, toolKind: string | undefined,
+    ref: Ref, list: readonly Artifact[], scopes: AggBucket[], open: OpenCall, toolKind: string | undefined, toolRaw?: string,
   ): void {
     const shellReads = list.filter((a) => a.kind === "file" && a.op === "read" && a.method === "shell-heuristic").length;
     for (const a of list) {
       const readItems: FileItem[] = [];
+      // the shell scope counts only file operands of read verbs and of `>`, tee, `sed -i` (and rm); other shell sources stay in the all-method totals (FR-TRNS-0102)
+      const scope = a.kind === "file" && (a.method !== "shell-heuristic" || countedShellOp(a)) ? scopeOf(a, toolRaw, this.nativeTools) : undefined;
+      const group = scope !== undefined ? groupOf(a.op, scope, a.value) : undefined;
       for (const b of scopes) {
         if (a.kind === "file") {
           const op = a.op ?? "unspecified";
           const it = this.touch(b.files, `${op}\0${a.value}`, () => ({
             path: a.value, op, methods: NO_METHODS, count: 0, refs: [],
-          }), ref);
+          }), ref, a.n ?? 1);
+          if (scope !== undefined && group !== undefined) {
+            const sf = this.touch(b.scoped, `${scope}\0${group}\0${a.value}`, () => ({ scope, group, path: a.value, ops: NO_METHODS, count: 0, refs: [] }), ref, a.n ?? 1);
+            if (!sf.ops.includes(op)) sf.ops = sf.ops.length === 0 ? [op] : sf.ops.concat(op);
+            // the session scope keeps which threads read a file natively (cross-thread reads, FR-TRNS-0085)
+            if (b === this.session && group === "read") (sf.threads ??= new Set()).add(ref.thread);
+          }
+          const src = a.method === "shell-heuristic" ? shellSourceOf(a) : undefined;
+          if (src !== undefined) {
+            const m = b.shellSources.get(src) ?? b.shellSources.set(src, new Map()).get(src)!;
+            m.set(a.value, (m.get(a.value) ?? 0) + 1);
+          }
           addMethod(it, a.method);
           if (a.shared || (op === "read" && shellReads > 1)) it.shared = true;
           if (op === "read") readItems.push(it);
@@ -213,7 +284,9 @@ export class Aggregator {
     if (!r) return;
     const o = r.callId !== undefined ? this.open.get(r.callId) : undefined;
     if (r.callId !== undefined) this.open.delete(r.callId);
-    if (r.outputChars !== undefined) {
+    // item-layer output (Codex items) repeats an operation of the call layer: it is reported on its own (FR-TRNS-0113)
+    const itemLayer = f.call?.tool.layer === "item";
+    if (r.outputChars !== undefined && !itemLayer) {
       for (const b of threadScopes) b.toolOutputChars = (b.toolOutputChars ?? 0) + r.outputChars;
     }
     if (r.failed) {
@@ -231,7 +304,7 @@ export class Aggregator {
     }
     if (!o) return;
     if (r.spawnLink !== undefined) for (const sp of o.spawns) sp.child = r.spawnLink;
-    if (r.outputChars !== undefined && o.reads.length === 1) {
+    if (r.outputChars !== undefined && !itemLayer && o.reads.length === 1) {
       for (const it of o.reads[0] as FileItem[]) it.readChars = (it.readChars ?? 0) + r.outputChars;
     }
   }

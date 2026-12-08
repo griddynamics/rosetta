@@ -25,10 +25,12 @@ export interface EndRec {
   ms?: number;
 }
 export interface InjRec { seg: number; label: string }
-export interface SpawnRec { seg: number; child: string }
-export interface CallRec extends CallAnalysis { seg: number; mc?: string }
+export interface SpawnRec { seg: number; child: string; /** Prompt records seen before it in the thread (0 = before the first). */ phase?: number }
+export interface CallRec extends CallAnalysis { seg: number; mc?: string; phase?: number }
 export interface McRec {
   seg: number;
+  /** Prompt records seen before the call's first record in the thread (0 = before the first; FR-TRNS-0101). */
+  phase?: number;
   tokens: TokenClasses;
   /** Tool calls that named this model call. */
   calls: number;
@@ -121,7 +123,7 @@ export function buildTurns(ev: ThreadEvents, hasOrigin: boolean): TurnAnalysis[]
   for (const j of ev.injs) bump(turns[idx(j.seg)], j.label);
   for (const sp of ev.spawns) turns[idx(sp.seg)]?.spawned.push(sp.child);
   for (const c of ev.calls) {
-    const { seg: _s, mc: _m, ...call } = c;
+    const { seg: _s, mc: _m, phase: _p, ...call } = c;
     turns[idx(c.seg)]?.calls.push(call);
   }
   const perTurn = new Map<number, number[]>();

@@ -1,6 +1,7 @@
 /** Session, turn, usage, world-state and compaction records of the codex store. FR-TRNS-0060, 0066, 0068, 0069, 0084, 0087. */
 import { type Ctx, newFact, openCall } from "./codex-state.js";
 import { isRec, num, str, type Rec } from "./codex-content.js";
+import { cpLen } from "../engine/measure.js";
 import type { EntryFacts } from "./types.js";
 
 export function sessionMeta(c: Ctx): void {
@@ -16,8 +17,12 @@ export function sessionMeta(c: Ctx): void {
     const cwd = str(m["cwd"]);
     const version = str(m["cli_version"]);
     const agentPath = str(m["agent_path"]);
-    if (cwd !== undefined || version !== undefined || agentPath !== undefined) {
-      f.session = { ...(cwd !== undefined ? { cwd } : {}), ...(version !== undefined ? { version } : {}), ...(agentPath !== undefined ? { agentPath } : {}) };
+    const created = str(m["timestamp"]);
+    if (cwd !== undefined || version !== undefined || agentPath !== undefined || created !== undefined) {
+      f.session = {
+        ...(cwd !== undefined ? { cwd } : {}), ...(version !== undefined ? { version } : {}), ...(agentPath !== undefined ? { agentPath } : {}),
+        ...(created !== undefined ? { created } : {}),
+      };
     }
   }
   c.out.push(f);
@@ -45,7 +50,8 @@ export function taskEvent(c: Ctx, kind: string): void {
     c.priv.turnOpen = true;
     c.priv.prompted = false;
     c.out.push(newFact(c.type, {
-      role: "prompt", turn: { start: { prompt: c.e.prompt, ...(key !== undefined ? { key } : {}) } },
+      // the turn starts here; the role `prompt` belongs to the UserMessage items (codex-items.ts)
+      role: "metadata", turn: { start: { prompt: c.e.prompt, ...(key !== undefined ? { key } : {}) } },
     }));
     return;
   }
@@ -121,7 +127,7 @@ export function worldState(c: Ctx): void {
   if (dir !== undefined && text !== undefined && text !== c.priv.agentsMd) {
     c.priv.agentsMd = text;
     const path = `${dir.replace(/[\\/]+$/, "")}/AGENTS.md`;
-    c.out.push(newFact(c.type, { role: "metadata", rule: { path }, instruction: { kind: "rule", name: path, chars: text.length } }));
+    c.out.push(newFact(c.type, { role: "metadata", rule: { path }, instruction: { kind: "rule", name: path, chars: cpLen(text) } }));
   }
   const sk = isRec(st["skills"]) ? st["skills"] : undefined;
   const entries = Array.isArray(sk?.["entries"]) ? (sk["entries"] as unknown[]) : [];
@@ -133,5 +139,6 @@ export function worldState(c: Ctx): void {
 }
 
 export function compacted(c: Ctx): void {
-  c.out.push(newFact(c.type, { role: "compaction", compaction: {} }));
+  const w = c.p["window_number"];
+  c.out.push(newFact(c.type, { role: "compaction", compaction: typeof w === "number" ? { window: w } : {} }));
 }

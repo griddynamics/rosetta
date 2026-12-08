@@ -109,10 +109,17 @@ function build(): AgentTable {
     "rejected_call", "mid_turn_message", "permission_denial", "hook_block", "hook_context", "fork_mode", "assistant_text", "messages", "api_errors", "compactions",
   ];
   for (const m of rec) t.capabilities[m] = "recorded";
+  // facts callers ask for that no record of the format holds (FR-TRNS-0070); named so an answer says "not recorded"
+  t.partialNotRecorded = [
+    { metric: "context_window_limit", reason: "no record holds the model's context-window size" },
+    { metric: "tool_call_duration", reason: "no record holds a per-call duration; time.tool_s is derived from call and result timestamps" },
+    { metric: "message_delivery", reason: "no read, acknowledgement, delivery status or delivery latency is recorded for messages between agents" },
+  ];
   t.capabilities.spawn_depth = { switch: "include_subagent_meta" };
   t.capabilities.finished = { switch: "include_subagent_meta" };
   t.capabilities.request_shape = { switch: "include_subagent_meta" };
   t.capabilities.persisted_output = { switch: "include_tool_results" };
+  t.subagentLink = "separate file <session>/subagents/agent-<agentId>.jsonl; each subagent record carries agentId and the parent sessionId; the parent Agent/Task tool_result carries toolUseResult.agentId";
   return t;
 }
 

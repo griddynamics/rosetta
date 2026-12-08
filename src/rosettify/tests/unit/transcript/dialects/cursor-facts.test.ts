@@ -203,6 +203,19 @@ describe("plans (FR-TRNS-0087)", () => {
     const led = (await runCursor(t)).state.diag?.ledger;
     expect(led).toBeDefined();
   });
+  it("todos and merge given as JSON strings are read like the list and the boolean; the ledger gives the end state (0086)", async () => {
+    const t = new CursorThread().prompt("a")
+      .tool("TodoWrite", { merge: "false", todos: JSON.stringify([{ id: "1", content: "one", status: "completed" }, { id: "2", content: "two", status: "pending" }]) })
+      .tool("TodoWrite", { merge: "false", todos: JSON.stringify([{ id: "3", content: "three", status: "in_progress" }]) })
+      .tool("TodoWrite", { merge: "true", todos: JSON.stringify([{ id: "3", content: "three", status: "completed" }]) })
+      .tool("TodoWrite", { todos: "not json" });
+    const { per } = factsOfThread(t);
+    expect(per[1]?.[1]?.plan).toEqual({ mode: "snapshot", items: [{ id: "1", text: "one", status: "completed" }, { id: "2", text: "two", status: "pending" }] });
+    expect(per[3]?.[1]?.plan).toMatchObject({ mode: "event", op: "update", id: "3", status: "completed" });
+    expect(per[4]?.[1]?.plan).toBeUndefined();
+    const led = [...((await runCursor(t)).state.diag?.ledger?.threads.values() ?? [])][0];
+    expect(led).toMatchObject({ created: 3, updates: 3, itemsAtEnd: 1, completedAtEnd: 1, openAtEnd: 0 });
+  });
 });
 
 describe("skills and wrappers (FR-TRNS-0082, 0087)", () => {

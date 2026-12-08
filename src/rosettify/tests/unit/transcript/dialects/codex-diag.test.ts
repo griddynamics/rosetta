@@ -41,11 +41,13 @@ describe("roles, text, output", () => {
 });
 
 describe("context, time, cache", () => {
-  it("lists the largest context increase with the tool result before it (0076)", async () => {
-    const t = base().reason("a").call("a", "c1", "exec_command", { cmd: "cat a" }).output("a", "c1", "r".repeat(500)).tur("a", "r1", u(1000)).reason("a").tur("a", "r2", u(41000)).complete("a");
+  it("lists the largest context increase with the tool result between the two usage records (0076)", async () => {
+    // file order as Codex writes it: the call, its usage record, then the call's output, then the next call's usage
+    const t = base().reason("a").call("a", "c1", "exec_command", { cmd: "cat a" }).tur("a", "r1", u(1000)).output("a", "c1", "r".repeat(500)).reason("a").tur("a", "r2", u(41000)).complete("a");
     const j = (await diag(t)).d.contextJumps?.items[0];
     expect(j).toMatchObject({ increase: 40000, method: "heuristic" });
     expect(j?.cause).toBeDefined();
+    expect(j?.largest?.chars).toBeGreaterThanOrEqual(500);
   });
   it("adds a 120 s wait_agent call to wait_subagents and shows recorded durations beside the derived ones (0077.AC2)", async () => {
     const t = base().tick(1).reason("a").call("a", "c1", "wait_agent", { timeout_ms: 30000 }).tur("a", "r1", u(1)).tick(120).output("a", "c1", '{"timed_out":true}').tick(1).reason("a").tur("a", "r2", u(1))
@@ -79,7 +81,18 @@ describe("repetition, failures, interventions", () => {
     t.tur("a", "r1", u(1));
     const s = (await diag(t)).d.signatures;
     expect(s?.items).toHaveLength(1);
-    expect(s?.items[0]).toMatchObject({ count: 3, signature: "exec_command: ls: <path>: No such file" });
+    // the first non-empty line of the call-layer output (FR-TRNS-0079): the chunk header, digits masked
+    expect(s?.items[0]).toMatchObject({ count: 3, signature: "exec_command: Chunk ID: #" });
+  });
+  it("a call whose items failed counts once, under the first line of its output; that call adds no failure of its own (0079.AC4, 0109)", async () => {
+    const fail = (id: string) => ({ type: "CommandExecution", id, command: ["sh", "-c", "false"], parsed_cmd: [], status: "failed", exit_code: 1 });
+    const t = base().reason("a").custom("a", "x1", "exec", "run()")
+      .item("a", fail("i1")).item("a", fail("i2"))
+      .output("a", "x1", [{ type: "input_text", text: "Script failed\nWall time 0.1 seconds\nOutput:\n" }, { type: "input_text", text: "Script error:\nzsh:1: command not found: ffmpeg" }], true)
+      .tur("a", "r1", u(1));
+    const s = (await diag(t)).d.signatures;
+    expect(s?.items).toEqual([expect.objectContaining({ signature: "exec: Script failed", count: 1 })]);
+    expect(s?.total).toBe(1);
   });
   it("lists a turn_aborted interrupt and an answered user question (0084.AC1)", async () => {
     const t = base().reason("a").call("a", "q", "request_user_input", {}).output("a", "q", "{}").tur("a", "r1", u(1)).aborted("a", "interrupted");
@@ -97,13 +110,37 @@ describe("delegation, ledger, instructions, outcome", () => {
     const { d } = await diag(main, {}, [{ thread: kid }]);
     expect(d.delegation?.spawnRows[0]).toMatchObject({ promptWords: 3, mode: "all", firstCall: { input: 10, cache_read: 20 } });
   });
-  it("lists a file read by main and a child with 2 threads (0085.AC3)", async () => {
-    const rd = (t: CodexThread, turn: string, id: string) => t.reason(turn).call(turn, id, "exec_command", { cmd: "cat docs/shared.md" }).output(turn, id, "Process exited with code 0\nOutput:\nx").tur(turn, `r${id}`, u(1));
+  it("lists a file read natively (parsed_cmd read) by main and a child with 2 threads; a shell-heuristic read alone is not listed (0085.AC3, 0102)", async () => {
+    const rd = (t: CodexThread, turn: string, id: string) => t.reason(turn)
+      .call(turn, id, "exec_command", { cmd: "cat docs/shell-only.md" }).output(turn, id, "Process exited with code 0\nOutput:\nx")
+      .item(turn, { type: "CommandExecution", id: `i${id}`, command: "cat docs/shared.md", parsed_cmd: [{ type: "read", path: "docs/shared.md" }], status: "completed", exit_code: 0 })
+      .tur(turn, `r${id}`, u(1));
     const main = rd(base(), "a", "c1");
     const kid = rd(new CodexThread(idOf(2), { parent: A, sessionId: A }).meta().started("k").context("k"), "k", "k1").complete("k");
-    const x = (await diag(main, {}, [{ thread: kid }])).d.delegation?.crossThreadReads.items[0];
-    expect(x).toMatchObject({ path: "docs/shared.md", reads: 2 });
-    expect(x?.threads).toHaveLength(2);
+    const items = (await diag(main, {}, [{ thread: kid }])).d.delegation?.crossThreadReads.items ?? [];
+    expect(items.map((x) => x.path)).toEqual(["docs/shared.md"]);
+    expect(items[0]).toMatchObject({ reads: 2 });
+    expect(items[0]?.threads).toHaveLength(2);
+  });
+  it("counts each parsed_cmd read of one command, in the native scope; an ImageView read is format (0102)", async () => {
+    const t = base().reason("a").custom("a", "x1", "exec", "await tools.exec_command({cmd: 'x'})")
+      .item("a", { type: "CommandExecution", id: "i1", command: ["/bin/zsh", "-lc", "sed -n 1,9p a.md; sed -n 9,20p a.md"], parsed_cmd: [{ type: "read", path: "a.md" }, { type: "read", path: "a.md" }], status: "completed", exit_code: 0 })
+      .item("a", { type: "ImageView", id: "i2", path: "/w/shot.png" })
+      .output("a", "x1", [], true).tur("a", "r1", u(1));
+    const fs = (await diag(t)).r.state.stats!.counts.fileScopes!;
+    expect(fs.native).toMatchObject({ reads: 2, distinct_read: 1 });
+    expect(fs.format).toMatchObject({ reads: 1, distinct_read: 1 });
+    // a command item run by a code-mode exec call is shell-parsed from the last argv element (0081)
+    expect(fs.shell).toMatchObject({ reads: 1, distinct_read: 1 });
+  });
+  it("does not shell-parse a command item that repeats a direct exec_command call; the operation counts once (0080, 0081)", async () => {
+    const t = base().reason("a").call("a", "c1", "exec_command", { cmd: "cat a.md" })
+      .item("a", { type: "CommandExecution", id: "c1", command: ["/bin/zsh", "-lc", "cat a.md"], parsed_cmd: [{ type: "read", path: "a.md" }], status: "completed", exit_code: 0 })
+      .output("a", "c1", "Process exited with code 0\nOutput:\nx").tur("a", "r1", u(1));
+    const fs = (await diag(t)).r.state.stats!.counts.fileScopes!;
+    // one operation counts once, at the direct call (FR-TRNS-0080): the item's parsed read repeats the shell read
+    expect(fs.shell).toMatchObject({ reads: 1 });
+    expect(fs.native).toMatchObject({ reads: 0 });
   });
   it("replays update_plan snapshots into items, completed and open (0086)", async () => {
     const plan = [{ step: "a", status: "completed" }, { step: "b", status: "completed" }, { step: "c", status: "in_progress" }];

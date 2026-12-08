@@ -39,6 +39,10 @@ export interface AgentTable {
   capabilities: Record<Metric, "recorded" | "not_recorded" | { switch: SwitchName }>;
   /** Normalized tool (or `shell:<verb>`) to call role (FR-TRNS-0052). */
   callRoles: Record<string, CallRole>;
+  /** How the format links a subagent to its parent, shown as `session.subagent_link` even with no subagent (FR-TRNS-0110). */
+  subagentLink?: string;
+  /** Subagent threads carry no turn boundary (copilot CLI: no turn event names an agent): their rows have no `turns` (FR-TRNS-0109). */
+  subagentTurnsNotRecorded?: true;
   /** Partial losses of a metric that is otherwise recorded, reported not recorded under `metric` (FR-TRNS-0023). */
   partialNotRecorded?: Array<{ metric: string; reason: string }>;
   /** Field paths searched by lookup even when excluded (FR-TRNS-0096). */
@@ -47,6 +51,15 @@ export interface AgentTable {
   echoTypes?: string[];
   /** Injected kinds that end a wait_subagents gap (FR-TRNS-0077). */
   notificationKinds: string[];
+  /**
+   * Session lifecycle records (FR-TRNS-0077): matched against the record type, its discriminator values and `hook:<event>`;
+   * a value ending in `.` is a prefix. A wait before a prompt starts at the last record that is not one of them; so does the idle after the last turn.
+   */
+  lifecycle?: string[];
+  /** Tools whose `format` file artifacts count in the native file scope (Codex `CommandExecution` parsed_cmd, `FileChange`; FR-TRNS-0102). */
+  nativeFormatTools?: readonly string[];
+  /** The wait before a prompt starts at the previous turn's own end record (Codex task_complete, turn_aborted), not at the last record (FR-TRNS-0077). */
+  waitFromTurnEnd?: true;
 }
 
 export interface RawEntry {
@@ -104,6 +117,8 @@ export interface EntryFacts {
     outputChars?: number; opaqueChars?: number;
     /** First non-empty line of the error text, at most 500 characters, only when failed (FR-TRNS-0079). */
     errorText?: string;
+    /** Failed item-layer operations this call ran (codex): each is one failure with this call's `errorText` (FR-TRNS-0079). */
+    itemFailures?: number;
     /** Timeout return (FR-TRNS-0078). */
     timedOut?: true;
     /** Answered means a result that is not an error (FR-TRNS-0084). */
@@ -120,6 +135,8 @@ export interface EntryFacts {
     advisor?: { model?: string; calls: number; input?: number; output?: number; cache_read?: number; cache_write?: number };
   };
   apiError?: true;
+  /** A user record that carries no tool result (Claude): counted per thread as `user_records` (FR-TRNS-0111). */
+  userRecord?: true;
   time?: { iso: string; offset?: string; approx?: true };
   turn?:
     | { start: { prompt: unknown; origin?: string; key?: string; fallback?: true } }
@@ -143,8 +160,9 @@ export interface EntryFacts {
   hook?: { event: string; name?: string; ok?: boolean; duration_ms?: number; key?: string; phase?: "start" | "end" };
   skill?: { name?: string; state: "loaded" | "available"; names?: string[] };
   rule?: { path: string };
-  compaction?: { pre?: number; post?: number };
-  session?: { cwd?: string; repository?: string; branch?: string; model?: string; version?: string; effort?: string; role?: string; name?: string; agentPath?: string };
+  /** `window`: the context window number the format gives the compaction (Codex `compacted.window_number`). */
+  compaction?: { pre?: number; post?: number; window?: number };
+  session?: { cwd?: string; repository?: string; branch?: string; model?: string; version?: string; effort?: string; role?: string; name?: string; agentPath?: string; /** Creation time the format records for the thread (Codex `session_meta.payload.timestamp`). */ created?: string };
 }
 
 export interface SessionFacts {

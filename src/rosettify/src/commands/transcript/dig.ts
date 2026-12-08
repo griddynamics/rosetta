@@ -8,6 +8,7 @@ import { parseArea } from "./engine/area.js";
 import { emitDig } from "./engine/dig-emit.js";
 import { buildIndex } from "./engine/dig-index.js";
 import { WarningSink } from "./engine/warnings.js";
+import { OUTPUT_CEILING } from "./engine/page.js";
 import { TranscriptError } from "./errors.js";
 import type { DigResult } from "./output-types.js";
 import { openSession } from "./session/files.js";
@@ -28,6 +29,11 @@ export async function cmdDig(p: Params, hooks: DigHooks = {}): Promise<RunEnvelo
   if (items instanceof TranscriptError) return items.toEnvelope();
   const warnings = new WarningSink();
   for (const w of discovered.warnings) warnings.add({ ...w, key: w.message });
+  // no output is over the ceiling: a larger budget_bytes is lowered to it (FR-TRNS-0100)
+  if (p.budget_bytes > OUTPUT_CEILING) {
+    warnings.add({ code: "budget_clamped", message: `budget_bytes ${p.budget_bytes} lowered to the output ceiling ${OUTPUT_CEILING}`, key: "budget_clamped" });
+    p = { ...p, budget_bytes: OUTPUT_CEILING };
+  }
   const index = await buildIndex({
     dialect: resolved.dialect, session: discovered, params: p, items, warnings,
     cap: Math.ceil(p.budget_bytes / MIN_ENTRY_BYTES) + 2,

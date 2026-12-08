@@ -1,5 +1,5 @@
 /** `response_item` records of the codex store: messages, tool calls and outputs. FR-TRNS-0036, 0052, 0061, 0063, 0073, 0075, 0078-0082, 0085-0088. */
-import { collapseSpace, countWords } from "../engine/measure.js";
+import { collapseSpace, countWords, cpLen } from "../engine/measure.js";
 import { patchArtifacts, mergeArtifacts, withRoles } from "../heuristics/artifacts.js";
 import { shellArtifacts } from "../heuristics/shell.js";
 import type { Artifact } from "../types.js";
@@ -32,9 +32,9 @@ function messageFacts(c: Ctx): void {
   c.out.push(newFact(c.type, { role: "injected", turn: { injected: label } }));
   const name = tag === "skill" ? (/<name>([^<]+)<\/name>/.exec(text)?.[1]?.trim()) : undefined;
   if (tag === "skill" && name !== undefined) {
-    c.out.push(newFact(c.type, { role: "metadata", skill: { name, state: "loaded" }, instruction: { kind: "skill", name, chars: text.length } }));
+    c.out.push(newFact(c.type, { role: "metadata", skill: { name, state: "loaded" }, instruction: { kind: "skill", name, chars: cpLen(text) } }));
   } else if (tag === "multi_agent_role") {
-    c.out.push(newFact(c.type, { role: "metadata", instruction: { kind: "agent_definition", name: tag, chars: text.length } }));
+    c.out.push(newFact(c.type, { role: "metadata", instruction: { kind: "agent_definition", name: tag, chars: cpLen(text) } }));
   } else if (tag === "skills_instructions") {
     const names = skillNamesOf(text);
     if (names.length > 0) c.out.push(newFact(c.type, { role: "metadata", skill: { state: "available", names } }));
@@ -149,14 +149,18 @@ function outputFacts(c: Ctx): void {
       timedOut = isRec(v) && v["timed_out"] === true;
     } catch { /* not JSON */ }
   }
-  const err = failed ? errorLine(text) : undefined;
+  // item failures of this call take its output as their error text; the call itself then counts as no further signature (FR-TRNS-0079)
+  const itemFails = id !== undefined ? (c.priv.itemFails.get(id) ?? 0) : 0;
+  if (id !== undefined) c.priv.itemFails.delete(id);
+  if (id !== undefined && c.priv.itemOwner === id) c.priv.itemOwner = undefined;
+  const err = failed || itemFails > 0 ? errorLine(text) : undefined;
   const link = known?.kind === "spawn" ? spawnLinkOf(c, id, text) : undefined;
   c.out.push(newFact(c.type, {
     role: "tool_result",
     result: {
       ...(id !== undefined ? { callId: id } : {}), ...(failed ? { failed: { method: "text-heuristic" as const } } : {}),
       ...(link !== undefined ? { spawnLink: link } : {}), outputChars: chars, ...(opaque > 0 ? { opaqueChars: opaque } : {}),
-      ...(err !== undefined ? { errorText: err } : {}), ...(timedOut ? { timedOut: true as const } : {}), isError: failed,
+      ...(err !== undefined ? { errorText: err } : {}), ...(itemFails > 0 ? { itemFailures: itemFails } : {}), ...(timedOut ? { timedOut: true as const } : {}), isError: failed,
     },
   }));
 }

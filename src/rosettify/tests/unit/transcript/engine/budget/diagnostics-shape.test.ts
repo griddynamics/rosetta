@@ -29,7 +29,7 @@ function diag(over: Partial<DiagnosticsState> = {}): DiagnosticsState {
       rewritten: { total: 1, items: [{ path: "src/a.ts", count: 5, refs: [r(MAIN, "3")], last: r(MAIN, "11") }] },
       polling: { total: 1, calls: 6, items: [{ thread: MAIN, count: 6, roles: ["wait"], timeoutsMs: [30000], timedOut: 1, first: "40", last: "55" }] },
     },
-    signatures: { total: 9, distinct: 4, noText: 0, untracked: 0, items: [{ signature: "Bash: ENOENT <path>", count: 3, firstRef: r(KID, "6"), lastRef: r(MAIN, "20"), threads: [KID, MAIN] }] },
+    signatures: { total: 9, distinct: 4, noText: 0, untracked: 0, items: [{ signature: "Bash: ENOENT <path>", count: 3, firstRef: r(KID, "6"), lastRef: r(MAIN, "20"), threads: [KID, MAIN] }], turnItems: [], turnDistinct: 0 },
     interventions: { counts: { interrupt: 1 }, total: 1, items: [{ kind: "interrupt", thread: MAIN, turn: 2, pos: "30", method: "format" }] },
     delegation: {
       spawnRows: [{ parent: MAIN, child: KID, pos: "4", promptWords: 12, mode: "fork", firstCall: { input: 5, cache_read: 9 }, rereads: { count: 2, refs: [r(KID, "8")] } }],
@@ -37,7 +37,7 @@ function diag(over: Partial<DiagnosticsState> = {}): DiagnosticsState {
     },
     ledger: { items: 2, completed: 1, openAtEnd: 1, threads: new Map([[MAIN, { created: 2, completed: 1, openAtEnd: 1, events: 3, timeline: [{ item: "a", status: "completed", ref: r(MAIN, "8") }] }]]) },
     instructions: {
-      threads: new Map([[KID, { loads: [{ kind: "skill", name: "x", turn: 1, ref: r(KID, "2"), chars: 90 }], kindCounts: { skill: 1 }, omitted: 4, duplicates: [{ kind: "skill", name: "x", count: 2, refs: [r(KID, "2"), r(KID, "5")], last: r(KID, "5") }] }]]),
+      threads: new Map([[KID, { loads: [{ kind: "skill", name: "x", turn: 1, ref: r(KID, "2"), chars: 90 }], kindCounts: { skill: 1 }, omitted: 4, total: 1, shellReads: 2, duplicates: [{ kind: "skill", name: "x", count: 2, refs: [r(KID, "2"), r(KID, "5")], last: r(KID, "5") }] }]]),
       noHookContext: [KID],
     },
     outcome: { files: [{ path: "src/a.ts", state: "modified", methods: ["native"], ref: r(MAIN, "3") }], omitted: 2, created: 0, modified: 1, deleted: 0, untracked: 0 },
@@ -65,7 +65,7 @@ describe("diagnostics lists with full detail", () => {
     expect(out.omitted_items!["repeated_calls"]).toBe(2);
   });
   it("0079: failure signatures with first ref and aliased threads", () => {
-    expect(out.failure_signatures).toEqual([{ signature: "Bash: ENOENT <path>", count: 3, first_ref: "s0a0a0a0a:6", last_ref: "main:20", threads: ["s0a0a0a0a", "main"] }]);
+    expect(out.failure_signatures).toEqual([{ signature: "Bash: ENOENT <path>", hash: "6063fc12", count: 3, first_ref: "s0a0a0a0a:6", last_ref: "main:20", threads: ["s0a0a0a0a", "main"] }]);
     expect(out.omitted_items!["failure_signatures"]).toBe(3);
   });
   it("0084: interventions with thread, turn, ref and method", () => {
@@ -82,7 +82,7 @@ describe("diagnostics lists with full detail", () => {
     expect(out.instructions).toEqual({
       s0a0a0a0a: {
         duplicates: [{ kind: "skill", name: "x", count: 2, first_ref: "s0a0a0a0a:2", last_ref: "s0a0a0a0a:5", refs: ["s0a0a0a0a:2", "s0a0a0a0a:5"], omitted: 0 }],
-        load_counts: { skill: 1 }, loads: [{ kind: "skill", name: "x", turn: 1, ref: "s0a0a0a0a:2", chars: 90 }], omitted_loads: 4,
+        loads_total: 1, load_counts: { skill: 1 }, shell_reads: 2, loads: [{ kind: "skill", name: "x", turn: 1, ref: "s0a0a0a0a:2", chars: 90 }], omitted_loads: 4,
       },
     });
     expect(out.no_hook_context).toEqual(["s0a0a0a0a"]);
@@ -104,10 +104,10 @@ describe("cut slots", () => {
   it("step 2: timelines become counts", () => {
     expect(out.ledger["main"]).toEqual({ created: 2, completed: 1, open_at_end: 1, events: 3 });
     // one shape whatever the budget: load_counts and duplicates are always there, the timeline is detail on top (FR-TRNS-0087)
-    expect(Object.keys(out.instructions["s0a0a0a0a"]!).sort()).toEqual(["duplicates", "load_counts"]);
+    expect(Object.keys(out.instructions["s0a0a0a0a"]!).sort()).toEqual(["duplicates", "load_counts", "loads_total", "shell_reads"]);
     const full = shape(diag(), FULL_DIAG).instructions["s0a0a0a0a"]!;
     expect(full.load_counts).toEqual(out.instructions["s0a0a0a0a"]!.load_counts);
-    expect(Object.keys(full).sort()).toEqual(["duplicates", "load_counts", "loads", "omitted_loads"]);
+    expect(Object.keys(full).sort()).toEqual(["duplicates", "load_counts", "loads", "loads_total", "omitted_loads", "shell_reads"]);
   });
   it("step 4: spawn rows go", () => expect(out).not.toHaveProperty("spawn_rows"));
   it("step 6: the ref lists go from diagnostics lists (0076, 0087, 0088, 0089 slots); first_ref, last_ref, prev_ref and identity refs stay (0084)", () => {

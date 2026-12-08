@@ -7,7 +7,7 @@
 import type { AgentTable, Metric } from "../dialects/types.js";
 import type {
   AggregatesSection, Diagnostics, ExtractResult, FacetItem, FileRead, Gap, OutputChars, ThreadRow, TokenClasses, TranscriptSession,
-  SqliteValues, TranscriptStats, TurnRange, TurnRow, WorkspaceMeta,
+  SessionHeader, SqliteValues, TranscriptStats, TurnRange, TurnRow, WorkspaceMeta,
 } from "../output-types.js";
 import type { AreaItem, DialectId, Params, ThreadMeta } from "../types.js";
 import type { AnalyzerState, GapAnalysis, ThreadAnalysis, TurnAnalysis } from "./analysis-types.js";
@@ -23,6 +23,7 @@ import { bindPromptRef } from "./prompt-bound.js";
 import { facetItems, type StatsState } from "./stats.js";
 import { DEFAULT_PATH_CLASS_TABLE } from "../tables/path-classes.js";
 import { addClasses } from "./turns.js";
+import { phasesOf, tokenSplit } from "./leaders.js";
 
 export interface OverviewInput {
   state: AnalyzerState;
@@ -35,6 +36,7 @@ export interface OverviewInput {
   /** Sidecar values from discovery (FR-TRNS-0021, 0022); omitted when not read. */
   sqlite?: SqliteValues;
   workspace?: WorkspaceMeta;
+  header?: SessionHeader;
   area?: readonly AreaItem[];
 }
 
@@ -88,14 +90,18 @@ function threadRow(t: ThreadAnalysis, o: OverviewInput, alias: (id: string) => s
     ...(t.meta ? { subagent_meta: subagentMeta(t.meta) } : {}),
     ...(rec("model") ? { models: threadModels(t, o) } : {}), ...(t.effort !== undefined ? { effort: t.effort } : {}),
     ...(t.parent !== undefined ? { parent: alias(t.parent) } : {}),
-    ...(t.spawnRef ? { spawn_ref: refText(alias, t.spawnRef) } : {}), refs: range(t.alias, t.firstPos, t.lastPos), turns: t.turns.length,
+    ...(t.spawnRef ? { spawn_ref: refText(alias, t.spawnRef) } : {}), refs: range(t.alias, t.firstPos, t.lastPos),
+    // a format whose turn events name no subagent records no subagent turns: absent, never 0 (FR-TRNS-0109)
+    ...(t.parent !== undefined && o.table.subagentTurnsNotRecorded ? {} : { turns: t.turns.length }),
+    ...(t.userRecords !== undefined ? { user_records: t.userRecords } : {}),
     ...(rec("model_calls") ? { model_calls: t.modelCalls } : {}), ...(rec("tokens") ? { tokens: t.tokens } : {}),
     ...(t.advisor ? { advisor_tokens: t.advisor } : {}),
     ...(rec("per_call_context") && t.peakContext ? { peak_context: { tokens: t.peakContext.tokens, ref: t.peakContext.ref } } : {}),
     ...(rec("per_call_input") && t.firstCall ? { first_call: t.firstCall } : {}),
     ...(rec("timestamps") ? {
+      ...(t.created !== undefined ? { created: t.created } : {}),
       ...(t.start !== undefined ? { start: t.start } : {}), ...(t.end !== undefined ? { end: t.end } : {}),
-      ...(t.spanS !== undefined ? { span_s: t.spanS } : {}),
+      ...(t.spanS !== undefined ? { span_s: t.spanS } : {}), ...(t.steps ? { steps: t.steps } : {}),
     } : {}),
     tool_calls: t.toolCalls, ...(failuresShown(o.table, t.failedCalls.count) ? { failed_calls: t.failedCalls } : {}),
     ...(t.layers ? { layers: t.layers } : {}),
@@ -108,11 +114,24 @@ function threadRow(t: ThreadAnalysis, o: OverviewInput, alias: (id: string) => s
       ...(whole && t.subtree.activeS !== undefined ? { active_s: t.subtree.activeS } : {}) } } : {}),
     ...(whole && t.outputChars ? { output_chars: outputChars(t.outputChars, o.params.top_n) } : {}),
     ...(whole && t.cacheReadShare !== undefined ? { cache_read_share: t.cacheReadShare } : {}),
+    ...(whole ? assistantTextStats(t) : {}),
     ...(whole && last ? { last_text: {
       descriptor: { $descriptor: { kind: last.kind, words: last.words, chars: last.chars, lines: last.lines, ref: `${t.alias}:${last.pos}` } },
       ref: `${t.alias}:${last.pos}`,
     } } : {}),
   };
+}
+
+/** Assistant texts per turn of a thread (turns where the format recorded the metric); absent when none did. */
+function assistantTextStats(t: ThreadAnalysis): { assistant_texts?: { max: number; max_ref: string; mean: number; turns: number } } {
+  const with_ = t.turns.filter((u) => u.assistantTexts !== undefined);
+  if (with_.length === 0) return {};
+  const counts = with_.map((u) => u.assistantTexts as number);
+  const sum = counts.reduce((a, n) => a + n, 0);
+  const max = Math.max(...counts);
+  // the first turn with the most texts, by its first entry (the prompt)
+  const top = with_[counts.indexOf(max)] as TurnAnalysis;
+  return { assistant_texts: { max, max_ref: `${t.alias}:${top.firstPos}`, mean: Math.round((sum / counts.length) * 100) / 100, turns: counts.length } };
 }
 
 function turnRow(t: ThreadAnalysis, u: TurnAnalysis, o: OverviewInput, alias: (id: string) => string): TurnRow {
@@ -158,6 +177,7 @@ function sessionOf(o: OverviewInput): TranscriptSession {
   return {
     agent: p.agent, session_id: o.sessionId, ...(store ? { store } : {}), ...(s.cwd !== undefined ? { cwd: s.cwd } : {}),
     ...(s.repository !== undefined ? { repository: s.repository } : {}), ...(s.branch !== undefined ? { branch: s.branch } : {}),
+    ...(table.subagentLink !== undefined ? { subagent_link: table.subagentLink } : {}),
     files: o.files.slice(0, p.top_n),
     ...(o.files.length > p.top_n ? { files_omitted: o.files.length - p.top_n, files_total: { count: o.files.length, bytes: o.files.reduce((n, f) => n + f.bytes, 0), lines: o.files.reduce((n, f) => n + f.lines, 0) } } : {}),
     ...(rec("model") ? { models: s.models.length === 0 && o.sqlite?.model !== undefined ? [o.sqlite.model] : s.models } : {}), versions: s.versions,
@@ -168,7 +188,7 @@ function sessionOf(o: OverviewInput): TranscriptSession {
     ...(s.startOffset !== undefined ? { start_offset: s.startOffset } : {}), ...(s.approx ? { approx: true } : {}),
     ...(rec("tokens") && sessionTokens(s) ? { tokens: sessionTokens(s) } : {}),
     ...(rec("tokens") && s.session?.context_snapshot !== undefined ? { context_snapshot: s.session.context_snapshot } : {}),
-    ...(o.sqlite ? { sqlite: o.sqlite } : {}), ...(o.workspace ? { workspace: o.workspace } : {}),
+    ...(o.sqlite ? { sqlite: o.sqlite } : {}), ...(o.workspace ? { workspace: o.workspace } : {}), ...(o.header ? { header: o.header } : {}),
     ...(p.path_classes_table ? { path_classes: { table: p.path_classes_table, ...(p.path_classes_table === "default" ? { name: DEFAULT_PATH_CLASS_TABLE } : {}), count: p.path_classes.length } } : {}),
     switches: {
       include_sqlite: p.include_sqlite, include_subagent_meta: p.include_subagent_meta,
@@ -224,7 +244,8 @@ export class OverviewBuilder {
   session(): TranscriptSession { return sessionOf(this.o); }
   stats(): TranscriptStats {
     // computed from the records only; the format's own session totals stay in `session.tokens` (FR-TRNS-0068.AC3)
-    return shapeStats(this.o.state.stats as StatsState, this.o.table);
+    const split = tokenSplit(this.o.state.threads.filter((t) => this.wholeThreads(t.alias)), this.alias);
+    return { ...shapeStats(this.o.state.stats as StatsState, this.o.table), ...(split ? { token_split: split } : {}) };
   }
   facets(): Record<string, FacetItem[]> { return shapeFacets(this.o.state.stats as StatsState, this.o.table, this.o.params.top_n, this.alias); }
 
@@ -287,7 +308,7 @@ export class OverviewBuilder {
 
   aggregates(perThread: boolean, d: AggDetail): AggregatesSection {
     const agg = this.o.state.aggregates as AggregateState;
-    const out: AggregatesSection = { session: aggregatesOf(agg.session, this.ctx, d) };
+    const out: AggregatesSection = { ...(this.o.params.offset !== undefined ? { offset: this.o.params.offset } : {}), session: aggregatesOf(agg.session, this.ctx, d) };
     if (perThread) {
       out.threads = Object.fromEntries(this.o.state.threads.flatMap((t) => {
         const b = agg.threads.get(t.nativeId);
@@ -298,7 +319,14 @@ export class OverviewBuilder {
   }
 
   diagnostics(detail: DiagDetail): Diagnostics {
-    return shapeDiagnostics(this.o.state.diag, this.o.state, { alias: this.alias, inArea: this.inArea }, detail);
+    const phases = phasesOf(this.o.state.threads.filter((t) => this.wholeThreads(t.alias)), this.alias);
+    const offset = this.o.params.offset;
+    // page mode (offset given): each list of measures shows at most top_n items from the offset on
+    const page = offset !== undefined && detail.whole !== true ? { offset, window: this.o.params.top_n } : {};
+    return {
+      ...(offset !== undefined ? { offset } : {}), ...(phases ? { phases } : {}),
+      ...shapeDiagnostics(this.o.state.diag, this.o.state, { alias: this.alias, inArea: this.inArea }, { ...detail, ...page }),
+    };
   }
 }
 

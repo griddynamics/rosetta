@@ -31,7 +31,7 @@ function stub(o: StubOpts = {}, topN = TOPN): OverviewBuilder {
     aggregates: {
       session: {
         files: aggMap(on.items ? TOPN + 4 : 1), tools: aggMap(on.refs ? 1 : 0), skillsLoaded: new Map(), rules: new Map(), hooks: new Map(), web: new Map(), mcp: new Map(),
-        spawns: [],
+        spawns: [], candidates: new Map(), candidatesUntracked: 0,
       },
       threads: on.perThread ? aggMap(2) : new Map(),
     },
@@ -66,8 +66,9 @@ function stub(o: StubOpts = {}, topN = TOPN): OverviewBuilder {
   } as unknown as OverviewBuilder;
 }
 
+/** The nine cut steps only (`page` false): what they leave is asserted here; paging has its own tests (page.test.ts). */
 const run = (budget: number, o: StubOpts = {}, sections?: string[], warnings: Warning[] = []): BudgetOutput =>
-  fitToBudget({ builder: stub(o), sections, budgetBytes: budget, warnings });
+  fitToBudget({ builder: stub(o), sections, budgetBytes: budget, warnings, page: false });
 
 /** The smallest budget (scanned in steps of 25) at which `cuts` reaches n. */
 function budgetFor(n: number, o: StubOpts = {}): number {
@@ -203,12 +204,14 @@ describe("0071 cut order, each step restored in reverse", () => {
   it("step 7: items beyond top_n are cut and counted", () => {
     const r = run(budgetFor(7)).result;
     expect(r.aggregates!.session).toEqual({ files: [pad(0)], refs: "" });
-    expect(r.cut!.at(-1)!.removed).toMatch(/^4 aggregate items beyond top_n 3/);
+    expect(r.cut!.at(-1)!.removed).toMatch(/^4 aggregate items after the 3 shown per list/);
+    // FR-TRNS-0100: the call continues the lists after the shown items
+    expect(r.cut!.at(-1)!.call).toMatchObject({ sections: "aggregates", top_n: 3, offset: 3 });
     expect(r.diagnostics!.compactions).toBeDefined();
   });
 
   it("step 8: compaction lists become compaction_counts", () => {
-    const r = fitToBudget({ builder: stub(), sections: undefined, budgetBytes: 10, warnings: [] }).result;
+    const r = fitToBudget({ builder: stub(), sections: undefined, budgetBytes: 10, warnings: [], page: false }).result;
     expect(r.diagnostics!.compactions).toBeUndefined();
     expect(r.diagnostics!.compaction_counts).toEqual({ main: 1 });
     expect(r.cut!.at(-1)!.removed).toMatch(/^compaction lists/);

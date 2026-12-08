@@ -54,11 +54,12 @@ describe("requests as turns, tokens and model calls (0066, 0068, 0069)", () => {
     expect(r.state.versions).toEqual(["0.1.0"]);
   });
 
-  it("errorDetails ends the turn failed with its first message line; isCanceled ends it canceled and is an interrupt", async () => {
+  it("errorDetails ends the turn failed with no error text (no turn signature, 0109); isCanceled ends it canceled and is an interrupt", async () => {
     make();
     const f = await factsFor([{ id: "a", ts: 0, error: true }, { id: "b", ts: 10, canceled: true }]);
     const ends = f.filter((x) => x.turn && "end" in x.turn).map((x) => (x.turn as { end: Record<string, unknown> }).end);
-    expect(ends[0]).toMatchObject({ status: "failed", errorText: "request failed" });
+    expect(ends[0]).toMatchObject({ status: "failed" });
+    expect(ends[0]).not.toHaveProperty("errorText");
     expect(ends[1]).toMatchObject({ status: "canceled" });
     expect(f.filter((x) => x.intervention).map((x) => x.intervention)).toEqual([{ kind: "interrupt", method: "format" }]);
     make();

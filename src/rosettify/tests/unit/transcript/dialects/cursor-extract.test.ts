@@ -17,12 +17,14 @@ const session = (): CursorThread => new CursorThread()
   .prompt("second", { stamp: stamp("Oct", 2, 2026, "11:50 AM") }).tool("AskQuestion", { title: "t" }).turnEnded("error", "User aborted request");
 
 describe("what the default run lacks (FR-TRNS-0023, 0069, 0070)", () => {
-  it("FR-TRNS-0070, 0073: per-call failures are not recorded, so failure_runs is omitted, not an empty list; the turn-level signature stays (0079)", async () => {
+  it("FR-TRNS-0070, 0073: per-call failures are not recorded, so failure_runs and failure_signatures are omitted, not empty lists; the turn-level signature is in turn_failure_signatures (0079, 0109)", async () => {
     const r = await extract(session());
     expect(r.result.diagnostics?.failure_runs).toBeUndefined();
     expect(r.result.stats?.failure_runs).toBeUndefined();
     expect(r.result.warnings.some((x) => x.code === "not_recorded" && x.message.startsWith("per_call_failures "))).toBe(true);
-    expect(r.result.diagnostics?.failure_signatures?.[0]?.signature).toContain("User aborted");
+    expect(r.result.diagnostics?.failure_signatures).toBeUndefined();
+    expect(r.result.diagnostics?.turn_failure_signatures?.[0]?.signature).toContain("User aborted");
+    expect(r.result.warnings.find((x) => x.message.startsWith("per_call_failures "))?.message).toContain("failure_signatures, failure_runs and failed counts are not recorded");
   });
   it("reports model not recorded with a reason naming include_sqlite (0023.AC2)", async () => {
     const r = await extract(session());
@@ -60,7 +62,7 @@ describe("what the default run lacks (FR-TRNS-0023, 0069, 0070)", () => {
     const r = await extract(session());
     const msg = (m: string) => r.result.warnings.find((x) => x.code === "not_recorded" && x.message.startsWith(`${m} `))?.message;
     expect(msg("tool_results")).toBe("tool_results is not recorded: needs include_sqlite");
-    expect(msg("per_call_failures")).toBe("per_call_failures is not recorded: needs include_sqlite");
+    expect(msg("per_call_failures")).toMatch(/^per_call_failures is not recorded: needs include_sqlite; failure_signatures/);
     expect(msg("tool_durations")).toBe("tool_durations is not recorded: the format does not record it");
     expect(msg("timestamps(per entry)")).toContain("<timestamp> tag of a prompt");
   });
@@ -114,9 +116,10 @@ describe("diagnostics facts (FR-TRNS-0052, 0059, 0079, 0084-0087)", () => {
   it("0079: a turn_ended error is a turn-level signature; no call has an error text", async () => {
     const t = new CursorThread().prompt("a").turnEnded("error", "[unavailable] PING timed out").prompt("b").turnEnded("error", "[unavailable] PING timed out").prompt("c").turnEnded("error");
     const sig = (await runCursor(t)).state.diag?.signatures;
-    expect(sig?.items).toHaveLength(1);
-    expect(sig?.items[0]).toMatchObject({ count: 2 });
-    expect(sig?.items[0]?.signature.startsWith("turn: ")).toBe(true);
+    expect(sig?.items).toHaveLength(0);
+    expect(sig?.turnItems).toHaveLength(1);
+    expect(sig?.turnItems[0]).toMatchObject({ count: 2 });
+    expect(sig?.turnItems[0]?.signature.startsWith("turn: ")).toBe(true);
   });
   it("0084: user questions, interrupts and queued prompts are listed, rejected calls are not recorded", async () => {
     const t = new CursorThread().prompt("a").tool("AskQuestion", {}).turnEnded("error", "User aborted request").prompt("b").prompt("c");

@@ -3,7 +3,7 @@
  * frozen afterwards. FR-TRNS-0002, 0012, 0040, 0042, 0080, 0092.
  */
 
-import type { SqliteValues, WorkspaceMeta } from "./output-types.js";
+import type { SessionHeader, SqliteValues, WorkspaceMeta } from "./output-types.js";
 
 export const AGENTS = ["claude", "codex", "copilot", "cursor"] as const;
 export type AgentName = (typeof AGENTS)[number];
@@ -64,6 +64,10 @@ export interface Artifact {
   method: "native" | "patch" | "format" | "shell-heuristic";
   layer?: "call" | "item";
   shared?: true;
+  /** Times the same read is listed in one call (Codex `parsed_cmd` lists one entry per command); absent = 1 (FR-TRNS-0102). */
+  n?: number;
+  /** shell-heuristic files: the source, the verb (`cat`, `sed`, `wc`, `python`, ...), `sed -i`, `tee -a` or a redirect (`>`, `>>`, `<`) (FR-TRNS-0081). */
+  via?: string;
 }
 
 export type WarningCode =
@@ -77,6 +81,7 @@ export type WarningCode =
   | "sqlite_unavailable"
   | "anomaly"
   | "budget_exceeded"
+  | "budget_clamped"
   | "copied_history";
 
 export interface Warning {
@@ -159,6 +164,10 @@ export interface Params {
   /** lookup: validated probes, set by the delegate checks (FR-TRNS-0097). */
   probes?: TranscriptProbe[];
   max_matches: number;
+  /** extract: given = page mode, each list shows top_n items from this one; lookup: matches skipped (FR-TRNS-0100). */
+  offset?: number;
+  /** dig: 1-based page of an entry that alone is over the budget (FR-TRNS-0091). */
+  part: number;
 }
 
 /** One transcript file of a session (draft shape). */
@@ -208,4 +217,6 @@ export interface SessionFiles {
   workspace?: WorkspaceMeta;
   /** SQLite values (cursor `state.vscdb`, FR-TRNS-0021), present only when `include_sqlite` read them. */
   sqlite?: SqliteValues;
+  /** Format header values (VS Code mutation log, FR-TRNS-0113). */
+  header?: SessionHeader;
 }

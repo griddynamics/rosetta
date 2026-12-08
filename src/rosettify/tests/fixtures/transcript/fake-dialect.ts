@@ -259,7 +259,7 @@ export function makeFakeSession(threads: FakeThread[]): FakeSession {
 }
 
 export const FAKE_PARAMS: Params = {
-  subcommand: "extract", agent: "claude", path: "x", level: "truncated", large_words: 100, large_chars: 1000,
+  subcommand: "extract", agent: "claude", path: "x", level: "truncated", part: 1, large_words: 100, large_chars: 1000,
   truncate_words: 100, exclude_add: [], exclude_remove: [], budget_bytes: 25000, collapse_min: 2, top_n: 20,
   gap_seconds: 60, path_classes: [], include_sqlite: false, include_subagent_meta: false, include_tool_results: false,
   include_workspace_meta: false, regex: false, max_matches: 50,

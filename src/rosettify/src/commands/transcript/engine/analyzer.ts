@@ -110,7 +110,7 @@ export class Analyzer {
       return;
     }
     facts = this.once(et, facts);
-    this.col?.entry(entryThread, e.pos, facts);
+    this.col?.entry(entryThread, e.pos, facts, e.record);
     let gapDone = false;
     const timed = facts.find((x) => x.time && x.time.approx !== true && x.pos === undefined);
     this.entryMs = timed?.time ? ms(timed.time.iso) : undefined;
@@ -174,6 +174,7 @@ export class Analyzer {
     const time = f.time ? ms(f.time.iso) : undefined;
     const gapsBefore = t.gaps.length;
     this.inDeferred = f.pos !== undefined;
+    if (!this.inDeferred && f.role === "prompt") t.prompts.push({ pos, ...(time !== undefined ? { ms: time } : {}) });
     if (!this.inDeferred) {
       if (f.turn && "start" in f.turn) t.cause = undefined;
       else if (f.result || (f.turn && "injected" in f.turn) || f.role === "injected") t.cause = pos;
@@ -188,6 +189,7 @@ export class Analyzer {
     const opens = f.mc ?? f.call?.mc;
     if (!f.tokens && opens !== undefined) this.mc(t, opens);
     if (f.apiError) t.apiErrors += 1;
+    if (f.userRecord) t.userRecords = (t.userRecords ?? 0) + 1;
     if (f.message) {
       f.message.dir === "sent" ? (t.sent += 1) : (t.received += 1);
       if (f.message.author !== undefined) this.authored.set(f.message.author, (this.authored.get(f.message.author) ?? 0) + 1);
@@ -196,6 +198,7 @@ export class Analyzer {
       t.compactions.push({
         pos, ...(f.compaction.pre !== undefined ? { pre: f.compaction.pre } : {}),
         ...(f.compaction.post !== undefined ? { post: f.compaction.post } : {}),
+        ...(f.compaction.window !== undefined ? { window: f.compaction.window } : {}),
       });
     }
     const exact = f.time ? (f.time.approx === true ? undefined : time) : f.pos === undefined ? this.entryMs : undefined;
@@ -218,8 +221,11 @@ export class Analyzer {
     if (!gaps || approx) return;
     // gaps follow file order, not time order (FR-TRNS-0069)
     if (t.prev && n - t.prev.ms > this.o.params.gap_seconds * 1000) {
-      t.gaps.push({ s: Math.round((n - t.prev.ms) / 1000), from: t.prev.pos, to: pos });
+      t.gaps.push({ s: Math.round((n - t.prev.ms) / 100) / 10, from: t.prev.pos, to: pos });
     }
+    // the longest step by exact ms (first on ties), and the steps that go back in time (FR-TRNS-0069)
+    if (t.prev && n - t.prev.ms > (t.longestStep?.ms ?? 0)) t.longestStep = { ms: n - t.prev.ms, from: t.prev.pos, to: pos };
+    if (t.prev && n < t.prev.ms) t.backwardSteps = (t.backwardSteps ?? 0) + 1;
     t.prev = { ms: n, pos };
   }
 
@@ -232,6 +238,7 @@ export class Analyzer {
     if (s.effort !== undefined) t.effort ??= s.effort;
     if (s.role !== undefined) t.role ??= s.role;
     if (s.agentPath !== undefined) t.agentPath ??= s.agentPath;
+    if (s.created !== undefined) t.created ??= s.created;
   }
 
   private turn(t: ThreadData, f: EntryFacts, pos: string, time: number | undefined): void {
@@ -265,7 +272,7 @@ export class Analyzer {
     const layer = c.tool.layer ?? "call";
     const role = callRoleOf(this.o.table, c);
     const rec: CallRec = {
-      seg: t.seg, tool: c.tool.name, pos, layer, failed: false, ...(c.mc !== undefined ? { mc: c.mc } : {}),
+      seg: t.seg, phase: t.prompts.length, tool: c.tool.name, pos, layer, failed: false, ...(c.mc !== undefined ? { mc: c.mc } : {}),
       ...(role ? { role } : {}),
     };
     t.ev.calls.push(rec);
@@ -306,14 +313,14 @@ export class Analyzer {
     if (r.spawnLink !== undefined) {
       const type = r.callId !== undefined ? this.spawnCalls.get(r.callId)?.type : undefined;
       this.links.set(r.spawnLink, { parent: t.id, ref: open ? { thread: t.id, pos: open.pos } : null, ...(type !== undefined ? { type } : {}) });
-      t.ev.spawns.push({ seg: open?.call.seg ?? t.seg, child: r.spawnLink });
+      t.ev.spawns.push({ seg: open?.call.seg ?? t.seg, child: r.spawnLink, phase: open?.call.phase ?? t.prompts.length });
     }
   }
 
   private mc(t: ThreadData, key: string): McRec {
     let m = t.ev.mcs.get(key);
     if (!m) {
-      t.ev.mcs.set(key, (m = { seg: t.seg, tokens: {}, calls: 0, ...(!this.inDeferred && t.cause !== undefined ? { cause: t.cause } : {}) }));
+      t.ev.mcs.set(key, (m = { seg: t.seg, phase: t.prompts.length, tokens: {}, calls: 0, ...(!this.inDeferred && t.cause !== undefined ? { cause: t.cause } : {}) }));
       if (!this.inDeferred) t.cause = undefined;
     }
     return m;
@@ -326,6 +333,8 @@ export class Analyzer {
     const m = this.mc(t, k.key);
     if (m.tokenized) return undefined; // one model call is counted once
     m.tokenized = true;
+    // the call belongs to the prompt phase where its usage is recorded (Codex opens a call before the prompt record of its turn)
+    if (!this.inDeferred) m.phase = t.prompts.length;
     const classes: TokenClasses = {};
     for (const c of CLASSES) if (k[c] !== undefined) classes[c] = k[c] as number;
     m.tokens = classes;
@@ -344,6 +353,8 @@ export class Analyzer {
     t.first ??= {
       ...(classes.input !== undefined ? { input: classes.input } : {}),
       ...(classes.cache_read !== undefined ? { cache_read: classes.cache_read } : {}),
+      ...(classes.cache_write !== undefined ? { cache_write: classes.cache_write } : {}),
+      ...(k.context !== undefined ? { context: k.context } : {}),
     };
     return { model, classes };
   }
@@ -366,6 +377,18 @@ export class Analyzer {
     return call ? { parent: call.thread, ref: { thread: call.thread, pos: call.pos }, ...(call.type !== undefined ? { type: call.type } : {}) } : undefined;
   }
 
+  /** Spawn rows left without a child while the sidecar that links them is off: name the switch (FR-TRNS-0085, 0022). */
+  private spawnRowHint(): void {
+    const cap = this.o.table.capabilities.spawn_depth;
+    if (!this.col || typeof cap !== "object" || this.o.params[cap.switch] === true) return;
+    const u = this.col.diag.unlinkedSpawnRows();
+    if (u.count === 0 || !this.done.some((t) => !t.isMain && !t.spawnRef)) return;
+    this.o.warnings.add({
+      code: "unlinked_thread", key: "spawn-row-child", count: u.count, ...(u.first ? { first_ref: `${this.alias(u.first.parent)}:${u.first.pos}` } : {}),
+      message: `spawn rows with no linked child (the call's result names no agent id, e.g. a rejected spawn); --${cap.switch.replace(/_/g, "-")} links them through the subagent sidecar`,
+    });
+  }
+
   /** Resolves the thread tree and builds the state (FR-TRNS-0050). */
   finish(session?: AnalyzerState["session"]): AnalyzerState {
     for (const t of this.done) {
@@ -374,6 +397,7 @@ export class Analyzer {
       const parent = this.infos.get(t.nativeId)?.parent ?? link?.parent;
       if (parent !== undefined) t.parent = parent;
       if (link) t.spawnRef = link.ref;
+      if (link?.ref) this.col?.diag.linkChild(link.ref.thread, link.ref.pos, t.nativeId);
       if (link?.type !== undefined) t.role ??= link.type;
       if (parent === undefined) {
         t.parent = this.o.mainId;
@@ -384,6 +408,7 @@ export class Analyzer {
       }
     }
     for (const t of this.done) t.alias = this.alias(t.nativeId);
+    this.spawnRowHint();
     // sent = messages the thread authored (its agent path; the main thread is /root), not the calls it made
     if (this.authored.size > 0) {
       for (const t of this.done) t.msgsSent = this.authored.get(this.agentPaths.get(t.nativeId) ?? (t.isMain ? "/root" : "")) ?? 0;
@@ -397,7 +422,7 @@ export class Analyzer {
       approx: this.approx, ...(this.cwd !== undefined ? { cwd: this.cwd } : {}),
       ...(this.repository !== undefined ? { repository: this.repository } : {}), ...(this.branch !== undefined ? { branch: this.branch } : {}),
       ...(this.minIso !== undefined ? { start: this.minIso } : {}), ...(this.maxIso !== undefined ? { end: this.maxIso } : {}),
-      ...(this.minMs !== undefined && this.maxMs !== undefined ? { wallS: Math.round((this.maxMs - this.minMs) / 1000) } : {}),
+      ...(this.minMs !== undefined && this.maxMs !== undefined ? { wallS: Math.round((this.maxMs - this.minMs) / 100) / 10 } : {}),
       ...(this.offset !== undefined ? { startOffset: this.offset } : {}),
       ...(session ? { session } : {}),
       ...(this.col ? this.col.result() : {}),

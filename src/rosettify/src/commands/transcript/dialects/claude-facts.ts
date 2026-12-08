@@ -1,5 +1,5 @@
 /** User and assistant records of the claude store. FR-TRNS-0066, 0068, 0073, 0075, 0078, 0079, 0084. */
-import { countWords } from "../engine/measure.js";
+import { countWords, cpLen } from "../engine/measure.js";
 import { type Ctx, type Group, isCopied, newFact } from "./claude-state.js";
 import {
   type Rec, callArtifacts, firstLine, inputKeyOf, isRec, resultChars, shellVerbOf, skillNameFromBody, str, textOf, textShape,
@@ -141,10 +141,8 @@ export function assistantFacts(c: Ctx): void {
     if (b["type"] === "tool_use") c.out.push(callFact(c, b, usage ? id : undefined));
     else if (b["type"] === "server_tool_use" && str(b["name"]) !== undefined && c.table.toolKinds[str(b["name"]) as string] !== undefined) {
       // a server tool the table declares (advisor): a call, answered by a result block of the same record
-      const f = callFact(c, b, usage ? id : undefined);
-      // a server tool takes no input of its own: its calls are not "identical calls" (FR-TRNS-0078)
-      if (f.call) delete f.call.inputKey;
-      c.out.push(f);
+      // its input (often empty) is its identical-call key like any tool's (FR-TRNS-0078: tool plus canonical JSON input)
+      c.out.push(callFact(c, b, usage ? id : undefined));
     } else if (b["type"] === "advisor_tool_result") {
       const callId = str(b["tool_use_id"]);
       const n = isRec(b["content"]) ? (str(b["content"]["encrypted_content"]) ?? "").length : resultChars(b["content"]).chars;
@@ -242,11 +240,20 @@ function bodyFacts(c: Ctx, f: EntryFacts, toolId: string | undefined, text: stri
   if (name === undefined) return;
   c.out.push(newFact("user", [], {
     role: "metadata", ...(pending ? { pos: pending.pos } : {}),
-    skill: { name, state: "loaded" }, instruction: { kind: "skill", name, chars: text.length },
+    skill: { name, state: "loaded" }, instruction: { kind: "skill", name, chars: cpLen(text) },
   }));
 }
 
 export function userFacts(c: Ctx): void {
+  const n = c.out.length;
+  userRecordFacts(c);
+  const msg = isRec(c.r["message"]) ? c.r["message"] : {};
+  const blocks = Array.isArray(msg["content"]) ? msg["content"].filter(isRec) : [];
+  // a user record with no tool result is one user record of the thread (FR-TRNS-0111), whatever it injects
+  if (!blocks.some((b) => b["type"] === "tool_result") && c.out.length > n) c.out[n]!.userRecord = true;
+}
+
+function userRecordFacts(c: Ctx): void {
   const msg = isRec(c.r["message"]) ? c.r["message"] : {};
   const content = msg["content"];
   const blocks = Array.isArray(content) ? content.filter(isRec) : [];

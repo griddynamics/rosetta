@@ -61,6 +61,7 @@ function build(): AgentTable {
   t.capabilities.tool_results = { switch: "include_sqlite" };
   t.capabilities.per_call_failures = { switch: "include_sqlite" };
   t.capabilities.context_pct = { switch: "include_sqlite" };
+  t.subagentLink = "folder nesting only: <parent>/subagents/<id>.jsonl; no parent id key in the records";
   return t;
 }
 

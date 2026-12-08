@@ -84,10 +84,16 @@ describe("every subcommand on a 184 MB session, NFR-TRNS-0002", () => {
     const ex = cli(["extract", "claude", large.mainFile]);
     expect(ex.status).toBe(0);
     expect(ex.stderr).toBe("");
-    const doc = JSON.parse(ex.stdout) as { threads: Array<{ alias: string }>; session: { agent: string } };
+    const doc = JSON.parse(ex.stdout) as { session: { agent: string }; cut: Array<{ removed: string; call: { area?: string } }> };
     expect(doc.session.agent).toBe("claude");
-    expect(doc.threads.length).toBeGreaterThan(50);
-    const last = doc.threads[doc.threads.length - 1]!.alias;
+    // the output ceiling (FR-TRNS-0100): every output stays at or under 28,000 bytes; thread rows come in pages
+    expect(Buffer.byteLength(ex.stdout)).toBeLessThanOrEqual(28_000);
+    const th = cli(["extract", "claude", large.mainFile, "--sections", "threads"]);
+    expect(Buffer.byteLength(th.stdout)).toBeLessThanOrEqual(28_000);
+    const rows = JSON.parse(th.stdout) as { threads: Array<{ alias: string }>; cut: Array<{ removed: string; call: { area?: string } }> };
+    const pages = rows.cut.filter((c) => c.removed.startsWith("thread rows")).flatMap((c) => c.call.area!.split(","));
+    expect(rows.threads.length + pages.length).toBeGreaterThan(50);
+    const last = pages[pages.length - 1] ?? rows.threads[rows.threads.length - 1]!.alias;
     const dg = cli(["dig", "claude", large.mainFile, last]);
     const lk = cli(["lookup", "claude", large.mainFile, "quartz ripple sable"]);
     const pr = cli(["lookup", "claude", large.mainFile, "--probes", JSON.stringify(PROBES)]);

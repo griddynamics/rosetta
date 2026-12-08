@@ -18,5 +18,7 @@ export const result = (id: string, res: object = {}, extra: Partial<FakeRec> = {
   type: "result", id, x: { result: res as never }, ...extra,
 });
 export const prompt = (text = "p"): FakeRec => ({ type: "prompt", text });
+/** The shell source a shell-heuristic artifact of each op carries (FR-TRNS-0081): a cat read, a `>` write, a `sed -i` edit, a `>>` append. */
+export const VIA: Record<string, string> = { read: "cat", write: ">", edit: "sed -i", append: ">>", create: "mkdir", delete: "rm" };
 export const art = (op: string, value: string, method = "native") =>
-  ({ kind: "file", value, op, method }) as never;
+  ({ kind: "file", value, op, method, ...(method === "shell-heuristic" && VIA[op] ? { via: VIA[op] } : {}) }) as never;

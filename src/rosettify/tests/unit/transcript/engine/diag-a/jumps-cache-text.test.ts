@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { cacheShare } from "../../../../../src/commands/transcript/engine/diag/cache.js";
 import type { FakeRec } from "../../../../fixtures/transcript/fake-dialect.js";
 import { diagTable, main, runDiag } from "./helpers.js";
+import { overviewOf, prompt as fprompt } from "../extract/helpers.js";
 
 const use = (key: string, context: number, extra: Partial<FakeRec> = {}): FakeRec => ({ type: "usage", key, context, model: "m", ...extra });
 
@@ -13,7 +14,16 @@ describe("0076 context jumps", () => {
       { type: "call", id: "1", tool: "Read", kind: "read" }, { type: "result", id: "1", outChars: 30000 },
       use("b", 50000),
     ]);
-    expect(r.state.diag?.contextJumps).toEqual({ total: 1, items: [{ thread: "main", pos: "5", increase: 40000, prevPos: "2", cause: { thread: "main", pos: "4" }, method: "heuristic" }] });
+    expect(r.state.diag?.contextJumps).toEqual({ total: 1, items: [{ thread: "main", pos: "5", increase: 40000, prevPos: "2", cause: { thread: "main", pos: "4" }, largest: { chars: 30000, pos: "4" }, method: "heuristic" }] });
+  });
+  it("the largest result lies between the two calls in file order (first on ties): one before the earlier call is never named", async () => {
+    const r = await runDiag([
+      { type: "prompt", text: "p" }, { type: "result", id: "old", outChars: 90000 }, use("a", 100),
+      { type: "result", id: "x", outChars: 500 }, { type: "result", id: "y", outChars: 700 }, { type: "result", id: "z", outChars: 700 }, use("b", 300),
+      use("c", 600),
+    ]);
+    const items = r.state.diag!.contextJumps!.items;
+    expect(items.map((j) => [j.pos, j.largest])).toEqual([["8", undefined], ["7", { chars: 700, pos: "5" }]]);
   });
   it("the cause is the LAST result or injected input before the call; none when nothing came between; a prompt hides older ones", async () => {
     const r = await runDiag([
@@ -82,7 +92,7 @@ describe("0089 cache reuse", () => {
       { type: "prompt", text: "p" },
       { type: "usage", key: "a", model: "m1", input: 10, cache_read: 200000 }, { type: "usage", key: "b", model: "m2", input: 10, cache_read: 10000 },
     ]);
-    expect(r.state.diag!.cache).toEqual({ total: 1, drops: [{ thread: "main", pos: "3", prevPos: "2", drop: 190000, cause: "model_change" }] });
+    expect(r.state.diag!.cache).toEqual({ total: 1, drops: [{ thread: "main", pos: "3", prevPos: "2", drop: 190000, cause: "model_change" }], calls: 2, meanShare: 0.9995 });
   });
   it("a compaction between the calls is the cause; with neither there is no cause; a rise is no drop; top_n keeps the largest", async () => {
     const r = await runDiag([
@@ -148,5 +158,15 @@ describe("0059 assistant text (+0088 thread last)", () => {
     expect(main(n).turns[0]!.assistantTexts).toBeUndefined();
     expect(main(n).lastText).toBeUndefined();
     expect(n.state.diag?.notRecorded).toContain("assistant_text");
+  });
+});
+
+describe("iteration 5: assistant texts per turn on the thread row", () => {
+  const text = (words: number): FakeRec => ({ type: "fact", x: { assistantText: { words, chars: words * 5, lines: 1, kind: "text" } } });
+  it("gives the most in one turn, the mean over turns and the turn count; absent when the format records no text", async () => {
+    const { ov } = await overviewOf([{ id: "main", records: [fprompt(), text(1), text(2), text(3), fprompt("b"), text(1)] }], { table: diagTable() });
+    expect(ov.threads[0]!.assistant_texts).toEqual({ max: 3, max_ref: "main:1", mean: 2, turns: 2 });
+    const none = await overviewOf([{ id: "main", records: [fprompt(), text(1)] }], { table: diagTable([]) });
+    expect(none.ov.threads[0]!.assistant_texts).toBeUndefined();
   });
 });

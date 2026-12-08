@@ -62,7 +62,7 @@ describe("0075 output characters", () => {
   it("AC1: 4,000 characters of skills/a/SKILL.md land in class instruction for the tool, thread and turn", async () => {
     const r = await runDiag([{ type: "prompt", text: "p" }, ...call("1", "Read", ["skills/a/SKILL.md"]), res("1", 4000)], { classes });
     const t = main(r);
-    expect(t.outputChars).toEqual({ chars: 4000, opaque: 0, byClass: { instruction: 4000 }, byTool: { Read: 4000 } });
+    expect(t.outputChars).toEqual({ chars: 4000, opaque: 0, byClass: { instruction: 4000 }, byTool: { Read: 4000 }, byToolClass: { Read: { instruction: 4000 } } });
     expect(t.turns[0]!.outputChars?.byClass).toEqual({ instruction: 4000 });
     expect(t.turns[0]!.outputChars?.byTool).toEqual({ Read: 4000 });
     expect(r.state.diag?.outputChars?.classes).toEqual([{ class: "instruction", chars: 4000, results: 1, top: [{ chars: 4000, ref: { thread: "main", pos: "3" } }], first: { thread: "main", pos: "3" }, last: { thread: "main", pos: "3" } }]);
@@ -90,7 +90,7 @@ describe("0075 output characters", () => {
       { type: "result", id: "1", x: { result: { opaqueChars: 700 } } }, { type: "result", id: "zz" },
       { type: "result", id: "orphan", outChars: 9 },
     ], { classes });
-    expect(main(r).outputChars).toEqual({ chars: 9, opaque: 700, byClass: { none: 9 }, byTool: { unknown: 9 } });
+    expect(main(r).outputChars).toEqual({ chars: 9, opaque: 700, byClass: { none: 9 }, byTool: { unknown: 9 }, byToolClass: { unknown: { none: 9 } } });
   });
   it("per turn and per thread are split; a subagent keeps its own; session list keeps top_n largest refs per class", async () => {
     const recs: FakeRec[] = [

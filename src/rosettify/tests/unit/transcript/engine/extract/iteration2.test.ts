@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { dispatch } from "../../../../../src/shared/dispatch.js";
 import { helpToolDef } from "../../../../../src/commands/help/index.js";
 import { transcriptToolDef } from "../../../../../src/commands/transcript/index.js";
-import { transcriptHelpContent } from "../../../../../src/commands/transcript/help-content.js";
+import { PATH_CLASSES_TOPIC, transcriptHelpContent } from "../../../../../src/commands/transcript/help-content.js";
 import { excludedPaths, normalizePath } from "../../../../../src/commands/transcript/engine/render.js";
 import { shapeStats } from "../../../../../src/commands/transcript/engine/overview-stats.js";
 import { claudeTable } from "../../../../../src/commands/transcript/tables/claude.js";
@@ -54,8 +54,8 @@ describe("FR-HELP-0002 (amended): help topic schemas", () => {
     const h = transcriptHelpContent;
     expect(h.field_notes.join(" ")).toMatch(/context_jumps\.increase are in tokens/);
     expect(h.field_notes.join(" ")).toMatch(/no_hook_context[^"]*no hook-injected context/);
-    expect(h.first_call.join(" ")).toMatch(/--sections stats,facets,warnings[\s\S]*--sections threads --area[\s\S]*diagnostics/);
-    expect(h.default_path_classes.items).toEqual(DEFAULT_PATH_CLASSES);
+    expect(h.first_call.join(" ")).toMatch(/--sections stats,facets,warnings[\s\S]*--area main[\s\S]*diagnostics[\s\S]*--sections threads/);
+    expect(PATH_CLASSES_TOPIC.default_path_classes.items).toEqual(DEFAULT_PATH_CLASSES);
   });
 });
 

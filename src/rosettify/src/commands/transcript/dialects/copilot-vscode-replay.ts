@@ -19,6 +19,9 @@ export interface Replay {
   origins: Origin[];
   /** Lines of the file read (the whole file unless a window cut it). */
   lines: number;
+  /** Log lines by kind and the first LOG_LISTED of them (line, kind, path head), FR-TRNS-0113. */
+  log: Array<{ line: number; kind: number; path?: Array<string | number> }>;
+  logKinds: Record<string, number>;
   /** First record of the file as written (the kind 0 line, or the whole `.json` object). */
   head?: unknown;
 }
@@ -38,6 +41,9 @@ function at(root: unknown, k: readonly Key[]): unknown {
   }
   return o;
 }
+
+/** Log lines listed in the session header; the rest are counted. */
+export const LOG_LISTED = 50;
 
 const isPath = (k: unknown): k is Key[] => Array.isArray(k) && k.every((x) => typeof x === "string" || typeof x === "number");
 
@@ -81,7 +87,7 @@ function apply(r: Replay, rec: Rec, where: Origin, w: Warnings): boolean {
 
 /** Replays a `.jsonl` log (up to byte `end` when given) or reads a `.json` snapshot. Never throws on bad content. */
 export async function replay(file: string, w: Warnings, end?: number): Promise<Replay> {
-  const r: Replay = { origins: [], lines: 0 };
+  const r: Replay = { origins: [], lines: 0, log: [], logKinds: {} };
   if (/\.json$/i.test(file)) {
     const text = await fs.promises.readFile(file, "utf8");
     r.lines = text === "" ? 0 : text.replace(/\n$/, "").split("\n").length;
@@ -109,6 +115,12 @@ export async function replay(file: string, w: Warnings, end?: number): Promise<R
       continue;
     }
     if (r.head === undefined) r.head = rec;
+    if (isRec(rec) && typeof rec["kind"] === "number") {
+      const kind = rec["kind"];
+      r.logKinds[String(kind)] = (r.logKinds[String(kind)] ?? 0) + 1;
+      // the path head: the first two keys of the mutation path, no values
+      if (r.log.length < LOG_LISTED) r.log.push({ line: l.line, kind, ...(isPath(rec["k"]) ? { path: (rec["k"] as Key[]).slice(0, 2) } : {}) });
+    }
     if (!isRec(rec) || !apply(r, rec, { line: l.line, offset: l.offset }, w)) {
       bad += 1;
       firstBad ||= l.line;

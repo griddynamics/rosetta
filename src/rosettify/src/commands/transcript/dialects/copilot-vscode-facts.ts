@@ -5,6 +5,7 @@
  * 0075, 0079, 0082-0084.
  */
 import { copilotVscodeTable } from "../tables/copilot.js";
+import { cpLen } from "../engine/measure.js";
 import {
   type Rec, callArtifacts, firstLine, inputKeyOf, isRec, isoOfMs, newFact, num, parseArgs, planSnapshot, shellVerbOf, spawnOf, str,
   textShape, toolOf,
@@ -25,13 +26,21 @@ export interface ReqInfo {
 export interface VsEntry extends RawEntry { req?: ReqInfo; part?: number; child?: boolean }
 
 const base = (id: string): string => id.replace(/__vscode-\d+$/, "");
+/** Part tool ids whose round name is another word (`copilot_findTextInFiles` against `grep_search`), squashed. */
+const ROUND_NAME: Record<string, string> = {
+  findtextinfiles: "grepsearch", findfiles: "filesearch", listdirectory: "listdir", replacestring: "replacestringinfile",
+  multireplacestring: "multireplacestringinfile", searchcodebase: "semanticsearch",
+};
 /** Tool names of the two sources differ in spelling (`copilot_readFile` against `read_file`): compare without prefix, case and separators. */
-const squash = (n: string): string => n.replace(/^copilot_/, "").replace(/[^A-Za-z0-9]/g, "").toLowerCase();
+const squash = (n: string): string => {
+  const s = n.replace(/^copilot_/, "").replace(/[^A-Za-z0-9]/g, "").toLowerCase();
+  return ROUND_NAME[s] ?? s;
+};
 
 /**
  * Joins the tool parts of a request to the calls of its `toolCallRounds`: by call id (the round id may carry a
- * `__vscode-<n>` suffix), else, among the main-thread parts left over, by position when the counts are equal and each
- * pair names the same tool. Anything else stays unjoined (no arguments, no model call link).
+ * `__vscode-<n>` suffix), else, among the main-thread parts left over, per tool name in order when that tool has as many
+ * parts as calls. Anything else stays unjoined (no arguments, no model call link).
  */
 export function reqInfo(index: number, req: Rec): ReqInfo {
   const meta = isRec(req["result"]) && isRec(req["result"]["metadata"]) ? req["result"]["metadata"] : {};
@@ -53,12 +62,15 @@ export function reqInfo(index: number, req: Rec): ReqInfo {
     if (hit) { hit.used = true; rounds.set(x.j, { round: hit.round, args: hit.args }); }
     else if ((x.p as Rec)["subAgentInvocationId"] === undefined) left.push(x);
   }
-  const rest = calls.filter((c) => c.used !== true);
-  if (left.length === rest.length) {
-    left.forEach((x, k) => {
-      const c = rest[k] as (typeof rest)[number];
-      if (squash(str((x.p as Rec)["toolId"]) ?? "") === squash(c.name)) rounds.set(x.j, { round: c.round, args: c.args });
-    });
+  const byName = <T>(list: T[], name: (x: T) => string): Map<string, T[]> => {
+    const m = new Map<string, T[]>();
+    for (const x of list) (m.get(name(x)) ?? m.set(name(x), []).get(name(x))!).push(x);
+    return m;
+  };
+  const restBy = byName(calls.filter((c) => c.used !== true), (c) => squash(c.name));
+  for (const [name, ps] of byName(left, (x) => squash(str((x.p as Rec)["toolId"]) ?? ""))) {
+    const cs = restBy.get(name);
+    if (cs?.length === ps.length) ps.forEach((x, k) => rounds.set(x.j, { round: cs[k]!.round, args: cs[k]!.args }));
   }
   return { index, id: str(req["requestId"]) ?? `request${index}`, rounds, calls: list.length };
 }
@@ -84,7 +96,7 @@ function ruleFacts(req: Rec, out: EntryFacts[]): void {
       const path = value ?? str(v["id"])?.replace(/^file:\/\//, "");
       if (path !== undefined) out.push(newFact("request", { role: "metadata", rule: { path }, instruction: { kind: "rule", name: path, chars: 0 } }));
     } else if (v["kind"] === "promptText" && str(v["value"]) !== undefined) {
-      out.push(newFact("request", { role: "metadata", instruction: { kind: "rule", name: str(v["name"]) ?? "custom instructions", chars: (v["value"] as string).length } }));
+      out.push(newFact("request", { role: "metadata", instruction: { kind: "rule", name: str(v["name"]) ?? "custom instructions", chars: cpLen(v["value"] as string) } }));
     }
   }
 }
@@ -128,10 +140,10 @@ function requestFacts(r: Rec, info: ReqInfo, st: ThreadState): EntryFacts[] {
   const canceled = r["isCanceled"] === true;
   const err = isRec(res["errorDetails"]) ? res["errorDetails"] : isRec(r["errorDetails"]) ? r["errorDetails"] : undefined;
   if (canceled) first.intervention = { kind: "interrupt", method: "format" };
-  const errText = err !== undefined && str(err["message"]) !== undefined ? firstLine(err["message"] as string) : undefined;
+  // the error text of a failed request is no tool failure and gives no turn signature (FR-TRNS-0079 names codex and cursor turn ends only)
   out.push(newFact("request", {
     role: "metadata",
-    turn: { end: { key: info.id, ...(canceled ? { status: "canceled" as const } : err !== undefined ? { status: "failed" as const } : {}), ...(total !== undefined ? { duration_ms: total } : {}), ...(errText !== undefined ? { errorText: errText } : {}) } },
+    turn: { end: { key: info.id, ...(canceled ? { status: "canceled" as const } : err !== undefined ? { status: "failed" as const } : {}), ...(total !== undefined ? { duration_ms: total } : {}) } },
   }));
   first.discriminators = [["kind", "request"]];
   if (iso !== undefined) {
@@ -166,7 +178,8 @@ function toolFacts(e: VsEntry, part: Rec, info: ReqInfo, out: EntryFacts[]): voi
     call: {
       ...(id !== undefined ? { id } : {}), ...(mc !== undefined ? { mc } : {}),
       tool: { raw, name: t.name, kind: t.kind, ...(t.ns !== undefined ? { ns: t.ns } : {}), layer: "call" },
-      inputKey: inputKeyOf(Object.keys(args).length > 0 ? args : (tsd["rawInput"] ?? {})), ...(verb !== undefined ? { shellVerb: verb } : {}),
+      // an unjoined part with no raw input has no recorded input: no identity key, so it never counts as an identical call
+      ...(Object.keys(args).length > 0 || tsd["rawInput"] !== undefined ? { inputKey: inputKeyOf(Object.keys(args).length > 0 ? args : tsd["rawInput"]) } : {}), ...(verb !== undefined ? { shellVerb: verb } : {}),
     },
   });
   const art = callArtifacts(t, args, copilotVscodeTable);
@@ -186,7 +199,7 @@ function toolFacts(e: VsEntry, part: Rec, info: ReqInfo, out: EntryFacts[]): voi
     role: "tool_result",
     result: {
       ...(id !== undefined ? { callId: id } : {}), ...(failed ? { failed: { method: "format" as const } } : {}),
-      ...(e.child === true && id !== undefined ? { spawnLink: id } : {}), ...(text !== undefined ? { outputChars: text.length } : {}),
+      ...(e.child === true && id !== undefined ? { spawnLink: id } : {}), ...(text !== undefined ? { outputChars: cpLen(text) } : {}),
       ...(err !== undefined ? { errorText: err } : {}), isError: failed,
     },
   }));
@@ -215,7 +228,7 @@ function partFacts(e: VsEntry, r: Rec, info: ReqInfo): EntryFacts[] {
       const event = str(r["hookType"]) ?? "unknown";
       out.push(newFact(kind, { role: "hook", hook: { event } }));
       const msg = str(r["systemMessage"]);
-      if (msg !== undefined && msg !== "") out.push(newFact(kind, { role: "metadata", instruction: { kind: "hook_context", chars: msg.length } }));
+      if (msg !== undefined && msg !== "") out.push(newFact(kind, { role: "metadata", instruction: { kind: "hook_context", chars: cpLen(msg) } }));
       break;
     }
     default: out.push(newFact(kind, { role: "metadata" }));

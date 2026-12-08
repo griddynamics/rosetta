@@ -27,15 +27,14 @@ function build(): AgentTable {
     "payload.role+tag": { "developer-or-tagged-user": "injected" },
     "tool.kind": { spawn: "spawn" },
     "payload.type": {
-      task_started: "prompt",
-      ...roles("metadata", "task_complete", "turn_aborted", "token_count", "thread_settings_applied",
+      ...roles("metadata", "task_started", "task_complete", "turn_aborted", "token_count", "thread_settings_applied",
         "item_completed", "user_message", "thread_goal_updated", "verified_answer", "additional_tools", "compaction", "reasoning"),
       message: "model_call", agent_message: "message", function_call: "tool_call", custom_tool_call: "tool_call",
       web_search_call: "tool_call", tool_search_call: "tool_call", function_call_output: "tool_result",
       custom_tool_call_output: "tool_result", tool_search_output: "tool_result",
     },
-    "payload.item.type": roles("metadata", "AgentMessage", "Reasoning", "UserMessage", "Plan", "SubAgentActivity",
-      "CollabAgentToolCall", "ContextCompaction", "FunctionCallOutput", "Extension"),
+    "payload.item.type": { UserMessage: "prompt", ...roles("metadata", "AgentMessage", "Reasoning", "Plan", "SubAgentActivity",
+      "CollabAgentToolCall", "ContextCompaction", "FunctionCallOutput", "Extension") },
   };
   Object.assign(t.knownTypes["payload.item.type"] as Record<string, Role>, {
     ...roles("tool_call", "CommandExecution", "FileChange", "McpToolCall", "ImageView", "WebSearch"), HookPrompt: "hook",
@@ -89,12 +88,21 @@ function build(): AgentTable {
     "payload.base_instructions.text", "payload.content[].text", "payload.collaboration_mode.settings.developer_instructions",
   ];
   t.notificationKinds = ["subagent_notification"];
+  t.lifecycle = ["session_meta", "thread_settings_applied"];
+  t.waitFromTurnEnd = true;
+  t.nativeFormatTools = ["CommandExecution", "FileChange"];
   const rec: Metric[] = [
     "tokens", "model", "model_calls", "per_call_input", "per_call_context", "timestamps", "tool_durations", "per_call_failures",
     "tool_results", "tool_output_chars", "context_jumps", "time_breakdown", "cache_reuse", "interrupt", "agent_definition",
     "fork_mode", "assistant_text", "messages", "turn_status", "compactions",
   ];
   for (const m of rec) t.capabilities[m] = "recorded";
+  // facts callers ask for that no record of the format holds (FR-TRNS-0070); named so an answer says "not recorded"
+  t.partialNotRecorded = [
+    { metric: "reasoning_text", reason: "reasoning is recorded only as encrypted_content and summary" },
+    { metric: "tool_call_duration", reason: "function calls record no duration; only `Wall time` text in exec outputs and CommandExecution item durations; time.tool_s is derived from timestamps" },
+  ];
+  t.subagentLink = "separate rollout file per thread; the child session_meta carries parent_thread_id (forked_from_id for forks) and source.subagent";
   return t;
 }
 

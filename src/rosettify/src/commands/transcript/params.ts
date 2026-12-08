@@ -18,6 +18,8 @@ export interface ParamRow {
   subcommands: readonly TranscriptSubcommand[];
   /** Plain default, or one per subcommand. Absent = no default. */
   default?: string | number | boolean | readonly string[] | Readonly<Partial<Record<TranscriptSubcommand, number>>>;
+  /** Integer that may be 0 (checked as non-negative, not positive). */
+  min0?: boolean;
   /** CLI: positional slot (1-based) or option flag. `area` is also a trailing positional of dig. */
   cli?: { positional: number } | { flag: string; positionalFor?: TranscriptSubcommand };
 }
@@ -35,7 +37,7 @@ export const TRANSCRIPT_PARAMS = [
   { field: "truncate_words", type: "integer", subcommands: ["dig", "lookup"], default: 100, cli: { flag: "--truncate-words <n>" } }, // 0034
   { field: "exclude_add", type: "string-list", subcommands: ALL, default: [], cli: { flag: "--exclude-add <paths>" } }, // 0031
   { field: "exclude_remove", type: "string-list", subcommands: ALL, default: [], cli: { flag: "--exclude-remove <paths>" } }, // 0031
-  { field: "budget_bytes", type: "integer", subcommands: ["extract", "dig"], default: { extract: 25000, dig: 32000 }, cli: { flag: "--budget-bytes <n>" } }, // 0065, 0091
+  { field: "budget_bytes", type: "integer", subcommands: ["extract", "dig"], default: { extract: 25000, dig: 28000 }, cli: { flag: "--budget-bytes <n>" } }, // 0065, 0091
   { field: "collapse_min", type: "integer", subcommands: ["extract"], default: 2, cli: { flag: "--collapse-min <n>" } }, // 0062
   { field: "top_n", type: "integer", subcommands: ["extract"], default: 20, cli: { flag: "--top-n <n>" } }, // 0063, 0071
   { field: "gap_seconds", type: "integer", subcommands: ["extract"], default: 60, cli: { flag: "--gap-seconds <n>" } }, // 0069
@@ -52,6 +54,8 @@ export const TRANSCRIPT_PARAMS = [
   { field: "role", type: "string", subcommands: ["lookup"], cli: { flag: "--role <role>" } }, // 0096
   { field: "probes", type: "probe-list", subcommands: ["lookup"], cli: { flag: "--probes <path|json>" } }, // 0097
   { field: "max_matches", type: "integer", subcommands: ["lookup"], default: 50, cli: { flag: "--max-matches <n>" } }, // 0096
+  { field: "offset", type: "integer", subcommands: ["extract", "lookup"], min0: true, cli: { flag: "--offset <n>" } }, // 0100
+  { field: "part", type: "integer", subcommands: ["dig"], default: 1, cli: { flag: "--part <n>" } }, // 0091
 ] as const satisfies readonly ParamRow[];
 
 /** Top-level extract sections (FR-TRNS-0056). */
@@ -61,7 +65,12 @@ export type TranscriptField = (typeof TRANSCRIPT_PARAMS)[number]["field"];
 
 /** Fields whose value, when given, must be a positive integer (checked in the delegate). */
 export const POSITIVE_INTEGER_FIELDS: readonly string[] = (TRANSCRIPT_PARAMS as readonly ParamRow[])
-  .filter((r) => r.type === "integer")
+  .filter((r) => r.type === "integer" && r.min0 !== true)
+  .map((r) => r.field);
+
+/** Integer fields that may be 0 (checked as non-negative integers in the delegate). */
+export const NON_NEGATIVE_INTEGER_FIELDS: readonly string[] = (TRANSCRIPT_PARAMS as readonly ParamRow[])
+  .filter((r) => r.type === "integer" && r.min0 === true)
   .map((r) => r.field);
 
 const ROWS: readonly ParamRow[] = TRANSCRIPT_PARAMS;

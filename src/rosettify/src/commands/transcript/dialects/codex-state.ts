@@ -26,6 +26,10 @@ export interface CodexPriv {
   execQueue: string[];
   /** `apply_patch` calls not yet answered, oldest first: a FileChange item with another id repeats the oldest (kept until its output). */
   patchQueue: string[];
+  /** Failed CommandExecution items per direct call that ran them: the call's output text is their error text (FR-TRNS-0079). */
+  itemFails: Map<string, number>;
+  /** The direct call the last item was matched to, until its output: a later item of the same call has no queue entry left. */
+  itemOwner?: string;
   /** Child thread ids announced by `SubAgentActivity` items, by spawn call id. */
   spawns: Map<string, string>;
   /** Last world_state values emitted, to emit changes only. */
@@ -44,7 +48,7 @@ export interface CodexPriv {
 export function privOf(st: ThreadState): CodexPriv {
   if (!st.priv) {
     st.priv = {
-      turnOpen: false, prompted: false, session: {}, tur: false, seenResp: new Set(), calls: new Map(), execQueue: [], patchQueue: [], spawns: new Map(),
+      turnOpen: false, prompted: false, session: {}, tur: false, seenResp: new Set(), calls: new Map(), execQueue: [], patchQueue: [], itemFails: new Map(), spawns: new Map(),
       metaSeen: false, fork: false, noKey: false, burst: false,
     } satisfies CodexPriv;
   }

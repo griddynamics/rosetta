@@ -13,10 +13,11 @@ const FIELDS: Record<string, string[]> = {
 const sessions = buildSessions();
 afterAll(() => sessions.forEach((s) => s.cleanup()));
 
-/** Keys of the whole result except the diagnostics lists, which hold their own (always listed, possibly empty) entries. */
+/** Keys of the whole result except the diagnostics lists, which hold their own (always listed, possibly empty) entries, and the `not_recorded` map, whose keys name the left-out fields. */
 const nonDiagnostic = (r: Record<string, unknown>): Set<string> => {
-  const { diagnostics: _d, warnings: _w, ...rest } = r;
-  return keysOf(rest);
+  const { diagnostics: _d, warnings: _w, stats, ...rest } = r;
+  const { not_recorded: _n, ...st } = (stats ?? {}) as Record<string, unknown>;
+  return keysOf({ ...rest, ...(stats ? { stats: st } : {}) });
 };
 
 describe("no field of a not-recorded metric, on every agent (F2)", () => {
@@ -29,7 +30,11 @@ describe("no field of a not-recorded metric, on every agent (F2)", () => {
         const missing = result.warnings.filter((w) => w.code === "not_recorded").map((w) => w.message.split(" ")[0] as string);
         const keys = nonDiagnostic(r.result as Record<string, unknown>);
         for (const m of missing) for (const k of FIELDS[m] ?? []) expect(keys.has(k), `${m} reported, but "${k}" is present`).toBe(false);
-        if (missing.includes("per_call_failures")) expect(result.stats?.failure_runs).toBeUndefined();
+        if (missing.includes("per_call_failures") && result.stats) {
+          expect(result.stats?.failure_runs).toBeUndefined();
+          // the left-out failure fields are named, so a reader says "not recorded" (FR-TRNS-0109)
+          expect(Object.keys((result.stats?.not_recorded ?? {}) as object)).toEqual(expect.arrayContaining(["failed_calls", "failure_runs"]));
+        }
       });
     }
   }

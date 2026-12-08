@@ -112,6 +112,51 @@ export interface LastText {
 }
 
 /** Session totals (FR-TRNS-0074); a field the format does not record is omitted. */
+/** One thread's token total (FR-TRNS-0101). */
+export interface ThreadTotal { thread: string; total: number; share: number; peak_context?: number }
+
+/** All-thread token total split into main and subagents, and the largest threads (FR-TRNS-0101). */
+export interface TokenSplit {
+  total: number;
+  main_total: number;
+  main_share: number;
+  subagents_total: number;
+  subagents_share: number;
+  largest: ThreadTotal;
+  /** Up to 3 subagent threads with the most tokens, most first. */
+  top_subagents: ThreadTotal[];
+}
+
+/** Counts of one file scope (FR-TRNS-0102): events and distinct paths read and written, distinct paths deleted, the most read file. */
+export interface FileScopeCounts {
+  reads: number;
+  distinct_read: number;
+  written: number;
+  distinct_written: number;
+  deleted: number;
+  most_read?: { count: number; files_at_max: number; paths: string[] };
+  /** native: distinct files read natively by more than one thread. */
+  cross_thread_reads?: number;
+  /** native, session with subagents: distinct files written by subagent threads (native and patch scopes), and how many of them the main thread wrote too. */
+  subagents_distinct_written?: number;
+  subagents_written_also_by_main?: number;
+  /** shell: operations and distinct paths per source group (`cat|head|tail`, `sed -n`, `nl|less|more|bat|tac`, `>`, `tee`, `sed -i`; `>>|tee -a` appends are listed here only, not in written). */
+  by_source?: Record<string, { ops: number; distinct: number }>;
+}
+
+/** File counts by scope; a scope with no file operation is absent, `native` is always given. */
+export interface FileScopes {
+  /** Every scope is given, zeros included. */
+  native: FileScopeCounts; format: FileScopeCounts; patch: FileScopeCounts; shell: FileScopeCounts;
+  /** Distinct files written by any scope (the files `rewritten_files` counts over). */
+  distinct_written_any: number;
+}
+
+/** A main-thread phase: `phase` = prompt number from 1 (0 = before the first prompt), `ref` = that prompt. */
+export interface PhaseRow { phase: number; ref: string; tokens: number; share: number }
+
+export interface Phases { total: number; largest: PhaseRow; rows: PhaseRow[] }
+
 export interface TranscriptStats {
   threads: number;
   turns: number;
@@ -119,19 +164,24 @@ export interface TranscriptStats {
   injected: number;
   model_calls?: number;
   tool_calls: number;
+  /** Call-layer tool calls with an empty input (FR-TRNS-0112). */
+  empty_input_calls: number;
   failed_calls?: number;
   failed_turns?: number;
-  file_reads: number;
-  file_writes: number;
-  file_edits: number;
-  file_deletes: number;
-  distinct_files: number;
+  /** Files per scope (FR-TRNS-0102): native-only, format, patch and shell-heuristic counts; `all_methods` mixes every method. */
+  file_scopes?: FileScopes;
+  /** All-method file totals (native, format, patch and every shell source mixed): never a count of the agent's own file tools, which is `file_scopes.native`. */
+  all_methods: { file_reads: number; file_writes: number; file_edits: number; file_deletes: number; distinct_files: number };
+  /** Distinct regex-heuristic candidates (FR-TRNS-0080); separate from every exact count. */
+  candidates?: number;
   web_requests: number;
   mcp_calls: number;
   skills_loaded: number;
   hook_runs?: number;
   subagents: number;
   tokens?: TokenClasses;
+  /** Token total split into main and subagents, largest threads (FR-TRNS-0101); absent when tokens are not recorded. */
+  token_split?: TokenSplit;
   /** Advisor sub-call tokens of all threads in scope; absent when none were recorded. */
   advisor_tokens?: Omit<AdvisorUsage, "model">;
   wall_s?: number;
@@ -149,6 +199,8 @@ export interface TranscriptStats {
   files_created?: number;
   files_modified?: number;
   files_deleted?: number;
+  /** Failure fields left out because the format does not record them (in full), each with its reason: answer "not recorded", never 0 or none (FR-TRNS-0109). */
+  not_recorded?: Record<string, string>;
 }
 
 export interface PathClassesApplied {
@@ -166,6 +218,8 @@ export interface TranscriptSession {
   /** Copilot CLI `session.start` context (FR-TRNS-0023). */
   repository?: string;
   branch?: string;
+  /** How the format links a subagent to its parent (folder nesting, a parent id key), given even with no subagent. */
+  subagent_link?: string;
   /** The first `top_n` files; with more, `files_omitted` and `files_total` (all files) follow. */
   files: FileRead[];
   files_omitted?: number;
@@ -186,6 +240,19 @@ export interface TranscriptSession {
   context_snapshot?: number;
   sqlite?: SqliteValues;
   workspace?: WorkspaceMeta;
+  /** Header of a VS Code mutation log (FR-TRNS-0113): kind 0 values and the log lines by kind; `log` lists (line, kind, path head) up to 50 lines. */
+  header?: SessionHeader;
+}
+
+export interface SessionHeader {
+  version?: number;
+  initial_location?: string;
+  creation_date?: string;
+  log_lines?: number;
+  log_kinds?: Record<string, number>;
+  log?: Array<{ line: number; kind: number; path?: Array<string | number> }>;
+  log_omitted?: number;
+  canceled_requests?: number;
 }
 
 export interface TokenUsage {
@@ -225,6 +292,9 @@ export interface PeakContext {
 export interface FirstCall {
   input?: number;
   cache_read?: number;
+  cache_write?: number;
+  /** Context of the first call (FR-TRNS-0068 context per call). */
+  context?: number;
 }
 
 export interface FailedByMethod {
@@ -248,6 +318,8 @@ export interface Layers {
   item: LayerCount;
 }
 
+export interface TimeSteps { longest?: { ms: number; from: string; to: string }; backward: number }
+
 export interface ThreadRow {
   alias: string;
   id: string;
@@ -259,7 +331,14 @@ export interface ThreadRow {
   parent?: string;
   spawn_ref?: string;
   refs: string;
-  turns: number;
+  /** Turns of the thread; absent where the format records no subagent turns (a not_recorded warning names it). */
+  turns?: number;
+  /** User records that carry no tool result (prompts and injected inputs; Claude only, FR-TRNS-0111). */
+  user_records?: number;
+  /** Creation time the format records for the thread (Codex `session_meta.payload.timestamp`; can precede `start`, the first record time). */
+  created?: string;
+  /** Longest step between consecutive timed entries in file order (exact ms, first on ties) and the count of steps back in time (FR-TRNS-0069). */
+  steps?: TimeSteps;
   model_calls?: number;
   tokens?: TokenUsage[];
   /** Advisor sub-calls of the thread by advisor model; absent when none were recorded. */
@@ -280,6 +359,8 @@ export interface ThreadRow {
   subtree?: SubtreeTotals;
   output_chars?: OutputChars;
   cache_read_share?: number;
+  /** Assistant text messages per turn of this thread: the most in one turn and the mean over turns with the metric (whole-thread rows only). */
+  assistant_texts?: { max: number; max_ref: string; mean: number; turns: number };
   last_text?: LastText;
   /** Whether a hook-injected context load was recorded in this thread; present only when the format records hook context. */
   hook_context?: boolean;
@@ -385,6 +466,13 @@ export interface WebAgg extends AggBase {
   kind: "url" | "query";
   value: string;
 }
+/** A regex-heuristic guess (FR-TRNS-0080): a path-like token, URL or search query found in a string field, counted once per entry. Never merged into the exact lists above. */
+export interface CandidateAgg extends AggBase {
+  kind: "file" | "url" | "query";
+  value: string;
+  source: "input" | "output";
+  method: "regex-heuristic";
+}
 export interface McpAgg extends AggBase {
   server: string;
   tool: string;
@@ -407,6 +495,9 @@ export interface OmittedItems {
   web?: number;
   mcp?: number;
   spawns?: number;
+  candidates?: number;
+  /** Skill names after the ones `skills_available.names` shows. */
+  "skills_available.names"?: number;
 }
 
 export interface Aggregates {
@@ -419,10 +510,21 @@ export interface Aggregates {
   web: WebAgg[];
   mcp: McpAgg[];
   spawns: SpawnAgg[];
+  /** Regex-heuristic candidates (FR-TRNS-0080); present only when any were found. */
+  candidates?: CandidateAgg[];
+  /** Candidates past the per-scope tracking cap. */
+  candidates_untracked?: number;
+  /** Files per `<scope>:<group>` list (FR-TRNS-0102), e.g. `native:read`, `shell:written`; scopes native, format, patch, shell. */
+  file_scopes?: Record<string, ScopedFileAgg[]>;
   omitted_items?: OmittedItems;
 }
 
+/** A file of one scope and group (FR-TRNS-0102): `ops` the operations of a written file, `threads` how many threads read it (session, over 1). */
+export interface ScopedFileAgg { path: string; count: number; ops?: string[]; threads?: number; refs?: string[]; omitted?: number }
+
 export interface AggregatesSection {
+  /** Page mode: the call's `offset`; every list shows at most top_n items from it (FR-TRNS-0100). */
+  offset?: number;
   session: Aggregates;
   threads?: Record<string, Aggregates>;
 }
@@ -431,6 +533,8 @@ export interface Compaction {
   ref: string;
   pre?: number;
   post?: number;
+  /** Context window number the format gives the compaction (Codex `window_number`). */
+  window?: number;
 }
 
 export interface CutCall {
@@ -440,6 +544,8 @@ export interface CutCall {
   sections?: string;
   /** A smaller `top_n` than the current call's (the call is narrower by its lists). */
   top_n?: number;
+  /** Items skipped at the start of each top_n list: the call shows the items after the ones already shown. */
+  offset?: number;
 }
 
 export interface CutEntry {
@@ -469,6 +575,8 @@ export interface ContextJump {
   /** The previous call of the thread; never cut. */
   prev_ref: string;
   cause_ref?: string;
+  /** The largest tool result between the two calls in file order: output characters and ref (FR-TRNS-0076). */
+  largest_result?: { chars: number; ref: string };
   method: "heuristic";
 }
 export interface RepeatedCall extends RefsBase {
@@ -493,6 +601,8 @@ export interface PollingRun {
   thread: string;
   count: number;
   roles: string[];
+  /** Calls of the loop per tool. */
+  tools: Record<string, number>;
   timeouts_ms: number[];
   timed_out?: number;
   /** First and last call of the loop; never cut. */
@@ -502,6 +612,8 @@ export interface PollingRun {
 }
 export interface FailureSignature {
   signature: string;
+  /** First 8 hex characters of the SHA-1 of `signature` (FR-TRNS-0079): a stable id to compare signatures across runs. */
+  hash: string;
   count: number;
   first_ref: string;
   last_ref: string;
@@ -545,6 +657,12 @@ export interface Ledger {
   created: number;
   completed: number;
   open_at_end: number;
+  /** The list after the thread's last plan call in the area: items kept (dropped ones left out) and how many of them are completed. */
+  items_at_end: number;
+  completed_at_end: number;
+  /** Plan calls in the area and the last one. */
+  updates: number;
+  last_ref?: string;
   timeline?: LedgerEvent[];
   events?: number;
 }
@@ -562,8 +680,12 @@ export interface InstructionDup extends RefsBase {
 }
 /** `loads` goes at cut step 2 and leaves `load_counts` (loads per kind). `omitted_loads`: loads beyond the timeline cap. */
 export interface InstructionTimeline {
+  /** Native instruction loads of the thread, all kinds: the per-thread load count. */
+  loads_total: number;
   /** Always present, whatever the budget: loads per kind. */
   load_counts: Record<string, number>;
+  /** Shell-heuristic reads of instruction files: not loads, counted apart. */
+  shell_reads?: number;
   /** The timeline; goes at cut step 2 (the cut entry names the call that lists it). */
   loads?: InstructionLoad[];
   /** Loads beyond the per-thread timeline cap, present with `loads`. */
@@ -596,13 +718,33 @@ export interface EventRefSummary {
 }
 
 export interface Diagnostics {
+  /** Page mode: the call's `offset`; every list of measures shows at most top_n items from it (FR-TRNS-0100). */
+  offset?: number;
+  /** Main-thread phases by tokens (FR-TRNS-0101); absent when tokens are not recorded or the area leaves out the main thread. */
+  phases?: Phases;
   output_by_class?: ClassOutput[];
+  /** Tool-output characters per tool, then per class (FR-TRNS-0075); absent with output_by_class. */
+  output_by_tool?: Record<string, Record<string, number>>;
+  /** Codex item layer (CommandExecution aggregated_output, FileChange stdout and stderr, McpToolCall result text), apart from the call layer above; absent when no item result recorded output (FR-TRNS-0113). */
+  output_item_layer?: { chars: number; opaque: number; results: number; by_class: Record<string, number>; by_tool: Record<string, Record<string, number>> };
   context_jumps?: ContextJump[];
   repeated_calls: RepeatedCall[];
+  /** When no call repeats: the highest count (1) and the first call, labelled below the threshold of 2. */
+  repeat_max?: { count: 1; below_threshold: true; tool: string; thread: string; first_ref: string };
   failure_runs?: FailureRun[];
   rewritten_files: RewrittenFile[];
   polling: PollingRun[];
-  failure_signatures: FailureSignature[];
+  /** Calls in polling loops of every thread, per tool and per thread alias (never cut by top_n); absent when there are none (FR-TRNS-0078 d). */
+  polling_by_tool?: Record<string, number>;
+  polling_by_thread?: Record<string, number>;
+  /** Call failures by signature; absent where the format records no per-call failure (named in `not_recorded`). */
+  failure_signatures?: FailureSignature[];
+  /** Failure fields left out because the format does not record them (in full), each with its reason: answer "not recorded", never 0 or none (FR-TRNS-0109). */
+  not_recorded?: Record<string, string>;
+  /** A format that records call failures for some tool kinds only: those kinds, their calls in the area and how many failed. */
+  failures_recorded_for?: { tool_kinds: string[]; calls: number; failed: number };
+  /** Turn-level errors (codex, cursor turn ends) by signature (tool `turn`); absent when none. */
+  turn_failure_signatures?: FailureSignature[];
   interventions?: Intervention[];
   /** Cut step 4 removes it. */
   spawn_rows?: SpawnRow[];
@@ -615,6 +757,8 @@ export interface Diagnostics {
   event_refs?: Record<string, EventRefSummary>;
   outcome: Outcome;
   cache_drops?: CacheDrop[];
+  /** Per-call cache-read share over every model call of the threads in scope: calls with a share and their mean (FR-TRNS-0089). */
+  cache_share?: { calls: number; mean: number };
   omitted_items?: Record<string, number>;
   compactions?: Record<string, Compaction[]>;
   /** Cut step 8 replaces `compactions` by these counts. */
@@ -647,6 +791,8 @@ export interface ExtractResult {
 export interface DigEntry {
   ref: string;
   type: string;
+  /** `<file name>:L<1-based line>` when the position is not the file line (codex ordinal, VS Code request index). */
+  file_line?: string;
   role?: string;
   pair?: string;
   tool?: string;
@@ -662,6 +808,8 @@ export interface DigEntry {
    * outside the session folder or an unreadable file; `text` follows the level rules.
    */
   persisted_output?: { path: string; read: boolean; text?: unknown };
+  /** Set when the entry alone is over the budget: page `n` of `of`; `record` then maps leaf paths (`record.…`, `persisted_output.…`) to values, a long string as slices whose key names the character range (FR-TRNS-0091). */
+  part?: { n: number; of: number };
   record: Record<string, unknown>;
 }
 
@@ -676,6 +824,8 @@ export interface DigResult {
   omitted: Omission[];
   missing: string[];
   next?: string;
+  /** With `next`: the `part` that continues the entry `next` starts at, when that entry alone is over the budget (FR-TRNS-0091). */
+  next_part?: number;
   warnings: Warning[];
 }
 
@@ -686,6 +836,8 @@ export interface LookupMatch {
   type: string;
   path: string;
   snippet: string;
+  /** `<file name>:L<1-based line>` when the position is not the file line (codex ordinal). */
+  file_line?: string;
 }
 
 export type ProbeVerdict = "pass" | "fail" | "not_recorded";
@@ -718,6 +870,12 @@ export interface ProbeSummary {
 export interface LookupResult {
   total: number;
   matches: LookupMatch[];
+  /** Refs of the matches past the snippet room of the output ceiling (FR-TRNS-0100), in order. */
+  more_refs?: string[];
+  /** Matches within max_matches shown neither with a snippet nor as a ref; `next_offset` reaches them. */
+  unshown?: number;
+  /** The `offset` of the call that continues with the first match not shown (FR-TRNS-0100); absent when every match was shown. */
+  next_offset?: number;
   missing?: string[];
   /** One row per probe, never cut (FR-TRNS-0098). */
   probes?: ProbeRow[];
@@ -727,11 +885,11 @@ export interface LookupResult {
 
 /** Every named type that has a schemas dict entry. Checked against the dict by a test. */
 export const OUTPUT_TYPE_NAMES = [
-  "ExtractResult", "TranscriptStats", "FacetItem", "TimeBreakdown", "SubtreeTotals", "OutputChars", "LastText", "TranscriptSession", "PathClassesApplied", "FileRead", "Switches", "SqliteValues", "WorkspaceMeta",
+  "ExtractResult", "TranscriptStats", "FileScopes", "FileScopeCounts", "ScopedFileAgg", "TokenSplit", "ThreadTotal", "Phases", "PhaseRow", "FacetItem", "TimeBreakdown", "SubtreeTotals", "OutputChars", "LastText", "TranscriptSession", "PathClassesApplied", "FileRead", "Switches", "SqliteValues", "WorkspaceMeta", "SessionHeader",
   "ThreadRow", "TokenUsage", "AdvisorUsage", "TokenClasses", "PeakContext", "FirstCall", "FailedCount", "FailedByMethod",
   "LayerCount", "Layers", "TurnRow", "CallItem", "CollapsedRun", "CallsPerModelCall", "TurnRange", "Gap",
   "AggregatesSection", "Aggregates", "FileAgg", "ToolAgg", "SkillAgg", "SkillAvailable", "RuleAgg",
-  "HookAgg", "WebAgg", "McpAgg", "SpawnAgg", "OmittedItems", "Compaction", "Diagnostics", "ClassOutput", "ContextJump", "RepeatedCall", "FailureRun", "RewrittenFile", "PollingRun", "FailureSignature", "Intervention", "SpawnRow", "CrossThreadRead", "Ledger", "LedgerEvent", "InstructionTimeline", "InstructionLoad", "InstructionDup", "OutcomeFile", "Outcome", "CacheDrop", "CutEntry", "CutCall", "EventRefSummary",
+  "HookAgg", "WebAgg", "CandidateAgg", "McpAgg", "SpawnAgg", "OmittedItems", "Compaction", "Diagnostics", "ClassOutput", "ContextJump", "RepeatedCall", "FailureRun", "RewrittenFile", "PollingRun", "FailureSignature", "Intervention", "SpawnRow", "CrossThreadRead", "Ledger", "LedgerEvent", "InstructionTimeline", "InstructionLoad", "InstructionDup", "OutcomeFile", "Outcome", "CacheDrop", "CutEntry", "CutCall", "EventRefSummary",
   "Warning", "Artifact", "DigResult", "DigEntry", "Omission", "LookupResult", "LookupMatch", "ProbeRow", "ProbeOrder", "ProbeSummary",
   "Descriptor", "DescriptorBody", "TruncatedString", "TruncatedBody", "MoreMarker", "MoreBody",
 ] as const;

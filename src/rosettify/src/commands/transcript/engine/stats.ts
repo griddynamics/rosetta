@@ -5,7 +5,7 @@
  */
 import { notRecordedMessage } from "../errors.js";
 import type { AgentTable, EntryFacts, Metric } from "../dialects/types.js";
-import type { AdvisorUsage, TokenClasses } from "../output-types.js";
+import type { AdvisorUsage, FileScopes, TokenClasses } from "../output-types.js";
 import type { Warnings } from "../types.js";
 import type { AggBucket } from "./aggregates.js";
 import { FILE_COUNTED_OPS } from "./aggregates.js";
@@ -15,7 +15,7 @@ import { CLASSES, addClasses } from "./turns.js";
 
 export const DIMENSIONS = [
   "tool", "record_type", "role", "file_op", "method", "file_op_method", "model", "thread", "skill", "rule", "hook_event",
-  "mcp_server", "web_host", "injected_kind", "failed_tool", "permission_denial", "hook_block", "intervention_kind",
+  "mcp_server", "web_host", "fetch_host", "shell_host", "injected_kind", "failed_tool", "permission_denial", "hook_block", "intervention_kind", "item_type",
 ] as const;
 export type Dimension = (typeof DIMENSIONS)[number];
 
@@ -23,14 +23,22 @@ export interface FacetItem { value: string; count: number; distinct?: number }
 
 export interface StatsCounts {
   threads: number; turns: number; prompts: number; injected: number; modelCalls: number; toolCalls: number;
+  /** Call-layer tool calls whose input is empty (no key, empty string or null; FR-TRNS-0112). */
+  emptyInputCalls: number;
   failedCalls: number; failedTurns: number; fileReads: number; fileWrites: number; fileEdits: number;
   fileDeletes: number; distinctFiles: number; webRequests: number; mcpCalls: number; skillsLoaded: number;
   hookRuns: number; subagents: number; tokens: TokenClasses; advisor?: Omit<AdvisorUsage, "model">; wallS?: number; activeS?: number; waitUserS?: number; toolOutputChars?: number;
   /** Diagnostics B (FR-TRNS-0078, 0084, 0086, 0088); set by the collectors after the build. */
   repeatedCalls?: number; failureRuns?: number; rewrittenFiles?: number; pollingCalls?: number;
   interventions?: Record<string, number>;
+  /** Distinct regex-heuristic candidates (FR-TRNS-0080); never part of a file, web or tool count. */
+  candidates?: number;
   ledgerItems?: number; ledgerCompleted?: number; ledgerOpenAtEnd?: number;
   filesCreated?: number; filesModified?: number; filesDeleted?: number;
+  /** File counts per scope (FR-TRNS-0102); set by the collectors after the build. */
+  fileScopes?: FileScopes;
+  /** Call-layer tool calls per tool kind (to tell how many calls a format that records failures for some kinds only covers). */
+  callsByKind?: Record<string, number>;
 }
 
 export interface StatsState {
@@ -40,6 +48,9 @@ export interface StatsState {
 }
 
 const bump = (m: Map<string, number>, k: string, n = 1): void => void m.set(k, (m.get(k) ?? 0) + n);
+
+/** Normalized input keys of an empty input (FR-TRNS-0112). */
+const EMPTY_INPUT = new Set(["{}", "", "null", '""']);
 
 /** Facet list: count descending, ties by value; beyond `topN` folded into `other` with `distinct`. */
 export function facetItems(counts: ReadonlyMap<string, number>, topN: number, label: (v: string) => string = (v) => v): FacetItem[] {
@@ -67,6 +78,12 @@ export function statsAvailability(t: AgentTable): { stats: (field: string) => bo
   return { stats: (f) => recorded(t, STAT_METRIC[f]), facet: (d) => recorded(t, FACET_METRIC[d]) };
 }
 
+/** Output fields a not-recorded metric leaves out, named in its warning so an answer says "not recorded", never 0 or none (FR-TRNS-0109). */
+const NOT_RECORDED_FIELDS: Partial<Record<Metric, string>> = {
+  per_call_failures: "failure_signatures, failure_runs and failed counts are not recorded (absent); turn-level errors, if any, are in turn_failure_signatures",
+  hook_context: "hook_context, no_hook_context and hook_context loads are not recorded (absent)",
+};
+
 /**
  * One `not_recorded` warning per metric the table does not mark recorded (0070). `active` are the
  * switches the call turned on; `aliases` the threads the metric applies to; `only` limits the metrics
@@ -81,7 +98,8 @@ export function reportNotRecorded(
     if (cap === "recorded" || (only && !only.includes(metric as Metric))) continue;
     if (typeof cap === "object" && active.has(cap.switch)) continue;
     const reason = typeof cap === "object" ? (on.get(cap.switch) ?? `needs ${cap.switch}`) : "the format does not record it";
-    w.add({ code: "not_recorded", message: notRecordedMessage(metric, reason), key: metric, ...everyThread(aliases) });
+    const fields = NOT_RECORDED_FIELDS[metric as Metric];
+    w.add({ code: "not_recorded", message: notRecordedMessage(metric, fields ? `${reason}; ${fields}` : reason), key: metric, ...everyThread(aliases) });
   }
   for (const n of t.partialNotRecorded ?? []) w.add({ code: "not_recorded", message: notRecordedMessage(n.metric, n.reason), key: n.metric, ...everyThread(aliases) });
   if (t.failureKinds && t.capabilities.per_call_failures === "recorded" && (!only || only.includes("per_call_failures"))) {
@@ -98,7 +116,7 @@ export function everyThread(aliases: readonly string[]): { threads?: string[]; a
 
 export class StatsCollector {
   private readonly c: StatsCounts = {
-    threads: 0, turns: 0, prompts: 0, injected: 0, modelCalls: 0, toolCalls: 0, failedCalls: 0, failedTurns: 0,
+    threads: 0, turns: 0, prompts: 0, injected: 0, modelCalls: 0, toolCalls: 0, emptyInputCalls: 0, failedCalls: 0, failedTurns: 0,
     fileReads: 0, fileWrites: 0, fileEdits: 0, fileDeletes: 0, distinctFiles: 0, webRequests: 0, mcpCalls: 0,
     skillsLoaded: 0, hookRuns: 0, subagents: 0, tokens: {},
   };
@@ -107,6 +125,8 @@ export class StatsCollector {
   private readonly mcKeys = new Map<string, { seen: Set<string>; tokenized: Set<string> }>();
   private readonly curModel = new Map<string, string>();
   private readonly openTool = new Map<string, string>();
+  /** Records with role prompt in scope (a Codex UserMessage in the middle of a turn included). */
+  private promptRecords = 0;
   private minMs?: number;
   private maxMs?: number;
 
@@ -122,12 +142,22 @@ export class StatsCollector {
     bump(this.f.thread, thread);
     const types = new Set<string>();
     const roles = new Set<string>();
+    let item: string | undefined;
     for (const x of facts) {
       types.add(x.type);
       if (x.role !== undefined) roles.add(x.role);
+      // item-layer record type (Codex item_completed `payload.item.type`), once per record (FR-TRNS-0074)
+      item ??= x.discriminators.find(([p]) => p.endsWith("item.type"))?.[1];
     }
     for (const t of types) bump(this.f.record_type, t);
+    if (item !== undefined) bump(this.f.item_type, item);
     for (const r of roles) bump(this.f.role, r);
+    if (roles.has("prompt")) this.promptRecords += 1;
+  }
+
+  /** Regex-heuristic candidates of one entry: shown under their own method value, apart from the exact methods. */
+  candidates(list: readonly { kind: string }[]): void {
+    bump(this.f.method, "regex-heuristic", list.length);
   }
 
   /** One fact in scope (not copied). */
@@ -162,13 +192,22 @@ export class StatsCollector {
       }
     }
     if (f.artifacts) {
+      const hosts = new Set<string>();
       for (const a of f.artifacts) {
         bump(this.f.method, a.method);
         // file artifacts per `<op>:<method>`, so native and heuristic counts are both visible (FR-TRNS-0063, 0080)
-        if (a.kind === "file" && a.op !== undefined) bump(this.f.file_op_method, `${a.op}:${a.method}`);
+        if (a.kind === "file" && a.op !== undefined) bump(this.f.file_op_method, `${a.op}:${a.method}`, a.n ?? 1);
+        // URL hosts apart by source (FR-TRNS-0102): fetch and search tools, and shell-heuristic URLs in commands; a host once per call
+        if (a.kind === "url") {
+          const shell = a.method === "shell-heuristic";
+          const h = hostOf(a.value);
+          if (!hosts.has(`${shell}\0${h}`)) bump(shell ? this.f.shell_host : this.f.fetch_host, h);
+          hosts.add(`${shell}\0${h}`);
+        }
       }
     }
     if (f.call && f.call.tool.layer !== "item" && f.call.id !== undefined) this.openTool.set(f.call.id, f.call.tool.name);
+    if (f.call && f.call.tool.layer !== "item" && f.call.dupOf === undefined && EMPTY_INPUT.has(f.call.inputKey ?? "-")) this.c.emptyInputCalls += 1;
     const callId = f.result?.callId;
     const tool = callId !== undefined ? this.openTool.get(callId) : undefined;
     if (f.result?.failed && tool !== undefined) bump(this.f.failed_tool, tool);
@@ -196,6 +235,8 @@ export class StatsCollector {
   /** Totals from the aggregates (same scope and area) plus the collector's own counts. */
   build(agg: AggBucket): StatsState {
     const c = { ...this.c, tokens: { ...this.c.tokens }, ...(this.c.advisor ? { advisor: { ...this.c.advisor } } : {}), threads: this.seen.size };
+    // user prompts: every prompt record, at least one per turn a prompt started (FR-TRNS-0074)
+    c.prompts = Math.max(c.prompts, this.promptRecords);
     const f = Object.fromEntries(DIMENSIONS.map((d) => [d, new Map(this.f[d])])) as Record<Dimension, Map<string, number>>;
     const files = new Set<string>();
     for (const it of agg.files.values()) {
@@ -214,8 +255,10 @@ export class StatsCollector {
       if (it.layer === "item") continue;
       c.toolCalls += it.count;
       bump(f.tool, it.tool, it.count);
+      if (it.kind !== undefined) (c.callsByKind ??= {})[it.kind] = (c.callsByKind[it.kind] ?? 0) + it.count;
     }
     c.failedCalls = agg.failedOps;
+    if (agg.candidates.size > 0) c.candidates = agg.candidates.size + agg.candidatesUntracked;
     for (const it of agg.web.values()) c.webRequests += it.count;
     for (const it of agg.web.values()) if (it.kind === "url") bump(f.web_host, hostOf(it.value), it.count);
     for (const it of agg.mcp.values()) { c.mcpCalls += it.count; bump(f.mcp_server, it.server, it.count); }
@@ -223,7 +266,7 @@ export class StatsCollector {
     for (const it of agg.rules.values()) bump(f.rule, it.path, it.count);
     for (const it of agg.hooks.values()) { c.hookRuns += it.runs; bump(f.hook_event, it.event, it.runs); }
     c.subagents = agg.spawns.length;
-    if (this.minMs !== undefined && this.maxMs !== undefined) c.wallS = Math.round((this.maxMs - this.minMs) / 1000);
+    if (this.minMs !== undefined && this.maxMs !== undefined) c.wallS = Math.round((this.maxMs - this.minMs) / 100) / 10;
     if (agg.toolOutputChars !== undefined) c.toolOutputChars = agg.toolOutputChars;
     return { counts: c, facets: f };
   }

@@ -29,7 +29,7 @@ export const PARAM_DESCRIPTIONS: Record<TranscriptField, string> = {
   truncate_words: "Words kept when a large value is truncated (dig) or around a match (lookup)",
   exclude_add: "Field paths added to the exclude list of the call's level; comma or space separated; path inside the record, `a.b[].c` (items are `[]`; a leading `record.` or `.` and an index such as `[3]` are accepted)",
   exclude_remove: "Field paths removed from the exclude list of the call's level; comma or space separated; same syntax as exclude_add",
-  budget_bytes: "Soft size target of the output, in bytes",
+  budget_bytes: "Size target of the output, in bytes; at most 28000 (a larger value is lowered to it)",
   collapse_min: "extract: shortest run of similar calls shown as one collapsed item ",
   top_n: "extract: refs and items kept per list (first and last refs are never cut)",
   gap_seconds: "extract: idle time between entries reported as a gap, in seconds",
@@ -46,6 +46,8 @@ export const PARAM_DESCRIPTIONS: Record<TranscriptField, string> = {
   role: "lookup: entry role (prompt, injected, model_call, tool_call, tool_result, message, hook, compaction, spawn, metadata), event role (interrupt, rejected_call, mid_turn_message, failed_call, skill_load) or call role (wait, sleep, status, ask_user, plan)",
   probes: "lookup: probes checked in one pass (count = matching entries, one per entry), a JSON file path or inline JSON list (max 200); query then optional. Probe: {id, pattern, regex?, tool?, role?, area?, kind?, min?, max?, before? | after?, order_scope?}",
   max_matches: "lookup: most matches returned",
+  offset: "extract: items skipped at the start of each top_n list; lookup: matches skipped. A cut entry or next_offset names the value that continues",
+  part: "dig: page of an entry over the budget; next_part names the next page (keep the other options)",
 };
 
 /** Defaults that are derived or built in, as the FR-TRNS-0003 table words them. */
@@ -94,41 +96,45 @@ const PATH_CLASSES_EXAMPLE = [
   { pattern: "**/*.md", class: "docs" },
 ];
 
-/** First-call recipe, in call order; every step stays under 30 KB on the largest real session. */
+/** Hard size directives (FR-TRNS-0100): every output is at or under 28,000 bytes by design; the harness moves a longer one to a file. */
+export const SIZE_DIRECTIVES = [
+  "MUST keep each call's output at or under 28,000 characters: the harness moves a longer output to a file and the reader sees only 2 KB. Every output is built to stay under it: nothing is lost, it pages: extract names in each `cut` entry the call that shows its page (`--offset` continues long lists), dig continues through `next` (+ `--part` when one entry is too big), lookup through `next_offset`.",
+  "NEVER redirect, pipe, slice or save output to get around the size; follow the cut calls, or narrow: --sections, --area, --top-n. budget_bytes above 28000 is lowered to it.",
+];
+
+/** First-call recipe, in call order; every step stays under 28,000 characters on the largest real session. */
 export const FIRST_CALL_RECIPE = [
-  "1. transcript extract <agent> <path> --sections stats,facets,warnings --top-n 200 (counts, facets with every thread alias under `thread`, what is not recorded)",
-  "2. transcript extract <agent> <path> --sections threads --area <alias>,<alias>,... (rows of those threads; about 20 per page; aliases from the step 1 `thread` facet)",
-  "3. transcript extract <agent> <path> --sections diagnostics (--area main: main thread only; event_refs gives first and last ref of each event kind)",
-  "4. transcript dig <agent> <path> <alias>:<pos>-<pos> (entries; --level full for complete values)",
-  "5. transcript lookup <agent> <path> \"<text>\" (find the ref, then dig it)",
+  "1. transcript extract <agent> <path> --sections stats,facets,warnings --top-n 200 (all threads: counts, token_split, facets incl. every thread alias under `thread`; warnings name what the format does not record)",
+  "2. transcript extract <agent> <path> --sections stats,facets --area main --top-n 200 (the same for the main thread only: main versus all-thread splits come from 1 and 2)",
+  "3. transcript extract <agent> <path> --sections diagnostics --top-n 5 (all threads: phases, maxima with their thread, event_refs, spawn rows; --area <alias> for one thread)",
+  "4. transcript extract <agent> <path> --sections threads (thread rows; on many threads it pages: call each cut entry's call)",
+  "5. transcript lookup <agent> <path> . --regex --role <role> --max-matches 300 (every ref of one kind: prompt, interrupt, failed_call, skill_load, spawn_call, ...; --area main narrows)",
+  "6. transcript dig <agent> <path> <alias>:<pos>-<pos> (entries; --level full for complete values)",
 ];
 
 /** What a field means and its unit: the schemas topic has the shapes, not the meaning. */
 export const FIELD_NOTES = [
-  "units: input, cache_read, cache_write, output, reasoning, peak_context.tokens, first_call and context_jumps.increase are in tokens; _s is seconds, _ms milliseconds",
+  "units: input, cache_read, cache_write, output, reasoning, peak_context.tokens, first_call and context_jumps.increase are in tokens; _s is seconds (0.1 s), _ms milliseconds; thread steps: longest (exact ms, refs), backward count",
+  "token totals (stats.token_split, diagnostics.phases) = input + cache_read + cache_write + output (reasoning is inside output); token_split: all-thread total, main and subagents totals and shares, largest thread, top 3 subagents; phases: one row per main prompt (phase 0 = before the first) = its own calls plus every subagent spawned or created in it (descendants included), with share of the all-thread total",
   "no_hook_context (diagnostics) lists the threads with no hook-injected context recorded; the thread row field hook_context says the same per thread; both are absent when the format records none",
-  "a list or count the format does not record is absent and named in warnings (not_recorded); an empty list or 0 means recorded and none; stats.interventions lists every recorded kind, 0 when none happened; failure_runs, failure_signatures and a failed count of 0 are absent when the format records call failures for no tool or some tools only (failure_signatures can still list turn-level errors)",
-  "advisor_tokens (thread rows, stats; Claude, when the advisor tool ran): the advisor model's calls, input, output, cache_read, cache_write; not in tokens, peak_context, context_jumps or cache_drops, which follow the caller's own last request",
-  "event_refs (diagnostics): count, first_ref, last_ref per event kind (interrupt, rejected_call, mid_turn_message, failed_call, skill_load, spawn), never cut by top_n or budget (refs follow processing order, main first); list items keep first_ref and last_ref, spawn rows ref, context jumps and cache drops prev_ref. All refs of a kind: lookup <agent> <path> . --regex --role <kind> --max-matches <n> (spawn: --role spawn_call; --area <alias> narrows)",
-  "path classes in output chars (diagnostics output_chars): the class `mixed` is a call whose files fall in more than one class; `opaque` is the characters of result content that is not text (images, encrypted advisor results), counted apart from chars and in no class",
+  "a list or count the format does not record is absent and named in a not_recorded warning (also facts no record holds, e.g. context_window_limit); an empty list or 0 means recorded and none; stats.interventions: every recorded kind, 0 if none; MUST answer `not recorded` (never 0 or none) for a field a not_recorded warning or field names; failures_recorded_for: kinds with recorded failures, calls, failed; other absent fields were cut or paged (cut)",
+  "advisor_tokens (thread rows, stats; Claude, when the advisor tool ran): the advisor model's calls and tokens; not in tokens, peak_context, context_jumps or cache_drops; the advisor call counts as a tool call",
+  "event_refs (diagnostics): count, first_ref, last_ref per event kind (interrupt, rejected_call, mid_turn_message, failed_call, skill_load, spawn), never cut; all refs of a kind: step 5 of first_call (spawn: --role spawn_call)",
+  "refs read <alias>:<position>; position = file line, except codex (record ordinal) and VS Code (request index): dig entries and lookup matches then add file_line `<file>:L<line>`. Codex role prompt = the UserMessage items (mid-turn ones too); a codex turn starts at task_started",
+  "failure_signatures: one per failed call, signature = `<tool>: <first non-empty error line>` masked (digits #, paths <path>, ids <id>), hash = sha1 of it, first 8 hex; distinct signatures = list length + omitted_items.failure_signatures; turn_failure_signatures: turn-end errors, not call failures; repeat_max: no call repeats, first call at count 1; instructions loads_total = native loads, shell reads in shell_reads",
+  "files: files read or file-read events = stats.file_scopes.native (agent tools; Codex parsed_cmd, FileChange); format, patch, shell scopes apart; shell = file operands of read verbs, `>`, tee, `sed -i` (per verb: shell.by_source, appends there only); all_methods mixes all; lists aggregates.file_scopes <scope>:read|written|deleted; facets fetch_host, shell_host",
+  "candidates (aggregates; stats.candidates; facet method regex-heuristic): regex guesses over strings of tool calls and results (paths, URLs, search queries); never in any exact count",
+  "output chars by class (diagnostics output_by_class, output_by_tool = per tool then class; thread output_chars): a call is classed by its explicit path field, a skill load by its skill, else the path tokens of its command; `mixed` = paths of several classes; `opaque` (images, encrypted results) is counted apart and in no class; codex items: output_item_layer. Class tables: help topic path-classes",
 ];
 
 export const transcriptNotes: string[] = [
-  "first call: follow first_call; a whole-session extract of a large session is over 30 KB",
   "CLI flags are kebab-case (--budget-bytes); snake_case (--budget_bytes) is accepted too",
-  "path is the session's main file; a subagent file is refused with the main file named",
-  "agent must match the file format; a mismatch names the agent the file looks like",
-  "every ref reads <alias>:<position>; copy refs from extract into dig and lookup areas",
+  "path is the session's main file; a subagent file is refused with the main file named; agent must match the file format",
   "values from session files are returned as recorded; values over the large-field limits are replaced by a descriptor or truncated",
-  "extract returns an overview under a soft size budget (says when it overflowed); dig gives entry detail",
-  "when extract is over budget_bytes it cuts in a fixed order (gap lists, timelines, subagent turn rows, per-thread detail, main turn rows, refs, items beyond top_n, compaction lists, diagnostics list length) and lists each cut with the call that shows it; the uncut part is always returned and overflowed is set when it alone is over budget",
-  "probes (a JSON file path, or an inline JSON list starting with `[`) give one row per probe: verdict pass, fail or not_recorded, count, first_ref, last_ref, threads and, for before/after, the refs compared; rows are never cut; probe_summary totals the verdicts",
-  "a probe passes when its count is between min (default 1, but 0 when max is 0) and max (default none) and its before/after order holds; order_scope session compares recorded time (ties by processing order; not_recorded when entries of different threads have no time); order_scope thread compares inside each thread holding both probes",
-  "a probe whose tool or role filter needs something this agent does not record is not_recorded with a reason, never fail; the probe file is caller data and the tool ships no probes",
-  "lookup skips record types that only repeat an entry (Claude queue-operation, api-request-blob) so totals count distinct events; a kind filter naming one still finds it",
-  "tool and role also narrow a plain lookup; a tool result belongs to the call it answers",
-  "a regex (regex true, also in a probe) runs as written over every searched value: avoid nested repetition such as (a+)+; keep it anchored and bounded",
-  "options such as --area may come before or after the query; quote a multi-word query so it stays one argument",
+  "extract cuts in a fixed order (gap lists, timelines, subagent turn rows, per-thread detail, main turn rows, refs, items beyond top_n, compaction lists, diagnostics list length) and lists each cut with the call that shows it; still over budget, it pages (directives) and sets overflowed",
+  "lookup skips record types that only repeat an entry (Claude queue-operation, api-request-blob); tool and role also narrow a plain lookup; a tool result belongs to the call it answers",
+  "a regex (regex true, also in a probe) runs as written: avoid nested repetition such as (a+)+; options may come before or after the query; quote a multi-word query",
+  "probes check caller rules in one pass (verdict pass, fail or not_recorded per probe): help topic probes",
   "only transcript files are read by default (include_* switches add sources); non-fatal problems come back once each in warnings",
 ];
 
@@ -169,8 +175,6 @@ export const transcriptHelpContent = {
         mcp: { subcommand: "lookup", agent: "claude", path: "/path/to/session.jsonl", query: "git push" },
         area_cli: 'transcript lookup claude /path/to/session.jsonl --area main:1-40 "git push"',
         regex_cli: 'transcript lookup claude /path/to/session.jsonl "git (push|pull)" --regex --tool Bash',
-        probes_cli: "transcript lookup claude /path/to/session.jsonl --probes /path/to/probes.json",
-        probes_mcp: { subcommand: "lookup", agent: "claude", path: "/path/to/session.jsonl", probes: PROBE_EXAMPLE },
       },
     },
   ],
@@ -178,13 +182,38 @@ export const transcriptHelpContent = {
     usage: ["unsupported_agent", "invalid_parameter", "invalid_area", "invalid_level", "missing_query", "invalid_regex", "invalid_probe"],
     other: ["path_not_found", "invalid_path", "agent_mismatch", "unsupported_store", "not_main_file"],
   },
-  topics: [{ name: "schemas", how: "help transcript --topic schemas (CLI: `help transcript --topic schemas` or `transcript --help --topic schemas`) | MCP help {subcommand: transcript, topic: schemas}", description: "the shapes of all inputs and outputs (not in this default help)" }],
+  topics: [
+    { name: "schemas", how: "help transcript --topic <name> (CLI: `help transcript --topic schemas` or `transcript --help --topic schemas`) | MCP help {subcommand: transcript, topic: <name>}", description: "the shapes of the extract input and output" },
+    { name: "schemas-dig-lookup", description: "the shapes of the dig and lookup inputs and outputs" },
+    { name: "path-classes", description: "the default path class table and a custom path_classes example" },
+    { name: "probes", description: "probe rules, verdicts and examples" },
+  ],
+  directives: SIZE_DIRECTIVES,
   first_call: FIRST_CALL_RECIPE,
+  field_notes: FIELD_NOTES,
+  notes: transcriptNotes,
+};
+
+/** Help topic path-classes (FR-HELP-0002 topics). */
+export const PATH_CLASSES_TOPIC = {
+  description: "Path classes of tool output characters: the default table applies when path_classes is not given; first match wins",
+  default_path_classes: { table: DEFAULT_PATH_CLASS_TABLE, items: DEFAULT_PATH_CLASSES },
   path_classes_example: {
     cli: `transcript extract claude /path/to/session.jsonl --path-classes '${JSON.stringify(PATH_CLASSES_EXAMPLE)}'`,
     mcp: { subcommand: "extract", agent: "claude", path: "/path/to/session.jsonl", path_classes: PATH_CLASSES_EXAMPLE },
   },
-  field_notes: FIELD_NOTES,
-  default_path_classes: { table: DEFAULT_PATH_CLASS_TABLE, items: DEFAULT_PATH_CLASSES },
-  notes: transcriptNotes,
+};
+
+/** Help topic probes (FR-HELP-0002 topics). */
+export const PROBES_TOPIC = {
+  description: "Probes: caller rules checked by lookup in one pass",
+  notes: [
+    "probes (a JSON file path, or an inline JSON list starting with `[`) give one row per probe: verdict pass, fail or not_recorded, count, first_ref, last_ref, threads and, for before/after, the refs compared; rows are never cut; probe_summary totals the verdicts",
+    "a probe passes when its count is between min (default 1, but 0 when max is 0) and max (default none) and its before/after order holds; order_scope session compares recorded time (ties by processing order; not_recorded when entries of different threads have no time); order_scope thread compares inside each thread holding both probes",
+    "a probe whose tool or role filter needs something this agent does not record is not_recorded with a reason, never fail; the probe file is caller data and the tool ships no probes",
+  ],
+  examples: {
+    cli: "transcript lookup claude /path/to/session.jsonl --probes /path/to/probes.json",
+    mcp: { subcommand: "lookup", agent: "claude", path: "/path/to/session.jsonl", probes: PROBE_EXAMPLE },
+  },
 };

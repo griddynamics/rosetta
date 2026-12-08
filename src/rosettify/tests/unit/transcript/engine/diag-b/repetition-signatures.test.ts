@@ -15,6 +15,12 @@ describe("0078 repetition", () => {
     expect(rep.repeated.items[0]!.refs.map((x) => x.pos)).toEqual(["2", "4", "6", "8"]);
     expect(r.state.stats!.counts.repeatedCalls).toBe(1);
   });
+  it("no call repeats: the first call with an input is kept as the session's highest count of 1; a call with no input key is not (0108)", async () => {
+    const r = await runDiag([prompt(), call("n", "Glob", {}), result("n"), call("a", "Read", { inputKey: "a.ts" }), result("a"), call("b", "Read", { inputKey: "b.ts" }), result("b")]);
+    const rep = r.state.diag!.repetition!;
+    expect(rep.repeated.items).toEqual([]);
+    expect(rep.firstCall).toEqual({ thread: "main", tool: "Read", pos: "4" });
+  });
   it("keys on tool plus input; another tool with the same input, other threads and item-layer calls do not join; refs cap at top_n", async () => {
     const recs = [prompt(), call("1", "Read", { inputKey: "x" }), call("2", "Grep", { inputKey: "x" }),
       { ...call("3", "Read", { inputKey: "x" }), layer: "item" as const }, call("4", "Read", { inputKey: "x" }), call("5", "Read", { inputKey: "x" })];
@@ -63,8 +69,9 @@ describe("0078 repetition", () => {
     for (let i = 0; i < 6; i++) recs.push(call(`w${i}`, "wait_agent", { timeoutMs: 30000 }), result(`w${i}`, i < 2 ? { timedOut: true } : {}));
     const r = await runDiag(recs);
     const p = r.state.diag!.repetition!.polling;
-    expect(p.items).toEqual([{ thread: "main", count: 6, roles: ["wait"], timeoutsMs: [30000], timedOut: 2, first: "2", last: "12" }]);
+    expect(p.items).toEqual([{ thread: "main", count: 6, roles: ["wait"], tools: { wait_agent: 6 }, timeoutsMs: [30000], timedOut: 2, first: "2", last: "12" }]);
     expect(p.calls).toBe(6);
+    expect([p.byTool, p.byThread]).toEqual([{ wait_agent: 6 }, { main: 6 }]);
     expect(r.state.stats!.counts.pollingCalls).toBe(6);
   });
   it("polling: roles wait, sleep and status join one loop; another call ends it; a single poll is no loop; no timeout fact -> no timed_out", async () => {
@@ -113,7 +120,9 @@ describe("0079 failure signatures", () => {
   });
   it("a cursor-like turn end with an error text is a turn-level signature", async () => {
     const r = await runDiag([prompt(), { type: "turn_end", x: { turn: { end: { errorText: "Quota exceeded for 42 requests" } } } }, prompt("q"), { type: "turn_end", x: { turn: { end: { errorText: "Quota exceeded for 7 requests" } } } }]);
-    expect(r.state.diag!.signatures!.items).toMatchObject([{ signature: "turn: Quota exceeded for # requests", count: 2 }]);
+    expect(r.state.diag!.signatures!.turnItems).toMatchObject([{ signature: "turn: Quota exceeded for # requests", count: 2 }]);
+    expect(r.state.diag!.signatures!.items).toEqual([]);
+    expect(r.state.diag!.signatures!.turnDistinct).toBe(1);
   });
   it("tracking is capped: past the cap singletons are dropped and the loss is counted", async () => {
     const recs = [prompt()];

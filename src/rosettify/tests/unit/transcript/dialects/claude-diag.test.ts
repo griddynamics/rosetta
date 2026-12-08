@@ -160,6 +160,17 @@ describe("delegation, ledger, instructions, outcome", () => {
     expect(tl?.loads.find((l) => l.kind === "skill")?.chars).toBeGreaterThan(10);
     expect(d.instructions?.noHookContext).toEqual(["aa11"]);
   });
+  it("counts one instructions attachment naming two files as one rule load, characters summed; a shell read of SKILL.md is no load, counted in shellReads (0087.AC4, AC5)", async () => {
+    const main = new Thread().prompt("go")
+      .attach("instructions", { files: [{ path: "/w/CLAUDE.md", content: "abc" }, { path: "/w/AGENTS.md", content: "defgh" }] })
+      .assistant("m1", [toolUse("b", "Bash", { command: "cat /w/skills/x/SKILL.md" }), toolUse("r", "Read", { file_path: "/w/skills/y/SKILL.md" })], usage(1))
+      .results([{ id: "b", content: "s" }, { id: "r", content: "t" }]);
+    const tl = (await diag({ main })).d.instructions?.threads.get(SESSION_ID);
+    expect(tl?.kindCounts).toEqual({ rule: 1, skill: 1 });
+    expect(tl?.total).toBe(2);
+    expect(tl?.shellReads).toBe(1);
+    expect(tl?.loads.find((l) => l.kind === "rule")?.chars).toBe(8);
+  });
   it("lists a read of a workflows file as a load of the class when path_classes marks it instruction (0087.AC3)", async () => {
     const main = new Thread().prompt("go").assistant("m1", [toolUse("r", "Read", { file_path: "/w/workflows/a.md" })], usage(1)).result("r", "w".repeat(77));
     const { d } = await diag({ main }, { path_classes: [{ pattern: "**/workflows/**", class: "workflow", instruction: true }] });

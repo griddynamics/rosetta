@@ -228,16 +228,32 @@ describe("FR-TRNS-0070 not recorded versus empty", () => {
     expect(shapeStats(st(0), claudeTable)).toMatchObject({ failed_calls: 0 });
     expect(shapeStats(st(0), cursorTable)).not.toHaveProperty("failed_calls");
   });
-  const diag = (notRecorded: string[], partial: boolean, sigs: number) => ({
+  const sig = (i: number, tool: string) => ({ signature: `${tool}: e${i}`, count: 1, firstRef: { thread: "t", pos: "1" }, lastRef: { thread: "t", pos: "1" }, threads: ["t"] });
+  const diag = (notRecorded: string[], partial: boolean, sigs: number, turns = 0) => ({
     notRecorded, ...(partial ? { failuresPartial: true } : {}),
-    signatures: { total: sigs, distinct: sigs, noText: 0, untracked: 0, items: Array.from({ length: sigs }, (_, i) => ({ signature: `turn: e${i}`, count: 1, firstRef: { thread: "t", pos: "1" }, lastRef: { thread: "t", pos: "1" }, threads: ["t"] })) },
+    signatures: {
+      total: sigs + turns, distinct: sigs + turns, noText: 0, untracked: 0, items: Array.from({ length: sigs }, (_, i) => sig(i, "Bash")),
+      turnItems: Array.from({ length: turns }, (_, i) => sig(i, "turn")), turnDistinct: turns,
+    },
   }) as never;
   const shape = (d: never) => shapeDiagnostics(d, { threads: [] } as never, { alias: (x) => x, inArea: () => true }, FULL_DIAG);
-  it("failure_signatures is absent when per-call failures are not recorded or partial and no turn-level error exists", () => {
+  it("failure_signatures is absent when per-call failures are not recorded, or partial with none found; turn-level errors are only in turn_failure_signatures (0109)", () => {
     expect(shape(diag(["per_call_failures"], false, 0))).not.toHaveProperty("failure_signatures");
     expect(shape(diag([], true, 0))).not.toHaveProperty("failure_signatures");
+    expect(shape(diag([], true, 1)).failure_signatures).toHaveLength(1);
     expect(shape(diag([], false, 0)).failure_signatures).toEqual([]);
-    expect(shape(diag(["per_call_failures"], false, 1)).failure_signatures).toHaveLength(1);
+    expect(shape(diag([], false, 0))).not.toHaveProperty("turn_failure_signatures");
+    const cursorLike = shape(diag(["per_call_failures"], false, 0, 2));
+    expect(cursorLike).not.toHaveProperty("failure_signatures");
+    expect(cursorLike.turn_failure_signatures?.map((s) => s.signature)).toEqual(["turn: e0", "turn: e1"]);
+  });
+  it("repeat_max names the first call, count 1, below the threshold, only when no call repeats (0108)", () => {
+    const rep = (items: unknown[]) => ({ repeated: { total: items.length, items }, failureRuns: { total: 0, items: [] }, rewritten: { total: 0, items: [] },
+      polling: { total: 0, calls: 0, items: [], byTool: {}, byThread: {} }, firstCall: { thread: "t", tool: "Read", pos: "3" } });
+    const none = shape({ ...(diag([], false, 0) as object), repetition: rep([]) } as never);
+    expect(none.repeat_max).toEqual({ count: 1, below_threshold: true, tool: "Read", thread: "t", first_ref: "t:3" });
+    const some = shape({ ...(diag([], false, 0) as object), repetition: rep([{ tool: "Read", thread: "t", count: 2, refs: [], last: { thread: "t", pos: "4" } }]) } as never);
+    expect(some).not.toHaveProperty("repeat_max");
   });
 });
 
@@ -254,13 +270,19 @@ describe("FR-TRNS-0075 the default table classes every other path as project", (
 describe("FR-TRNS-0084 first and last refs are never cut", () => {
   it("a budget that cuts the ref lists keeps first_ref, last_ref and prev_ref on a real session", async () => {
     const t = new Thread().prompt("go").tick(1);
-    for (let i = 0; i < 3; i++) t.assistant(`m${i}`, [toolUse(`r${i}`, "Read", { file_path: "/w/same.ts" })], usage(1, 100 * (i + 1), 0, 1)).tick(1).result(`r${i}`, "ok").tick(1);
+    for (let i = 0; i < 40; i++) t.assistant(`m${i}`, [toolUse(`r${i}`, "Read", { file_path: "/w/same.ts" })], usage(1, 100 * (i + 1), 0, 1)).tick(1).result(`r${i}`, "ok").tick(1);
     const s = session({ main: t });
-    const r = (await transcriptToolDef.run({ subcommand: "extract", agent: "claude", path: s.main, sections: "diagnostics", budget_bytes: 600 } as never)) as unknown as
-      { result: { diagnostics: { repeated_calls: Array<Record<string, unknown>>; context_jumps: Array<Record<string, unknown>> } } };
-    const rep = r.result.diagnostics.repeated_calls[0]!;
-    expect(rep).toMatchObject({ tool: "Read", count: 3, first_ref: "main:2", last_ref: "main:6" });
-    for (const j of r.result.diagnostics.context_jumps) expect(j).toHaveProperty("prev_ref");
+    type R = { result: { cut?: Array<{ removed: string }>; overflowed?: boolean; diagnostics: { repeated_calls: Array<Record<string, unknown>>; context_jumps: Array<Record<string, unknown>> } } };
+    let r: R | undefined;
+    // the smallest budget the diagnostics fit with their ref lists cut (below it the output ceiling pages the section out)
+    for (let b = 9000; b > 1500 && !r; b -= 50) {
+      const x = (await transcriptToolDef.run({ subcommand: "extract", agent: "claude", path: s.main, sections: "diagnostics,cut", budget_bytes: b } as never)) as unknown as R;
+      if (!x.result.overflowed && (x.result.cut ?? []).some((c) => c.removed.startsWith("refs of diagnostics"))) r = x;
+    }
+    expect(r).toBeDefined();
+    const rep = r!.result.diagnostics.repeated_calls[0]!;
+    expect(rep).toMatchObject({ tool: "Read", count: 40, first_ref: "main:2", last_ref: "main:80" });
+    for (const j of r!.result.diagnostics.context_jumps) expect(j).toHaveProperty("prev_ref");
   });
 });
 

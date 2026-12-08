@@ -111,6 +111,10 @@ describe("content helpers", () => {
     expect(shellVerbOf(";")).toBeUndefined();
     expect(shellVerbOf("/usr/bin/sleep 1")).toBe("sleep");
     expect(shellVerbOf("A=1 B=2 ls")).toBe("ls");
+    // the leading verb is the first statement's command word: an assignment-only statement has none
+    expect(shellVerbOf("f=/tmp/x; sleep 100; tail $f")).toBeUndefined();
+    expect(shellVerbOf("f=/tmp/x")).toBeUndefined();
+    expect(shellVerbOf("A=1 sleep 5")).toBe("sleep");
     expect(inputKeyOf({ b: [{ z: 1, a: 2 }], a: null })).toBe('{"a":null,"b":[{"a":2,"z":1}]}');
     expect(skillNameFromBody("Base directory for this skill: /w/skills/x/\nbody")).toBe("x");
     expect(skillNameFromBody("nothing")).toBeUndefined();

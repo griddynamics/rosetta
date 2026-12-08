@@ -86,7 +86,7 @@ describe("params", () => {
     expect(e.exclude_add).toEqual([]);
     expect(e.area).toBeUndefined();
     const d = resolveParams({ agent: "claude", path: "/x", area: "main:1-3, s01" }, "dig");
-    expect(d).toMatchObject({ budget_bytes: 32000, level: "truncated", truncate_words: 100, area: ["main:1-3", "s01"] });
+    expect(d).toMatchObject({ budget_bytes: 28000, level: "truncated", truncate_words: 100, area: ["main:1-3", "s01"] });
     const l = resolveParams({ agent: "claude", path: "/x", query: "q" }, "lookup");
     expect(l).toMatchObject({ max_matches: 50, regex: false, query: "q" });
     expect(l.budget_bytes).toBeUndefined();

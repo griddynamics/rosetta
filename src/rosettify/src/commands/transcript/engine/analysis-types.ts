@@ -2,7 +2,7 @@
  * Result shapes of the analyzer (stage S4). Refs are native: aliases are formatted at output
  * (FR-TRNS-0041, 0040). Everything here is derived from raw-derived facts only (FR-TRNS-0039).
  */
-import type { AdvisorUsage, FailedCount, FirstCall, Layers, PeakContext, TokenClasses, TokenUsage, TurnStatus } from "../output-types.js";
+import type { AdvisorUsage, FailedCount, FirstCall, Layers, PeakContext, TimeSteps, TokenClasses, TokenUsage, TurnStatus } from "../output-types.js";
 import type { Ref, ThreadMeta } from "../types.js";
 import type { CallRole, SessionFacts } from "../dialects/types.js";
 import type { AggregateState } from "./aggregates.js";
@@ -62,7 +62,10 @@ export interface CompactionAnalysis {
   pos: string;
   pre?: number;
   post?: number;
+  window?: number;
 }
+
+export interface PromptPhase { ref?: string; ms?: number; tokens: TokenClasses; spawned: string[] }
 
 export interface ThreadAnalysis {
   nativeId: string;
@@ -99,6 +102,14 @@ export interface ThreadAnalysis {
   /** Turns with status failed, aborted or canceled. */
   failedTurns: number;
   apiErrors: number;
+  /** User records with no tool result (Claude); absent when the dialect marks none (FR-TRNS-0111). */
+  userRecords?: number;
+  /** Creation time the format records for the thread (Codex session_meta payload timestamp). */
+  created?: string;
+  /** Per prompt phase of the thread (index 0 = before the first prompt record): own tokens and spawned threads (FR-TRNS-0101). */
+  promptPhases?: PromptPhase[];
+  /** Longest step (exact ms, refs) and backward steps between consecutive timed entries in file order. */
+  steps?: TimeSteps;
   gaps: GapAnalysis[];
   compactions: CompactionAnalysis[];
   /** Records of this thread that are copies of another thread's history (not counted anywhere). */

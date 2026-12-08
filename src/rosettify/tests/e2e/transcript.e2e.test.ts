@@ -62,7 +62,7 @@ describe("every subcommand on every agent and store (FR-TRNS-0001.AC1, FR-TRNS-0
       expect(lk.status, `${s.label} lookup`).toBe(0);
       expect(lk.json?.["total"], `${s.label} lookup total`).toBeGreaterThanOrEqual(1);
     }
-  });
+  }, 60_000); // spawns many CLI processes: bounded per test, not by the 5 s default
 
   it("a ref copied from extract works as the dig area (FR-TRNS-0043)", () => {
     for (const s of sessions) {
@@ -121,7 +121,13 @@ describe("help examples run as written (FR-TRNS-0003.AC3)", () => {
     const tokens = (line: string): string[] => [...line.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? (m[3] as string));
     const names = new Set(help.inputs.map((i) => i.name));
     let ran = 0;
-    for (const sub of help.subcommands) {
+    // the probe and path-class examples live in their help topics
+    const topic = (t: string, k: string): Record<string, unknown> => (cli(["--help", "--topic", t]).json as Record<string, Record<string, unknown>>)[k]!;
+    const fromTopics = [
+      { name: "lookup", examples: { probes_cli: topic("probes", "examples")["cli"], probes_mcp: topic("probes", "examples")["mcp"] } },
+      { name: "extract", examples: { path_classes_cli: topic("path-classes", "path_classes_example")["cli"], path_classes_mcp: topic("path-classes", "path_classes_example")["mcp"] } },
+    ];
+    for (const sub of [...help.subcommands, ...fromTopics]) {
       for (const [key, ex] of Object.entries(sub.examples)) {
         if (key.endsWith("cli")) {
           const args = tokens(ex as string).slice(1).map((t) => (t === "/path/to/session.jsonl" ? s.path : t === "/path/to/probes.json" ? probes : t));
@@ -134,8 +140,8 @@ describe("help examples run as written (FR-TRNS-0003.AC3)", () => {
         }
       }
     }
-    expect(ran).toBeGreaterThanOrEqual(6);
-  });
+    expect(ran).toBeGreaterThanOrEqual(7);
+  }, 60_000); // spawns many CLI processes: bounded per test, not by the 5 s default
   it("the notes warn that a regular expression can take very long (ReDoS caution)", () => {
     const notes = (cli(["--help"]).json as { notes: string[] }).notes.join("\n");
     expect(notes).toMatch(/nested repetition/);
@@ -236,7 +242,7 @@ describe("probes from a file and inline (FR-TRNS-0097)", () => {
 });
 
 describe("a large full output survives the pipe (NFR-TRNS-0002, stdout flush before exit)", () => {
-  it("a dig at level full over 1 MB prints one parseable JSON document and exits 0", () => {
+  it("a dig at level full of a 1.4 MB entry asking for 5 MB stays under the output ceiling: one parseable JSON document, exit 0 (FR-TRNS-0100)", () => {
     const big = "alpha bravo cedar delta ember fjord\n".repeat(40_000);
     const t = new Thread().prompt("start").tick(1)
       .assistant("m1", [toolUse("t1", "Bash", { command: "cat big" })], usage(1, 1, 0, 1)).tick(1)
@@ -246,9 +252,12 @@ describe("a large full output survives the pipe (NFR-TRNS-0002, stdout flush bef
     tmpRoots.push(s.dir);
     const r = cli(["dig", "claude", s.main, "main", "--level", "full", "--budget-bytes", "5000000"]);
     expect(r.status).toBe(0);
-    expect(r.stdout.length).toBeGreaterThan(1_048_576);
+    expect(Buffer.byteLength(r.stdout)).toBeLessThanOrEqual(28_000);
     expect(r.json).not.toBeNull();
-    expect((r.json?.["entries"] as unknown[]).length).toBe(4);
+    // the 1.4 MB entry is rendered truncated; the rest follows through `next`
+    expect((r.json?.["entries"] as unknown[]).length).toBeGreaterThanOrEqual(2);
+    expect(r.json?.["next"]).toBeDefined();
+    expect(JSON.stringify(r.json?.["warnings"])).toContain("budget_clamped");
     expect(r.stderr).toBe("");
     expect(r.stdout.trimEnd().endsWith("}")).toBe(true);
   });
@@ -278,7 +287,9 @@ describe("a closed stdout and a narrowed call (final trial defects)", () => {
     const dir = tmp();
     const r = piped(bigSession(), dir);
     const [size, errText] = r.out.split("|");
-    expect(Number(size)).toBeGreaterThan(65_536);
+    // the output ceiling keeps it at or under 28,000 bytes (FR-TRNS-0100); the early close must still exit 0 quietly
+    expect(Number(size)).toBeGreaterThan(1_000);
+    expect(Number(size)).toBeLessThanOrEqual(28_000);
     expect(r.status).toBe("0");
     expect(errText).toBe("");
     expect(r.err).not.toMatch(/EPIPE|\bat .*\(|Error:/);

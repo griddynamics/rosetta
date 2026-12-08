@@ -17,6 +17,17 @@ describe("0074 stats and facets", () => {
     expect(facet(s.facets.tool)).toEqual([{ value: "Read", count: 12 }, { value: "Bash", count: 5 }, { value: "Write", count: 1 }]);
     expect(s.counts.toolCalls).toBe(18);
   });
+  it("item_type counts item-layer records once per record (discriminator item.type); prompts count every prompt record, mid-turn ones too", async () => {
+    const s = await stats([
+      { type: "prompt", text: "p" }, { type: "meta", sub: "UserMessage" }, { type: "meta", sub: "Reasoning" }, { type: "meta", sub: "Reasoning" },
+      { type: "fact", x: { role: "prompt" } },
+    ]);
+    expect(facet(s.facets.item_type)).toEqual([{ value: "Reasoning", count: 2 }, { value: "UserMessage", count: 1 }]);
+    expect(s.counts).toMatchObject({ turns: 1, prompts: 2 });
+    const none = await stats([{ type: "prompt", text: "p" }]);
+    expect(none.facets.item_type.size).toBe(0);
+    expect(none.counts.prompts).toBe(1);
+  });
   it("AC2: 30 distinct values with top_n 20 give 20 values and one other with the remaining count and distinct 10", async () => {
     const recs = Array.from({ length: 30 }, (_, i) => calls(`T${String(i).padStart(2, "0")}`, i === 0 ? 3 : 1)).flat();
     const s = await stats(recs);

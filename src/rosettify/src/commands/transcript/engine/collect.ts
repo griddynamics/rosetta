@@ -4,12 +4,14 @@
  * (FR-TRNS-0072). Analysis of turns and threads still sees everything in scope (FR-TRNS-0039).
  */
 import type { AgentTable, EntryFacts } from "../dialects/types.js";
+import { sweepRecord } from "../heuristics/candidates.js";
 import type { Params } from "../types.js";
 import type { ThreadAnalysis } from "./analysis-types.js";
 import { Aggregator, type AggregateState } from "./aggregates.js";
 import { Diagnostics, type DiagnosticsState } from "./diag/index.js";
 import type { InArea } from "./area-filter.js";
 import { StatsCollector, type StatsState } from "./stats.js";
+import { fileScopesOf } from "./file-scopes.js";
 
 export class Collectors {
   private readonly agg: Aggregator;
@@ -22,14 +24,22 @@ export class Collectors {
     topN: number, private readonly inArea: InArea, private readonly alias: (nativeId: string) => string,
     table: AgentTable, params: Pick<Params, "top_n" | "path_classes"> & Partial<Pick<Params, "path_classes_table">>,
   ) {
-    this.agg = new Aggregator(topN);
+    this.agg = new Aggregator(topN, table.nativeFormatTools);
     this.diag = new Diagnostics(table, params, inArea, alias);
   }
 
   /** One record that is not a copy: `entryThread` owns it; each fact may name another thread. */
-  entry(entryThread: string, entryPos: string, facts: readonly EntryFacts[]): void {
+  entry(entryThread: string, entryPos: string, facts: readonly EntryFacts[], record?: unknown): void {
     if (this.inArea(this.alias(entryThread), entryPos)) this.stats.record(entryThread, facts.filter((f) => f.pos === undefined || f.pos === entryPos));
     for (const f of facts) this.fact(f.thread ?? entryThread, f.pos ?? entryPos, f);
+    // regex sweep of the raw record (FR-TRNS-0080): candidates only, apart from every exact count
+    if (record !== undefined && this.inArea(this.alias(entryThread), entryPos)) {
+      const found = sweepRecord(record, facts);
+      if (found.length > 0) {
+        this.agg.candidates(entryThread, entryPos, found);
+        this.stats.candidates(found);
+      }
+    }
   }
 
   /** A deferred fact (end of thread). */
@@ -49,6 +59,9 @@ export class Collectors {
     const stats = this.stats.build(aggregates.session);
     const diag = this.diag.result();
     const c = stats.counts;
+    const threads = [...aggregates.threads];
+    const main = threads.find(([id]) => this.alias(id) === "main")?.[1];
+    c.fileScopes = fileScopesOf(aggregates.session, main, threads.filter(([id]) => this.alias(id) !== "main").map(([, b]) => b));
     if (diag.waitUserS !== undefined) {
       c.waitUserS = diag.waitUserS;
       if (c.wallS !== undefined) c.activeS = Math.round(Math.max(0, c.wallS - diag.waitUserS) * 10) / 10;

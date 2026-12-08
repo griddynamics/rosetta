@@ -106,12 +106,52 @@ describe("0091 budget and next", () => {
     expect(calls).toBeGreaterThan(3);
     expect(all).toEqual(Array.from({ length: 61 }, (_, i) => `main:${i + 1}`));
   });
-  it("AC2: one entry over budget is returned whole and next is the following entry", async () => {
+  it("AC2 (FR-TRNS-0100): one entry over budget at level full is paged, never cut; part calls reach every word, then next moves on", async () => {
     const s = session({ main: mainWithCalls(2, () => Array.from({ length: 3000 }, (_, k) => `z${k}`).join(" "), true) });
-    const r = (await dig({ agent: "claude", path: s.main, area: "main:3,main:5", budget_bytes: 1000, level: "full" })).result!;
+    const base = { agent: "claude", path: s.main, budget_bytes: 2000, level: "full" };
+    let r = (await dig({ ...base, area: "main:3,main:5" })).result!;
     expect(refs(r)).toEqual(["main:3"]);
-    expect(JSON.stringify(r.entries[0])).toContain("z2999");
+    expect(r.entries[0]!.part).toEqual({ n: 1, of: expect.any(Number) });
+    const of = r.entries[0]!.part!.of;
+    expect(of).toBeGreaterThan(5);
+    expect(r.next).toBe("main:3,main:5");
+    expect(r.next_part).toBe(2);
+    let text = "";
+    const take = (x: typeof r): void => {
+      expect(JSON.stringify(x).length).toBeLessThanOrEqual(2000);
+      for (const [k, v] of Object.entries(x.entries[0]!.record)) if (/\[chars \d+-\d+ of \d+\]$/.test(k)) text += v as string;
+    };
+    take(r);
+    for (let part = 2; part <= of; part++) {
+      r = (await dig({ ...base, area: "main:3,main:5", part })).result!;
+      expect(r.entries[0]!.part).toEqual({ n: part, of });
+      take(r);
+    }
+    // the last part moves on to the following entry
     expect(r.next).toBe("main:5");
+    expect(r.next_part).toBeUndefined();
+    expect(text).toContain("z0 z1 z2");
+    expect(text).toContain("z2999");
+    expect(text.split(" ")).toHaveLength(3000);
+    expect(JSON.stringify(r)).not.toContain("$truncated");
+  });
+  it("FR-TRNS-0091: a large truncate_words at level truncated pages the first entry too", async () => {
+    const s = session({ main: mainWithCalls(2, () => Array.from({ length: 8000 }, (_, k) => `w${k}`).join(" "), true) });
+    const r = (await dig({ agent: "claude", path: s.main, area: "main:3", truncate_words: 100000, large_chars: 1000000 })).result!;
+    expect(JSON.stringify(r).length).toBeLessThanOrEqual(28000);
+    expect(r.entries[0]!.part?.n).toBe(1);
+  });
+  it("FR-TRNS-0091: a part past the last one shows the last part with a warning", async () => {
+    const s = session({ main: mainWithCalls(2, () => Array.from({ length: 3000 }, (_, k) => `z${k}`).join(" "), true) });
+    const r = (await dig({ agent: "claude", path: s.main, area: "main:3", budget_bytes: 2000, level: "full", part: 999 })).result!;
+    expect(r.entries[0]!.part!.n).toBe(r.entries[0]!.part!.of);
+    expect(r.warnings.some((w) => /past the \d+ parts/.test(w.message))).toBe(true);
+    expect(r.next).toBeUndefined();
+  });
+  it("FR-TRNS-0100: a budget above the output ceiling is lowered to it with a budget_clamped warning", async () => {
+    const s = session({ main: mainWithCalls(2, chunk, true) });
+    const r = (await dig({ agent: "claude", path: s.main, area: "main", budget_bytes: 90_000 })).result!;
+    expect(r.warnings.find((w) => w.code === "budget_clamped")?.message).toMatch(/90000 lowered to the output ceiling 28000/);
   });
   it("next of a whole-thread item names the thread's last position and keeps later items", async () => {
     const s = session({ main: mainWithCalls(10, chunk, true) });

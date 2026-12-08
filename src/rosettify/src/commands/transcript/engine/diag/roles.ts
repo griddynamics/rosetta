@@ -17,6 +17,41 @@ export function callRoleOf(table: AgentTable, call: NonNullable<EntryFacts["call
 const fileValues = (f: EntryFacts): string[] =>
   (f.artifacts ?? []).filter((a) => a.kind === "file").map((a) => a.value);
 
+/** A path token: optional `~`, `.`, `..` or a relative first segment, then one or more `/segment`; unresolved variables never match. */
+const PATH_TOKEN = /(?<![\w@.\-+$])(?:~|[\w@.\-+]+)?(?:\/[\w@.\-*+]+)+/g;
+const EXPLICIT = ["file_path", "path", "notebook_path", "filePath"];
+const COMMAND = ["command", "cmd", "pattern"];
+const tokens = (text: string): string[] => [...text.matchAll(PATH_TOKEN)].map((m) => m[0]).filter((t) => t.length > 2);
+
+/**
+ * Paths that class a call's output (FR-TRNS-0075): an explicit path field of the input; a skill-load call the skill's
+ * SKILL.md; else the path tokens of its
+ * `command` or `pattern`; a raw (non-JSON) input is itself the command. Prose fields (prompts, messages, URLs) never class a call.
+ * Undefined when the input names no path (the call's file artifacts then decide).
+ */
+export function classPathsOf(f: EntryFacts): string[] | undefined {
+  const key = f.call?.inputKey;
+  if (key === undefined) return undefined;
+  let input: unknown;
+  try { input = JSON.parse(key); } catch { input = key; }
+  if (input !== null && typeof input === "object" && !Array.isArray(input)) {
+    const o = input as Record<string, unknown>;
+    for (const k of EXPLICIT) if (typeof o[k] === "string" && o[k] !== "") return [o[k] as string];
+    // a skill-load call is classed as the skill it loads
+    if (f.call?.tool.kind === "skill" && typeof (o["skill"] ?? o["name"]) === "string") return [`skills/${String(o["skill"] ?? o["name"])}/SKILL.md`];
+    for (const k of COMMAND) {
+      const v = Array.isArray(o[k]) && o[k].every((x) => typeof x === "string") ? (o[k] as string[]).join(" ") : o[k];
+      if (typeof v !== "string") continue;
+      // a command with no path token leaves the call's file artifacts to decide (`cat AGENTS.md`)
+      const t = tokens(v);
+      return t.length > 0 ? t : undefined;
+    }
+    return undefined;
+  }
+  const all = tokens(typeof input === "string" ? input : key);
+  return all.length > 0 ? all : undefined;
+}
+
 /** Open calls per thread (only unanswered ones are kept). */
 export class CallRegistry {
   private readonly open = new Map<string, Map<string, PairedCall>>();
@@ -33,6 +68,8 @@ export class CallRegistry {
       };
       const role = callRoleOf(this.table, f.call);
       if (role) call.role = role;
+      const cp = classPathsOf(f);
+      if (cp !== undefined) call.classPaths = cp;
       c.call = call;
       if (f.call.id !== undefined) this.of(c.thread).set(f.call.id, call);
       // the files of an item belong to the direct call it was matched to, so that call's output is classed by them
