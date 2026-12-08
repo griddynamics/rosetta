@@ -607,7 +607,7 @@ For the automated S-CC-06 run, follow [Automated runs (Curiocity)](#automated-ru
 
 ### Automated runs (Curiocity)
 
-The E2E case `coding-small-task-claude` runs S-CC-06 (Rosetta Flow, Claude Code, small). It requires Node 24, the method’s isolated Claude Code 2.1.305 profile and login, Docker Compose, and the checkpoint-enabled Curiocity 0.2.17 runner from revision `12cada14`. The coding trial and its isolated judge use the same runner.
+The E2E case `coding-small-task-claude` runs S-CC-06 (Rosetta Flow, Claude Code, small). It requires Node 24, the method’s isolated Claude Code 2.1.305 profile and login, Docker Compose, and the checkpoint-enabled Curiocity 0.2.17 runner from revision `c28cc30a`. The coding trial and its isolated judge use the same runner.
 
 Use a clean checkout of the benchmark branch. The run writes its report, experiment status, judge score, summary and CSV there.
 
@@ -659,6 +659,8 @@ node "$case_dir/resume.mjs" "$saved_run"
 `--check` validates the archive and applies the saved diffs in a temporary directory. The regular command updates the saved report. It builds the original `rosetta-v1` image and restores the shared seed, then applies the saved source changes and migrations before running the existing after-run checks. Docker and the same three free host ports are required for that stage. The command then runs the existing diff judge and writes the summary, CSV and judge score files under the saved run's `session/`. The original Curiocity suite files describe the original invocation.
 
 Use `--stage after-run` to complete and publish the after-run checks alone, or `--stage judge` when only the judge needs to run. The latter uses the saved diffs and judge baseline without starting Saleor. Repeating the command after a limit resets reuses completed after-run results and validated scores.
+
+Each judge attempt writes progress to `session/judge-session/attempt-<id>.log` as it runs. The log shows when Curiocity classifies a Stop, hands it to a checkpoint, sends a follow-up or finishes the session.
 
 ### Operator check (small task)
 

@@ -211,6 +211,7 @@ export function buildFirstMessage({ task, runner, method, runDir, baselineDir, b
   return (
     `Judge the diffs of the ${task} task on ${runner}, method ${method}. FOLLOW ${scoreDiffsPath} EXACTLY (read it first, completely).\n\n` +
     'After the first rating and totals, report that this stage is complete and end your turn. The self-challenge will follow. After the self-challenge and updated totals, report that this stage is complete and end your turn again. Only when you receive the separate operator message "Approved, continue." launch a fresh background Agent with "validator" in its description to review the approved ratings. After its completion notification, record the objections array and rerun the totals script, including when there are no objections.\n\n' +
+    'After finishing each of the three stages (initial rating, self-challenge, validator review), put [JUDGE_STAGE_COMPLETE] on the last line of your final message and end your turn. Use this marker only after saving the required JSON updates and running the totals script.\n\n' +
     'Inputs (the base repositories and task sheet are in your working directory):\n' +
     `- Judge prompt: ${scoreDiffsPath}\n` +
     `- Run to RATE: ${runDir}/ (diffs saleor.diff, saleor-dashboard.diff, react-storefront.diff).\n` +

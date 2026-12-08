@@ -628,10 +628,50 @@ function validatorLog(dir, at, completedAt = at + 1) {
         FAKE_SESSION_RESULT: '## Already checked (do not re-check)\nnone\n\n## Agent was directed with\nnone',
       },
     });
-    const resumed = resume(fakeSuccessScript);
+    // Keep the real evaluator, discovery, checkpoint, validator gate and publication.
+    // Only the judge PTY and model calls are simulated.
+    const nativeReplay = `
+      const fs = require('node:fs');
+      const path = require('node:path');
+      const cfg = 'cases/judge/config.json';
+      const testBin = path.resolve('test-bin');
+      fs.mkdirSync(testBin);
+      fs.symlinkSync(${JSON.stringify(FAKE_CLAUDE)}, path.join(testBin, 'claude'));
+      const config = JSON.parse(fs.readFileSync(cfg, 'utf8'));
+      config.setup = [];
+      config.timeoutSec = 20;
+      fs.writeFileSync(cfg, JSON.stringify(config));
+      const profile = JSON.parse(fs.readFileSync('judge.json', 'utf8'));
+      profile.codingagents['claude-code'] = {
+        adapter: 'mock', command: process.execPath,
+        args: [${JSON.stringify(join(__dirname, 'fixtures', 'judge-pty.mjs'))}],
+        strategy: 'json-only', submit: 'paste+enter',
+        readiness: {bannerPattern: 'MOCK READY', quietMs: 50}
+      };
+      fs.writeFileSync('judge.json', JSON.stringify(profile));
+      const values = Object.fromEntries(${JSON.stringify(ALL_METRICS)}.map(metric => [metric, {v: '-', checked: 'fixture'}]));
+      const run = {findings: [], values, bonus: [], delta: [], merge_advice: {advice: 'none', reason: 'fixture'}};
+      const score = {task: 'small-storage-conditions', runner: 'claude-code', runs: {[process.env.BENCH_JUDGE_METHOD]: run}};
+      const replay = require('node:child_process').spawnSync(process.execPath, [
+        process.env.CURIOCITY_CLI, 'run', '--source', 'cases', '--config', 'judge.json',
+      ], { stdio: 'inherit', env: {...process.env, PATH: testBin + ':' + process.env.PATH, JUDGE_REPLAY_SCORE: JSON.stringify(score)} });
+      process.exit(replay.status ?? 1);
+    `;
+    const resumed = resume(process.env.CURIOCITY_CLI ? nativeReplay : fakeSuccessScript);
     check('saved archive can run the judge with no saved workspace or control directory',
       resumed.status === 0 && resumed.stdout.includes('judge_ran=100') &&
-      existsSync(join(archive, 'session', '.judge-done')), resumed.stderr);
+      existsSync(join(archive, 'session', '.judge-done')), resumed.stderr + resumed.stdout);
+    if (process.env.CURIOCITY_CLI && resumed.status === 0) {
+      const out = join(archive, 'session', 'judge-session');
+      const files = readdirSync(out);
+      const trial = JSON.parse(readFileSync(join(out, files.find(f => f.startsWith('run-')), 'trials/judge/claude-code/1/trial.json')));
+      const proof = JSON.parse(readFileSync(join(out, files.find(f => f.endsWith('.json')))));
+      const log = readFileSync(join(out, files.find(f => f.endsWith('.log'))), 'utf8');
+      check('native judge used three checkpoints with zero Q&A', trial.qna.length === 0 &&
+        JSON.stringify(trial.checkpoints?.map(c => c.action)) === JSON.stringify(['follow-up', 'follow-up', 'finish']));
+      check('native judge wrote validator evidence and logged all checkpoints', proof.validation?.id === 'validator-replay' &&
+        log.includes('checkpoint 1: started') && log.includes('checkpoint 3: finish'));
+    }
     check('archive publishes local score and summary using the original trial id',
       existsSync(join(archive, 'session', 'judge-scores')) &&
       readFileSync(join(archive, 'session', 'runs.csv'), 'utf8').includes('S-CC-06'));

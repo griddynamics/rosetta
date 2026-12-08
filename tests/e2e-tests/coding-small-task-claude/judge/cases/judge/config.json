@@ -16,7 +16,8 @@
     "args": [
       "../../checkpoint.mjs"
     ],
-    "timeoutSec": 7500
+    "timeoutSec": 7500,
+    "stopMessagePattern": "\\[JUDGE_STAGE_COMPLETE\\]\\s*$|\\b(?:wait(?:ing)? for|until I (?:get|receive))[^\\n?!]{0,80}[\"\u201c]Approved, continue\\.[\"\u201d]"
   },
   "agentModels": {
     "claude-code": "claude-opus-5-5"

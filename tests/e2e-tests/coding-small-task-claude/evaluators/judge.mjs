@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Publish the independently validated diff score after the ordinary run metrics.
-import { existsSync, rmSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, cpSync, mkdtempSync } from 'node:fs';
+import { closeSync, existsSync, openSync, rmSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, cpSync, mkdtempSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -49,7 +49,7 @@ const TASK = 'small';
 const template = fileURLToPath(new URL('../judge/', import.meta.url));
 
 // The override lets the offline suite exercise runner failures deterministically.
-function runNestedJudgeSession(judgeCaseDir, env) {
+function runNestedJudgeSession(judgeCaseDir, env, logPath) {
   const command = process.env.BENCH_JUDGE_CURIOCITY_CMD
     ? JSON.parse(process.env.BENCH_JUDGE_CURIOCITY_CMD)
     : J.nestedCuriocityCommand(env);
@@ -57,7 +57,16 @@ function runNestedJudgeSession(judgeCaseDir, env) {
   // S6 fix round's isolation rule, same as helperEnv (plan: "Run the nested Curiocity with
   // env WITHOUT CLAUDE_CONFIG_DIR, CLAUDECODE, CLAUDE_CODE*, ANTHROPIC_API_KEY").
   const cleanEnv = H.helperEnv(env);
-  return spawnSync(cmd, args, { cwd: judgeCaseDir, env: cleanEnv, encoding: 'utf8', timeout: 8 * 3600_000, maxBuffer: 64 * 1024 * 1024 });
+  const log = openSync(logPath, 'wx');
+  try {
+    process.stderr.write(`Judge progress: ${logPath}\n`);
+    return spawnSync(cmd, args, {
+      cwd: judgeCaseDir, env: cleanEnv, encoding: 'utf8', timeout: 8 * 3600_000, maxBuffer: 64 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', log],
+    });
+  } finally {
+    closeSync(log);
+  }
 }
 
 function publishScore(REPORT, RUN, DONE_MARKER, archived) {
@@ -178,11 +187,12 @@ async function main() {
       BENCH_JUDGE_STATE_PATH: join(judgeSessionDir, `attempt-${attempt}.json`),
       BENCH_JUDGE_ATTEMPT: attempt,
     };
-    const run = runNestedJudgeSession(judgeCaseDir, nestedEnv);
+    const logPath = join(judgeSessionDir, `attempt-${attempt}.log`);
+    const run = runNestedJudgeSession(judgeCaseDir, nestedEnv, logPath);
     if (run.status !== 0) {
       R.addNote(
         REPORT,
-        `Judge session (nested Curiocity case) exited ${run.status}: ${(run.stderr || run.stdout || '').trim().slice(0, 300)}. ` +
+        `Judge session (nested Curiocity case) exited ${run.status ?? run.signal}: ${(run.error?.message || run.stdout || '').trim().slice(0, 300)}. Progress log: ${logPath}. ` +
           `Judge JSON (if any): ${jsonPath}; transcript: the judge run's own ${judgeSessionDir} (D23: not part of this run's cost/time).`,
       );
       process.stdout.write(JSON.stringify({ values: [{ name: 'judge_ran', value: 0 }] }));
