@@ -607,7 +607,7 @@ For the automated S-CC-06 run, follow [Automated runs (Curiocity)](#automated-ru
 
 ### Automated runs (Curiocity)
 
-The E2E case `coding-small-task-claude` runs S-CC-06 (Rosetta Flow, Claude Code, small). It requires Node 24, the method’s isolated Claude Code 2.1.305 profile and login, Docker Compose, and the checkpoint-enabled Curiocity 0.2.17 runner from revision `5621f242`. The coding trial and its isolated judge use the same runner.
+The E2E case `coding-small-task-claude` runs S-CC-06 (Rosetta Flow, Claude Code, small). It requires Node 24, the method’s isolated Claude Code 2.1.305 profile and login, Docker Compose, and the checkpoint-enabled Curiocity 0.2.17 runner from revision `12cada14`. The coding trial and its isolated judge use the same runner.
 
 Use a clean checkout of the benchmark branch. The run writes its report, experiment status, judge score, summary and CSV there.
 
@@ -636,12 +636,29 @@ node "$CURIOCITY_CLI" run --source tests/e2e-tests --config "$case_dir/curiocity
 
 The report folder is `rosetta-benchmarks/saleor/runs/small-storage-conditions/claude-code/rosetta-flow/`. Inspect `report.md`, the three repository diffs, and the verdicts under `operator-check/`. Curiocity writes `suite.json` and `trials/coding-small-task-claude/claude-code/1/trial.json` under `session/curiocity/run-*/`. The two published tables are `rosetta-benchmarks/saleor/reports/summary.md` and `runs.csv`. The experiment and CSV row retain the ID `S-CC-06`.
 
+For an isolated run, set `BENCH_RUN_DIR` to an empty directory and pass a matching `--out "$BENCH_RUN_DIR/session/curiocity"` to Curiocity. The benchmark writes its one-run summary, CSV and judge scores under that directory's `session/`. A failed or missing after-run check, judge score or publication is an evaluation error. The saved run report identifies the missing evidence.
+
 - The method and section 4 supply the task, hidden and extra answer tables, and post-implementation prompt. The source fixture contains the three initialized repositories at `rosetta-v1` and the initialized workspace root. Setup prepares the seed and isolates the services in the current trial workspace. The coding agent runs Sonnet 5.5 at medium effort with the session-scoped Rosetta plugin at `6215332c`.
 - Curiocity owns the interactive session and answers free-text and menu questions using the case’s `qna.md` policy. A question outside both answer tables receives `I don't have that information. Decide yourself.` An approval pause receives `No HITL, fully autonomous. Continue.` The benchmark records the product decisions and counts approval or idle prompts as method steps.
 - On first completion, the checkpoint records T1 and sends the read-only check for the hidden rows the agent has yet to ask about. The grader checks the reply against the workspace and records each first-pass row as `asked`, `covered` or `missed`. One combined correction covers any missed rows.
 - The operator runs `checks/execute/small-task-execute.md` with Playwright MCP `@playwright/mcp@0.0.76` to exercise TC-001 through the dashboard and storefront and TC-002 through GraphQL. Each round retains its verdict and evidence. The checkpoint sends up to three operator-requested repairs and then requests the agent report and three repository diffs in the same session.
 - The T1 and T2 readings come from the agent's cumulative `/usage` screen. The report retains the screen's rounding, Curiocity's agent time and the status line's `context_end_pct`. A missing measurement stays empty. T2 has the same wall-clock timestamp as T1 when the protocol sent no corrective follow-up. Helper costs are reported separately in section 8.
 - The external evaluators save the artifacts, finish the report, run the after-run checks, and publish the summary and CSV before judging. The isolated judge validates and scores the saved diffs, then publishes the completed judge fields. Teardown can save partial evidence on timeout.
+
+### Resume evaluation from a saved S-CC-06 run
+
+After an incomplete evaluation, keep the run folder with its report, session evidence, three repository diffs and `workspace-root/`. From the repository root with Node 24, use the same staged case, runner and helper login as above.
+
+```bash
+case_dir=tests/e2e-tests/coding-small-task-claude
+saved_run=/absolute/path/to/the/saved/run
+node "$case_dir/resume.mjs" "$saved_run" --check
+node "$case_dir/resume.mjs" "$saved_run"
+```
+
+`--check` validates the archive and applies the saved diffs in a temporary directory. The regular command updates the saved report. It builds the original `rosetta-v1` image and restores the shared seed, then applies the saved source changes and migrations before running the existing after-run checks. Docker and the same three free host ports are required for that stage. The command then runs the existing diff judge and writes the summary, CSV and judge score files under the saved run's `session/`. The original Curiocity suite files describe the original invocation.
+
+Use `--stage after-run` to complete and publish the after-run checks alone, or `--stage judge` when only the judge needs to run. The latter uses the saved diffs and judge baseline without starting Saleor. Repeating the command after a limit resets reuses completed after-run results and validated scores.
 
 ### Operator check (small task)
 

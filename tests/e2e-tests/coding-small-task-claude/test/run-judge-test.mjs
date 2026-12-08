@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as JC from '../judge/checkpoint.mjs';
-import { getField } from '../lib/report.mjs';
+import { getField, setFields, addNote } from '../lib/report.mjs';
 import { SB } from '../lib/bench-source.mjs';
 import {makeTrialPaths} from '../lib/shell.mjs';
 import * as J from '../lib/judge.mjs';
@@ -604,6 +604,40 @@ function validatorLog(dir, at, completedAt = at + 1) {
         && !existsSync(join(run4,'session','.judge-scored')));
     }
 
+    const archive = mkdtempSync(join(tmpdir(), 'judge-saved-run-'));
+    const judgeWorkspace = freshJudgeDir();
+    cleanupPaths.push(archive, judgeWorkspace);
+    const archiveReport = join(archive, 'report.md');
+    const archiveSession = 'aa40558a-da85-45eb-ba8a-c6c3e3a8b944';
+    const archiveState = join(archive, 'session', 'controller-state.json');
+    mkdirSync(join(archive, 'session'));
+    writeFileSync(archiveReport, completeReport());
+    setFields(archiveReport, { run_id: 'S-CC-06', method: 'rosetta', runner: 'claude-code',
+      task: 'small-storage-conditions', start_tag: 'rosetta-v1', status: 'done', tests_pass: 'yes' });
+    addNote(archiveReport, 'After-run checks (helper session): after-run: done');
+    writeFileSync(join(archive, 'agent-session-id'), archiveSession);
+    writeFileSync(join(archive, 'agent-report.md'), 'offline agent report');
+    writeFileSync(join(archive, 'session', '.save-done'), 'v2 fixture');
+    writeFileSync(join(archive, 'session', archiveSession + '.jsonl'), '{}\n');
+    writeFileSync(archiveState, JSON.stringify({ sessionId: archiveSession, endStatus: 'done', helperCostUsd: 6.49 }));
+    const resume = (stagedJudge) => spawnSync(process.execPath, [join(ROOT, 'resume.mjs'), archive, '--stage', 'judge'], {
+      encoding: 'utf8',
+      env: {
+        ...process.env, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_JUDGE_DIR: judgeWorkspace,
+        BENCH_JUDGE_CURIOCITY_CMD: JSON.stringify([process.execPath, '-e', stagedJudge]),
+        FAKE_SESSION_RESULT: '## Already checked (do not re-check)\nnone\n\n## Agent was directed with\nnone',
+      },
+    });
+    const resumed = resume(fakeSuccessScript);
+    check('saved archive can run the judge with no saved workspace or control directory',
+      resumed.status === 0 && resumed.stdout.includes('judge_ran=100') &&
+      existsSync(join(archive, 'session', '.judge-done')), resumed.stderr);
+    check('archive publishes local score and summary using the original trial id',
+      existsSync(join(archive, 'session', 'judge-scores')) &&
+      readFileSync(join(archive, 'session', 'runs.csv'), 'utf8').includes('S-CC-06'));
+    const repeated = resume("throw new Error('Already scored')");
+    check('retry of the archive does not launch a new judge',
+      repeated.status === 0 && repeated.stdout.includes('judge_skipped=100'), repeated.stderr);
   } finally {
     for (const p of cleanupPaths) rmSync(p, { recursive: true, force: true });
     check('7.x tracked judge/cases/judge/prompt.md untouched by the evaluator runs', readFileSync(PROMPT_MD, 'utf8') === promptBefore);

@@ -9,7 +9,7 @@ export function parseUsageScreen(screen) {
   const text = (screen || '').replace(/\r/g, '\n');
   // R2: the total must come from the "Total cost: $x" line specifically, not the first "$"
   // anywhere in the screen (a per-model "($x)" cost can appear before it in the real format).
-  const totalMatch = /Total cost:\s*\$\s*([\d.]+)/i.exec(text);
+  const totalMatch = /^[ \t]*Total cost[ \t]*:?[ \t]*\$[ \t]*([\d.]+)/im.exec(text);
   const total_cost_usd = totalMatch ? parseFloat(totalMatch[1]) : null;
   const modelUsage = {};
   // Claude Code's `/usage` lists one row per model. Two observed shapes (R2):

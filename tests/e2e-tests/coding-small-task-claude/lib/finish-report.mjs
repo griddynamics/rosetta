@@ -41,6 +41,20 @@ export function saveAlreadyDone({ RUN }) {
   return existsSync(join(RUN, 'session', '.save-done'));
 }
 
+export function afterRunComplete(report) {
+  return ['yes', 'no'].includes(R.getField(report, 'tests_pass')) &&
+    /^- After-run checks \(helper session\): after-run: done[ \t]*$/m.test(readFileSync(report, 'utf8'));
+}
+
+export function incompleteEvaluation(ctx) {
+  const missing = [];
+  if (!saveAlreadyDone(ctx)) missing.push('saved artifacts');
+  if (!afterRunComplete(ctx.REPORT)) missing.push('after-run checks');
+  if (!R.getField(ctx.REPORT, 'judge_total')) missing.push('judge score');
+  if (!existsSync(join(ctx.RUN, 'session', '.judge-done'))) missing.push('judge and summary publication');
+  return missing;
+}
+
 export function finishQuestions(ctx) {
   const { RUN, state, evidence, ctrlDir, sessionId } = ctx;
   if (sessionId) {

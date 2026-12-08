@@ -371,6 +371,9 @@ cmd_health() {
 }
 
 case "${1:-}" in
+	migrate-trial)
+		case "$PROJECT" in saleor-curiocity-ctrl-*) ;; *) die "migrate-trial requires a Curiocity trial project" ;; esac
+		manage migrate --noinput ;;
 	dispose-trial)
 		case "$PROJECT" in saleor-curiocity-ctrl-*) ;; *) die "dispose-trial requires a Curiocity trial project" ;; esac
 		cmd_stop_frontends

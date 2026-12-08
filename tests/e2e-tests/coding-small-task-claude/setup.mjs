@@ -16,8 +16,9 @@ export function verifyBaseline(workspace) {
   for (const repo of REPOS) {
     const cwd = join(workspace, repo);
     const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
-    if (git('rev-parse', 'HEAD') !== git('rev-parse', 'rosetta-v1') || git('status', '--porcelain')) {
-      throw new Error(`${repo} must start clean at rosetta-v1; run build-case.mjs --stage`);
+    const status = git('status', '--porcelain');
+    if (git('rev-parse', 'HEAD') !== git('rev-parse', 'rosetta-v1') || status) {
+      throw new Error(`${repo} must start clean at rosetta-v1${status ? '\n' + status : ''}`);
     }
   }
   for (const file of ['gain.json', 'docs/CONTEXT.md', 'agents/IMPLEMENTATION.md']) {
@@ -77,7 +78,7 @@ export function acquireRun(run, ctrlDir) {
   writeFileSync(join(lock, 'owner'), realpathSync(ctrlDir));
 }
 
-function releaseRun(run, ctrlDir) {
+export function releaseRun(run, ctrlDir) {
   const lock = lockPath(run);
   if (existsSync(join(lock, 'owner')) && readFileSync(join(lock, 'owner'), 'utf8') === realpathSync(ctrlDir)) {
     rmSync(lock, { recursive: true });
@@ -88,8 +89,13 @@ function runChild(command, args, paths, opts = {}) {
   execFileSync(command, args, { cwd: paths.BENCH_DIR, env: baseEnv(paths), stdio: 'inherit', ...opts });
 }
 
-export async function prepareServices(paths) {
+export async function prepareServices(paths, { restoreChanges } = {}) {
   runChild(paths.B, ['setup'], paths);
+  if (restoreChanges) {
+    verifyBaseline(paths.BENCH_DIR);
+    restoreChanges();
+    runChild(paths.B, ['migrate-trial'], paths);
+  }
   runChild(paths.B, ['start'], paths);
   for (let attempt = 0; attempt < 16; attempt++) {
     const result = spawnSync(paths.B, ['health'], { cwd: paths.BENCH_DIR, env: baseEnv(paths), stdio: 'ignore' });
@@ -97,6 +103,10 @@ export async function prepareServices(paths) {
     if (attempt < 15) await delay(15_000);
   }
   throw new Error('Saleor API, dashboard and storefront did not become healthy in the trial workspace');
+}
+
+export function stopServices(paths) {
+  runChild(paths.B, ['dispose-trial'], paths);
 }
 
 function isolate(paths, section) {
@@ -170,6 +180,7 @@ async function main() {
   const ctrlDir = process.env.CURIOCITY_CTRL_DIR;
   if (!workspace || !ctrlDir) throw new Error('run setup as the Curiocity case hook');
   const paths = makeTrialPaths(ctrlDir, workspace, process.env.BENCH_RUN_DIR || DEFAULT_RUN);
+  if (paths.RUN !== DEFAULT_RUN) paths.archived = true;
   const started = join(ctrlDir, 'saleor-services.json');
   if (process.argv.includes('--stop')) {
     // A failed setup before ownership was acquired must never touch a different trial.
@@ -177,7 +188,7 @@ async function main() {
       if (existsSync(started)) {
         const owner = JSON.parse(readFileSync(started, 'utf8'));
         if (owner.workspace !== paths.BENCH_DIR || owner.project !== paths.BENCH_PROJECT) throw new Error('Saleor service ownership mismatch');
-        runChild(paths.B, ['dispose-trial'], paths);
+        stopServices(paths);
         rmSync(started);
       }
     } finally { releaseRun(paths.RUN, ctrlDir); }
@@ -199,6 +210,7 @@ async function main() {
   initializeReport(paths, ctrlDir, output, issues);
   if (issues.length) throw new Error('isolation check failed:\n' + issues.join('\n'));
   trustWorkspace(paths);
+  verifyBaseline(workspace);
   console.log(`S-CC-06 workspace ready at ${workspace}; report at ${paths.RUN}`);
 }
 

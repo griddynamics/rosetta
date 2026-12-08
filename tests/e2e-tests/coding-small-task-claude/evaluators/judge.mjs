@@ -60,8 +60,8 @@ function runNestedJudgeSession(judgeCaseDir, env) {
   return spawnSync(cmd, args, { cwd: judgeCaseDir, env: cleanEnv, encoding: 'utf8', timeout: 8 * 3600_000, maxBuffer: 64 * 1024 * 1024 });
 }
 
-function publishScore(REPORT, RUN, DONE_MARKER) {
-  const ok = publishSummary(REPORT, RUN);
+function publishScore(REPORT, RUN, DONE_MARKER, archived) {
+  const ok = publishSummary(REPORT, RUN, { archived });
   R.replaceNote(REPORT, 'Judge publication', ok ? 'Published summary.md and runs.csv.' : 'Publication incomplete. Retry to publish the saved score.');
   if (ok) writeFileSync(DONE_MARKER, 'v2 ' + new Date().toISOString() + '\n');
   process.stdout.write(JSON.stringify({ values: [{ name: 'judge_ran', value: 100 }, { name: 'judge_published', value: ok ? 100 : 0 }] }));
@@ -70,7 +70,8 @@ function publishScore(REPORT, RUN, DONE_MARKER) {
 async function main() {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
-  const { RUN, REPORT, ctrlDir, sessionId } = reportContext(JSON.parse(raw));
+  const { RUN, REPORT, ctrlDir, sessionId, archived } = reportContext(JSON.parse(raw));
+  if (archived) process.env.BENCH_JUDGE_JSON_DIR = join(RUN, 'session', 'judge-scores');
   const SCORED_MARKER = join(RUN, 'session', '.judge-scored');
   const DONE_MARKER = join(RUN, 'session', '.judge-done');
 
@@ -87,12 +88,12 @@ async function main() {
         if (saved.sessionId !== sessionId) throw new Error('Saved score belongs to a different benchmark trial');
         R.setFields(REPORT, saved.fields);
       }
-      return publishScore(REPORT, RUN, DONE_MARKER);
+      return publishScore(REPORT, RUN, DONE_MARKER, archived);
     }
     // Older releases marked scoring and publication together, including failed publications.
     if (existsSync(DONE_MARKER) && R.getField(REPORT, 'judge_total') !== '') {
       writeFileSync(SCORED_MARKER, 'publication pending\n');
-      return publishScore(REPORT, RUN, DONE_MARKER);
+      return publishScore(REPORT, RUN, DONE_MARKER, archived);
     }
     // A resumed or imported report may still contain a previous attempt's ratings.
     const emptyScores = Object.fromEntries([...readFileSync(REPORT, 'utf8').split('\n---\n')[0]
@@ -219,7 +220,7 @@ async function main() {
 
     mkdirSync(join(RUN, 'session'), { recursive: true });
     writeFileSync(SCORED_MARKER, JSON.stringify({ sessionId, fields }) + '\n');
-    publishScore(REPORT, RUN, DONE_MARKER);
+    publishScore(REPORT, RUN, DONE_MARKER, archived);
   } catch (err) {
     process.stderr.write(`judge evaluator warning: ${err && err.stack ? err.stack : err}\n`);
     try {

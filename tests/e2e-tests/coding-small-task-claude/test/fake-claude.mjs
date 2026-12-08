@@ -53,6 +53,12 @@ if (systemIndex >= 0 && schemaIndex >= 0 && JSON.parse(process.argv[schemaIndex 
   writeFileSync(join(round, 'result.md'), process.env.FAKE_OPERATOR_RESULT);
   if (process.env.FAKE_FOLLOWUP) writeFileSync(join(round, 'followup.md'), process.env.FAKE_FOLLOWUP);
   reply({});
+} else if (process.env.FAKE_AFTER_RUN && stdin.includes('checks/auto/after-run.md')) {
+  const report = /^Run report: (.+)$/m.exec(stdin)[1];
+  const text = readFileSync(report, 'utf8');
+  writeFileSync(report, text.replace(/^tests_pass:.*$/m, 'tests_pass: yes')
+    .replace(/^done_checks_passed:.*$/m, 'done_checks_passed: 8'));
+  console.log(JSON.stringify({ total_cost_usd: costUsd, result: `after-run: ${process.env.FAKE_AFTER_RUN}` }));
 } else {
   // A full "session" call (operator check / after-run / judge step 0.3 & §6 step-2 helper),
   // not a --json-schema call: the real CLI's JSON has `result`, not `structured_output`.

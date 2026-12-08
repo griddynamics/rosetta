@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Offline test of the `save`/`report`/`after-run`/`finalize` evaluators and the teardown
 // fallback, against a temp RUN dir (`BENCH_RUN_DIR`, never the real `runs/.../rosetta-flow/`
-// folder) and a fake `claude` binary (`BENCH_CLAUDE_BIN`). Does not run `bench.sh`,
-// `collect-results.py` for real success (no local stack here), or any real `claude -p` call.
+// folder) and a fake `claude` binary (`BENCH_CLAUDE_BIN`). Publication only writes
+// to fixture directories. There is no Docker stack or real model call.
 //
 // Usage: node test/run-evaluators-test.mjs
 import { spawnSync } from 'node:child_process';
@@ -371,6 +371,51 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
   check('timeout before T1 leaves both timestamps empty', /^t1:[ \t]*$/m.test(report2) && /^t2:[ \t]*$/m.test(report2));
   check('report teardown set status to the stored endStatus', /^status: timeout$/m.test(report2), report2.match(/^status:.*$/m)?.[0]);
   rmSync(run2, { recursive: true, force: true });
+}
+
+{
+  const archive = mkdtempSync(join(tmpdir(), 'bench-recovered-report-'));
+  try {
+    copyFileSync(TEMPLATE, join(archive, 'report.md'));
+    const report = join(archive, 'report.md');
+    const { getField, setFields } = await import('../lib/report.mjs');
+    setFields(report, Object.fromEntries([
+      'run_id', 'task', 'method', 'runner', 'model', 'status', 't0', 't1', 't2', 'hidden_total',
+      'hidden_asked', 'hidden_covered', 'hidden_missed', 'followups', 'method_steps',
+      'done_checks_total', 'done_checks_passed', 'operator_score', 'operator_merge_ready',
+    ].map(key => [key, '1'])));
+    setFields(report, { run_id: 'S-CC-06', status: 'done', done_checks_passed: 6 });
+    const fixture = { ...baseEnv, BENCH_RUN_DIR: archive };
+    const input = JSON.stringify({ archived: true });
+    const afterRun = join(ROOT, 'evaluators', 'after-run.mjs');
+    const finalize = join(ROOT, 'evaluators', 'finalize.mjs');
+    const blocked = runNode(afterRun, { ...fixture, FAKE_AFTER_RUN: 'blocked: session limit' }, input);
+    check('blocked recovery leaves partial after-run edits out of report.md',
+      blocked.stdout.includes('"after_run_ok","value":0') && getField(report, 'done_checks_passed') === '6');
+    const recovered = runNode(afterRun, { ...fixture, FAKE_AFTER_RUN: 'done' }, input);
+    check('recovery publishes after-run fields once after success',
+      recovered.stdout.includes('"after_run_ok","value":100') && getField(report, 'done_checks_passed') === '8');
+    const originalExperiment = readFileSync(fakeExperimentsMd, 'utf8');
+    const output = runNode(finalize, fixture, input);
+    const csv = readFileSync(join(archive, 'session', 'runs.csv'), 'utf8');
+    check('archived report outside the runs tree publishes a single canonical row',
+      output.stdout.includes('"collect_results_ok","value":100') && csv.trim().split('\n').length === 2 &&
+      csv.includes('small-storage-conditions/claude-code/rosetta-flow'));
+    check('archived publication preserves the shared experiments file', readFileSync(fakeExperimentsMd, 'utf8') === originalExperiment);
+    const archivedContext = fixtureContext(archive, fakeBenchDir, join(archive, 'profile'));
+    const completion = () => spawnSync(process.execPath, [finalize, '--verify'], {
+      input: JSON.stringify({ ...archivedContext, archived: true }), encoding: 'utf8',
+    });
+    check('incomplete evaluation exits nonzero and explains missing evidence',
+      completion().status !== 0 && readFileSync(report, 'utf8').includes('Evaluation incomplete'));
+    setFields(report, { judge_total: 0 });
+    writeFileSync(join(archive, 'session', '.judge-done'), 'v2 fixture');
+    writeFileSync(join(archive, 'session', '.save-done'), 'v2 fixture');
+    check('a complete evaluation may still have a low product score',
+      completion().status === 0 && !readFileSync(report, 'utf8').includes('Evaluation incomplete'));
+  } finally {
+    rmSync(archive, { recursive: true, force: true });
+  }
 }
 
 rmSync(run, { recursive: true, force: true });

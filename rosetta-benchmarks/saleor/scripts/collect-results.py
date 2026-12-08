@@ -63,11 +63,13 @@ def kind(folder):
     return "run"
 
 
-def load(runs=RUNS):
+def load(runs=RUNS, report=None):
     rows, warnings = [], []
-    for rep in sorted(runs.glob("*/*/*/report.md")):
+    paths = [(report, Path("small-storage-conditions/claude-code/rosetta-flow"))] if report else [
+        (rep, rep.parent.relative_to(runs)) for rep in sorted(runs.glob("*/*/*/report.md"))
+    ]
+    for rep, rel in paths:
         d = front_matter(rep.read_text())
-        rel = rep.parent.relative_to(runs)
         d["_folder"] = str(rel)
         d["_kind"] = kind(rep.parent.name)
         missing = [k for k in REQUIRED if not d.get(k)]
@@ -155,8 +157,9 @@ def main():
     ap.add_argument("--out", type=Path, help="also write the Markdown summary to this file")
     ap.add_argument("--csv", type=Path, help="also write one CSV row per run")
     ap.add_argument("--runs", type=Path, default=RUNS, help="directory containing <task>/<runner>/<method>/report.md")
+    ap.add_argument("--scc06-report", type=Path, help="publish a single archived S-CC-06 report")
     args = ap.parse_args()
-    rows, warnings = load(args.runs)
+    rows, warnings = load(args.runs, args.scc06_report)
     if not rows:
         sys.exit(f"no report.md found under {args.runs}")
     md = ["# Benchmark results", "", f"{len(rows)} reports in `saleor/runs/`. "

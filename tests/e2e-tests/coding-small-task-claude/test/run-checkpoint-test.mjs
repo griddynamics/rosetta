@@ -95,7 +95,7 @@ test('native answers drive the method, with separate hidden/extra/fallback quest
   const operator = f.call({}, { FAKE_OPERATOR_RESULT: fail, FAKE_FOLLOWUP: 'Fix TC-001 using its recorded evidence.' });
   assert.equal(operator.text, 'Fix TC-001 using its recorded evidence.');
   writeFileSync(join(f.input.ctrlDir, 'statusline.json'), JSON.stringify({ context_window: { used_percentage: 36.72 } }));
-  const post = f.call({ stopAt: at + 16 * 60000, agentPureMs: 250000, usageScreen: 'Total cost: $3.50' });
+  const post = f.call({ stopAt: at + 16 * 60000, agentPureMs: 250000, usageScreen: 'Total cost            $3.50' });
   assert.match(post.text, /Do not commit anything/);
   assert.ok(post.text.includes(join(f.input.workspacePath, 'run-output')));
   assert.equal(f.state().contextEndPct, 36.7);

@@ -34,20 +34,26 @@ export function missingValuesForFolder(stdout, relFolder) {
  *  §8 notes for every problem. Returns `true` when the script ran and this run's own folder
  *  has no missing value. BENCH_COLLECT_RESULTS_OUT/_CSV override the real, TRACKED paths so
  *  an offline test never overwrites the checked-in files. */
-export function publishSummary(report, run) {
+export function publishSummary(report, run, { archived = false } = {}) {
   try {
-    const runsRoot = realpathSync(process.env.BENCH_COLLECT_RESULTS_RUNS || join(bs.SB, 'runs'));
-    const thisRunFolder = relative(runsRoot, realpathSync(run)).split(sep).join('/');
-    if (thisRunFolder.split('/').length !== 3 || thisRunFolder.startsWith('../') ||
-        realpathSync(join(runsRoot, thisRunFolder, 'report.md')) !== realpathSync(report)) {
-      R.replaceNote(report, 'Summary publication', `Run is outside the collector's <task>/<runner>/<method>/report.md paths under ${runsRoot}.`);
-      return false;
+    let thisRunFolder = 'small-storage-conditions/claude-code/rosetta-flow';
+    let selection = ['--scc06-report', report];
+    if (!archived) {
+      const runsRoot = realpathSync(process.env.BENCH_COLLECT_RESULTS_RUNS || join(bs.SB, 'runs'));
+      thisRunFolder = relative(runsRoot, realpathSync(run)).split(sep).join('/');
+      if (thisRunFolder.split('/').length !== 3 || thisRunFolder.startsWith('../') ||
+          realpathSync(join(runsRoot, thisRunFolder, 'report.md')) !== realpathSync(report)) {
+        R.replaceNote(report, 'Summary publication', `Run is outside the collector's <task>/<runner>/<method>/report.md paths under ${runsRoot}.`);
+        return false;
+      }
+      selection = ['--runs', runsRoot];
     }
-    const outPath = process.env.BENCH_COLLECT_RESULTS_OUT || join(bs.SB, 'reports', 'summary.md');
-    const csvPath = process.env.BENCH_COLLECT_RESULTS_CSV || join(bs.SB, 'reports', 'runs.csv');
+    const output = archived ? join(run, 'session') : join(bs.SB, 'reports');
+    const outPath = archived ? join(output, 'summary.md') : process.env.BENCH_COLLECT_RESULTS_OUT || join(output, 'summary.md');
+    const csvPath = archived ? join(output, 'runs.csv') : process.env.BENCH_COLLECT_RESULTS_CSV || join(output, 'runs.csv');
     const r = spawnSync(
       'python3',
-      [join(bs.SB, 'scripts', 'collect-results.py'), '--runs', runsRoot, '--out', outPath, '--csv', csvPath],
+      [join(bs.SB, 'scripts', 'collect-results.py'), ...selection, '--out', outPath, '--csv', csvPath],
       { cwd: bs.REPO, encoding: 'utf8', timeout: 120_000 },
     );
     if (r.status !== 0) {
@@ -64,6 +70,7 @@ export function publishSummary(report, run) {
       );
       return false;
     }
+    if (archived) R.replaceNote(report, 'Summary publication', 'Published session/summary.md and session/runs.csv for this saved run.');
     return true;
   } catch (err) {
     R.addNote(report, `collect-results.py could not run: ${err && err.message ? err.message : err}`);
