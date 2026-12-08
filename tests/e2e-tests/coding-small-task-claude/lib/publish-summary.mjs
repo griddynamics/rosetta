@@ -1,10 +1,5 @@
-// Publishes the run's row into the tracked `saleor/reports/summary.md` and `runs.csv` by
-// running collect-results.py (BENCHMARKS.md section 6 "Final table"). Shared by the
-// `finalize` evaluator and by the `judge` evaluator: the judge runs AFTER `finalize` (D18) and
-// writes `judge_*` into report.md only then, so it must publish again, otherwise the tracked
-// summary and CSV keep the pre-judge row (empty judge columns) while report.md has the scores.
-//
-// No dependencies beyond the sibling libs (D6).
+// The report evaluator publishes the benchmark row before judging. The judge
+// publishes again after adding the judge fields to the report.
 import { realpathSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, relative, sep } from 'node:path';

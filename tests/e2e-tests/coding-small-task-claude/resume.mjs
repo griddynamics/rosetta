@@ -119,13 +119,13 @@ async function main() {
       stopServices(paths);
       services = false;
     }
-    const final = evaluate('finalize', input);
+    const final = evaluate('report', input, '--publish');
     if (judge) {
       const score = evaluate('judge', input);
       if (score.judge_skipped !== 100 && (score.judge_ran !== 100 || score.judge_published !== 100)) {
         throw new Error('Judge or publication is incomplete. See the saved report for the cause and retry this command.');
       }
-      evaluate('finalize', input, '--verify');
+      evaluate('report', input, '--verify');
     }
     if (final.collect_results_ok !== 100) throw new Error('Summary is incomplete. See the saved report for the missing fields.');
   } finally {

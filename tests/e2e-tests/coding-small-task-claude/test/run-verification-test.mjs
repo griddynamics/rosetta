@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { verificationSchema, summarizeStructuredVerification, legacyChecklistVerification } from '../lib/verification.mjs';
-import { parseVerificationTable, summarizeVerification, verificationChecklist } from '../lib/judge.mjs';
+import { verificationChecklist } from '../lib/judge.mjs';
 import * as H from '../lib/claude-helper.mjs';
 
 const oauthFixture = { CLAUDE_CODE_OAUTH_TOKEN: 'test-token', CLAUDE_CODE_OTHER: 'remove', ANTHROPIC_API_KEY: 'remove' };
@@ -22,8 +22,6 @@ const expected = [
   'Storefront shows it when set, nothing extra when empty',
   'Existing products keep working', 'Tests pass',
 ].map((item, i) => ({id: `C${i + 1}`, item}));
-assert.equal(summarizeVerification(reply), ''); // reproduce the original failure
-assert.equal(parseVerificationTable(reply).unrecognized.length, 16);
 const migrated = legacyChecklistVerification(reply, expected);
 assert.deepEqual(migrated.errors, []);
 assert.equal(migrated.value, '3/5');

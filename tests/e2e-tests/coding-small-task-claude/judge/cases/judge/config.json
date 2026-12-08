@@ -9,8 +9,6 @@
   "setup": [
     "../../../lib/judge.mjs"
   ],
-  "teardown": [],
-  "evaluators": [],
   "checkpoint": {
     "command": "node",
     "args": [

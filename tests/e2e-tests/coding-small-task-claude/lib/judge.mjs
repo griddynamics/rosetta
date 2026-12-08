@@ -1,11 +1,5 @@
 #!/usr/bin/env node
-// S8: the diff-judge automation shared by `evaluators/judge.mjs` and its offline test
-// (test/run-judge-test.mjs). Covers §6 Sequence steps 1 (judge-folder prep), 2 (first
-// message) and the step 0.3 verification subagent — everything the plan's "Files" list
-// names as `lib/judge.mjs`. SCORE-DIFFS.md, score-diffs.py and the self-challenge stay
-// unchanged. Step 0.3 uses a structured output contract (see verification.mjs).
-//
-// No dependencies (D6).
+// Prepare the judge workspace, build its prompts, and read the published score.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, realpathSync, rmSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
@@ -291,78 +285,6 @@ export function parseTotalsOutput(stdout, reportPath) {
   if (!Object.keys(fields).length) throw new Error('score-diffs.py output had no judge_* fields for this run');
   return fields;
 }
-
-// I9: the four valid statuses the step-0.3 prompt itself allows (BENCHMARKS.md section 6,
-// "Prompt -- step 0.3, verification subagent": "status (implemented / partially / not
-// implemented / not applicable)"). A row whose status cell is not one of these is not a
-// real checked item (header/separator rows are already filtered out above by `rows`, but a
-// malformed or freeform status cell must not silently count either way).
-const VALID_STATUSES = ['implemented', 'partially', 'not implemented', 'not applicable'];
-
-/** Legacy Markdown API (archived callers/tests only; the evaluator uses verification.mjs).
- *  Reduces the verification subagent's table to the `verified_in_code` data-block field
- *  ("items verified in code / items checked", e.g. "6/7", templates/README.md) --
- *  best-effort, never throws.
- *
- *  I9: counts only rows with one of the four valid statuses the step-0.3 prompt itself
- *  defines. "not applicable" items were found not to apply at all (nothing to verify
- *  against the diff), so they are excluded from BOTH the numerator and the denominator --
- *  they were never "checked" against the diff in the sense templates/README.md means.
- *  "partially" implemented items ARE checked (they count in the denominator) but are NOT
- *  "found implemented in the diff" (templates/README.md's own definition of the numerator),
- *  so they do not count toward verified_in_code's numerator -- a partial implementation is a
- *  real gap the judge/operator must still see, not silently rounded up to "verified". */
-/** Normalises one status cell: markdown emphasis (`**implemented**`, `_partially_`, backticks,
- *  strike-through) and trailing punctuation are stripped, case and inner spacing are folded.
- *  Without this a bold status silently dropped the whole row (step 0.3 result lost). */
-function normalizeStatus(cell) {
-  return String(cell || '')
-    .replace(/[*`~]/g, '')
-    .replace(/_/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase()
-    .replace(/[.:;,]+$/, '')
-    .trim();
-}
-
-/** Parses every markdown table row of the verification reply: `{ line, item, status }` for
- *  rows with a recognised status, and the raw lines of rows whose status is not one of the
- *  four allowed values (`unrecognized`). Header and separator rows are skipped. Rows with only
- *  two cells (`| item | status |`, no evidence column) are accepted. Never throws. */
-export function parseVerificationTable(reply) {
-  const rows = [];
-  const unrecognized = [];
-  for (const raw of String(reply || '').split('\n')) {
-    const line = raw.trim();
-    if (!line.includes('|')) continue;
-    if (/^[\s:|-]+$/.test(line)) continue; // separator
-    const cells = line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map((c) => c.trim());
-    if (cells.length < 2) { unrecognized.push(line); continue; }
-    const status = normalizeStatus(cells[1]);
-    if (status === 'status') continue; // header
-    if (cells[0] && VALID_STATUSES.includes(status)) rows.push({ line, item: cells[0], status });
-    else unrecognized.push(line);
-  }
-  return { rows, unrecognized };
-}
-
-/** Table rows whose status cell is none of the four allowed values. They count toward
- *  neither side of `verified_in_code`; the evaluator lists them in report section 8 so an
- *  operator sees them instead of a silently smaller denominator. */
-export function verificationUnrecognizedRows(reply) {
-  return parseVerificationTable(reply).unrecognized;
-}
-
-export function summarizeVerification(reply) {
-  const { rows, unrecognized } = parseVerificationTable(reply);
-  if (unrecognized.length) return '';
-  const checked = rows.filter((r) => r.status !== 'not applicable');
-  if (!checked.length) return '';
-  const implemented = checked.filter((r) => r.status === 'implemented').length;
-  return `${implemented}/${checked.length}`;
-}
-
 
 // Curiocity runs the judge setup in its own newly created workspace.
 if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').href) {

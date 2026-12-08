@@ -791,9 +791,7 @@ For the assistant's understanding only; the judge prompt SCORE-DIFFS.md already 
 
 #### Automated sequence (Curiocity)
 
-S-CC-06 only (plan S8, D16-D23): a fifth `external` evaluator `judge`, run after `finalize`
-in the same S-CC-06 case (`tests/e2e-tests/coding-small-task-claude/evaluators/judge.mjs`),
-automates steps 1-3, 5-6, 8 and 10 of the Sequence table above for the run it just produced.
+For S-CC-06, the external judge evaluator runs after `report.mjs --publish`. It automates steps 1–3, 5–6, 8 and 10 of the sequence above for the current run.
 Unchanged: SCORE-DIFFS.md, the self-challenge prompt and `score-diffs.py` (steps 4, 7,
 9 themselves — the judge's own rating, fix and validation — are still done by the judge session; only the operator's and assistant's parts around them are
 automated).

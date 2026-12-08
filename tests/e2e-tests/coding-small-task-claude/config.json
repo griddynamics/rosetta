@@ -62,7 +62,8 @@
       "use": "external",
       "command": "node",
       "args": [
-        "evaluators/finalize.mjs"
+        "evaluators/report.mjs",
+        "--publish"
       ],
       "timeoutSec": 600
     },
@@ -78,7 +79,7 @@
       "use": "external",
       "command": "node",
       "args": [
-        "evaluators/finalize.mjs",
+        "evaluators/report.mjs",
         "--verify"
       ],
       "timeoutSec": 60

@@ -248,7 +248,7 @@ function validatorLog(dir, at, completedAt = at + 1) {
   check('3.4 buildTaskMd extra-answers table has no "First asked in" column', md.includes('extra answers') && !/\|\s*First asked in\s*\|/.test(md));
 }
 
-// ================= 4. lib/judge.mjs: step03Prompt + prepVerificationFolder + summarizeVerification =================
+// ================= 4. lib/judge.mjs: step03Prompt + prepVerificationFolder =================
 {
   const judgeDir = mkdtempSync(join(tmpdir(), 'judge-step03-'));
   const runDir = mkdtempSync(join(tmpdir(), 'judge-run-'));
@@ -268,9 +268,6 @@ function validatorLog(dir, at, completedAt = at + 1) {
     const prompt = J.step03Prompt(judgeDir, 'S-CC-06', runDir, 'small');
     check('4.3 step03Prompt keeps the verification task', prompt.includes('You are verifying a coding-agent run. Do not change any code.'));
     check('4.4 step03Prompt includes the task checklist', prompt.includes('Checklist:'));
-
-    const reply = '| item | status | evidence |\n| --- | --- | --- |\n| A | implemented | saleor.diff:1 |\n| B | not implemented | none |\n';
-    check('4.5 summarizeVerification counts implemented/total', J.summarizeVerification(reply) === '1/2', J.summarizeVerification(reply));
   } finally {
     rmSync(judgeDir, { recursive: true, force: true });
     rmSync(runDir, { recursive: true, force: true });
@@ -343,7 +340,6 @@ function validatorLog(dir, at, completedAt = at + 1) {
 // ================= 7. end-to-end: evaluators/judge.mjs itself, via a fake nested-curiocity =================
 // Each fixture gets a separate report and score destination.
 {
-  const promptBefore = readFileSync(PROMPT_MD, 'utf8');
   const judgeJsonDir = mkdtempSync(join(tmpdir(), 'judge-e2e-json-'));
   const jsonPath = join(judgeJsonDir, `judge-small-storage-conditions-claude-code-S-CC-06-${new Date().toISOString().slice(0, 10)}.json`);
   const judgeControllerStatePath = join(judgeJsonDir, '.judge-controller-state.json');
@@ -446,7 +442,7 @@ function validatorLog(dir, at, completedAt = at + 1) {
     }
     check('7b.2 second run reports judge_skipped, not a re-judge', Array.isArray(out1b.values) && out1b.values.some((v) => v.name === 'judge_skipped' && v.value === 100), r1b.stdout);
 
-    // --- 7f. review finding 5: the tracked summary/CSV must carry the judge fields. `finalize`
+    // --- 7f. review finding 5: the tracked summary/CSV must carry the judge fields. `report.mjs --publish`
     //     runs BEFORE the judge (D18) and publishes empty judge columns; the judge evaluator
     //     publishes again after writing judge_*. A throwaway folder under saleor/runs/ (removed in
     //     `finally`) lets the real collect-results.py list it; its output goes to temp files. ---
@@ -633,11 +629,15 @@ function validatorLog(dir, at, completedAt = at + 1) {
     const nativeReplay = `
       const fs = require('node:fs');
       const path = require('node:path');
+      const prompt = fs.readFileSync('cases/judge/prompt.md', 'utf8');
+      if (!prompt.includes('SCORE-DIFFS.md') || !prompt.includes('[JUDGE_STAGE_COMPLETE]')) process.exit(1);
       const cfg = 'cases/judge/config.json';
       const testBin = path.resolve('test-bin');
       fs.mkdirSync(testBin);
       fs.symlinkSync(${JSON.stringify(FAKE_CLAUDE)}, path.join(testBin, 'claude'));
       const config = JSON.parse(fs.readFileSync(cfg, 'utf8'));
+      if (!config.setup.every(file => fs.existsSync(file)) ||
+          !config.checkpoint.args.every(file => fs.existsSync(file))) process.exit(1);
       config.setup = [];
       config.timeoutSec = 20;
       fs.writeFileSync(cfg, JSON.stringify(config));
@@ -680,58 +680,10 @@ function validatorLog(dir, at, completedAt = at + 1) {
       repeated.status === 0 && repeated.stdout.includes('judge_skipped=100'), repeated.stderr);
   } finally {
     for (const p of cleanupPaths) rmSync(p, { recursive: true, force: true });
-    check('7.x tracked judge/cases/judge/prompt.md untouched by the evaluator runs', readFileSync(PROMPT_MD, 'utf8') === promptBefore);
+    check('7.x judge prompt is staged outside the tracked case template', !existsSync(PROMPT_MD));
   }
 }
 
-
-// ================= 8. I9: summarizeVerification -- valid statuses, "partially" semantics =================
-{
-  // "partially" counts as checked (denominator) but NOT as verified (numerator); "not
-  // applicable" is excluded from both; a malformed/freeform status cell is excluded from both.
-  const reply =
-    '| item | status | evidence |\n| --- | --- | --- |\n' +
-    '| A | implemented | saleor.diff:1 |\n' +
-    '| B | partially | saleor.diff:2 |\n' +
-    '| C | not implemented | none |\n' +
-    '| D | not applicable | none |\n' +
-    '| E | some other text | none |\n';
-  const result = J.summarizeVerification(reply);
-  check('8.1 "partially" counted as checked, not verified; "not applicable" and malformed rows invalidate the fraction', result === '', result);
-
-  check('8.2 empty table -> empty string', J.summarizeVerification('no table here') === '', J.summarizeVerification('no table here'));
-
-  const allNA = '| item | status | evidence |\n| --- | --- | --- |\n| A | not applicable | none |\n';
-  check('8.3 only "not applicable" rows -> empty string (nothing was actually checked)', J.summarizeVerification(allNA) === '', J.summarizeVerification(allNA));
-}
-
-// ================= 8b. review finding 6: markdown-decorated statuses, 2-column rows, unrecognized rows =================
-{
-  const head = '| item | status | evidence |\n| --- | --- | --- |\n';
-  const bold = J.summarizeVerification(head + '| A | **implemented** | saleor.diff:1 |\n');
-  check('8b.1 a bold status counts (was silently dropped, field left empty)', bold === '1/1', bold);
-
-  const mixed = J.summarizeVerification(head + '| A | implemented | x |\n| B | **partially** | y |\n');
-  check('8b.2 implemented + bold partially -> 1/2 (partially stays in the denominator)', mixed === '1/2', mixed);
-
-  const decorated = J.summarizeVerification(
-    head + '| A | `Implemented` | x |\n| B | *Not implemented.* | y |\n| C | _not applicable_ | z |\n| D | Not_Implemented | w |\n',
-  );
-  check('8b.3 backticks, italics, case, trailing dot and underscores are normalised; N/A excluded', decorated === '1/3', decorated);
-
-  const twoCol = J.summarizeVerification('| item | status |\n| --- | --- |\n| A | implemented |\n| B | not implemented |\n');
-  check('8b.4 a table without the evidence column is parsed', twoCol === '1/2', twoCol);
-
-  const withOdd = head + '| A | implemented | x |\n| B | probably fine | y |\n';
-  check('table without outer pipes supports all applicable rows', J.summarizeVerification('item | status\n--- | ---\nA | implemented\nB | partially') === '1/2');
-  check('missing status leaves the fraction empty and identifies the row', J.summarizeVerification(head + '| A | implemented | x |\n| B |') === ''
-    && J.verificationUnrecognizedRows(head + '| B |')[0] === '| B |');
-  const unrec = J.verificationUnrecognizedRows(withOdd);
-  check('8b.5 a row with an unknown status is listed (not silently dropped)', unrec.length === 1 && unrec[0].includes('probably fine'), JSON.stringify(unrec));
-  check('8b.6 unknown status leaves the whole fraction empty', J.summarizeVerification(withOdd) === '');
-  check('8b.7 header and separator rows are never "unrecognized"', J.verificationUnrecognizedRows(head).length === 0);
-  check('8b.8 non-table prose is ignored', J.verificationUnrecognizedRows('Summary: all fine.\nSee above.').length === 0);
-}
 
 // ================= 9. I1: checkTypesFailed + withKnownDeficiencyNote =================
 {

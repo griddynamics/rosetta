@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Publish the independently validated diff score after the ordinary run metrics.
-import { closeSync, existsSync, openSync, rmSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, cpSync, mkdtempSync } from 'node:fs';
+import { closeSync, existsSync, openSync, rmSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, mkdtempSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as bs from '../lib/bench-source.mjs';
 import * as J from '../lib/judge.mjs';
@@ -164,10 +164,14 @@ async function main() {
     const judgeCaseDir = join(stage, 'run');
     const nestedCase = join(judgeCaseDir, 'cases', 'judge');
     const judgeSessionDir = join(RUN, 'session', 'judge-session');
-    cpSync(join(template, 'cases', 'judge'), nestedCase, { recursive: true });
-    const nestedConfig = JSON.parse(readFileSync(join(nestedCase, 'config.json'), 'utf8'));
-    nestedConfig.checkpoint.args = [join(template, 'checkpoint.mjs')];
-    nestedConfig.setup = [fileURLToPath(new URL('../lib/judge.mjs', import.meta.url))];
+    const caseTemplate = join(template, 'cases', 'judge');
+    mkdirSync(nestedCase, { recursive: true });
+    for (const file of ['qna.md', 'evaluation.md']) {
+      copyFileSync(join(caseTemplate, file), join(nestedCase, file));
+    }
+    const nestedConfig = JSON.parse(readFileSync(join(caseTemplate, 'config.json'), 'utf8'));
+    nestedConfig.checkpoint.args = nestedConfig.checkpoint.args.map(arg => resolve(caseTemplate, arg));
+    nestedConfig.setup = nestedConfig.setup.map(script => resolve(caseTemplate, script));
     writeFileSync(join(nestedCase, 'config.json'), JSON.stringify(nestedConfig));
     writeFileSync(join(nestedCase, 'prompt.md'), message);
     const profile = JSON.parse(readFileSync(join(template, 'judge.json'), 'utf8'));
