@@ -33,7 +33,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-ARCH-0002, FR-ARCH-0006, FR-MCP-0004"
      implementation="Implemented">
   <title>transcript command with extract, dig and lookup</title>
@@ -53,7 +53,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0001"
      implementation="Implemented">
   <title>Four supported agents and their stores</title>
@@ -73,7 +73,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-SHRD-0001"
      implementation="Implemented">
   <title>Listed parameters are optional inputs with defaults</title>
@@ -117,7 +117,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0002"
      implementation="Implemented">
   <title>Session given as the full path of its main file</title>
@@ -138,7 +138,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0002, FR-TRNS-0012"
      implementation="Implemented">
   <title>Main file format checked against the agent</title>
@@ -158,7 +158,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0012, FR-TRNS-0016"
      implementation="Implemented">
   <title>A subagent file is not accepted as the main file</title>
@@ -177,7 +177,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0012"
      implementation="Implemented">
   <title>Which files make up one session</title>
@@ -218,7 +218,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0020, FR-TRNS-0070"
      implementation="Implemented">
   <title>Cursor SQLite read when include_sqlite is set</title>
@@ -240,7 +240,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0020"
      implementation="Implemented">
   <title>Sidecar files read when their switch is set</title>
@@ -261,7 +261,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0020, FR-TRNS-0050, FR-TRNS-0070"
      implementation="Implemented">
   <title>JSONL-only losses and fallbacks per agent</title>
@@ -291,7 +291,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0039"
      implementation="Implemented">
   <title>overview, truncated and full levels of one engine</title>
@@ -329,7 +329,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0003"
      implementation="Implemented">
   <title>Fields excluded per level</title>
@@ -349,7 +349,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0003"
      implementation="Implemented">
   <title>What counts as a large field</title>
@@ -371,7 +371,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0032"
      implementation="Implemented">
   <title>Fields of a qualitative descriptor</title>
@@ -390,7 +390,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0032, FR-TRNS-0033"
      implementation="Implemented">
   <title>How a large field renders at each level</title>
@@ -431,7 +431,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      implementation="Implemented">
   <title>Known record types enriched from per-agent tables</title>
   <statement>For each agent the engine SHALL hold, as data in code, a table of known types keyed by discriminator paths (the record type and listed subtype paths, for example Codex `item_completed.item.type`, Claude `attachment.type`, VS Code response-part `kind`), and an alias map of tool names. A known type SHALL be enriched with: role (prompt, injected input, model call, tool call, tool result, inter-agent message, hook, compaction, spawn, metadata), call and result pairing, normalized tool name, and artifacts (FR-TRNS-0080). Tool names SHALL be normalized per the alias map (Cursor `ReadFile`→`Read`, `rg`→`Grep` [cursor §7; oracle-qa]) and where the format splits namespace and name (Codex `collaboration.spawn_agent`, `mcp__<server>__<tool>` vs `<tool>` with an MCP namespace) [codex §7; oracle-qa]. Enrichment SHALL add fields and SHALL NOT remove recorded fields. Entry roles SHALL be the tokens `prompt, injected, model_call, tool_call, tool_result, message, hook, compaction, spawn, metadata`. An MCP tool SHALL be normalized to `mcp__<server>__<tool>`; other namespaces SHALL NOT be part of the name. dig SHALL put enrichment beside `record` as `role`, `pair` (partner ref in the same thread), `tool` and `artifacts`.</statement>
@@ -449,7 +449,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0036"
      implementation="Implemented">
   <title>Unknown types and bad lines reported once each</title>
@@ -528,7 +528,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0041"
      implementation="Implemented">
   <title>How the position is defined per agent</title>
@@ -549,7 +549,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0042"
      implementation="Implemented">
   <title>Refs stay valid as a live session grows</title>
@@ -568,7 +568,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0015"
      implementation="Implemented">
   <title>Subagent threads linked to their spawning call</title>
@@ -588,7 +588,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0050"
      implementation="Implemented">
   <title>History copied between threads counted once</title>
@@ -610,7 +610,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0015, FR-TRNS-0069"
      implementation="Implemented">
   <title>extract session summary</title>
@@ -628,7 +628,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0041, FR-TRNS-0050, FR-TRNS-0068, FR-TRNS-0073"
      implementation="Implemented">
   <title>One summary row per thread</title>
@@ -647,7 +647,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0066, FR-TRNS-0034"
      implementation="Implemented">
   <title>Turn rows with tokens and collapsed call runs</title>
@@ -666,7 +666,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0080, FR-TRNS-0082, FR-TRNS-0083"
      implementation="Implemented">
   <title>Session aggregates with refs</title>
@@ -685,7 +685,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0037, FR-TRNS-0070"
      implementation="Implemented">
   <title>extract warnings always returned</title>
@@ -703,7 +703,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0003, FR-TRNS-0071"
      implementation="Implemented">
   <title>extract budget is a soft target</title>
@@ -722,7 +722,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0003"
      implementation="Implemented">
   <title>Order of cuts and the uncut part</title>
@@ -741,7 +741,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0092"
      implementation="Implemented">
   <title>extract narrowed to threads or ranges</title>
@@ -759,7 +759,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0065, FR-TRNS-0074"
      implementation="Implemented">
   <title>extract returns only the requested sections</title>
@@ -778,7 +778,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0039, FR-TRNS-0063, FR-TRNS-0070, FR-TRNS-0071"
      implementation="Implemented">
   <title>extract facets and stats</title>
@@ -799,7 +799,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0036"
      implementation="Implemented">
   <title>What starts a turn per agent</title>
@@ -837,7 +837,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0070"
      implementation="Implemented">
   <title>Model-call counting and token classes per agent</title>
@@ -864,7 +864,7 @@ Compaction events SHALL be listed with pre and post tokens where recorded. claud
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0070"
      implementation="Implemented">
   <title>Times, durations and idle gaps</title>
@@ -884,7 +884,7 @@ Compaction events SHALL be listed with pre and post tokens where recorded. claud
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      implementation="Implemented">
   <title>Unrecorded metrics reported as not recorded</title>
   <statement>A metric the format or the active sources do not record SHALL be omitted from rows and reported once as a `not_recorded` warning with the metric name, the threads it applies to, and the reason (format does not record it, or which switch supplies it). It SHALL NOT be emitted as 0. The `not_recorded` warning SHALL list `threads` up to 5 aliases, else `all_threads: true`, with the reason `the format does not record it` or `needs <switch>`. A format that records failures for some tools only SHALL get one `per_call_failures(partial)` warning, and a format that records times but whose session holds none a `timestamps` warning.</statement>
@@ -902,7 +902,7 @@ Compaction events SHALL be listed with pre and post tokens where recorded. claud
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0036, FR-TRNS-0070"
      implementation="Implemented">
   <title>What counts as a failed call per agent</title>
@@ -926,7 +926,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0036"
      implementation="Implemented">
   <title>Per-agent call roles for diagnostics</title>
@@ -945,7 +945,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0062"
      implementation="Implemented">
   <title>Assistant text messages counted per turn</title>
@@ -963,7 +963,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0039, FR-TRNS-0070, FR-TRNS-0080"
      implementation="Implemented">
   <title>Tool-output characters by caller path class, tool, thread and turn</title>
@@ -983,7 +983,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0068, FR-TRNS-0070"
      implementation="Implemented">
   <title>Largest per-call context increases with the preceding result</title>
@@ -1002,7 +1002,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0052, FR-TRNS-0069, FR-TRNS-0070"
      implementation="Implemented">
   <title>Wall time split into model, tool, waiting and unexplained</title>
@@ -1023,7 +1023,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0052, FR-TRNS-0073, FR-TRNS-0080"
      implementation="Implemented">
   <title>Repeated calls, failure runs, rewrites and polling loops</title>
@@ -1043,7 +1043,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0073, FR-TRNS-0074"
      implementation="Implemented">
   <title>Failed calls grouped by signature; denials and hook blocks</title>
@@ -1062,7 +1062,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0052, FR-TRNS-0066, FR-TRNS-0070"
      implementation="Implemented">
   <title>Interrupts, rejected calls, questions and mid-turn messages</title>
@@ -1081,7 +1081,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0050, FR-TRNS-0061, FR-TRNS-0077"
      implementation="Implemented">
   <title>Spawn efficiency, subtree totals and cross-thread reads</title>
@@ -1101,7 +1101,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0052"
      implementation="Implemented">
   <title>Todo and plan items over time</title>
@@ -1120,7 +1120,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0075, FR-TRNS-0082, FR-TRNS-0083"
      implementation="Implemented">
   <title>Instructions loaded per thread, when and at what size</title>
@@ -1140,7 +1140,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0033, FR-TRNS-0080"
      implementation="Implemented">
   <title>Net files changed and final message per thread</title>
@@ -1159,7 +1159,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0068"
      implementation="Implemented">
   <title>Per-call cache-read share and cache drops</title>
@@ -1180,7 +1180,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0081"
      implementation="Implemented">
   <title>Artifacts found from tools, patches, hints and shell commands</title>
@@ -1200,7 +1200,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      implementation="Implemented">
   <title>Shell command parsing for artifacts</title>
   <statement>For every shell command input (Claude Bash `command`, Codex `exec_command` `cmd`, Copilot `bash` `command`, VS Code terminal `commandLine.original`, Cursor Shell `command`) [claude §7, codex §7, copilot S1 §2, S4 §7, cursor §7], the engine SHALL split the command at pipes, `;`, `&&`, `||` and heredoc bodies and SHALL detect: reads (cat, head, tail, nl, `sed` without `-i`); searches and listings (rg, grep, find, ls path arguments); writes (`>`, `>>`, tee); edits (`sed -i`); copy, move, delete, create (cp, mv, rm, mkdir); files opened by python or node one-liners; URLs (curl, wget, any `http(s)://` token); git operations, recorded as `git <subcommand>` with their path arguments. Codex code-mode `exec` input is JavaScript and SHALL NOT be shell-parsed. An unparseable command SHALL yield no artifacts and no warning. `>>`, `&>>` and `tee -a` SHALL give op `append`, and `<` a read. `append` SHALL count in `stats.file_writes`, `distinct_files` and the file-op facets, not in rewritten files or outcome. Verbs SHALL be data: reads cat, head, tail, nl, less, more, bat, tac, wc, sed, awk (`sed -i` = edit); searches rg, grep, egrep, fgrep, ag, ack, find (patterns as `query` artifacts, `rg --files` = list); listings ls, tree; cp → copy, mv → move (destination = create); rm, rmdir, unlink → delete; mkdir, touch → create; curl or wget output → write. Commands SHALL also split at `|&`, `&` and newlines; `bash|sh|zsh -c` strings SHALL be parsed again up to depth 3; wrappers (sudo, env, time, timeout) SHALL be skipped; paths with an unresolved `$var` and null devices SHALL be ignored. Git paths SHALL take the op of the subcommand (rm delete, mv move, restore or checkout write, diff, log, show, blame read; others none).</statement>
@@ -1219,7 +1219,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0080"
      implementation="ToBeModified">
   <title>Skills and rules detected per agent</title>
@@ -1238,7 +1238,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0070"
      implementation="Implemented">
   <title>Hook runs detected per agent</title>
@@ -1259,7 +1259,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0092"
      implementation="Implemented">
   <title>dig takes session, agent, area and level</title>
@@ -1278,7 +1278,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0039, FR-TRNS-0090"
      implementation="Implemented">
   <title>dig returns rendered entries within a budget</title>
@@ -1297,7 +1297,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0040, FR-CLI-0005"
      implementation="Implemented">
   <title>Area lists of threads, refs and ranges</title>
@@ -1341,7 +1341,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0031, FR-TRNS-0092"
      implementation="Implemented">
   <title>lookup match rules, filters and caps</title>
@@ -1362,7 +1362,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0052, FR-TRNS-0092, FR-TRNS-0096"
      implementation="Implemented">
   <title>lookup evaluates caller-supplied probes</title>
@@ -1383,7 +1383,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0070, FR-TRNS-0097"
      implementation="Implemented">
   <title>One verdict row per probe</title>
@@ -1406,7 +1406,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-ARCH-0011, FR-SHRD-0004"
      implementation="Implemented">
   <title>Error codes and warning codes</title>
