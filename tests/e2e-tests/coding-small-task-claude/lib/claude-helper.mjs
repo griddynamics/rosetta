@@ -1,6 +1,6 @@
 // Isolated Claude sessions for S-CC-06 helper calls. Tests select a fake CLI via BENCH_CLAUDE_BIN.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -39,8 +39,7 @@ export class HelperError extends Error {}
 
 /** One `claude -p --json-schema` call with a clean config, in a throwaway empty cwd — like
  *  `Helpers.ask`. Returns `{ structuredOutput, costUsd, version }`. */
-export function ask(promptFile, payload, schema, env, { effort = 'medium', tools = '', allowedTools, addDirs = [] } = {}) {
-  const promptText = readFileSync(promptFile, 'utf8');
+export function ask(promptText, payload, schema, env, { effort = 'medium', tools = '', allowedTools, addDirs = [] } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), 'bench-helper-'));
   const args = [
     '-p',
@@ -73,10 +72,10 @@ export function ask(promptFile, payload, schema, env, { effort = 'medium', tools
   try {
     out = JSON.parse(r.stdout || '');
   } catch {
-    throw new HelperError(`helper ${promptFile} failed: ${(r.stderr || '').slice(0, 300)}`);
+    throw new HelperError(`structured helper failed: ${(r.stderr || '').slice(0, 300)}`);
   }
   if (r.status !== 0 || out.is_error || typeof out.structured_output !== 'object' || out.structured_output === null) {
-    throw new HelperError(`helper ${promptFile} gave no structured output: ${String(out.result || '').slice(0, 300)}`);
+    throw new HelperError(`helper gave no structured output: ${String(out.result || '').slice(0, 300)}`);
   }
   return { structuredOutput: out.structured_output, costUsd: Number(out.total_cost_usd) || 0, raw: out };
 }

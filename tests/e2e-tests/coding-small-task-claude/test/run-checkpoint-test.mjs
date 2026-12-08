@@ -206,7 +206,7 @@ test('packaged Curiocity runs the Saleor method in one PTY', { skip: !process.en
   const bin = join(root, 'bin');
   const run = join(root, 'report');
   for (const dir of [c, bin, run]) mkdirSync(dir, { recursive: true });
-  for (const file of ['prompt.md', 'qna.md', 'evaluation.md', 'checkpoint.mjs', 'question-attribution.md']) copyFileSync(join(original, file), join(c, file));
+  for (const file of ['prompt.md', 'qna.md', 'evaluation.md', 'checkpoint.mjs']) copyFileSync(join(original, file), join(c, file));
   symlinkSync(join(original, 'lib'), join(c, 'lib'));
   symlinkSync(join(here, 'fake-claude.mjs'), join(bin, 'claude'));
   copyFileSync(join(fixtures, 'cases/hello-world/src.zip'), join(c, 'src.zip'));
