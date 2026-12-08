@@ -722,6 +722,7 @@ describe('Claude completion checkpoint evidence', () => {
 
   it.each([
     { name: 'model panel', panel: 'Session\nTotal cost: $0.1624\nUsage by model:\nclaude-sonnet-5-5: 1.6k input', limit: 30_000 },
+    { name: 'partial panel', panel: 'Session\nTotal cost            $0.1624', limit: 30_000 },
     { name: 'missing panel', panel: undefined, limit: 30_000 },
     { name: 'soft deadline', panel: undefined, limit: 950 },
   ])('reads and closes /usage with a $name', async ({ panel, limit }) => {
@@ -732,11 +733,45 @@ describe('Claude completion checkpoint evidence', () => {
         hasExited: false,
         write: async (bytes: string) => { writes.push(bytes); },
         snapshot: () => (writes.includes('\r') && panel) || '❯ /usage   Show session cost',
+        onScreen: () => () => {},
       } as unknown as TerminalSession;
       const reading = adapter.captureUsageScreen(terminal, Date.now() + limit);
       await vi.runAllTimersAsync();
       expect(await reading).toBe(panel);
       expect(writes).toEqual(['/usage', '\r', '\x1b']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('retains the complete live usage frame after a smaller redraw and the panel disappears', async () => {
+    vi.useFakeTimers();
+    try {
+      const first = 'Usage by model:\nclaude-sonnet-5-5: 166.9k input, 426.4k output, 89.0m cache read, 2.3m cache write ($19.47)';
+      const complete = 'Total cost:            $24.43\n' + first +
+        '\nclaude-opus-5-5: 24.9k input, 76.5k output, 8.4m cache read, 328.9k cache write ($4.95)' +
+        '\nclaude-haiku-5-5: 1.2k input, 18 output, 0 cache read, 0 cache write ($0.0001)';
+      let screen = '❯ /usage';
+      let redraw = () => {};
+      const unsubscribe = vi.fn();
+      const writes: string[] = [];
+      const terminal = {
+        hasExited: false,
+        snapshot: () => screen,
+        onScreen: (cb: () => void) => { redraw = cb; return unsubscribe; },
+        write: async (bytes: string) => {
+          writes.push(bytes);
+          if (bytes !== '\r') return;
+          for (const [i, frame] of [first, complete, first, '❯'].entries()) {
+            setTimeout(() => { screen = frame; redraw(); }, 20 * (i + 1));
+          }
+        },
+      } as unknown as TerminalSession;
+      const reading = adapter.captureUsageScreen(terminal, Date.now() + 30_000);
+      await vi.runAllTimersAsync();
+      expect(await reading).toBe(complete);
+      expect(writes.at(-1)).toBe('\x1b');
+      expect(unsubscribe).toHaveBeenCalledOnce();
     } finally {
       vi.useRealTimers();
     }

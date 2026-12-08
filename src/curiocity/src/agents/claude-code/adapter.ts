@@ -43,7 +43,9 @@ import {
 
 /** Filename of the `--settings` layer written into the ctrl dir (see `renderHooks`). */
 const SETTINGS_FILENAME = 'settings.json';
-const USAGE_PANEL = /^\s*(?:Usage by model|Total cost):/im;
+const USAGE_TOTAL = /^[ \t]*Total cost[ \t]*:?[ \t]*\$/im;
+const USAGE_MODEL_HEADER = /^[ \t]*Usage by model:/im;
+const USAGE_MODEL_ROW = /^[ \t]*(?:claude|sonnet|haiku|opus)[\w.-]*:?[ \t]+\d[^\r\n]*\b(?:input|in|output|out)\b/gim;
 const USAGE_PANEL_WAIT_MS = 15_000;
 
 function quoteShellPath(path: string): string {
@@ -516,22 +518,31 @@ export class ClaudeCodeAdapter implements AgentAdapter {
       setTimeout(done, Math.max(0, Math.min(ms, deadlineAt - Date.now()))));
     if (!available()) return undefined;
     await session.write('/usage');
+    let unsubscribe: (() => void) | undefined;
     try {
       await pause(800);
       if (!available()) return undefined;
+      const before = session.snapshot();
+      let best: { screen: string; rows: number; hasTotal: boolean; observedAt: number } | undefined;
+      const observe = () => {
+        const screen = session.snapshot();
+        const hasTotal = USAGE_TOTAL.test(screen);
+        if (screen === before || !(hasTotal || USAGE_MODEL_HEADER.test(screen))) return;
+        const rows = [...screen.matchAll(USAGE_MODEL_ROW)].length;
+        if ((!rows && !hasTotal) || (best && (rows < best.rows || (rows === best.rows && best.hasTotal && !hasTotal)))) return;
+        best = { screen, rows, hasTotal, observedAt: best?.observedAt ?? Date.now() };
+      };
+      unsubscribe = session.onScreen(observe);
       await session.write('\r');
       const panelDeadline = Math.min(deadlineAt, Date.now() + USAGE_PANEL_WAIT_MS);
       while (available() && Date.now() < panelDeadline) {
-        if (USAGE_PANEL.test(session.snapshot())) {
-          await pause(2_000);
-          if (!available()) return undefined;
-          const screen = session.snapshot();
-          return USAGE_PANEL.test(screen) ? screen : undefined;
-        }
+        observe();
+        if (best && Date.now() - best.observedAt >= 2_000) break;
         await pause(250);
       }
-      return undefined;
+      return best?.screen;
     } finally {
+      unsubscribe?.();
       if (!session.hasExited) {
         await session.write('\x1b');
         await pause(500);

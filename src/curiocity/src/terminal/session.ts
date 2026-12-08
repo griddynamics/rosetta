@@ -95,6 +95,7 @@ export class TerminalSession {
   private readonly pane: HeadlessPane;
   private readonly submitMode: SubmitMode;
   private readonly listeners = new Set<DataListener>();
+  private readonly screenListeners = new Set<() => void>();
   private exited = false;
   private exitInfo: { exitCode: number; signal?: number } | null = null;
   private readonly exitListeners = new Set<(info: { exitCode: number; signal?: number }) => void>();
@@ -120,7 +121,9 @@ export class TerminalSession {
 
     // Read loop: always draining. Feed the emulator and fan out to listeners.
     this.pty.onData((bytes) => {
-      this.pane.term.write(bytes);
+      this.pane.term.write(bytes, this.screenListeners.size ? () => {
+        for (const listener of this.screenListeners) listener();
+      } : undefined);
       for (const cb of this.listeners) cb(this.pane.id, bytes);
     });
 
@@ -133,6 +136,12 @@ export class TerminalSession {
 
   onData(cb: DataListener): void {
     this.listeners.add(cb);
+  }
+
+  /** Subscribe while an operation needs each rendered frame, including brief panels. */
+  onScreen(cb: () => void): () => void {
+    this.screenListeners.add(cb);
+    return () => { this.screenListeners.delete(cb); };
   }
 
   onExit(cb: (info: { exitCode: number; signal?: number }) => void): void {
