@@ -43,12 +43,12 @@ Each registered subcommand SHALL declare its input and output as named types alo
 
 `notes` SHALL be a string array of behavioral notes contributed by the command; commands declare their notes alongside their help content.
 
-If the subcommand does not match a registered command, the help delegate SHALL treat it as if no subcommand was provided (return top-level help per FR-HELP-0001). The help delegate SHALL never return include_help=true.</statement>
+If the subcommand does not match a registered command, the help delegate SHALL treat it as if no subcommand was provided (return top-level help per FR-HELP-0001). The help delegate SHALL never return include_help=true. A command MAY serve its output-shape schemas as a separate help topic (for example `help <command> --topic schemas`) when its help would otherwise exceed what an AI consumer reads in one tool call; the default help SHALL then name the topic.</statement>
   <rationale>A flat schema dictionary lets a single help response surface multiple model schemas (one per subcommand, plus shared shapes) without imposing an input/output partition that does not match how callers think about subcommands. Composing schemas from per-subcommand declarations prevents drift between code and help. Keying by the exact exported type name makes each schema self-identifying and locatable in code; the SRP+DRY mandate keeps one definition per distinct shape so identical-purpose shapes are never duplicated under divergent keys. Naming applies recursively so a caller can resolve every field of every returned shape — array elements and nested objects included — without guessing at anonymous shapes.</rationale>
   <source>User</source>
   <ticketId>CTORNDGAIN-1333</ticketId>
   <priority>Must</priority>
-  <status>Approved</status>
+  <status>Draft</status>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: help with {subcommand: "plan"}. Then: returns {ok: true, result: {name, brief, description, schemas: {<TypeName>: <JSONSchema>, ...}, subcommands: [...], notes: [...]}} where every key equals the name of a named exported type. Given: the source. When: inspected. Then: every exposed schema is backed by a named exported type and no anonymous shape is exposed. Given: the serialized schemas dictionary is walked to any depth. Then: every array declares an `items` shape that references a named type entry, every nested object property references a named type entry, and no object or array-items shape lacks a named-type reference. Given: two subcommands that return a shape identical in structure and purpose. Then: the schemas dictionary contains a single shared entry for that type, reused by both, with no duplicate-purpose entries. Given: help with {subcommand: "nonexistent"}. Then: returns top-level help (same as FR-HELP-0001), ok: true, include_help: false.</criteria>

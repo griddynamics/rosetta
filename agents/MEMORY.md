@@ -89,6 +89,12 @@ When one package pins a just-published sibling package version, gate the depende
 Prep Step 2 requires reading both `CONTEXT.md` AND `ARCHITECTURE.md` in full before proceeding. Skipping either leads to wrong execution path (e.g., editing generated files instead of source files).
 - Before the first HITL question, also read `agents/MEMORY.md` headers and the open PR/issue the user names (`gh pr view`): the issue, prior decisions and design intent are often written there. Questions the repo can answer are a prep failure.
 
+### Approval Lives In Status Fields Only — Never Write It Into Rationale Or Notes [ACTIVE]
+Requirement units carry `status`/`approved_by`; approval or review-history text in `rationale`/`notes` duplicates them and is change narrative (CHANGES.md is the only change log). Failure: wrote "approved by the user with batch 2" into a rationale.
+
+### A Terse Request Names A Capability, Not Its Purpose — Ask Purpose Before Shaping Options [ACTIVE]
+When a request is one line ("add a command to analyze X"), do not derive its purpose, consumer, or shape from a nearby repo artifact (e.g. existing scripts) and build option menus on that guess. First ask what it is for and who consumes it; use discovered artifacts only as context. Failure: framed a rosettify session-analysis command as a port of optimize-harness scripts; the user wanted an AI-facing session reader with extract/dig levels.
+
 ### NEVER Run git stash / stash pop Without Explicit User Permission [ACTIVE]
 `git stash pop` on a pre-existing stash is irreversible and destroys in-progress user work. To check whether failures are pre-existing, read existing output or use `git diff HEAD` — never touch git state. Any git operation that modifies history, stash, or working tree is a dangerous action requiring explicit user approval first.
 

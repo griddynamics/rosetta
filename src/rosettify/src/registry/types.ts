@@ -82,6 +82,60 @@ export interface CommandInput {
   sources?: string[];
   /** query — include Removed specs even without an explicit status:Removed term (FR-SPECS-0011/0012). */
   include_removed?: boolean;
+
+  // transcript command fields (FR-TRNS-0003). `query` and `kind` are reused from above.
+  /** Agent whose session log is read: claude | codex | copilot | cursor (FR-TRNS-0002). */
+  agent?: string;
+  /** Full path of the session's main transcript file (FR-TRNS-0012). */
+  path?: string;
+  /** Area items: a string (comma or space separated) or a string array (FR-TRNS-0092). */
+  area?: string | string[];
+  /** dig level: truncated | full (FR-TRNS-0090). */
+  level?: string;
+  /** Codex store root override (FR-TRNS-0015). */
+  codex_root?: string;
+  /** Large-field word threshold (FR-TRNS-0032). */
+  large_words?: number;
+  /** Large-field character threshold (FR-TRNS-0032). */
+  large_chars?: number;
+  /** Words kept by truncation (FR-TRNS-0034). */
+  truncate_words?: number;
+  /** Field paths added to the exclude list (FR-TRNS-0031). */
+  exclude_add?: string | string[];
+  /** Field paths removed from the exclude list (FR-TRNS-0031). */
+  exclude_remove?: string | string[];
+  /** Output size budget in bytes (FR-TRNS-0065, FR-TRNS-0091). */
+  budget_bytes?: number;
+  /** Minimum run length collapsed in turn rows (FR-TRNS-0062). */
+  collapse_min?: number;
+  /** Refs and items kept per list (FR-TRNS-0063). */
+  top_n?: number;
+  /** Gap threshold in seconds (FR-TRNS-0069). */
+  gap_seconds?: number;
+  /** extract: the sections to return (FR-TRNS-0056). */
+  sections?: string | string[];
+  /** extract: path classes, a JSON string or a list of {pattern, class, instruction} items (FR-TRNS-0075). */
+  path_classes?: string | Array<{ pattern: string; class: string; instruction?: boolean }>;
+  /** Read the Cursor SQLite store (FR-TRNS-0021). */
+  include_sqlite?: boolean;
+  /** Cursor SQLite file override (FR-TRNS-0021). */
+  sqlite_path?: string;
+  /** Read Claude subagent meta files (FR-TRNS-0022). */
+  include_subagent_meta?: boolean;
+  /** Read Claude persisted tool outputs (FR-TRNS-0022). */
+  include_tool_results?: boolean;
+  /** Read workspace metadata files (FR-TRNS-0022). */
+  include_workspace_meta?: boolean;
+  /** lookup: treat query as a regular expression (FR-TRNS-0096). */
+  regex?: boolean;
+  /** lookup: only entries that used this normalized tool name, or answer a call of it (FR-TRNS-0096). */
+  tool?: string;
+  /** lookup: only entries with this entry role or call role (FR-TRNS-0096). */
+  role?: string;
+  /** lookup: probes, a file path or inline JSON string, or a list of probe objects (FR-TRNS-0097). */
+  probes?: string | Array<Record<string, unknown>>;
+  /** lookup: cap on returned matches (FR-TRNS-0096). */
+  max_matches?: number;
 }
 
 // --- Run Delegate (FR-ARCH-0004) ---
@@ -106,6 +160,9 @@ export interface ToolDef<TInput extends CommandInput = CommandInput, TResult = u
   // command-specific extensions like FR-PLAN-0016 plan_file/concepts/limits/templates/etc).
   // Tool's canonical name/brief/description always win over keys in this payload.
   helpContent?: Record<string, unknown>;
+  // FR-HELP-0002 (amended) — optional help topics served by `help <command> --topic <name>`; the default help
+  // names them under `topics`. Each topic payload is returned with the command's name and the topic name.
+  helpTopics?: Record<string, Record<string, unknown>>;
 }
 
 // --- Help output shapes (FR-HELP-0001, FR-HELP-0002) ---

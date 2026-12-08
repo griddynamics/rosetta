@@ -3,6 +3,11 @@
 // All new plan subcommands: create-with-template, upsert-with-template, list-templates, move.
 
 import { Command, Option } from "commander";
+import { transcriptToolDef } from "../commands/transcript/index.js";
+import {
+  TRANSCRIPT_SUBCOMMANDS, buildTranscriptInput, cliOptionsFor, toList, type TranscriptInput,
+} from "../commands/transcript/params.js";
+import type { TranscriptSubcommand } from "../commands/transcript/types.js";
 import { registry } from "../registry/index.js";
 import { dispatch } from "../shared/dispatch.js";
 import { extractOutput, logFailure } from "../shared/envelope.js";
@@ -25,7 +30,91 @@ function writeResult(toolName: string, envelope: EnrichedEnvelope<unknown>): voi
   process.stdout.write(JSON.stringify(output.payload) + "\n");
 }
 
+/**
+ * Exits after stdout has taken everything written so far. `process.exit` right after a large write cuts a piped
+ * output at the pipe buffer (64 KB on macOS); an empty write's callback runs once the earlier writes are flushed.
+ */
+async function exitFlushed(code: number): Promise<never> {
+  await new Promise<void>((resolve) => process.stdout.write("", () => resolve()));
+  return process.exit(code);
+}
+
+/**
+ * A closed stdout (`| head`) raises EPIPE on the next write: the reader has what it wanted, so the process ends
+ * quietly with exit 0 (FR-ARCH-0014: no stack trace). Any other stdout error is reported as one sanitized line.
+ */
+export function onStdoutError(err: NodeJS.ErrnoException): void {
+  if (err.code === "EPIPE") process.exit(0);
+  process.stderr.write(JSON.stringify({ error: `stdout_error: ${err.code ?? "unknown"}` }) + "\n");
+  process.exit(1);
+}
+
+// ---------------------------------------------------------------------------------------
+// Transcript command — rows generated from TRANSCRIPT_PARAMS. List options are not variadic:
+// each occurrence takes one value (split on comma and whitespace) and repeats accumulate, so a
+// trailing quoted query is never swallowed. Only dig takes a variadic positional (its area).
+// Positionals are optional at the parser so the delegate reports missing fields as JSON.
+// ---------------------------------------------------------------------------------------
+
+const collectList = (value: string, previous: string[] = []): string[] => [...previous, ...toList(value)];
+const parseNumber = (value: string): number | string => {
+  const n = Number(value);
+  return Number.isNaN(n) ? value : n;
+};
+
+/** Registers `extract`, `dig` and `lookup` on `parent`; `run` receives the built input. */
+export function registerTranscriptSubs(parent: Command, run: (input: TranscriptInput) => Promise<void>): void {
+  for (const sub of TRANSCRIPT_SUBCOMMANDS) {
+    const cmd = parent.command(sub).description(`transcript ${sub}`).helpOption(false);
+    cmd.argument("[agent]", "Agent: claude, codex, copilot, cursor");
+    cmd.argument("[path]", "Full path of the session's main file");
+    if (sub === "dig") cmd.argument("[area...]", "Entries: <alias>, <alias>:<pos>, <alias>:<pos>-<pos>");
+    if (sub === "lookup") {
+      cmd.argument("[query]", "Text to search for (one argument; quote multi-word queries)");
+      cmd.allowUnknownOption();
+    }
+    for (const o of cliOptionsFor(sub as TranscriptSubcommand)) {
+      const opt = new Option(o.flag, o.field);
+      if (o.kind === "string-list") opt.argParser(collectList);
+      else if (o.kind === "integer") opt.argParser(parseNumber);
+      cmd.addOption(opt);
+      // help prints snake_case names: accept them as hidden aliases of the kebab flags (like plan's hidden --limit)
+      if (o.field !== o.attr) {
+        const alias = new Option(o.flag.replace(/^--[a-z-]+/, `--${o.field}`), o.field).hideHelp();
+        if (o.kind === "string-list") alias.argParser(collectList);
+        else if (o.kind === "integer") alias.argParser(parseNumber);
+        cmd.addOption(alias);
+      }
+    }
+    cmd.action(async (...args: unknown[]) => {
+      const opts = (args[args.length - 2] ?? {}) as Record<string, unknown>;
+      const [agent, path, third] = args as [string | undefined, string | undefined, string | string[] | undefined];
+      const positionals = { agent, path, third: typeof third === "object" && !Array.isArray(third) ? undefined : third };
+      await run(buildTranscriptInput(sub as TranscriptSubcommand, positionals, opts));
+    });
+  }
+}
+
+async function runTranscriptInput(input: TranscriptInput): Promise<void> {
+  const envelope = await dispatch(transcriptToolDef, input);
+  writeResult(transcriptToolDef.name, envelope);
+  await exitFlushed(envelope.ok ? 0 : 1);
+}
+
+// An unknown subcommand must reach the delegate's usage error (unknown_command: ... | valid: ...);
+// dispatch would stop it at the subcommand enum with a different message, so the delegate is called
+// directly here and help is attached by hand. Kept: removing it changes the CLI error text.
+async function runTranscriptUnknown(input: TranscriptInput): Promise<void> {
+  const envelope = await transcriptToolDef.run(input);
+  const enriched: EnrichedEnvelope<unknown> = envelope.include_help
+    ? { ...envelope, help: (await helpToolDef.run({ subcommand: transcriptToolDef.name })).result ?? undefined }
+    : envelope;
+  writeResult(transcriptToolDef.name, enriched);
+  await exitFlushed(enriched.ok ? 0 : 1);
+}
+
 export async function runCli(args: string[]): Promise<void> {
+  process.stdout.on("error", onStdoutError);
   if (args.includes("--verbose")) {
     enableVerboseLogging();
   }
@@ -492,13 +581,33 @@ export async function runCli(args: string[]): Promise<void> {
     }
   });
 
+  // Transcript command — unknown subcommands fall through to the delegate's usage error
+  const transcriptCmd = program
+    .command("transcript")
+    .description("Read one AI coding agent session log")
+    .helpOption(false)
+    .allowExcessArguments(true)
+    .option("--help", "Show transcript help")
+    .option("--topic <name>", "With --help: help topic (for example schemas)");
+  registerTranscriptSubs(transcriptCmd, runTranscriptInput);
+  transcriptCmd.action(async (opts: { help?: boolean; topic?: string }, cmd: { args: string[] }) => {
+    if (opts.help) {
+      const envelope = await dispatch(helpToolDef, { subcommand: "transcript", ...(opts.topic !== undefined ? { topic: opts.topic } : {}) });
+      writeResult(helpToolDef.name, envelope);
+      await exitFlushed(0);
+    }
+    if (cmd.args.length > 0) await runTranscriptUnknown({ subcommand: cmd.args[0] });
+    else await runTranscriptInput({});
+  });
+
   // Help command
   program
     .command("help")
     .description("Show help")
     .argument("[subcommand]", "Command to get help for")
-    .action(async (subcommand?: string) => {
-      const envelope = await dispatch(helpToolDef, { subcommand });
+    .option("--topic <name>", "Help topic of the command (for example schemas)")
+    .action(async (subcommand: string | undefined, opts: { topic?: string }) => {
+      const envelope = await dispatch(helpToolDef, { subcommand, ...(opts.topic !== undefined ? { topic: opts.topic } : {}) });
       writeResult(helpToolDef.name, envelope);
       process.exit(0);
     });
@@ -536,6 +645,24 @@ export async function runCli(args: string[]): Promise<void> {
     const envelope = await dispatch(helpToolDef, { subcommand: "specs" });
     writeResult(helpToolDef.name, envelope);
     process.exit(0);
+  }
+
+  // Check if 'transcript --help' is in args
+  // `transcript` must be the command word (the first non-flag argument), not a value of another command
+  const transcriptHelpIdx = args.findIndex((a) => !a.startsWith("-")) >= 0 && args[args.findIndex((a) => !a.startsWith("-"))] === "transcript"
+    ? args.findIndex((a) => !a.startsWith("-")) : -1;
+  if (
+    transcriptHelpIdx >= 0 &&
+    args.includes("--help") &&
+    !args.slice(transcriptHelpIdx + 1).some(
+      (a, i, rest) => !a.startsWith("-") && a !== "--help" && rest[i - 1] !== "--topic",
+    )
+  ) {
+    const ti = args.indexOf("--topic");
+    const topic = ti >= 0 ? args[ti + 1] : undefined;
+    const envelope = await dispatch(helpToolDef, { subcommand: "transcript", ...(topic !== undefined ? { topic } : {}) });
+    writeResult(helpToolDef.name, envelope);
+    await exitFlushed(0);
   }
 
   // Print list of registered tools for reference (unused — just ensures registry import)
