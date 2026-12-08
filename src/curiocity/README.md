@@ -98,6 +98,8 @@ curiocity validate --source <dir>             # discovery dry-run + P10 prefligh
 
 A case can request a completion checkpoint when it needs to check intermediate work and ask the same agent for a revision. Curiocity handles the agent's questions using the usual `qna.md` policy. When it detects completion, it runs the case command from the case directory with the session still open.
 
+A case with a fixed handoff phrase can set `checkpoint.stopMessagePattern` to a case-insensitive regular expression. A fresh Stop matching the pattern runs the checkpoint before language-model classification. Turns ending with a question mark keep native Q&A. A Stop reporting active background work still waits. The checkpoint must verify its own artifacts before advancing.
+
 ```json
 {
   "agents": ["claude-code"],

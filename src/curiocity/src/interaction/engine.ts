@@ -125,6 +125,7 @@ export class InteractionEngine {
   private readonly spawnedAt: number | undefined;
 
   private readonly checkpoint: CheckpointOptions | undefined;
+  private readonly checkpointStopPattern: RegExp | undefined;
   private readonly deadlineAt: number | undefined;
   private readonly checkpoints: CheckpointRecord[] = [];
   private backgroundWorkPending = false;
@@ -188,6 +189,8 @@ export class InteractionEngine {
     this.log = deps.log ?? (() => {});
     this.spawnedAt = deps.spawnedAt;
     this.checkpoint = deps.checkpoint;
+    const stopMessagePattern = this.checkpoint?.config.stopMessagePattern;
+    this.checkpointStopPattern = stopMessagePattern ? new RegExp(stopMessagePattern, 'i') : undefined;
     this.deadlineAt = deps.deadlineAt;
     this.stopPath = join(this.ctx.ctrlDir, 'stop.jsonl');
   }
@@ -250,6 +253,7 @@ export class InteractionEngine {
       ),
       lastMessage,
     };
+    this.log(`checkpoint ${snapshot.index}: started`);
     try {
       if (config.captureUsage && this.adapter.captureUsageScreen) {
         const screen = await this.adapter.captureUsageScreen(this.session, deadline);
@@ -270,11 +274,13 @@ export class InteractionEngine {
         await this.session.submitLine(reply.text);
       }
       this.checkpoints.push({ ...snapshot, ...reply });
+      this.log(`checkpoint ${snapshot.index}: ${reply.action}`);
       this.recordTurn(stopAt, this.now(), false, reply.action === 'follow-up');
       return reply.action === 'follow-up' ? 'follow-up' : 'terminate';
     } catch (err) {
       const failure = err instanceof CheckpointTimeout ? err : new CheckpointError(err instanceof Error ? err.message : String(err));
       this.checkpoints.push({ ...snapshot, action: failure instanceof CheckpointTimeout ? 'timeout' : 'error', error: failure.message });
+      this.log(`checkpoint ${snapshot.index}: ${failure instanceof CheckpointTimeout ? 'timeout' : 'error'}`);
       this.recordTurn(stopAt, this.now(), false);
       throw failure;
     }
@@ -452,6 +458,13 @@ export class InteractionEngine {
       return this.complete(signal.lastAssistantMessage, stopAt);
     }
 
+    const message = signal.lastAssistantMessage;
+    if (message?.trim() && !endsWithQuestion(message) && this.checkpointStopPattern?.test(message)) {
+      if (this.backgroundWorkPending) return 'keep-waiting';
+      this.log('stop matched the checkpoint message pattern');
+      return this.complete(message, stopAt);
+    }
+
     // Deterministic completion marker in the trajectory corroborates done (P4, §10.2)
     // → terminate without an LLM call — BUT only when the turn-final message is not a
     // question. Codex emits `task_complete` at the END OF EVERY turn, including a turn
@@ -476,6 +489,7 @@ export class InteractionEngine {
   ): Promise<'answered' | 'follow-up' | 'terminate' | 'keep-waiting'> {
     const started = this.now();
     const cls = await this.beforeDeadline((signal) => classifyStopMessage(this.router, question, signal));
+    if (this.checkpoint) this.log(`stop classified as ${cls}`);
     if (cls === 'working' || (cls === 'done' && this.checkpoint && this.backgroundWorkPending)) {
       this.recordPause(started);
       return 'keep-waiting';

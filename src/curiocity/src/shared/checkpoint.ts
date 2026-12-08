@@ -6,6 +6,9 @@ export const checkpointConfigSchema = z.object({
   args: z.array(z.string()).default([]),
   timeoutSec: z.number().int().positive().default(60),
   captureUsage: z.boolean().default(false),
+  stopMessagePattern: z.string().trim().min(1).refine((value) => {
+    try { new RegExp(value, 'i'); return true; } catch { return false; }
+  }, 'Expected a valid stop-message regular expression').optional(),
   maxRepliesBeforeCompletion: z.number().int().nonnegative().optional(),
   idleContinue: z.object({
     text: z.string().trim().min(1),

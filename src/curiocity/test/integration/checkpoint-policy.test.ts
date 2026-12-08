@@ -36,6 +36,43 @@ async function trial(scene: string | Record<string, unknown>[], config: Partial<
 }
 
 describe('opt-in interaction budgets', () => {
+  it('passes a judge approval pause to the checkpoint and keeps genuine questions in Q&A', async () => {
+    const waiting = `The first rating stage is done; the operator still needs to approve.
+- Step 5 Validator → waiting for the operator's "Approved, continue." → PENDING
+- Step 6 Totals → script run without reading it → FULLY`;
+    const question = 'Are we waiting for "Approved, continue."?';
+    const router = new FakeModelRouter({
+      entries: [
+        { object: { classification: 'question' } },
+        { text: 'Inspect the storefront diff.' },
+      ],
+    });
+    const result = await trial([
+      { type: 'stop', message: question },
+      { type: 'await-input' },
+      { type: 'stop', message: waiting },
+      { type: 'await-input' },
+      { type: 'stop', message: 'Updated totals. [JUDGE_STAGE_COMPLETE]' },
+      { type: 'await-input' },
+      { type: 'stop', message: 'Validator and totals completed. [JUDGE_STAGE_COMPLETE]' },
+    ], {
+      stopMessagePattern: String.raw`\[JUDGE_STAGE_COMPLETE\]\s*$|\bwaiting for[^\n?!]{0,80}"Approved, continue\."`,
+      args: ['--input-type=module', '-e', `
+        let raw = '';
+        for await (const data of process.stdin) raw += data;
+        const index = JSON.parse(raw).index;
+        const prompts = ['Self-challenge', 'Approved, continue.'];
+        console.log(JSON.stringify(index < 3 ? {action: 'follow-up', text: prompts[index - 1]} : {action: 'finish'}));
+      `],
+    }, router);
+    expect(result.status).toBe('passed');
+    expect(result.qna.map(entry => entry.answer)).toEqual(['Inspect the storefront diff.']);
+    expect(result.checkpoints?.map(point => [point.action, point.text])).toEqual([
+      ['follow-up', 'Self-challenge'], ['follow-up', 'Approved, continue.'], ['finish', undefined],
+    ]);
+    expect(router.calls.map(call => call.kind)).toEqual(['object', 'text']);
+  });
+
   it('checks the free-text reply limit before submitting the answer', async () => {
     const router = new FakeModelRouter({ entries: [{ object: { classification: 'question' } }] });
     const result = await trial('free-text-question.json', { maxRepliesBeforeCompletion: 0 }, router);
