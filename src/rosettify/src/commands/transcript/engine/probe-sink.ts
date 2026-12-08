@@ -37,6 +37,9 @@ interface State {
   earliest?: Occ;
 }
 
+/** Threads (and per-thread order pairs) listed in a row; the rest is a count, so a row stays small with many threads (FR-TRNS-0100). */
+export const ROW_THREADS_LISTED = 5;
+
 export interface ProbeEntry {
   e: RawEntry;
   facts: readonly EntryFacts[];
@@ -159,12 +162,21 @@ export class ProbeSink {
 
   private row(s: State): ProbeRow {
     const p = s.probe;
-    const row: ProbeRow = { id: p.id, verdict: "pass", count: s.count, threads: [...s.threads] };
+    const row: ProbeRow = { id: p.id, verdict: "pass", count: s.count, threads: [...s.threads].slice(0, ROW_THREADS_LISTED) };
+    if (s.threads.size > ROW_THREADS_LISTED) row.threads_more = s.threads.size - ROW_THREADS_LISTED;
     if (s.first) row.first_ref = s.first.ref;
     if (s.last !== undefined) row.last_ref = s.last;
     const missing = notRecordedReason(p, this.table);
     const order = this.order(s);
-    if (order?.order) row.order = order.order;
+    if (order?.order) {
+      row.order = order.order;
+      const per = order.order.per_thread;
+      if (per && per.length > ROW_THREADS_LISTED) {
+        // the verdict above was decided on every pair; failing pairs are listed first
+        const sorted = [...per.filter((x) => !x.holds), ...per.filter((x) => x.holds)];
+        row.order = { ...order.order, per_thread: sorted.slice(0, ROW_THREADS_LISTED), per_thread_more: per.length - ROW_THREADS_LISTED };
+      }
+    }
     let verdict: ProbeVerdict = "pass";
     let reason: string | undefined;
     if (missing !== undefined) {

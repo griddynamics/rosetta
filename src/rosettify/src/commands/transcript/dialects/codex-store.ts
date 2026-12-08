@@ -14,14 +14,21 @@ type PathMod = Pick<typeof path, "dirname" | "basename">;
 
 /** Nearest ancestor folder named `sessions` whose parent is `.codex`; else the folder of the main file (FR-TRNS-0015). */
 export function storeRootOf(pm: PathMod, main: string): string {
+  return codexStoreOf(pm, main) ?? pm.dirname(main);
+}
+
+/** Subfolder levels scanned below the rollout's own folder when it is in no `.codex/sessions` store and no `codex_root` is given. */
+export const FALLBACK_DEPTH = 2;
+
+/** The `.codex/sessions` folder above `main`, when there is one. */
+export function codexStoreOf(pm: PathMod, main: string): string | undefined {
   let d = pm.dirname(main);
   for (;;) {
     const up = pm.dirname(d);
     if (pm.basename(d) === "sessions" && pm.basename(up) === ".codex") return d;
-    if (up === d) break;
+    if (up === d) return undefined;
     d = up;
   }
-  return pm.dirname(main);
 }
 
 /** Facts of a rollout's first record (`session_meta`). */
@@ -71,24 +78,27 @@ async function firstRecord(file: string): Promise<unknown> {
   return undefined;
 }
 
-async function listRollouts(root: string): Promise<string[]> {
+async function listRollouts(root: string, maxDepth: number): Promise<string[]> {
   const out: string[] = [];
-  const walk = async (dir: string): Promise<void> => {
+  const walk = async (dir: string, depth: number): Promise<void> => {
     let entries: fs.Dirent[];
     try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); } catch { return; }
     for (const e of entries) {
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) await walk(p);
+      if (e.isDirectory()) { if (depth < maxDepth) await walk(p, depth + 1); }
       else if (e.isFile() && /^rollout-.*\.jsonl$/.test(e.name)) out.push(p);
     }
   };
-  await walk(root);
+  await walk(root, 0);
   return out.sort();
 }
 
-/** Heads of every rollout under `root`, first record only (FR-TRNS-0015). */
-export async function scanStore(root: string): Promise<Head[]> {
-  const files = await listRollouts(root);
+/**
+ * Heads of every rollout under `root`, first record only (FR-TRNS-0015). `maxDepth` bounds the walk: the fallback, when the
+ * file is in no `.codex/sessions` store and no `--codex-root` was given, stays near the rollout's own folder.
+ */
+export async function scanStore(root: string, maxDepth = Infinity): Promise<Head[]> {
+  const files = await listRollouts(root, maxDepth);
   const heads: Array<Head | undefined> = new Array(files.length);
   let next = 0;
   const worker = async (): Promise<void> => {

@@ -73,11 +73,11 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-SHRD-0001"
      implementation="Implemented">
   <title>Listed parameters are optional inputs with defaults</title>
-  <statement>Every parameter in this table SHALL be an optional input of the subcommands shown, with the default shown; per-agent tables, alias maps, exclude lists and heuristic lists are data in code (FR-TRNS-0031, FR-TRNS-0036). A non-positive number where a positive one is required, or a negative `offset`, SHALL be rejected with `invalid_parameter`.
+  <statement>Every parameter in this table SHALL be an optional input of the subcommands shown, with the default shown; per-agent tables, alias maps, exclude lists and heuristic lists are data in code (FR-TRNS-0031, FR-TRNS-0036). A non-positive number where a positive one is required, or a negative `offset` or `probes_offset`, SHALL be rejected with `invalid_parameter`.
 
 | Input | Subcommands | Default | Default source | Governed by |
 |---|---|---|---|---|
@@ -101,6 +101,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
 | `regex`, `kind`, `tool`, `role`, `max_matches` | lookup | false, none, none, none, 50 | Inferred | FR-TRNS-0096 |
 | `probes` (file path or JSON list, at most 200) | lookup | none | Inferred | FR-TRNS-0097 |
 | `offset` | extract, lookup | none (extract: page mode off), 0 (lookup) | Inferred | FR-TRNS-0100 |
+| `probes_offset` | lookup | none (rows from the first) | Inferred | FR-TRNS-0100 |
 | `part` | dig | 1 | Inferred | FR-TRNS-0091 | The help payload SHALL list each input as `{name, type, subcommands, default, description}`. A help topic `schemas` (CLI `help transcript --topic schemas` or `transcript --help --topic schemas`; MCP help with topic `schemas`) SHALL return a flat `schemas` dictionary of the named input and output shapes, without defaults or field descriptions, and SHALL NOT be part of the default help. CLI flags SHALL be kebab-case (`--budget-bytes`), with the snake_case form accepted. A non-integer value for an integer input SHALL fail input validation as a usage error (FR-SHRD-0001); `invalid_parameter` SHALL apply to numbers below 1.</statement>
   <rationale>User: "All parameters are overridable via optional args"; `path` + `agent` as the only required session inputs; 100 words, 1,000 chars, about 25 KB, truncation "for example 100 words" and defaults-off are user-given. Other defaults are Inferred, as the table states. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
@@ -108,7 +109,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
     <criteria id="FR-TRNS-0003.AC2" ears="unwanted" if="budget_bytes is 0" system="the transcript command" shall="return invalid_parameter naming budget_bytes"/>
     <criteria id="FR-TRNS-0003.AC3" ears="ubiquitous" system="the transcript help payload" shall="list every input above with its default"/>
   </acceptance>
-  <implementationNotes>Implemented: help-content.ts (DERIVED_DEFAULTS: `sections` every section, `codex_root` derived from path, `sqlite_path` default Cursor state.vscdb location on macOS). `path_classes` keeps `[]` in the help payload; its description names the built-in table.</implementationNotes>
+  <implementationNotes>Implemented: help-content.ts (DERIVED_DEFAULTS: `sections` every section, `codex_root` derived from path, `sqlite_path` default Cursor state.vscdb location on macOS). `path_classes` keeps `[]` in the help payload; its description names the built-in table. params.ts (`probes_offset`, CLI `--probes-offset`).</implementationNotes>
 </req>
 
 ## Session Input
@@ -183,16 +184,19 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      depends="FR-TRNS-0012"
      implementation="Implemented">
   <title>Which files make up one session</title>
-  <statement>The command SHALL read, per agent: claude = the main file plus every `<id>/subagents/agent-*.jsonl` beside it, nested subagents included (one flat folder) [claude §1]; cursor = the main file plus every `<id>/subagents/*.jsonl` [cursor §1]; copilot = the one main file, subagents being inline [copilot S1 §1, S4 §1]; codex = the main rollout plus every rollout under the Codex store root that links to the session transitively: its `session_meta.session_id` equals the session id, or its `parent_thread_id` is a thread already in the session [codex §1]. The Codex store root SHALL be the nearest ancestor folder of the main file named `sessions` whose parent is named `.codex`; when there is none, the main file's own folder (for example an eval run folder of copied rollouts); `codex_root` SHALL override it. The scan SHALL read only the first record of each rollout. A thread's continuation files (same thread id, `session_meta.history_base`) are joined in `ordinal` order and an ordinal repeated across files is read once, keyed by (thread id, ordinal) [codex §1; oracle-qa: overlapping ordinals may differ in bytes]. A Codex child with neither link is not found; the profile does not state how many exist. The result SHALL list each file read with its byte size and line count. When `path` names a codex continuation file, the command SHALL accept it, take the session id from its `session_meta`, read the thread from its earliest file, and add one `anomaly` warning naming the earliest file. The codex scan SHALL walk the store root recursively for `rollout-*.jsonl` files. When records at a repeated (thread id, ordinal) differ, the earlier file's record SHALL be kept and one `anomaly` warning per thread SHALL give the count. For a fork child of the session with `subagent_history_start_ordinal` in 1..50000, the scan SHALL read up to the line after that ordinal to confirm the copied-history boundary. A `codex_root` that is not a folder SHALL return `invalid_path`. The file list in the result is capped per FR-TRNS-0060.</statement>
-  <rationale>User: Codex subagent rollouts are found by scanning the store above the main file, matching parent_thread_id or session_id on the first line. Inferred: the `.codex/sessions` ancestor rule (children and continuation files can sit in other day folders [codex §13]), the own-folder fallback and the `codex_root` override. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
+  <statement>The command SHALL read, per agent: claude = the main file plus every `<id>/subagents/agent-*.jsonl` beside it, nested subagents included (one flat folder) [claude §1], a subagent entry that is not a regular file (a link, a folder or a dangling link) being skipped and counted in one `anomaly` warning; cursor = the main file plus every `<id>/subagents/*.jsonl` [cursor §1]; copilot = the one main file, subagents being inline [copilot S1 §1, S4 §1]; codex = the main rollout plus every rollout under the Codex store root that links to the session transitively: its `session_meta.session_id` equals the session id, or its `parent_thread_id` is a thread already in the session [codex §1]. The Codex store root SHALL be the nearest ancestor folder of the main file named `sessions` whose parent is named `.codex`; when there is none, the main file's own folder and the subfolders up to 2 levels below it (for example an eval run folder of copied rollouts), except that a folder that is the user's home folder or a filesystem root SHALL be scanned for its own files only; `codex_root` SHALL override it and SHALL be scanned at any depth. `path` and `codex_root` SHALL be resolved to absolute paths before the scan, and the main rollout SHALL also be recognized among the scanned rollouts by its real path, so one rollout is never read twice. The scan SHALL read only the first record of each rollout. A thread's continuation files (same thread id, `session_meta.history_base`) are joined in `ordinal` order and an ordinal repeated across files is read once, keyed by (thread id, ordinal) [codex §1; oracle-qa: overlapping ordinals may differ in bytes]. A Codex child with neither link is not found; the profile does not state how many exist. The result SHALL list each file read with its byte size and line count. When `path` names a codex continuation file, the command SHALL accept it, take the session id from its `session_meta`, read the thread from its earliest file, and add one `anomaly` warning naming the earliest file. The codex scan SHALL walk the store root recursively for `rollout-*.jsonl` files. When records at a repeated (thread id, ordinal) differ, the earlier file's record SHALL be kept and one `anomaly` warning per thread SHALL give the count. For a fork child of the session with `subagent_history_start_ordinal` in 1..50000, the scan SHALL read up to the line after that ordinal to confirm the copied-history boundary. A `codex_root` that is not a folder SHALL return `invalid_path`. The file list in the result is capped per FR-TRNS-0060.</statement>
+  <rationale>User: Codex subagent rollouts are found by scanning the store above the main file, matching parent_thread_id or session_id on the first line. Inferred: the `.codex/sessions` ancestor rule (children and continuation files can sit in other day folders [codex §13]), the bounded own-folder fallback (2 levels; home and root folders not walked below) and the `codex_root` override. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0015.AC1" ears="event" when="a Claude session has 97 subagent files" system="extract" shall="report 98 threads and files_total count 98"/>
     <criteria id="FR-TRNS-0015.AC2" ears="event" when="a Codex main rollout under `~/.codex/sessions/2026/09/03/` has a continuation file under `2026/09/04/`" system="extract" shall="find the continuation file by scanning `~/.codex/sessions`"/>
-    <criteria id="FR-TRNS-0015.AC3" ears="event" when="a Codex main rollout sits in an eval folder outside any `.codex/sessions` tree" system="extract" shall="scan only that folder"/>
+    <criteria id="FR-TRNS-0015.AC3" ears="event" when="a Codex main rollout sits in an eval folder outside any `.codex/sessions` tree" system="extract" shall="scan that folder and its subfolders up to 2 levels below it"/>
     <criteria id="FR-TRNS-0015.AC4" ears="event" when="a Codex thread spans two files whose ordinals overlap by 7 identical records" system="extract" shall="report one thread and count the 7 records once"/>
     <criteria id="FR-TRNS-0015.AC5" ears="unwanted" if="codex_root does not exist" system="the transcript command" shall="return path_not_found naming codex_root"/>
+    <criteria id="FR-TRNS-0015.AC6" ears="event" when="a Codex main rollout sits in an eval folder outside any `.codex/sessions` tree and a rollout linked to the session sits 3 levels below that folder" system="extract" shall="not find that rollout"/>
+    <criteria id="FR-TRNS-0015.AC7" ears="event" when="a Codex main rollout sits directly in the user's home folder, outside any `.codex/sessions` tree, with no codex_root" system="extract" shall="scan the files of the home folder only and no subfolder"/>
+    <criteria id="FR-TRNS-0015.AC8" ears="event" when="a Claude subagents folder holds a dangling symbolic link named `agent-x.jsonl`" system="extract" shall="skip it, read the other subagent files and add one anomaly warning"/>
   </acceptance>
-  <implementationNotes>Implemented: dialects/claude.ts, dialects/cursor.ts, dialects/codex.ts, dialects/codex-store.ts (discover, listRollouts, orderFiles, confirmBoundary), session/resolve.ts.</implementationNotes>
+  <implementationNotes>Implemented: dialects/claude.ts, dialects/cursor.ts, dialects/codex.ts, dialects/codex-store.ts (discover, listRollouts, orderFiles, confirmBoundary), session/resolve.ts. Fallback depth `FALLBACK_DEPTH` 2 in dialects/codex-store.ts (`codexStoreOf`, `scanStore` depth); dialects/codex.ts (path.resolve, realpath match); dialects/claude.ts (lstat, non-regular entries skipped).</implementationNotes>
 </req>
 
 ## Sources
@@ -342,7 +346,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
     <criteria id="FR-TRNS-0031.AC2" ears="event" when="exclude_remove names an excluded path" system="the engine" shall="emit that field for this call"/>
   </acceptance>
   <implementationNotes>Implemented: tables/*.ts (exclude), engine/render.ts, engine/dig-emit.ts.</implementationNotes>
-  <notes>List contents are not governed here. Intended: the `full` list holds no field except cost-like or opaque values; each change by the test loop is listed in its final report (user decision).</notes>
+  <notes>List contents are not governed here. Intended: the `full` list holds no field except cost-like or opaque values; each change by the test loop is listed in its final report.</notes>
 </req>
 
 ### FR-TRNS-0032 Large-field thresholds
@@ -455,14 +459,15 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      depends="FR-TRNS-0036"
      implementation="Implemented">
   <title>Unknown types and bad lines reported once each</title>
-  <statement>Every result SHALL carry a `warnings` list of objects `{code, message, first_ref, count, threads}` (fields that do not apply are omitted). A value at any declared discriminator path (FR-TRNS-0036) that the table does not list SHALL produce one `unknown_type` warning per path and value, with first ref and count. A line that is not valid JSON SHALL produce one `malformed_line` warning per file with the first line and count; an incomplete last line SHALL be skipped and counted there. The same warning SHALL NOT appear twice in one result. A warning MAY carry `all_threads: true` instead of a `threads` list. For `malformed_line`, `first_ref` SHALL be the bare line number in its file.</statement>
+  <statement>Every result SHALL carry a `warnings` list of objects `{code, message, first_ref, count, threads}` (fields that do not apply are omitted). A value at any declared discriminator path (FR-TRNS-0036) that the table does not list SHALL produce one `unknown_type` warning per path and value, with first ref and count. A line that is not valid JSON SHALL produce one `malformed_line` warning per file with the first line and count; an incomplete last line SHALL be skipped and counted there. A line longer than 64 MB (67,108,864 bytes) SHALL NOT be held in memory: it SHALL be skipped and reported as `malformed_line` with a message naming its line number, its byte length and the limit, and the lines after it SHALL be read. The same warning SHALL NOT appear twice in one result. A warning MAY carry `all_threads: true` instead of a `threads` list. For `malformed_line`, `first_ref` SHALL be the bare line number in its file.</statement>
   <rationale>User: "must be explicitly writing if something goes wrong ... messages should not be repeated, usually there will be some kind of type field". Inferred: the object shape, first ref and count, subtype paths. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0037.AC1" ears="event" when="a Codex session holds 2 records of an unlisted top-level type" system="extract" shall="return one unknown_type warning with count 2 and the first ref"/>
     <criteria id="FR-TRNS-0037.AC2" ears="event" when="a Codex session holds 5 `item_completed` items of an unlisted item type" system="extract" shall="return one unknown_type warning for that item type with count 5"/>
     <criteria id="FR-TRNS-0037.AC3" ears="unwanted" if="a file's last line is cut mid-record while the agent writes" system="the engine" shall="skip that line and report it once"/>
+    <criteria id="FR-TRNS-0037.AC4" ears="unwanted" if="a file holds a 70 MB line between two valid lines" system="the engine" shall="skip that line, add a malformed_line warning naming its byte length and read the following line"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/analyzer.ts (checkTypes runs on every record before the copy and search-profile returns, so copied records count and lookup emits `unknown_type`).</implementationNotes>
+  <implementationNotes>Implemented: engine/analyzer.ts (checkTypes runs on every record before the copy and search-profile returns, so copied records count and lookup emits `unknown_type`). session/line-reader.ts (`MAX_LINE_BYTES`), session/jsonl.ts, dialects/copilot-vscode-replay.ts and errors.ts (`oversizeLineMessage`) for the line limit.</implementationNotes>
 </req>
 
 ### FR-TRNS-0038 Session content passed as data
@@ -555,13 +560,14 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      depends="FR-TRNS-0042"
      implementation="Implemented">
   <title>Refs stay valid as a live session grows</title>
-  <statement>When records are only appended to a session's files between two calls, every ref from the first call SHALL address the same entry in the second. Exception: for copilot VS Code, a replayed request or part MAY move when the mutation log truncates an array (kind 2 with `i`) [copilot S4 §2]; the command SHALL then add one `stale_refs` warning. dig SHALL fix each file's byte length when the call starts and SHALL NOT read lines appended during the call. `stale_refs` SHALL appear once, with `count` = the number of kind-2 lines carrying `i`.</statement>
+  <statement>When records are only appended to a session's files between two calls, every ref from the first call SHALL address the same entry in the second. Exception: for copilot VS Code, a replayed request or part MAY move when the mutation log truncates an array (kind 2 with `i`) [copilot S4 §2]; the command SHALL then add one `stale_refs` warning. dig SHALL fix each file's byte length when the call starts and SHALL NOT read lines appended during the call. `stale_refs` SHALL appear once, with `count` = the number of kind-2 lines carrying `i`. A mutation of the copilot VS Code log that does not fit the replayed session, among them one whose path names `__proto__`, `constructor` or `prototype`, SHALL be skipped and counted in one `anomaly` warning.</statement>
   <rationale>A consumer extracts first and digs later while the agent still writes. VS Code replay is not append-only and its truncation semantics are unverified [copilot S4 Open questions]. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0043.AC1" ears="event" when="200 lines are appended to a Claude main file between extract and dig" system="dig" shall="return for main:140 the same record extract described"/>
     <criteria id="FR-TRNS-0043.AC2" ears="event" when="a VS Code mutation log holds a kind 2 line with `i`" system="the engine" shall="add one stale_refs warning"/>
+    <criteria id="FR-TRNS-0043.AC3" ears="unwanted" if="a VS Code mutation line names the path key `__proto__`" system="the engine" shall="skip it, leave the replayed session unchanged and add one anomaly warning counting it"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/dig-index.ts, engine/dig-emit.ts, dialects/copilot-vscode-replay.ts.</implementationNotes>
+  <implementationNotes>Implemented: engine/dig-index.ts, engine/dig-emit.ts, dialects/copilot-vscode-replay.ts. `isPath` rejects the keys `__proto__`, `constructor` and `prototype`.</implementationNotes>
 </req>
 
 ### FR-TRNS-0050 Thread tree
@@ -594,14 +600,15 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      depends="FR-TRNS-0050"
      implementation="Implemented">
   <title>History copied between threads counted once</title>
-  <statement>Records copied from one thread into another within a session SHALL count once in every aggregate, owned by `main` if it holds them, else by the holding thread with the earliest start, ties broken by native id, and SHALL stay addressable by their own refs marked `copied` with the owning ref. Keys: claude = `uuid` shared between subagent files (fork agents) [claude §1]; codex fork child = records whose `turn_id` is a turn of the parent thread, and records without `turn_id` that lie before `subagent_history_start_ordinal` when that value points inside the file [codex §1; oracle-qa]; any other copy decision SHALL be marked heuristic. Codex per-call tokens SHALL come from `token_usage_record` where present, which is not copied [codex §1]. A continuation file is the same thread, not a copy. Out of scope: history copied into a different session id (Claude resume shares uuids across main files of different sessions [claude §1]). The owner SHALL be the first holding thread in processing order: `main`, then by start and native id, a thread after its parent. The claude key SHALL be the `uuid` of records with `isSidechain` true. The codex key SHALL be the record's `turn_id` (or `internal_chat_message_metadata_passthrough.turn_id`) in any thread except a non-fork child. In a codex fork child, a record without `turn_id` after line 1 SHALL be a copy with no owner when its ordinal is below the confirmed boundary (`subagent_history_start_ordinal` in 1..50000, with an ordinal below it on that line and one at or above it on the next), or, with no confirmed boundary, while every record since line 1 has line 1's timestamp. dig SHALL mark a copy `copied: "<owner alias>:<pos>"` (the owner's first record holding the key) or `copied_unowned: true`. When any record is copied, extract, dig and lookup SHALL add one `copied_history` warning with `count`, `first_ref` and `threads`.</statement>
+  <statement>Records copied from one thread into another within a session SHALL count once in every aggregate, owned by `main` if it holds them, else by the holding thread with the earliest start, ties broken by native id, and SHALL stay addressable by their own refs marked `copied` with the owning ref. Keys: claude = `uuid` shared between subagent files (fork agents) [claude §1]; codex fork child = records whose `turn_id` is a turn of the parent thread, and records without `turn_id` that lie before `subagent_history_start_ordinal` when that value points inside the file [codex §1; oracle-qa]; any other copy decision SHALL be marked heuristic. Codex per-call tokens SHALL come from `token_usage_record` where present, which is not copied [codex §1], except that a `token_usage_record` whose `thread_id` names another thread SHALL be a copy with no owner, marked heuristic, and SHALL NOT count as a call of the holding thread. A continuation file is the same thread, not a copy. Out of scope: history copied into a different session id (Claude resume shares uuids across main files of different sessions [claude §1]). The owner SHALL be the first holding thread in processing order: `main`, then by start and native id, a thread after its parent. The claude key SHALL be the `uuid` of records with `isSidechain` true. The codex key SHALL be the record's `turn_id` (or `internal_chat_message_metadata_passthrough.turn_id`) in any thread except a non-fork child. In a codex fork child, a record without `turn_id` after line 1 SHALL be a copy with no owner when its ordinal is below the confirmed boundary (`subagent_history_start_ordinal` in 1..50000, with an ordinal below it on that line and one at or above it on the next), or, with no confirmed boundary, while every record since line 1 has line 1's timestamp. dig SHALL mark a copy `copied: "<owner alias>:<pos>"` (the owner's first record holding the key) or `copied_unowned: true`. When any record is copied, extract, dig and lookup SHALL add one `copied_history` warning with `count`, `first_ref` and `threads`.</statement>
   <rationale>Without dedupe, fork children double turns and tokens. turn_id identity is preferred; the boundary field confirms it (valid in the oracle samples, unclear in the profile [codex §1]). Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0051.AC1" ears="event" when="two Claude fork subagent files share 82 uuids" system="extract" shall="count those records once"/>
     <criteria id="FR-TRNS-0051.AC2" ears="event" when="a Codex fork child copies 10 parent records" system="extract" shall="exclude them from the child's turn and token totals"/>
     <criteria id="FR-TRNS-0051.AC3" ears="event" when="dig addresses a copied record by its own ref" system="dig" shall="return it marked copied with the owning ref"/>
+    <criteria id="FR-TRNS-0051.AC4" ears="event" when="a Codex thread holds 3 `token_usage_record` entries whose `thread_id` is another thread's" system="extract" shall="count none of them in that thread's calls or tokens and mark them copied"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/dig-index.ts, engine/dig-emit.ts, output-types.ts, schemas.ts (dig entry `copied_heuristic: true` when the copy decision is heuristic; `copied` or `copied_unowned` stay).</implementationNotes>
+  <implementationNotes>Implemented: engine/dig-index.ts, engine/dig-emit.ts, output-types.ts, schemas.ts (dig entry `copied_heuristic: true` when the copy decision is heuristic; `copied` or `copied_unowned` stay). dialects/codex-events.ts (`usage`: a foreign `thread_id` marks the record copied, heuristic, ownerless).</implementationNotes>
 </req>
 
 ## extract Output
@@ -668,7 +675,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0080, FR-TRNS-0082, FR-TRNS-0083"
      implementation="Implemented">
   <title>Session aggregates with refs</title>
@@ -680,7 +687,6 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
     <criteria id="FR-TRNS-0063.AC3" ears="event" when="a session lists 727 available skill names and extract runs with top_n 20 and offset 0" system="extract" shall="show 20 names and count 707 in omitted_items skills_available.names"/>
   </acceptance>
   <implementationNotes>Implemented: engine/aggregates.ts, engine/overview-agg.ts, engine/overview.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0064 Warnings section
@@ -707,7 +713,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0003, FR-TRNS-0071"
      implementation="Implemented">
   <title>extract budget: cut in order, then page, nothing lost</title>
@@ -719,7 +725,6 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
     <criteria id="FR-TRNS-0065.AC3" ears="event" when="the cut calls of a synthetic 150-thread session are followed from the default extract" system="extract" shall="reach all 151 thread rows and all 150 read files, each output at or under 28,000 bytes"/>
   </acceptance>
   <implementationNotes>Implemented: engine/budget.ts:fitToBudget, params.ts; engine/page.ts (paging).</implementationNotes>
-  <notes>Amended 2026-12-08 (iterations 6 and 8, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0071 Overview cut order
@@ -784,7 +789,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0039, FR-TRNS-0063, FR-TRNS-0070, FR-TRNS-0071"
      implementation="Implemented">
   <title>extract facets and stats</title>
@@ -798,7 +803,6 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
     <criteria id="FR-TRNS-0074.AC5" ears="event" when="a codex main thread has 11 turns and 14 UserMessage items, 3 of them inside running turns" system="extract" shall="give prompts 14, turns 11 and item_type UserMessage 14"/>
   </acceptance>
   <implementationNotes>Implemented: engine/stats.ts (promptRecords, item_type), engine/overview-stats.ts, engine/overview-stats.ts, engine/recorded.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 8 group B, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0066 Turn boundaries per agent
@@ -807,7 +811,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0036"
      implementation="Implemented">
   <title>What starts a turn per agent</title>
@@ -820,7 +824,6 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
     <criteria id="FR-TRNS-0066.AC4" ears="event" when="a codex turn holds two UserMessage items" system="lookup with role prompt" shall="match both items and not the task_started record"/>
   </acceptance>
   <implementationNotes>Implemented: dialects/claude-facts.ts, dialects/claude-attach.ts, engine/turns.ts, dialects/codex-events.ts, dialects/cursor-facts.ts; dialects/codex-events.ts, dialects/codex-items.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 6, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0067 Tokens only
@@ -847,13 +850,13 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0070"
      implementation="Implemented">
   <title>Model-call counting and token classes per agent</title>
   <statement>Token classes SHALL be `input` (uncached), `cache_read`, `cache_write`, `output`, and `reasoning` as a subset of output where the format records it; no class SHALL be counted twice. Per agent:
 - claude: one call per `message.id` within a file, usage from the group's last record, never summed across the group; `<synthetic>` groups excluded from calls, tokens and models and counted as API errors; model = `message.model`; input = `input_tokens`, cache_read = `cache_read_input_tokens`, cache_write = `cache_creation_input_tokens`; context per call = input + cache_read + cache_write [claude §5; oracle-qa].
-- codex: one call per `token_usage_record` `response_id`, else per `token_count` event with non-null info whose `total_token_usage` differs from the previous event, using `last_token_usage` [codex §5; oracle-qa]; input = `input_tokens` − `cached_input_tokens`, cache_read = `cached_input_tokens`, cache_write = `cache_write_input_tokens` where present (whether it sits inside `input_tokens` is unverified), output = `output_tokens`, reasoning = `reasoning_output_tokens` (inside output); context per call = `input_tokens` [oracle-qa]; cumulative fields carry across continuation files and SHALL NOT be summed per file; model = `turn_context.model` of the call's turn (only 37 of 1,260 records carry `model`) [codex §5].
+- codex: one call per `token_usage_record` `response_id` of this thread (its `thread_id` absent or the thread's own; another thread's is a copy, FR-TRNS-0051), else per `token_count` event with non-null info whose `total_token_usage` differs from the previous event, using `last_token_usage` [codex §5; oracle-qa]; input = `input_tokens` − `cached_input_tokens`, cache_read = `cached_input_tokens`, cache_write = `cache_write_input_tokens` where present (whether it sits inside `input_tokens` is unverified), output = `output_tokens`, reasoning = `reasoning_output_tokens` (inside output); context per call = `input_tokens` [oracle-qa]; cumulative fields carry across continuation files and SHALL NOT be summed per file; model = `turn_context.model` of the call's turn (only 37 of 1,260 records carry `model`) [codex §5].
 - copilot CLI: one call per distinct `assistant.message` `messageId` with its `outputTokens`; per-call input and context not recorded [copilot S1 §5]; session input, cache and output = the sum over `session.shutdown` events, each covering its own run segment, with `tokenDetails.input` as uncached input [oracle-qa]; `currentTokens` of the last shutdown as the session context snapshot.
 - copilot VS Code: calls per request = `toolCallRounds` length; request `result.metadata.promptTokens` and `outputTokens` where present (162 of 246 requests); `promptTokens` is the context of the request's first model call [copilot S4 §5; oracle-qa]; model = `modelId`, else `result.metadata.resolvedModel`.
 - cursor: tokens, models and calls not recorded in JSONL [cursor §5; oracle-qa].
@@ -865,8 +868,7 @@ Compaction events SHALL be listed with pre and post tokens where recorded, and t
     <criteria id="FR-TRNS-0068.AC3" ears="event" when="a Copilot CLI session has three session.shutdown events" system="extract" shall="report session tokens as their sum"/>
     <criteria id="FR-TRNS-0068.AC4" ears="event" when="a Claude subagent's meta.json says opus and its records say claude-opus-5-5" system="extract" shall="report model claude-opus-5-5"/>
   </acceptance>
-  <implementationNotes>Implemented: dialects/copilot-cli.ts (context_snapshot = `currentTokens` of the last shutdown).</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 8 group B, AI-authored, pending approval): see CHANGES.md.</notes>
+  <implementationNotes>Implemented: dialects/copilot-cli.ts (context_snapshot = `currentTokens` of the last shutdown). dialects/codex-events.ts (foreign `thread_id` records are copies, not calls).</implementationNotes>
 </req>
 
 ### FR-TRNS-0069 Timing
@@ -875,7 +877,7 @@ Compaction events SHALL be listed with pre and post tokens where recorded, and t
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0070"
      implementation="Implemented">
   <title>Times, durations and idle gaps</title>
@@ -889,7 +891,6 @@ Compaction events SHALL be listed with pre and post tokens where recorded, and t
     <criteria id="FR-TRNS-0069.AC3" ears="event" when="agent is cursor and include_sqlite is false" system="extract" shall="label session start approximate and per-call durations not recorded"/>
   </acceptance>
   <implementationNotes>Implemented: engine/analyzer.ts:noteTime (steps), dialects/codex-events.ts:sessionMeta (created), engine/overview.ts; extract.ts (`tool_durations` in ROW_METRICS: Cursor reports per-call durations not recorded); engine/analyzer.ts, engine/stats.ts, engine/thread-data.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 6, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 8 group B, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0070 Unavailable is not zero
@@ -898,7 +899,7 @@ Compaction events SHALL be listed with pre and post tokens where recorded, and t
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      implementation="Implemented">
   <title>Unrecorded metrics reported as not recorded</title>
   <statement>A metric the format or the active sources do not record SHALL be omitted from rows and reported once as a `not_recorded` warning with the metric name, the threads it applies to, and the reason (format does not record it, or which switch supplies it). It SHALL NOT be emitted as 0. The `not_recorded` warning SHALL list `threads` up to 5 aliases, else `all_threads: true`, with the reason `the format does not record it` or `needs <switch>`. A format that records failures for some tools only SHALL get one `per_call_failures(partial)` warning, and a format that records times but whose session holds none a `timestamps` warning. Facts a format never records that callers ask for SHALL also be named once each as `not_recorded` with a reason: claude `context_window_limit`, `tool_call_duration` (time.tool_s is derived from timestamps), `message_delivery`; codex `reasoning_text` (encrypted_content and summary only), `tool_call_duration`; copilot CLI `per_call_input_tokens`, `per_subagent_input_tokens`, `context_window_limit`, `tool_call_duration`; copilot VS Code `per_round_tokens`, `cache_tokens`, `context_window_limit`, `per_record_timestamps`, `thinking_tokens`.</statement>
@@ -909,7 +910,6 @@ Compaction events SHALL be listed with pre and post tokens where recorded, and t
     <criteria id="FR-TRNS-0070.AC3" ears="event" when="extract runs on a Claude session" system="extract" shall="warn that context_window_limit, tool_call_duration and message_delivery are not recorded, each with its reason"/>
   </acceptance>
   <implementationNotes>Implemented: engine/stats.ts, extract.ts; tables/claude.ts, tables/codex.ts, tables/copilot.ts (partialNotRecorded).</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 6, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0073 Failure per agent
@@ -942,7 +942,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0036"
      implementation="Implemented">
   <title>Per-agent call roles for diagnostics</title>
@@ -954,7 +954,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0052.AC3" ears="event" when="a Bash command is `f=/tmp/o; sleep 100; tail $f`" system="the engine" shall="give the call no role"/>
   </acceptance>
   <implementationNotes>Implemented: tables/copilot.ts (VS Code `shell:sleep` row).</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 8, group D, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0059 Assistant text per turn
@@ -963,7 +962,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0062"
      implementation="Implemented">
   <title>Assistant text messages counted per turn</title>
@@ -974,7 +973,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0059.AC2" ears="event" when="turn 1 of the main thread has 1 assistant text and turn 2, starting at main:5, has 3" system="extract" shall="give the main thread row assistant_texts max 3 and max_ref main:5"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/assistant-text.ts, engine/overview.ts:turnRow, dialects/*-facts.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 8, group D, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0075 Path classes and output characters
@@ -983,7 +981,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0039, FR-TRNS-0070, FR-TRNS-0080"
      implementation="Implemented">
   <title>Tool-output characters by caller path class, tool, thread and turn</title>
@@ -1000,7 +998,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0075.AC8" ears="event" when="a Codex exec output is the two input_text parts `ab` and `c😀`" system="extract" shall="count 4 characters for that result"/>
   </acceptance>
   <implementationNotes>Implemented: tables/path-classes.ts, params.ts, engine/diag/output-chars.ts, engine/diag/index.ts, engine/overview.ts; engine/diag/roles.ts:classPathsOf, engine/diag/output-chars.ts. Iteration 10: engine/measure.ts (cpLen), dialects/codex-content.ts (outText), the dialects' character counts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 6, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 8, group D, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0076 Context jumps
@@ -1009,7 +1006,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0068, FR-TRNS-0070"
      implementation="Implemented">
   <title>Largest per-call context increases with the preceding result</title>
@@ -1021,7 +1018,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0076.AC2" ears="event" when="agent is copilot" system="extract" shall="report context jumps not recorded"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/context-jumps.ts, engine/analyzer.ts, dialects/claude-facts.ts, dialects/codex-events.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 8 group B, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0077 Time breakdown
@@ -1030,7 +1026,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0052, FR-TRNS-0069, FR-TRNS-0070"
      implementation="Implemented">
   <title>Wall time split into model, tool, waiting and unexplained</title>
@@ -1046,7 +1042,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0077.AC7" ears="event" when="a codex thread ends with a task_complete followed 5000 s later by thread_settings_applied" system="extract" shall="add the 5000 s to wait_user"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/time.ts (wait anchor, lifecycle), tables/codex.ts, tables/copilot.ts (`lifecycle`, `waitFromTurnEnd`), engine/collect.ts, engine/overview-stats.ts, output-types.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 8 group B, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0078 Repetition signals
@@ -1055,7 +1050,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0052, FR-TRNS-0073, FR-TRNS-0080"
      implementation="Implemented">
   <title>Repeated calls, failure runs, rewrites and polling loops</title>
@@ -1068,7 +1063,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0078.AC4" ears="event" when="a thread runs Bash sleep 5 then Monitor, and another thread runs Monitor twice" system="extract" shall="give polling_by_tool {Bash: 1, Monitor: 3} and polling_by_thread with 2 for each thread"/>
   </acceptance>
   <implementationNotes>Implemented: dialects/codex-state.ts, dialects/codex-calls.ts, dialects/codex-items.ts (a FileChange item whose id is no call id repeats the oldest unanswered `apply_patch` call, so one edit counts once in rewritten files). Iteration 10: engine/diag/repetition.ts (countedShellOp).</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 8, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 8, group D, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0079 Failure signatures
@@ -1077,7 +1071,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0073, FR-TRNS-0074"
      implementation="Implemented">
   <title>Failed calls grouped by signature; denials and hook blocks</title>
@@ -1091,7 +1085,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0079.AC5" ears="event" when="a Claude tool result fails with `This agent is isolated in /w/a/b, use it`" system="extract" shall="give the signature `Bash: This agent is isolated in &lt;path&gt; use it`"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/signatures.ts, engine/stats.ts, dialects/claude-facts.ts, dialects/claude-attach.ts, dialects/copilot-cli-facts.ts, dialects/codex-events.ts; engine/diagnostics-shape.ts (hash). Iteration 10: dialects/codex-content.ts (errorLine = first non-empty line), engine/diag/signatures.ts (one failure per call; path mask).</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 6, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0084 Human intervention events
@@ -1119,7 +1112,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0050, FR-TRNS-0061, FR-TRNS-0077"
      implementation="Implemented">
   <title>Spawn efficiency, subtree totals and cross-thread reads</title>
@@ -1132,7 +1125,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0085.AC4" ears="event" when="an Agent call is rejected (its result names no agentId) and the child meta.json names the call in toolUseId" system="extract" shall="give the spawn row the child and its first call with include_subagent_meta, and without it a warning naming --include-subagent-meta"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/delegation.ts, engine/analyzer.ts, engine/diagnostics-shape.ts, engine/overview.ts:threadRow; engine/analyzer.ts (first call cache_write, context).</implementationNotes>
-  <notes>Amended 2026-12-08 (iterations 6 and 8, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 8, group D, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0086 Task ledger
@@ -1141,7 +1133,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0052"
      implementation="Implemented">
   <title>Todo and plan items over time</title>
@@ -1153,7 +1145,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0086.AC3" ears="event" when="a Cursor thread makes 5 TodoWrite calls whose todos are JSON strings and the last lists 7 items, none completed" system="extract" shall="report updates 5, items_at_end 7, completed_at_end 0, open_at_end 7 and last_ref at the fifth call"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/ledger.ts, dialects/claude-facts.ts, dialects/codex-calls.ts, dialects/copilot-shared.ts, dialects/cursor-content.ts. Iteration 10: dialects/cursor-content.ts (todoItems), dialects/cursor-facts.ts (merge), engine/diag/ledger.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0087 Instruction-load timeline
@@ -1162,7 +1153,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0075, FR-TRNS-0082, FR-TRNS-0083"
      implementation="Implemented">
   <title>Instructions loaded per thread, when and at what size</title>
@@ -1176,7 +1167,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0087.AC5" ears="event" when="a copilot CLI hook.end output holds a permission decision and no additionalContext" system="extract" shall="list no hook_context load for it"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/instructions.ts, engine/diag/index.ts, engine/diagnostics-shape.ts (under the default table a skill or rule file read is one load; per-thread `duplicates` and `no_hook_context` are the first top_n, the rest counted in `diagnostics.omitted_items` as `instruction_duplicates` and `no_hook_context`).</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 8, AI-authored, pending approval): native loads only, one load per attachment, loads_total, shell_reads, copilot CLI additionalContext; see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0088 Outcome
@@ -1204,7 +1194,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0068"
      implementation="Implemented">
   <title>Per-call cache-read share and cache drops</title>
@@ -1216,7 +1206,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0089.AC3" ears="event" when="two threads hold three calls with shares 0.9, 0.8 and 1.0" system="extract" shall="give diagnostics cache_share calls 3 and mean 0.9"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/cache.ts, dialects/claude-facts.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 8, group D, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ## Artifacts, Skills, Hooks
@@ -1227,7 +1216,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0081"
      implementation="Implemented">
   <title>Artifacts found from tools, patches, hints and shell commands</title>
@@ -1241,7 +1230,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0080.AC5" ears="event" when="a Claude tool result record has cwd /w/repo and content naming /w/repo/a.ts" system="extract" shall="list /w/repo/a.ts as an output candidate and not /w/repo"/>
   </acceptance>
   <implementationNotes>Implemented: heuristics/artifacts.ts, heuristics/candidates.ts (regex sweep), engine/aggregates.ts, engine/collect.ts, dialects/claude-facts.ts, dialects/codex-items.ts, dialects/copilot-shared.ts, engine/analyzer.ts; heuristics/candidates.ts, engine/aggregates.ts (distinct untracked).</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 6, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0081 Shell heuristics
@@ -1250,7 +1238,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      implementation="Implemented">
   <title>Shell command parsing for artifacts</title>
   <statement>For every shell command input (Claude Bash `command`, Codex `exec_command` `cmd`, Copilot `bash` `command`, VS Code terminal `commandLine.original`, Cursor Shell `command`) [claude §7, codex §7, copilot S1 §2, S4 §7, cursor §7], the engine SHALL split the command at pipes, `;`, `&&`, `||` and heredoc bodies and SHALL detect: reads (cat, head, tail, nl, `sed` without `-i`); searches and listings (rg, grep, find, ls path arguments); writes (`>`, `>>`, tee); edits (`sed -i`); copy, move, delete, create (cp, mv, rm, mkdir); files opened by python or node one-liners; URLs (curl, wget, any `http(s)://` token); git operations, recorded as `git <subcommand>` with their path arguments. Codex code-mode `exec` input is JavaScript and SHALL NOT be shell-parsed; the shell string of a Codex `CommandExecution` item that repeats no direct `exec_command` call (the last element of its `command` argv) SHALL be parsed instead, at the item layer. An unparseable command SHALL yield no artifacts and no warning. `>>`, `&>>` and `tee -a` SHALL give op `append`, and `<` a read. `append` SHALL count in `stats.all_methods.file_writes`, `distinct_files` and the file-op facets, not in rewritten files, the shell file scope (FR-TRNS-0102, listed in `shell.by_source` only) or outcome. Verbs SHALL be data: reads cat, head, tail, nl, less, more, bat, tac, wc, sed, awk (`sed -i` = edit); searches rg, grep, egrep, fgrep, ag, ack, find (patterns as `query` artifacts, `rg --files` = list); listings ls, tree; cp → copy, mv → move (destination = create); rm, rmdir, unlink → delete; mkdir, touch → create; curl or wget output → write. Commands SHALL also split at `|&`, `&` and newlines; `bash|sh|zsh -c` strings SHALL be parsed again up to depth 3; wrappers (sudo, env, time, timeout) SHALL be skipped; paths with an unresolved `$var` and null devices SHALL be ignored. Git paths SHALL take the op of the subcommand (rm delete, mv move, restore or checkout write, diff, log, show, blame read; others none). Each shell-heuristic file artifact SHALL carry `via`, its source: the verb, `sed -i`, `tee -a` or the redirect (`>`, `>>`, `<`).</statement>
@@ -1261,7 +1249,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0081.AC3" ears="event" when="a command is `git add src/a.ts`" system="the engine" shall="record git add with path src/a.ts"/>
   </acceptance>
   <implementationNotes>Implemented: heuristics/shell.ts, tables/shell.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 8, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0082 Skills and rules
@@ -1329,7 +1316,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0039, FR-TRNS-0090"
      implementation="Implemented">
   <title>dig returns rendered entries within a budget</title>
@@ -1341,7 +1328,6 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
     <criteria id="FR-TRNS-0091.AC3" ears="event" when="truncate_words and large_chars are large enough that the first entry at level truncated is 60 KB" system="dig" shall="return part 1 at or under 28,000 bytes"/>
   </acceptance>
   <implementationNotes>Implemented: engine/dig-emit.ts, engine/dig-index.ts, engine/area.ts:nextArea, dig.ts; engine/dig-emit.ts (entry parts, file_line), engine/entry-parts.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iterations 6 and 8, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0092 Area grammar
@@ -1440,15 +1426,17 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      depends="FR-TRNS-0070, FR-TRNS-0097"
      implementation="Implemented">
   <title>One verdict row per probe</title>
-  <statement>For each probe, lookup SHALL return one row: `id`, `verdict` (`pass`, `fail` or `not_recorded`), `count` of matching entries, `first_ref`, `last_ref`, `threads`, and for an ordering probe the two first-occurrence refs compared (per thread when `order_scope` is `thread`). `pass` SHALL mean the count is within `min`/`max` (default min 1, no max) and the ordering, if any, holds; `fail` otherwise. A probe whose filter needs a dimension the format does not record (for example `tool` on Cursor results, or a role the format lacks) SHALL be `not_recorded` with the reason (FR-TRNS-0070), never `fail`; an ordering probe whose other probe has no match SHALL be `fail`. The result SHALL add a summary of totals by verdict. Rows SHALL NOT be cut by a budget. A row SHALL be `{id, verdict, count, first_ref?, last_ref?, threads, order?, reason?}` with `order {scope, self_ref?, other_ref?, per_thread?}`, rows under `probes` and the summary as `probe_summary {pass, fail, not_recorded}`. Verdicts SHALL be decided in the order not_recorded, count bounds, ordering. With `order_scope` `session`, ordering SHALL compare the earliest timed occurrences when both have one, else first occurrences in read order within one thread; first occurrences in different threads with no times SHALL give `not_recorded` with a reason. With `thread`, only threads holding both probes count, and none SHALL give `fail`.</statement>
+  <statement>For each probe, lookup SHALL return one row: `id`, `verdict` (`pass`, `fail` or `not_recorded`), `count` of matching entries, `first_ref`, `last_ref`, `threads`, and for an ordering probe the two first-occurrence refs compared (per thread when `order_scope` is `thread`). `pass` SHALL mean the count is within `min`/`max` (default min 1, no max) and the ordering, if any, holds; `fail` otherwise. A probe whose filter needs a dimension the format does not record (for example `tool` on Cursor results, or a role the format lacks) SHALL be `not_recorded` with the reason (FR-TRNS-0070), never `fail`; an ordering probe whose other probe has no match SHALL be `fail`. The result SHALL add a summary of totals by verdict. Rows SHALL NOT be cut; they SHALL be paged (FR-TRNS-0100), and `probe_summary` SHALL count every probe, not only the rows of the page. A row SHALL be `{id, verdict, count, first_ref?, last_ref?, threads, threads_more?, order?, reason?}` with `order {scope, self_ref?, other_ref?, per_thread?, per_thread_more?}`; `threads` SHALL list the first 5 threads with a match, in the order met, and `threads_more` the number of further ones; `per_thread` SHALL list at most 5 pairs, pairs that fail first, and `per_thread_more` the number of further pairs, the verdict being decided on every pair; rows under `probes` and the summary as `probe_summary {pass, fail, not_recorded}`. Verdicts SHALL be decided in the order not_recorded, count bounds, ordering. With `order_scope` `session`, ordering SHALL compare the earliest timed occurrences when both have one, else first occurrences in read order within one thread; first occurrences in different threads with no times SHALL give `not_recorded` with a reason. With `thread`, only threads holding both probes count, and none SHALL give `fail`.</statement>
   <rationale>A verdict per expectation with evidence refs is what a caller compares across runs; `not_recorded` keeps format gaps from reading as failures. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0098.AC1" ears="event" when="a probe with max 0 matches 2 entries" system="lookup" shall="return verdict fail with count 2 and both refs"/>
     <criteria id="FR-TRNS-0098.AC2" ears="event" when="probe A is before B and A first matches at main:40 while B first matches at main:90" system="lookup" shall="return pass with refs main:40 and main:90"/>
     <criteria id="FR-TRNS-0098.AC3" ears="event" when="a probe filters by role ask_user on a format that records no ask tool" system="lookup" shall="return verdict not_recorded with a reason"/>
     <criteria id="FR-TRNS-0098.AC4" ears="event" when="5 probes pass and 2 fail" system="lookup" shall="return summary pass 5, fail 2, not_recorded 0"/>
+    <criteria id="FR-TRNS-0098.AC5" ears="event" when="a probe matches in 8 threads" system="lookup" shall="list 5 threads and give threads_more 3"/>
+    <criteria id="FR-TRNS-0098.AC6" ears="event" when="an ordering probe with order_scope thread holds in 5 threads and fails in 2" system="lookup" shall="return verdict fail, list 5 pairs with the 2 failing pairs first and give per_thread_more 2"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/probe-sink.ts, probe-schemas.ts, lookup.ts.</implementationNotes>
+  <implementationNotes>Implemented: engine/probe-sink.ts, probe-schemas.ts, lookup.ts. engine/probe-sink.ts (`ROW_THREADS_LISTED` 5, `threads_more`, `per_thread_more`), output-types.ts.</implementationNotes>
 </req>
 
 ## Errors
@@ -1475,13 +1463,14 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
 | `invalid_level` | dig | yes |
 | `missing_query`, `invalid_regex`, `invalid_probe` | lookup | yes |
 
-Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 shape), never errors: `sqlite_unavailable`, `unknown_type`, `malformed_line`, `not_recorded`, `unlinked_thread`, `copied_history`, `twin_session_file`, `stale_refs`, `sidecar_unreadable`, `anomaly`, `budget_exceeded`. Errors SHALL take the form `<code>: <detail>`. `path_not_found` and `invalid_path` SHALL also cover `codex_root` and a lookup `probes` file, the detail naming the input. `invalid_parameter` SHALL also cover an unknown `sections` name, a malformed `path_classes` item, an unknown `role` value and more than 200 probes. A missing required input and a value of the wrong type SHALL be usage errors from input validation (FR-SHRD-0001).</statement>
+Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 shape), never errors: `sqlite_unavailable`, `unknown_type`, `malformed_line`, `not_recorded`, `unlinked_thread`, `copied_history`, `twin_session_file`, `stale_refs`, `sidecar_unreadable`, `anomaly`, `budget_exceeded`. Errors SHALL take the form `<code>: <detail>`. `path_not_found` and `invalid_path` SHALL also cover `codex_root` and a lookup `probes` file, the detail naming the input. `invalid_parameter` SHALL also cover an unknown `sections` name, a malformed `path_classes` item, an unknown `role` value, more than 200 probes a lookup `probes_offset` at or past the number of probes, and a lookup `probes_offset` given without probes. A missing required input and a value of the wrong type SHALL be usage errors from input validation (FR-SHRD-0001).</statement>
   <rationale>A missing optional source or an unknown record type must not cost the caller the rest of the session. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0099.AC1" ears="unwanted" if="dig is called with level summary" system="dig" shall="return invalid_level with help attached"/>
     <criteria id="FR-TRNS-0099.AC2" ears="unwanted" if="path does not exist" system="the transcript command" shall="return path_not_found without help"/>
+    <criteria id="FR-TRNS-0099.AC3" ears="unwanted" if="lookup is called with probes_offset and no probes" system="lookup" shall="return invalid_parameter"/>
   </acceptance>
-  <implementationNotes>Implemented: errors.ts, index.ts:checkInput, session/resolve.ts, engine/area.ts, engine/area-match.ts, probes.ts, types.ts:WarningCode.</implementationNotes>
+  <implementationNotes>Implemented: errors.ts, index.ts:checkInput, session/resolve.ts, engine/area.ts, engine/area-match.ts, probes.ts, types.ts:WarningCode. lookup.ts (`probes_offset` past the end).</implementationNotes>
 </req>
 
 ## Output Ceiling and Token Leaders
@@ -1491,11 +1480,11 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      ticketId="CTORNDGAIN-1333" classification="business"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0065, FR-TRNS-0071, FR-TRNS-0091, FR-TRNS-0096"
      implementation="Implemented">
   <title>No output over 28,000 bytes</title>
-  <statement>Every output of extract, dig, lookup and of each help topic SHALL be at or under 28,000 bytes of compact JSON, apart from the warnings a call cannot drop. A `budget_bytes` above 28000 SHALL be lowered to 28000 with a `budget_clamped` warning. extract, when its cut result is still over the budget, SHALL page whole units out and name, in `cut`, a call that shows each page: first whole sections when the call selected several (largest first, each reached by a call of that section alone), then thread rows (pages of thread aliases, `--sections threads --area <aliases>`), then per-thread maps inside diagnostics (pages of thread aliases), then a lone section left with narrower calls. No content SHALL be lost: following the calls named in `cut` SHALL reach every item the call would show without a budget. extract SHALL take `offset`: given, every list of aggregates and every list of measures in diagnostics shows at most `top_n` items from item `offset` on (page mode), the section carries `offset`, and while items follow, `cut` SHALL name the call of the next page. The item cut of a list (FR-TRNS-0071 steps 7 and 9) SHALL name the page call that continues after the items shown. A narrower call SHALL be a smaller `top_n` for a lone section (list sections in page mode, from `offset` 0 when the call gave none), or one call per half of the covered threads for a cut named by the current call; a call that shows what the current call shows, the first page of the same `top_n` included, SHALL never be named. A page call SHALL keep the call's area and, for list sections, its offset. lookup SHALL keep matches with snippets while they fit, then the refs of further matches in `more_refs`, then count the rest in `unshown`; lookup SHALL skip the first `offset` matches (default 0) and, while matches follow the shown ones, SHALL give `next_offset`, the offset of the call that continues. The help topic of schemas SHALL be split into `schemas` (extract), `schemas-diagnostics` (the diagnostics section) and `schemas-dig-lookup` so each stays under the ceiling; the default path class table and the probe rules SHALL be served by the help topics `path-classes` and `probes`, and the default help SHALL stay under 15,000 characters. A page call SHALL never name the call that names it.</statement>
+  <statement>Every output of extract, dig, lookup and of each help topic SHALL be at or under 28,000 bytes of compact JSON, apart from the warnings a call cannot drop. A `budget_bytes` above 28000 SHALL be lowered to 28000 with a `budget_clamped` warning. extract, when its cut result is still over the budget, SHALL page whole units out and name, in `cut`, a call that shows each page: first whole sections when the call selected several (largest first, each reached by a call of that section alone), then thread rows (pages of thread aliases, `--sections threads --area <aliases>`), then per-thread maps inside diagnostics (pages of thread aliases), then a lone section left with narrower calls. No content SHALL be lost: following the calls named in `cut` SHALL reach every item the call would show without a budget. extract SHALL take `offset`: given, every list of aggregates and every list of measures in diagnostics shows at most `top_n` items from item `offset` on (page mode), the section carries `offset`, and while items follow, `cut` SHALL name the call of the next page. The item cut of a list (FR-TRNS-0071 steps 7 and 9) SHALL name the page call that continues after the items shown. A narrower call SHALL be a smaller `top_n` for a lone section (list sections in page mode, from `offset` 0 when the call gave none), or one call per half of the covered threads for a cut named by the current call; a call that shows what the current call shows, the first page of the same `top_n` included, SHALL never be named. A page call SHALL keep the call's area and, for list sections, its offset. lookup SHALL keep matches with snippets while they fit, then the refs of further matches in `more_refs`, then count the rest in `unshown`; lookup SHALL skip the first `offset` matches (default 0) and, while at least one match is shown and matches follow the shown ones, SHALL give `next_offset`, the offset of the call that continues, always past the call's own `offset`; lookup SHALL keep at least one match shown (with its snippet or in `more_refs`) while the window holds any. lookup SHALL page the probe rows: a call SHALL return the rows from `probes_offset` (default 0) that fit about 9,000 bytes, at least one, with `probe_total` (the probes of the call) and, while rows follow, `probes_next_offset`, the `probes_offset` of the call that continues, always past the call's own; a `probes_offset` at or past `probe_total` SHALL return `invalid_parameter`. The help topic of schemas SHALL be split into `schemas` (extract), `schemas-diagnostics` (the diagnostics section) and `schemas-dig-lookup` so each stays under the ceiling; the default path class table and the probe rules SHALL be served by the help topics `path-classes` and `probes`, and the default help SHALL stay under 15,000 characters. A page call SHALL never name the call that names it.</statement>
   <rationale>User: every tool output stays at or under 28,000 characters by design; the harness moves a longer output to a file and the reader sees 2 KB. Bytes are never fewer than characters, so a byte ceiling holds the character rule. User: "We still don't cut, but instead we allow to paginate." Inferred: the paging order, the field names, `offset` page mode and the topic split.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0100.AC1" ears="event" when="extract runs with no options on a session of 98 threads whose cut result is 168 KB" system="extract" shall="return at most 28,000 bytes with overflowed true and cut entries naming the calls for the sections paged out"/>
@@ -1505,9 +1494,10 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
     <criteria id="FR-TRNS-0100.AC5" ears="unwanted" if="a lone selected section stays over the budget after its rows and per-thread maps are paged" system="extract" shall="drop that section and name narrower calls that show it between them"/>
     <criteria id="FR-TRNS-0100.AC6" ears="event" when="extract --sections aggregates --top-n 40 --offset 0 runs on a session of 150 read files" system="extract" shall="show 40 files and name the call with offset 40; following the next-page calls reaches all 150 files in 4 calls"/>
     <criteria id="FR-TRNS-0100.AC7" ears="event" when="lookup finds 70 matches with max_matches 20" system="lookup" shall="give next_offset 20; the calls with each next_offset return all 70 matches in 4 calls"/>
+    <criteria id="FR-TRNS-0100.AC8" ears="event" when="lookup runs 200 probes whose rows are over 9,000 bytes" system="lookup" shall="return the rows that fit, probe_total 200 and probes_next_offset; the calls with each probes_next_offset return all 200 rows"/>
+    <criteria id="FR-TRNS-0100.AC9" ears="unwanted" if="probes_offset is 200 on a call with 200 probes" system="lookup" shall="return invalid_parameter"/>
   </acceptance>
-  <implementationNotes>Implemented: engine/page.ts (narrower, pageCalls), engine/budget.ts (pageEntries, continuation), engine/overview-agg.ts and engine/diagnostics-shape.ts (page mode), extract.ts, dig.ts, engine/dig-emit.ts, lookup.ts (offset, next_offset), index.ts (schemas topics), help-content.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 8, AI-authored, pending approval): see CHANGES.md. Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
+  <implementationNotes>Implemented: engine/page.ts (narrower, pageCalls), engine/budget.ts (pageEntries, continuation), engine/overview-agg.ts and engine/diagnostics-shape.ts (page mode), extract.ts, dig.ts, engine/dig-emit.ts, lookup.ts (offset, next_offset), index.ts (schemas topics), help-content.ts. lookup.ts (`pageProbeRows`, `PROBE_ROOM`, `probes_offset`, `probe_total`, `probes_next_offset`; `next_offset` only when a match is shown).</implementationNotes>
 </req>
 
 ### FR-TRNS-0101 Token leaders and phases
@@ -1515,7 +1505,7 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      ticketId="CTORNDGAIN-1333" classification="business"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0061, FR-TRNS-0062, FR-TRNS-0068, FR-TRNS-0070, FR-TRNS-0085"
      implementation="Implemented">
   <title>Where the tokens went: main versus subagents, largest threads, phases</title>
@@ -1528,7 +1518,6 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
     <criteria id="FR-TRNS-0101.AC3" ears="event" when="agent is cursor" system="extract" shall="leave out token_split and phases"/>
   </acceptance>
   <implementationNotes>Implemented: engine/leaders.ts (phasesOf by prompt), engine/thread-data.ts (promptPhases), engine/analyzer.ts, engine/overview.ts, output-types.ts, schemas.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 8 group B, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0102 File scopes
@@ -1537,7 +1526,7 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      ticketId="CTORNDGAIN-1333" classification="business"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0063, FR-TRNS-0074, FR-TRNS-0080, FR-TRNS-0081, FR-TRNS-0085"
      implementation="Implemented">
   <title>File counts per scope next to the all-method totals</title>
@@ -1552,7 +1541,6 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
     <criteria id="FR-TRNS-0102.AC6" ears="event" when="a Bash command runs `cat a.md; wc -l b.md; echo x &gt;&gt; l.log; echo y &gt; w.txt`" system="extract" shall="give shell distinct_read 1 and distinct_written 1, and by_source `cat|head|tail` 1, `&gt;&gt;|tee -a` 1 and `&gt;` 1"/>
   </acceptance>
   <implementationNotes>Implemented: engine/aggregates.ts (scopeOf, groupOf, scoped), engine/file-scopes.ts, engine/collect.ts, engine/overview-agg.ts, engine/overview-stats.ts, engine/stats.ts (fetch_host, shell_host), engine/diag/delegation.ts (native cross-thread reads), dialects/codex-items.ts (parsed_cmd multiplicity), tables/codex.ts (nativeFormatTools), output-types.ts, schemas.ts, help-content.ts. Iteration 10: heuristics/shell.ts (via, countedShellOp, shellSourceOf), engine/aggregates.ts (shellSources), engine/overview-stats.ts (all_methods).</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0108 Highest repeat count below the threshold
@@ -1561,7 +1549,7 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0078"
      implementation="Implemented">
   <title>Highest identical-call count when no call repeats</title>
@@ -1581,7 +1569,7 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      ticketId="CTORNDGAIN-1333" classification="business"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0070, FR-TRNS-0073, FR-TRNS-0079"
      implementation="Implemented">
   <title>Fields a format lacks are absent and named</title>
@@ -1595,7 +1583,6 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
     <criteria id="FR-TRNS-0109.AC5" ears="event" when="a VS Code session has one MCP tool part that did not fail" system="extract" shall="give failure_signatures as an empty list, failures_recorded_for {tool_kinds [mcp], calls 1, failed 0}, and failure_runs named in diagnostics.not_recorded"/>
   </acceptance>
   <implementationNotes>Implemented: engine/diag/signatures.ts (turnItems), engine/diagnostics-shape.ts, engine/stats.ts (NOT_RECORDED_FIELDS), engine/overview.ts, tables/copilot.ts (subagentTurnsNotRecorded), dialects/copilot-vscode-facts.ts. Iteration 10: engine/recorded.ts (failureGaps), engine/diag/index.ts (failureCover), engine/overview-stats.ts.</implementationNotes>
-  <notes>Amended 2026-12-08 (iteration 10, AI-authored, pending approval): see CHANGES.md.</notes>
 </req>
 
 ### FR-TRNS-0110 Subagent link mechanism
@@ -1604,7 +1591,7 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0041, FR-TRNS-0050"
      implementation="Implemented">
   <title>How a subagent is linked to its parent, per format</title>
@@ -1622,7 +1609,7 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0061"
      implementation="Implemented">
   <title>User records that carry no tool result, per thread</title>
@@ -1640,7 +1627,7 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0063, FR-TRNS-0074"
      implementation="Implemented">
   <title>Count of tool calls with an empty input</title>
@@ -1658,7 +1645,7 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Could" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-TRNS-0002, FR-TRNS-0070"
      implementation="Implemented">
   <title>Header of a VS Code chat session</title>
@@ -1700,12 +1687,12 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      implementation="ToBeModified">
   <title>Large sessions processed line by line</title>
   <statement>The command SHALL read JSONL files line by line without loading a whole file into memory; the VS Code `.json` snapshot and replayed `.jsonl` (at most 3.1 MB per file seen [copilot S4 §10]) MAY be held whole. On a synthetic fixture shaped like the largest local Claude session (98 threads, 184 MB: 16.6 MB main plus 167.3 MB subagents [claude §13]), extract SHALL use at most 1.5 times the peak resident memory it uses on a 10-times-smaller fixture of the same shape. Absolute wall-time and memory limits SHALL be set from test-loop measurements on the CI runner and recorded in this unit before approval.</statement>
-  <rationale>A 145.0 MB subagent set exists (a local Claude session [claude §13]). Limits are set from measurement in the test loop, then shown to the user.</rationale>
+  <rationale>A 145.0 MB subagent set exists (a local Claude session [claude §13]). Limits are set from measurement in the test loop.</rationale>
   <acceptance>
     <criteria id="NFR-TRNS-0002.AC1" ears="event" when="extract runs on the synthetic 184 MB fixture and on its 18 MB counterpart" system="the transcript command" shall="peak at no more than 1.5 times the smaller run's resident memory"/>
   </acceptance>
-  <implementationNotes>ToBeModified: AC1 fails: extract RSS ratio 1.662, 1.677, 1.685, 1.702, 1.735 over five runs (latest recorded 1.693) against the 1.5 bound, kept as a known-red perf test; no absolute limits and no CI-runner measurement are recorded. Measured: peak live heap on the large fixture 24.75-25.37 MB (test bound 40 MB above idle and at most 2x the small fixture plus 16 MB), heap delta 2.9-3.8 MB; fixtures 16.7 MB / 3,524 lines and 181.4 MB / 30,611 lines, 98 files each; runner Apple M4, 10 cores, 24 GB RAM, macOS 27.2.1, Node v24.22.1. Files: session/line-reader.ts (64 KB chunks), dialects/copilot-vscode-replay.ts and copilot-vscode.ts (whole file, permitted), session/sidecars/persisted.ts, tests/perf/*.perf.ts.</implementationNotes>
-  <notes>Proposed re-statement for the user: on the 181 MB, 98-file synthetic fixture, extract SHALL keep its peak live heap at most 40 MB above idle and at most twice the 17 MB fixture's plus 16 MB; the RSS ratio SHALL be reported, not gated.</notes>
+  <implementationNotes>ToBeModified: AC1 fails: latest measurement (checks run 2026-12-08, single run): extract maxRSS ratio 2.28 (RSS 98.17 MB for the 18 MB run, 224 MB for the 184 MB run) against the 1.5 bound, kept as a known-red perf test. Other ratios of the same checks: probes 1.266, dig 1.181, lookup 1.319, rss-bare 1.241. No absolute limits and no CI-runner measurement are recorded. Files: session/line-reader.ts (64 KB chunks; a line over 64 MB is skipped, FR-TRNS-0037), dialects/copilot-vscode-replay.ts and copilot-vscode.ts (whole file, permitted), session/sidecars/persisted.ts, tests/perf/*.perf.ts. `tests/perf/probes.perf.ts` measures one probe page; the page walk is checked in an unmeasured pass, with ratio 1.246.</implementationNotes>
+  <notes>`tests/perf/dig-lookup.perf.ts` and `tests/perf/probes.perf.ts` also gate dig, lookup and probes at a maxRSS ratio of at most 1.5, beyond this extract-only unit. Proposed re-statement for the user: on the 181 MB, 98-file synthetic fixture, extract SHALL keep its peak live heap at most 40 MB above idle and at most twice the 17 MB fixture's plus 16 MB; the RSS ratio SHALL be reported, not gated.</notes>
 </req>
 
 ### NFR-TRNS-0003 Synthetic test fixtures
@@ -1741,9 +1728,9 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
 
 ## Open Questions
 
-None open for the user.
+None open.
 
-Settled by measurement in the test loop, then shown to the user: NFR-TRNS-0002 limits; Codex copy detection (turn_id vs `subagent_history_start_ordinal`); Cursor bubble-to-line key; Claude `queued_command` attachments as prompts (not counted now); Codex `cache_write_input_tokens` relation to `input_tokens`.
+Recorded from the test loop: NFR-TRNS-0002 limits; Codex copy detection (turn_id vs `subagent_history_start_ordinal`); Cursor bubble-to-line key; Claude `queued_command` attachments as prompts (not counted now); Codex `cache_write_input_tokens` relation to `input_tokens`.
 
 ## Traceability (intent → units)
 

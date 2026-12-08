@@ -113,7 +113,7 @@ describe("0065 soft target", () => {
   });
 });
 
-describe("0071 cut order, each step restored in reverse", () => {
+describe("FR-TRNS-0071 cut order, each step restored in reverse", () => {
   it("cuts never grow as the budget grows, and every step count 0..8 is reachable", () => {
     let last = 9;
     for (let b = 100; b < 20000; b += 25) {
@@ -125,7 +125,7 @@ describe("0071 cut order, each step restored in reverse", () => {
     for (let n = 0; n <= 8; n++) expect(budgetFor(n)).toBeGreaterThan(0);
   });
 
-  it("step 1: gap lists become gap_counts", () => {
+  it("FR-TRNS-0071 step 1: gap lists become gap_counts", () => {
     const r = run(budgetFor(1)).result;
     expect(r.gaps).toBeUndefined();
     expect(r.gap_counts).toEqual({ main: 4 });
@@ -135,14 +135,14 @@ describe("0071 cut order, each step restored in reverse", () => {
     expect(r.diagnostics!.ledger["main"]!.timeline).toBeDefined();
   });
 
-  it("step 2: ledger and instruction timelines become counts", () => {
+  it("FR-TRNS-0071 step 2: ledger and instruction timelines become counts", () => {
     const r = run(budgetFor(2)).result;
     expect(r.diagnostics!.ledger["main"]).toEqual({ events: 1 });
     expect(r.cut![1]!.removed).toMatch(/^ledger timelines/);
     expect(r.turns!["s0000000a"]).toBeDefined();
   });
 
-  it("step 3: subagent turn rows go, main rows stay, and the entry names an extract call with their aliases (0071.AC1, AC2)", () => {
+  it("FR-TRNS-0071 step 3: subagent turn rows go, main rows stay, and the entry names an extract call with their aliases (0071.AC1, AC2)", () => {
     const r = run(budgetFor(3)).result;
     expect(r.turns!["s0000000a"]).toBeUndefined();
     expect(r.turns!["main"]).toBeDefined();
@@ -152,7 +152,7 @@ describe("0071 cut order, each step restored in reverse", () => {
     expect(e.call).toEqual({ subcommand: "extract", area: "s0000000a", sections: "turns" });
   });
 
-  it("step 4: per-thread aggregates, per-thread output_chars and spawn rows go", () => {
+  it("FR-TRNS-0071 step 4: per-thread aggregates, per-thread output_chars and spawn rows go", () => {
     const r = run(budgetFor(4)).result;
     expect(r.aggregates!.threads).toBeUndefined();
     expect(r.threads![0]).toEqual({ alias: "main" });
@@ -161,7 +161,7 @@ describe("0071 cut order, each step restored in reverse", () => {
     expect(r.turns!["main"]).toBeDefined();
   });
 
-  it("step 4: the spawn rows entry names a strictly narrower call (top_n 1, or the first half of the rows by position when top_n is already 1)", () => {
+  it("FR-TRNS-0071 step 4: the spawn rows entry names a strictly narrower call (top_n 1, or the first half of the rows by position when top_n is already 1)", () => {
     const entry = (topN: number): CutEntry => {
       const out = fitToBudget({ builder: stub({}, topN), sections: ["diagnostics"], budgetBytes: 1500, warnings: [] });
       return out.result.cut!.find((c) => c.removed.startsWith("spawn rows"))!;
@@ -175,14 +175,14 @@ describe("0071 cut order, each step restored in reverse", () => {
     expect(b.call).not.toEqual({ subcommand: "extract", sections: "diagnostics" });
   });
 
-  it("step 5: main turn rows become turn_ranges", () => {
+  it("FR-TRNS-0071 step 5: main turn rows become turn_ranges", () => {
     const r = run(budgetFor(5)).result;
     expect(r.turns).toEqual({});
     expect(r.turn_ranges).toEqual({ main: [{ refs: "main:1-9", turns: 9 }] });
     expect(r.cut!.at(-1)!.call).toEqual({ subcommand: "extract", area: "main", sections: "turns" });
   });
 
-  it("step 5 with sections narrowed to turns: the cut entry still appears, so empty turns are explained", () => {
+  it("FR-TRNS-0071 step 5 with sections narrowed to turns: the cut entry still appears, so empty turns are explained", () => {
     let r = run(1_000_000, {}, ["turns"]).result;
     for (let b = 100; b < 20000 && r.turns!["main"]; b += 25) r = run(b, {}, ["turns"]).result;
     expect(r.turns).toEqual({});
@@ -194,14 +194,14 @@ describe("0071 cut order, each step restored in reverse", () => {
     expect(run(1_000_000, {}, ["turns"]).result).not.toHaveProperty("cut");
   });
 
-  it("step 6: refs become counts in aggregates and diagnostics", () => {
+  it("FR-TRNS-0071 step 6: refs become counts in aggregates and diagnostics", () => {
     const r = run(budgetFor(6)).result;
     expect(r.aggregates!.session).toEqual({ files: [pad(1000)], refs: "" });
     expect(r.diagnostics).not.toHaveProperty("refs");
     expect(r.cut!.slice(-2).map((c) => c.removed)).toEqual([expect.stringMatching(/^refs of aggregate/), expect.stringMatching(/^refs of diagnostics/)]);
   });
 
-  it("step 7: items beyond top_n are cut and counted", () => {
+  it("FR-TRNS-0071 step 7: items beyond top_n are cut and counted", () => {
     const r = run(budgetFor(7)).result;
     expect(r.aggregates!.session).toEqual({ files: [pad(0)], refs: "" });
     expect(r.cut!.at(-1)!.removed).toMatch(/^4 aggregate items after the 3 shown per list/);
@@ -210,7 +210,7 @@ describe("0071 cut order, each step restored in reverse", () => {
     expect(r.diagnostics!.compactions).toBeDefined();
   });
 
-  it("step 8: compaction lists become compaction_counts", () => {
+  it("FR-TRNS-0071 step 8: compaction lists become compaction_counts", () => {
     const r = fitToBudget({ builder: stub(), sections: undefined, budgetBytes: 10, warnings: [], page: false }).result;
     expect(r.diagnostics!.compactions).toBeUndefined();
     expect(r.diagnostics!.compaction_counts).toEqual({ main: 1 });

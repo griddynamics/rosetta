@@ -138,6 +138,8 @@ export interface CommandInput {
   max_matches?: number;
   /** extract: items skipped at the start of each top_n list; lookup: matches skipped (FR-TRNS-0100). */
   offset?: number;
+  /** lookup: probe rows skipped, to page a long probe list (FR-TRNS-0100). */
+  probes_offset?: number;
   /** dig: page of an entry that alone is over the budget (FR-TRNS-0091). */
   part?: number;
 }

@@ -41,7 +41,7 @@ transcript lookup claude /path/to/session.jsonl --probes /path/to/probes.json
 
 A probe is `{id, pattern, regex?, tool?, role?, area?, kind?, min?, max?, before? | after?, order_scope?}`. The verdict is `pass`, `fail` or `not_recorded`.
 
-Size: `extract` aims at 25000 bytes and `dig` at 32000 (`--budget-bytes`). Keep calls under about 30 KB: narrow with `--sections` and `--area`, and use `dig` for detail. When `extract` is over budget it lists each cut with the call that shows it.
+Size: `extract` aims at 25000 bytes and `dig` at 28000 (`--budget-bytes`). Every output is capped at 28,000 bytes: narrow with `--sections` and `--area`, and use `dig` for detail. When `extract` is over budget it lists each cut with the call that shows it.
 
 MCP: the same inputs as one object, for example `{"subcommand":"dig","agent":"claude","path":"/path/to/session.jsonl","area":"main:5-9","level":"full"}`. CLI flags are kebab-case.
 

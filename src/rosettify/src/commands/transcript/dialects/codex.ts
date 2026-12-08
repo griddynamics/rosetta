@@ -4,13 +4,14 @@
  * FR-TRNS-0012, 0015, 0016, 0017, 0042, 0050, 0051, 0066, 0068, 0073, 0080, 0082.
  */
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { readLines } from "../session/line-reader.js";
 import { codexTable } from "../tables/codex.js";
 import { continuationGivenMessage, overlapDiffersMessage } from "../errors.js";
 import { readJsonl } from "../session/jsonl.js";
 import type { Params, SessionFile, SessionFiles, Warnings } from "../types.js";
-import { type Head, assemble, headOf, orderFiles, hintOf, recordHash, scanStore, storeRootOf } from "./codex-store.js";
+import { type Head, assemble, headOf, orderFiles, hintOf, recordHash, scanStore, codexStoreOf, FALLBACK_DEPTH } from "./codex-store.js";
 import { isRec, str, type Rec } from "./codex-content.js";
 import { responseItem } from "./codex-calls.js";
 import { compacted, sessionMeta, taskEvent, turnContext, usage, worldState } from "./codex-events.js";
@@ -18,10 +19,21 @@ import { itemFacts } from "./codex-items.js";
 import { type CodexEntry, type Ctx, finish, newFact, privOf } from "./codex-state.js";
 import type { Dialect, EntryFacts } from "./types.js";
 
-async function discover(main: string, p: Params, w: Warnings): Promise<SessionFiles> {
-  const root = p.codex_root ?? storeRootOf(path, main);
-  const all = await scanStore(root);
+const realOf = (f: string): string => { try { return fs.realpathSync(f); } catch { return f; } };
+
+async function discover(given0: string, p: Params, w: Warnings): Promise<SessionFiles> {
+  // absolute paths on both sides, so a relative path or root does not count the same rollout twice
+  const main = path.resolve(given0);
+  const store = p.codex_root !== undefined ? path.resolve(p.codex_root) : codexStoreOf(path, main);
+  // no store and no codex_root: the rollout's own folder (a shallow walk below it), never an unbounded scan; a home or filesystem root folder is not walked below
+  const own = path.dirname(main);
+  const wide = own === os.homedir() || own === path.parse(own).root;
+  const all = await scanStore(store ?? own, store !== undefined ? Infinity : wide ? 0 : FALLBACK_DEPTH);
   let head = all.find((h) => h.path === main);
+  if (!head) {
+    const real = realOf(main);
+    head = all.find((h) => realOf(h.path) === real);
+  }
   if (!head) {
     let first: unknown;
     for await (const l of readLines(main)) { first = JSON.parse(l.text); break; }

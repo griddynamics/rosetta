@@ -247,7 +247,7 @@ describe("FR-TRNS-0070 not recorded versus empty", () => {
     expect(cursorLike).not.toHaveProperty("failure_signatures");
     expect(cursorLike.turn_failure_signatures?.map((s) => s.signature)).toEqual(["turn: e0", "turn: e1"]);
   });
-  it("repeat_max names the first call, count 1, below the threshold, only when no call repeats (0108)", () => {
+  it("FR-TRNS-0108 repeat_max names the first call, count 1, below the threshold, only when no call repeats (0108)", () => {
     const rep = (items: unknown[]) => ({ repeated: { total: items.length, items }, failureRuns: { total: 0, items: [] }, rewritten: { total: 0, items: [] },
       polling: { total: 0, calls: 0, items: [], byTool: {}, byThread: {} }, firstCall: { thread: "t", tool: "Read", pos: "3" } });
     const none = shape({ ...(diag([], false, 0) as object), repetition: rep([]) } as never);

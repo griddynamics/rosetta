@@ -15,7 +15,7 @@ describe("0078 repetition", () => {
     expect(rep.repeated.items[0]!.refs.map((x) => x.pos)).toEqual(["2", "4", "6", "8"]);
     expect(r.state.stats!.counts.repeatedCalls).toBe(1);
   });
-  it("no call repeats: the first call with an input is kept as the session's highest count of 1; a call with no input key is not (0108)", async () => {
+  it("FR-TRNS-0108 no call repeats: the first call with an input is kept as the session's highest count of 1; a call with no input key is not (0108)", async () => {
     const r = await runDiag([prompt(), call("n", "Glob", {}), result("n"), call("a", "Read", { inputKey: "a.ts" }), result("a"), call("b", "Read", { inputKey: "b.ts" }), result("b")]);
     const rep = r.state.diag!.repetition!;
     expect(rep.repeated.items).toEqual([]);

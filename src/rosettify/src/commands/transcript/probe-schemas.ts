@@ -23,7 +23,7 @@ export const probeOutputShapes: Record<"ProbeRow" | "ProbeOrder" | "ProbeSummary
   ProbeRow: {
     type: "object",
     properties: {
-      id: str, verdict, count: num, first_ref: str, last_ref: str, threads: strList, order: { $ref: "ProbeOrder" }, reason: str,
+      id: str, verdict, count: num, first_ref: str, last_ref: str, threads: strList, threads_more: num, order: { $ref: "ProbeOrder" }, reason: str,
     },
     required: ["id", "verdict", "count", "threads"],
   },
@@ -39,6 +39,7 @@ export const probeOutputShapes: Record<"ProbeRow" | "ProbeOrder" | "ProbeSummary
           required: ["thread", "self_ref", "other_ref", "holds"],
         },
       },
+      per_thread_more: num,
     },
     required: ["scope"],
   },

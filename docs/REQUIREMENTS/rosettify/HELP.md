@@ -48,7 +48,7 @@ If the subcommand does not match a registered command, the help delegate SHALL t
   <source>User</source>
   <ticketId>CTORNDGAIN-1333</ticketId>
   <priority>Must</priority>
-  <status>Draft</status>
+  <status>Approved</status>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: help with {subcommand: "plan"}. Then: returns {ok: true, result: {name, brief, description, schemas: {<TypeName>: <JSONSchema>, ...}, subcommands: [...], notes: [...]}} where every key equals the name of a named exported type. Given: the source. When: inspected. Then: every exposed schema is backed by a named exported type and no anonymous shape is exposed. Given: the serialized schemas dictionary is walked to any depth. Then: every array declares an `items` shape that references a named type entry, every nested object property references a named type entry, and no object or array-items shape lacks a named-type reference. Given: two subcommands that return a shape identical in structure and purpose. Then: the schemas dictionary contains a single shared entry for that type, reused by both, with no duplicate-purpose entries. Given: help with {subcommand: "nonexistent"}. Then: returns top-level help (same as FR-HELP-0001), ok: true, include_help: false.</criteria>

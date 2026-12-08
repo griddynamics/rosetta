@@ -152,7 +152,7 @@ describe("0087 instruction timeline", () => {
   });
 });
 
-describe("0088 outcome", () => {
+describe("FR-TRNS-0088 outcome", () => {
   const op = (id: string, kind: string, o: string, p: string, method = "native"): FakeRec => ({ type: "call", id, tool: kind, art: [art(o, p, method)] });
   it("an append (`>>`, `tee -a`) changes the file: a file changed only by appending is listed modified; a later write of a new path stays created (0088)", async () => {
     const r = await runDiag([prompt(), op("1", "Bash", "append", "log.txt", "shell-heuristic"), op("2", "Write", "write", "new.txt"), op("3", "Bash", "append", "new.txt", "shell-heuristic")]);

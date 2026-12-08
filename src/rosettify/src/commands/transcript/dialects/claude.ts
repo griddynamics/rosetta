@@ -39,15 +39,23 @@ async function firstOf(file: string): Promise<unknown> {
 async function discover(main: string, p: Params, w: Warnings): Promise<SessionFiles> {
   const sid = stem(main);
   const files: SessionFile[] = [{ index: 0, path: main, bytes: fs.statSync(main).size, thread: sid, kind: "main" }];
+  const skipped: string[] = [];
   const dir = path.join(path.dirname(main), sid, "subagents");
   let names: string[] = [];
   try {
     names = fs.readdirSync(dir).filter((n) => /^agent-.+\.jsonl$/.test(n)).sort();
   } catch { /* no subagents */ }
-  names.forEach((n, i) => {
+  for (const n of names) {
     const f = path.join(dir, n);
-    files.push({ index: i + 1, path: f, bytes: fs.statSync(f).size, thread: stem(f).slice("agent-".length), kind: "subagent" });
-  });
+    // a dangling symlink, a link or a folder is not a session file: skipped with a warning, never thrown
+    let st: fs.Stats | undefined;
+    try { st = fs.lstatSync(f); } catch { /* vanished */ }
+    if (!st?.isFile()) { skipped.push(f); continue; }
+    files.push({ index: files.length, path: f, bytes: st.size, thread: stem(f).slice("agent-".length), kind: "subagent" });
+  }
+  if (skipped.length > 0) {
+    w.add({ code: "anomaly", message: `${skipped.length} subagent entr${skipped.length === 1 ? "y is" : "ies are"} not a regular file and skipped: ${path.basename(skipped[0] as string)}`, key: "subagent-not-file", count: skipped.length });
+  }
   const heads = await Promise.all(files.map((f) => firstOf(f.path)));
   const metas = p.include_subagent_meta ? await readSubagentMetas(files.slice(1), w) : [];
   const threads: ThreadInfo[] = files.map((f, i) => {

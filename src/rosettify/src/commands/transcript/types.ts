@@ -166,6 +166,8 @@ export interface Params {
   max_matches: number;
   /** extract: given = page mode, each list shows top_n items from this one; lookup: matches skipped (FR-TRNS-0100). */
   offset?: number;
+  /** lookup: probe rows skipped, to page a long probe list (FR-TRNS-0100). */
+  probes_offset?: number;
   /** dig: 1-based page of an entry that alone is over the budget (FR-TRNS-0091). */
   part: number;
 }

@@ -118,6 +118,9 @@ export const unknownTypeMessage = (path: string, value: string): string =>
 export const malformedLineMessage = (firstLine: number): string =>
   `lines that are not valid JSON or are cut off were skipped; the first is line ${firstLine}`;
 
+export const oversizeLineMessage = (line: number, bytes: number, cap: number): string =>
+  `line ${line} is ${bytes} bytes, over the ${cap} byte line limit; it was skipped`;
+
 export const unlinkedThreadMessage = (): string =>
   "the spawning call of these threads could not be resolved; they are listed under main";
 

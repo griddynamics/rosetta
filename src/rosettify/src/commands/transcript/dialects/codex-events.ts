@@ -96,6 +96,12 @@ export function usage(c: Ctx, kind: "record" | "count"): void {
   let model = priv.model;
   if (kind === "record") {
     priv.tur = true;
+    // a record of another thread is copied history: kept as a copy, never counted as this thread's call (the old metrics kept thread_id == own id only)
+    const owner = str(c.p["thread_id"]);
+    if (owner !== undefined && owner !== c.st.nativeId) {
+      f.copied = { method: "heuristic", ownerless: true };
+      return;
+    }
     const id = str(c.p["response_id"]) ?? `r${c.e.pos}`;
     if (priv.seenResp.has(id)) return;
     priv.seenResp.add(id);

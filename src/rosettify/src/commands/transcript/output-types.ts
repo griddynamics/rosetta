@@ -848,6 +848,8 @@ export interface ProbeOrder {
   self_ref?: string;
   other_ref?: string;
   per_thread?: Array<{ thread: string; self_ref: string; other_ref: string; holds: boolean }>;
+  /** Pairs not listed (failing pairs are listed first); absent when all are listed. */
+  per_thread_more?: number;
 }
 
 export interface ProbeRow {
@@ -856,7 +858,9 @@ export interface ProbeRow {
   count: number;
   first_ref?: string;
   last_ref?: string;
+  /** The first threads with a match; `threads_more` counts the rest. */
   threads: string[];
+  threads_more?: number;
   order?: ProbeOrder;
   reason?: string;
 }
@@ -877,9 +881,14 @@ export interface LookupResult {
   /** The `offset` of the call that continues with the first match not shown (FR-TRNS-0100); absent when every match was shown. */
   next_offset?: number;
   missing?: string[];
-  /** One row per probe, never cut (FR-TRNS-0098). */
+  /** One row per probe, a page of them from `probes_offset` (FR-TRNS-0098, 0100). */
   probes?: ProbeRow[];
+  /** Verdict totals over every probe, not only the page shown. */
   probe_summary?: ProbeSummary;
+  /** Probes of the whole call. */
+  probe_total?: number;
+  /** The `probes_offset` of the call that continues with the first probe row not shown; absent when every row was shown. Always past the call's own `probes_offset`. */
+  probes_next_offset?: number;
   warnings: Warning[];
 }
 

@@ -5,8 +5,8 @@
  * (NFR-TRNS-0002 allows it: at most 3.1 MB per file seen).
  */
 import * as fs from "node:fs";
-import { malformedLineMessage } from "../errors.js";
-import { readLines } from "../session/line-reader.js";
+import { malformedLineMessage, oversizeLineMessage } from "../errors.js";
+import { MAX_LINE_BYTES, readLines } from "../session/line-reader.js";
 import type { Warnings } from "../types.js";
 import { type Rec, isRec } from "./copilot-shared.js";
 
@@ -45,7 +45,11 @@ function at(root: unknown, k: readonly Key[]): unknown {
 /** Log lines listed in the session header; the rest are counted. */
 export const LOG_LISTED = 50;
 
-const isPath = (k: unknown): k is Key[] => Array.isArray(k) && k.every((x) => typeof x === "string" || typeof x === "number");
+/** Path keys that would reach the prototype chain; a mutation naming one is skipped as malformed. */
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+const isPath = (k: unknown): k is Key[] =>
+  Array.isArray(k) && k.every((x) => typeof x === "number" || (typeof x === "string" && !UNSAFE_KEYS.has(x)));
 
 /** Applies one mutation; false when it does not fit the replayed session. */
 function apply(r: Replay, rec: Rec, where: Origin, w: Warnings): boolean {
@@ -86,7 +90,7 @@ function apply(r: Replay, rec: Rec, where: Origin, w: Warnings): boolean {
 }
 
 /** Replays a `.jsonl` log (up to byte `end` when given) or reads a `.json` snapshot. Never throws on bad content. */
-export async function replay(file: string, w: Warnings, end?: number): Promise<Replay> {
+export async function replay(file: string, w: Warnings, end?: number, maxLineBytes = MAX_LINE_BYTES): Promise<Replay> {
   const r: Replay = { origins: [], lines: 0, log: [], logKinds: {} };
   if (/\.json$/i.test(file)) {
     const text = await fs.promises.readFile(file, "utf8");
@@ -106,8 +110,12 @@ export async function replay(file: string, w: Warnings, end?: number): Promise<R
   }
   let bad = 0;
   let firstBad = 0;
-  for await (const l of readLines(file, end !== undefined ? { end } : {})) {
+  for await (const l of readLines(file, { maxLineBytes, ...(end !== undefined ? { end } : {}) })) {
     r.lines = l.line;
+    if (l.oversize !== undefined) {
+      w.add({ code: "malformed_line", message: oversizeLineMessage(l.line, l.oversize, maxLineBytes), key: "0", first_ref: String(l.line), count: 1 });
+      continue;
+    }
     if (l.text.trim() === "") continue;
     let rec: unknown;
     try { rec = JSON.parse(l.text); } catch {

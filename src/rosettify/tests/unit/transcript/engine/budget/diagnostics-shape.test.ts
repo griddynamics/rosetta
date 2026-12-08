@@ -75,7 +75,7 @@ describe("diagnostics lists with full detail", () => {
     expect(out.spawn_rows).toEqual([{ ref: "main:4", child: "s0a0a0a0a", prompt_words: 12, mode: "fork", first_call: { input: 5, cache_read: 9 }, rereads: { count: 2, first_ref: "s0a0a0a0a:8", refs: ["s0a0a0a0a:8"] } }]);
     expect(out.cross_thread_reads).toEqual([{ path: "README.md", threads: ["main", "s0a0a0a0a"], reads: 3, first_ref: "main:1", last_ref: "s0a0a0a0a:3", refs: ["main:1", "s0a0a0a0a:2", "s0a0a0a0a:3"], omitted: 0 }]);
   });
-  it("0086: ledger per thread with its timeline; a thread with no plan call has none", () => {
+  it("FR-TRNS-0086: ledger per thread with its timeline; a thread with no plan call has none", () => {
     expect(out.ledger).toEqual({ main: { created: 2, completed: 1, open_at_end: 1, timeline: [{ item: "a", status: "completed", ref: "main:8" }] } });
   });
   it("0087: instruction loads, duplicates, omitted loads and threads with no hook context", () => {
@@ -87,7 +87,7 @@ describe("diagnostics lists with full detail", () => {
     });
     expect(out.no_hook_context).toEqual(["s0a0a0a0a"]);
   });
-  it("0088: outcome files with methods and ref, omitted count", () => {
+  it("FR-TRNS-0088: outcome files with methods and ref, omitted count", () => {
     expect(out.outcome).toEqual({ files: [{ path: "src/a.ts", state: "modified", methods: ["native"], ref: "main:3" }], omitted: 2 });
   });
   it("0089: cache drops with both refs and the cause", () => {

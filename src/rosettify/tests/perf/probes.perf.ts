@@ -14,7 +14,8 @@ const HEAP_BOUND_MB = 32;
 const RSS_RATIO_MAX = 1.5;
 const mb = (n: number): number => Math.round((n / MB) * 100) / 100;
 
-function probesChild(file: string): ChildReport {
+/** `all` follows every probe page (rows summed); without it one page is read, the measured pass: repeated passes would raise the RSS this test bounds. */
+function probesChild(file: string, all = false): ChildReport {
   return runChild(
     `const { resolveParams } = await import(DIST + "commands/transcript/params.js");
      const { cmdLookup } = await import(DIST + "commands/transcript/lookup.js");
@@ -32,10 +33,24 @@ function probesChild(file: string): ChildReport {
      const p = resolveParams({ subcommand: "lookup", agent: "claude", path: args[0] }, "lookup");
      p.probes = probes;
      const t0 = Date.now();
-     const env = await cmdLookup(p);
-     const rows = env.ok ? env.result.probes : [];
-     return { extra: { ok: env.ok, ms: Date.now() - t0, rows: rows.length, counts: rows.reduce((a, r) => a + r.count, 0), resultBytes: env.ok ? JSON.stringify(env.result).length : 0 }, keep: [env] };`,
-    [file],
+     // probe rows page (FR-TRNS-0100): follow probes_next_offset until every row is read
+     let env = await cmdLookup(p);
+     const first = env;
+     let rowCount = 0, counts = 0, maxPage = 0, pages = 0;
+     for (;;) {
+       if (!env.ok) break;
+       const rs = env.result.probes ?? [];
+       rowCount += rs.length;
+       counts += rs.reduce((a, r) => a + r.count, 0);
+       maxPage = Math.max(maxPage, JSON.stringify(env.result).length);
+       pages += 1;
+       const next = env.result.probes_next_offset;
+       if (next === undefined || args[1] !== "all") break;
+       p.probes_offset = next;
+       env = await cmdLookup(p);
+     }
+     return { extra: { ok: first.ok, ms: Date.now() - t0, rows: rowCount, counts, pages, maxPage, total: first.ok ? first.result.probe_total : 0, resultBytes: maxPage }, keep: [first] };`,
+    all ? [file, "all"] : [file],
   );
 }
 
@@ -69,7 +84,18 @@ describe("lookup with 200 probes on large sessions, NFR-TRNS-0002", () => {
     );
     expect(rs["ok"]).toBe(true);
     expect(rl["ok"]).toBe(true);
-    expect(rl["rows"]).toBe(200);
+    expect(rs["total"]).toBe(200);
+    expect(rl["total"]).toBe(200);
+    expect(rs["maxPage"] as number).toBeLessThanOrEqual(28_000);
+    expect(rl["maxPage"] as number).toBeLessThanOrEqual(28_000);
+    // the pages together hold every probe row, each page within the ceiling (FR-TRNS-0100); RSS is not measured here
+    for (const f of [small.mainFile, large.mainFile]) {
+      const all = probesChild(f, true);
+      expect(all["ok"]).toBe(true);
+      expect(all["rows"]).toBe(200);
+      expect(all["pages"] as number).toBeGreaterThan(1);
+      expect(all["maxPage"] as number).toBeLessThanOrEqual(28_000);
+    }
     expect(ratio).toBeLessThanOrEqual(RSS_RATIO_MAX);
     expect(dLarge).toBeLessThanOrEqual(HEAP_BOUND_MB * MB);
   });

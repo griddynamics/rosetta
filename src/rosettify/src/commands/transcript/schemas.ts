@@ -311,7 +311,7 @@ const outputShapes: Record<(typeof OUTPUT_TYPE_NAMES)[number], Schema> = {
   Omission: obj({ type: str, path: str, count: num }, ["type", "path", "count"]),
   LookupResult: obj(
     {
-      total: num, matches: arr(ref("LookupMatch")), more_refs: arr(str), unshown: num, next_offset: num, missing: arr(str), probes: arr(ref("ProbeRow")), probe_summary: ref("ProbeSummary"),
+      total: num, matches: arr(ref("LookupMatch")), more_refs: arr(str), unshown: num, next_offset: num, missing: arr(str), probes: arr(ref("ProbeRow")), probe_summary: ref("ProbeSummary"), probe_total: num, probes_next_offset: num,
       warnings: arr(ref("Warning")),
     },
     ["total", "matches", "warnings"],

@@ -43,7 +43,7 @@ describe("0084 interventions", () => {
   });
 });
 
-describe("0086 ledger", () => {
+describe("FR-TRNS-0086 ledger", () => {
   it("AC1: the last TodoWrite lists 5 items, 3 completed -> 5 items, 3 completed, 2 open; stats follow", async () => {
     const r = await runDiag([prompt(), plan("1", [["a", "pending"], ["b", "pending"], ["c", "pending"], ["d", "pending"], ["e", "pending"]]),
       plan("2", [["a", "completed"], ["b", "completed"], ["c", "completed"], ["d", "in_progress"], ["e", "pending"]])]);

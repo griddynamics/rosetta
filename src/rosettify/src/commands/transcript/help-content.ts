@@ -46,6 +46,7 @@ export const PARAM_DESCRIPTIONS: Record<TranscriptField, string> = {
   role: "lookup: entry role (prompt, injected, model_call, tool_call, tool_result, message, hook, compaction, spawn, metadata), event role (interrupt, rejected_call, mid_turn_message, failed_call, skill_load) or call role (wait, sleep, status, ask_user, plan)",
   probes: "lookup: probes checked in one pass (count = matching entries, one per entry), a JSON file path or inline JSON list (max 200); query then optional. Probe: {id, pattern, regex?, tool?, role?, area?, kind?, min?, max?, before? | after?, order_scope?}",
   max_matches: "lookup: most matches returned",
+  probes_offset: "lookup: probe rows skipped",
   offset: "extract: items skipped at the start of each top_n list; lookup: matches skipped. A cut entry or next_offset names the value that continues",
   part: "dig: page of an entry over the budget; next_part names the next page (keep the other options)",
 };
@@ -98,7 +99,7 @@ const PATH_CLASSES_EXAMPLE = [
 
 /** Hard size directives (FR-TRNS-0100): every output is at or under 28,000 bytes by design; the harness moves a longer one to a file. */
 export const SIZE_DIRECTIVES = [
-  "MUST keep each call's output at or under 28,000 characters: the harness moves a longer output to a file and the reader sees only 2 KB. Every output is built to stay under it: nothing is lost, it pages: extract names in each `cut` entry the call that shows its page (`--offset` continues long lists), dig continues through `next` (+ `--part` when one entry is too big), lookup through `next_offset`.",
+  "MUST keep each call's output at or under 28,000 characters: the harness moves a longer output to a file (the reader sees 2 KB). Every output is built to stay under it: nothing is lost, it pages: extract names in each `cut` entry the call that shows its page (`--offset` continues long lists), dig continues through `next` (+ `--part` when one entry is too big), lookup through `next_offset` (probe rows: `probes_next_offset`).",
   "NEVER redirect, pipe, slice or save output to get around the size; follow the cut calls, or narrow: --sections, --area, --top-n. budget_bytes above 28000 is lowered to it.",
 ];
 
@@ -115,27 +116,27 @@ export const FIRST_CALL_RECIPE = [
 /** What a field means and its unit: the schemas topic has the shapes, not the meaning. */
 export const FIELD_NOTES = [
   "units: input, cache_read, cache_write, output, reasoning, peak_context.tokens, first_call and context_jumps.increase are in tokens; _s is seconds (0.1 s), _ms milliseconds; thread steps: longest (exact ms, refs), backward count",
-  "token totals (stats.token_split, diagnostics.phases) = input + cache_read + cache_write + output (reasoning is inside output); token_split: all-thread total, main and subagents totals and shares, largest thread, top 3 subagents; phases: one row per main prompt (phase 0 = before the first) = its own calls plus every subagent spawned or created in it (descendants included), with share of the all-thread total",
-  "no_hook_context (diagnostics) lists the threads with no hook-injected context recorded; the thread row field hook_context says the same per thread; both are absent when the format records none",
-  "a list or count the format does not record is absent and named in a not_recorded warning (also facts no record holds, e.g. context_window_limit); an empty list or 0 means recorded and none; stats.interventions: every recorded kind, 0 if none; MUST answer `not recorded` (never 0 or none) for a field a not_recorded warning or field names; failures_recorded_for: kinds with recorded failures, calls, failed; other absent fields were cut or paged (cut)",
-  "advisor_tokens (thread rows, stats; Claude, when the advisor tool ran): the advisor model's calls and tokens; not in tokens, peak_context, context_jumps or cache_drops; the advisor call counts as a tool call",
-  "event_refs (diagnostics): count, first_ref, last_ref per event kind (interrupt, rejected_call, mid_turn_message, failed_call, skill_load, spawn), never cut; all refs of a kind: step 5 of first_call (spawn: --role spawn_call)",
+  "token totals (stats.token_split, diagnostics.phases) = input + cache_read + cache_write + output (reasoning is inside output); token_split: all-thread total, main and subagent totals and shares, largest thread, top 3 subagents; phases: one row per main prompt (phase 0 = before it) = its own calls plus every subagent spawned in it (descendants included), with its share",
+  "no_hook_context (diagnostics) lists the threads with no hook-injected context recorded (thread row hook_context: the same per thread); both absent when the format records none",
+  "a list or count the format does not record is absent and named in a not_recorded warning (also facts no record holds, e.g. context_window_limit); empty or 0 means recorded, none; stats.interventions: every recorded kind, 0 if none; MUST answer `not recorded` (never 0 or none) for a field a not_recorded warning or field names; failures_recorded_for: kinds with recorded failures, calls, failed; other absent fields were cut or paged (cut)",
+  "advisor_tokens (thread rows, stats; Claude, when the advisor tool ran): the advisor model's calls and tokens; not in tokens, peak_context, context_jumps or cache_drops; the advisor call is a tool call",
+  "event_refs (diagnostics): count, first_ref, last_ref per event kind (interrupt, rejected_call, mid_turn_message, failed_call, skill_load, spawn), never cut; all refs of a kind: first_call step 5 (spawn: --role spawn_call)",
   "refs read <alias>:<position>; position = file line, except codex (record ordinal) and VS Code (request index): dig entries and lookup matches then add file_line `<file>:L<line>`. Codex role prompt = the UserMessage items (mid-turn ones too); a codex turn starts at task_started",
-  "failure_signatures: one per failed call, signature = `<tool>: <first non-empty error line>` masked (digits #, paths <path>, ids <id>), hash = sha1 of it, first 8 hex; distinct signatures = list length + omitted_items.failure_signatures; turn_failure_signatures: turn-end errors, not call failures; repeat_max: no call repeats, first call at count 1; instructions loads_total = native loads, shell reads in shell_reads",
-  "files: files read or file-read events = stats.file_scopes.native (agent tools; Codex parsed_cmd, FileChange); format, patch, shell scopes apart; shell = file operands of read verbs, `>`, tee, `sed -i` (per verb: shell.by_source, appends there only); all_methods mixes all; lists aggregates.file_scopes <scope>:read|written|deleted; facets fetch_host, shell_host",
-  "candidates (aggregates; stats.candidates; facet method regex-heuristic): regex guesses over strings of tool calls and results (paths, URLs, search queries); never in any exact count",
-  "output chars by class (diagnostics output_by_class, output_by_tool = per tool then class; thread output_chars): a call is classed by its explicit path field, a skill load by its skill, else the path tokens of its command; `mixed` = paths of several classes; `opaque` (images, encrypted results) is counted apart and in no class; codex items: output_item_layer. Class tables: help topic path-classes",
+  "failure_signatures: one per failed call, signature = `<tool>: <first non-empty error line>` masked (digits #, paths <path>, ids <id>), hash = first 8 hex of its sha1; distinct = list length + omitted_items.failure_signatures; turn_failure_signatures: turn-end errors, not call failures; repeat_max: no call repeats, first call at count 1; instructions loads_total = native loads, shell reads in shell_reads",
+  "files: files read or file-read events = stats.file_scopes.native (agent tools; Codex parsed_cmd, FileChange); format, patch, shell apart; shell = file operands of read verbs, `>`, tee, `sed -i` (per verb: shell.by_source, appends there only); all_methods mixes all; lists aggregates.file_scopes <scope>:read|written|deleted; facets fetch_host, shell_host",
+  "candidates (aggregates; stats.candidates; facet method regex-heuristic): regex guesses over strings of tool calls and results (paths, URLs, queries); never in exact counts",
+  "output chars by class (diagnostics output_by_class, output_by_tool = tool then class; thread output_chars): a call is classed by its explicit path field, a skill load by its skill, else by the path tokens of its command; `mixed` = paths of several classes; `opaque` (images, encrypted results) is counted apart and in no class; codex items: output_item_layer. Class tables: help topic path-classes",
 ];
 
 export const transcriptNotes: string[] = [
   "CLI flags are kebab-case (--budget-bytes); snake_case (--budget_bytes) is accepted too",
   "path is the session's main file; a subagent file is refused with the main file named; agent must match the file format",
   "values from session files are returned as recorded; values over the large-field limits are replaced by a descriptor or truncated",
-  "extract cuts in a fixed order (gap lists, timelines, subagent turn rows, per-thread detail, main turn rows, refs, items beyond top_n, compaction lists, diagnostics list length) and lists each cut with the call that shows it; still over budget, it pages (directives) and sets overflowed",
+  "extract cuts in a fixed order (gap lists, timelines, subagent turn rows, per-thread detail, main turn rows, refs, items beyond top_n, compaction lists, diagnostics list length), listing each cut with the call that shows it; still over budget, it pages and sets overflowed",
   "lookup skips record types that only repeat an entry (Claude queue-operation, api-request-blob); tool and role also narrow a plain lookup; a tool result belongs to the call it answers",
-  "a regex (regex true, also in a probe) runs as written: avoid nested repetition such as (a+)+; options may come before or after the query; quote a multi-word query",
-  "probes check caller rules in one pass (verdict pass, fail or not_recorded per probe): help topic probes",
-  "only transcript files are read by default (include_* switches add sources); non-fatal problems come back once each in warnings",
+  "a regex (regex true, also in a probe) runs as written: nested repetition such as (a+)+ can backtrack catastrophically, avoid it; options may precede or follow the query; quote a multi-word query",
+  "probes check caller rules in one pass: help topic probes",
+  "only transcript files are read by default (include_* switches add sources); non-fatal problems return once each in warnings",
 ];
 
 export const transcriptHelpContent = {

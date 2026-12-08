@@ -72,14 +72,14 @@ describe("every subcommand on every agent and store (FR-TRNS-0001.AC1, FR-TRNS-0
       expect(dg.status, s.label).toBe(0);
       expect((dg.json?.["entries"] as unknown[]).length, s.label).toBeGreaterThan(0);
     }
-  });
+  }, 60_000); // spawns CLI processes: bounded per test
 
   it("no output carries a cost or price key (FR-TRNS-0067.AC1)", () => {
     for (const s of sessions) {
       const out = cli(["extract", s.agent, s.path]).stdout;
       expect(/"[A-Za-z_]*(cost|price|usd|dollar)[A-Za-z_]*"\s*:/i.test(out), s.label).toBe(false);
     }
-  });
+  }, 60_000); // spawns CLI processes: bounded per test
 });
 
 describe("help (FR-TRNS-0003.AC3, FR-TRNS-0001.AC1)", () => {
@@ -109,7 +109,7 @@ describe("help (FR-TRNS-0003.AC3, FR-TRNS-0001.AC1)", () => {
       expect(i.default.length).toBeGreaterThan(0);
       expect(i.description.length).toBeGreaterThan(0);
     }
-  });
+  }, 60_000); // spawns CLI processes: bounded per test
 });
 
 describe("help examples run as written (FR-TRNS-0003.AC3)", () => {
@@ -384,5 +384,5 @@ describe("read-only on the built binary (NFR-TRNS-0001.AC1)", () => {
       cli(["lookup", s.agent, s.path, MARKER, ...flags]);
       expect(snap(root), s.label).toBe(before);
     }
-  });
+  }, 60_000); // spawns CLI processes: bounded per test
 });

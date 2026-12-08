@@ -176,12 +176,21 @@ describe("Claude session through the delegate", () => {
     const rest = await call<LookupResult>({ subcommand: "lookup", agent: "claude", path: s.main, query: "needle", max_matches: 2000, offset: r.next_offset });
     expect(rest.matches[0]!.ref).not.toBe(r.matches[0]!.ref);
     expect(bytes(rest)).toBeLessThanOrEqual(28_000);
-    // probe rows are never cut: snippets give way to refs so the whole output still fits
+    // probe rows are paged (FR-TRNS-0100): every page fits, and the pages together reach all 150 rows
     const probes = Array.from({ length: 150 }, (_, i) => ({ id: `probe-number-${i}-with-a-long-name`, pattern: `needle ${"w".repeat(60)} ${i}`, tool: "Bash" }));
     const withProbes = await call<LookupResult>({ subcommand: "lookup", agent: "claude", path: s.main, query: "needle", max_matches: 2000, probes });
-    expect(withProbes.probes).toHaveLength(150);
+    expect(withProbes.probe_total).toBe(150);
     expect(bytes(withProbes)).toBeLessThanOrEqual(28_000);
     expect(withProbes.matches.length + withProbes.more_refs!.length + (withProbes.unshown ?? 0)).toBe(800);
+    const ids = new Set(withProbes.probes!.map((x) => x.id));
+    for (let next = withProbes.probes_next_offset; next !== undefined;) {
+      const page = await call<LookupResult>({ subcommand: "lookup", agent: "claude", path: s.main, query: "needle", max_matches: 2000, probes, probes_offset: next });
+      expect(bytes(page)).toBeLessThanOrEqual(28_000);
+      for (const x of page.probes!) ids.add(x.id);
+      expect(page.probes_next_offset === undefined || page.probes_next_offset > next).toBe(true);
+      next = page.probes_next_offset;
+    }
+    expect(ids.size).toBe(150);
   });
 });
 

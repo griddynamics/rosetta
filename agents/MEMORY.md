@@ -96,13 +96,13 @@ Stopping a test/improve loop below its agreed exit (95%) because of own context 
 Agents read/write/fetch through arbitrary scripts (python -c, node, heredocs, xargs, custom CLIs). Verb-based shell parsing misses most of them. Always add a generic regex sweep over every string field (inputs, script bodies, outputs) for path-like and URL-like tokens, labelled as candidates with their method, alongside exact sources.
 
 ### When Agents Break A Usage Rule In Trials, Tighten The Instruction With MUST/ALWAYS/NEVER [ACTIVE]
-Trial agents repeatedly worked around the 30 KB output rule; the skill and help kept soft wording. A rule that agents break in observed runs must be restated as a hard directive (MUST/NEVER, the exact command form, the consequence) at the place they act, then re-tested.
+Trial agents repeatedly worked around the ~30,000-char harness spill rule (keep calls ≤28,000); the skill and help kept soft wording. A rule that agents break in observed runs must be restated as a hard directive (MUST/NEVER, the exact command form, the consequence) at the place they act, then re-tested.
 
 ### Approval Lives In Status Fields Only — Never Write It Into Rationale Or Notes [ACTIVE]
-Requirement units carry `status`/`approved_by`; approval or review-history text in `rationale`/`notes` duplicates them and is change narrative (CHANGES.md is the only change log). Failure: wrote "approved by the user with batch 2" into a rationale.
+Requirement units carry `status`/`approved_by`; approval or review-history text in `rationale`/`notes` duplicates them and is change narrative (CHANGES.md is the only change log).
 
 ### A Terse Request Names A Capability, Not Its Purpose — Ask Purpose Before Shaping Options [ACTIVE]
-When a request is one line ("add a command to analyze X"), do not derive its purpose, consumer, or shape from a nearby repo artifact (e.g. existing scripts) and build option menus on that guess. First ask what it is for and who consumes it; use discovered artifacts only as context. Failure: framed a rosettify session-analysis command as a port of optimize-harness scripts; the user wanted an AI-facing session reader with extract/dig levels.
+When a request is one line ("add a command to analyze X"), do not derive its purpose, consumer, or shape from a nearby repo artifact (e.g. existing scripts) and build option menus on that guess. First ask what it is for and who consumes it; use discovered artifacts only as context.
 
 ### NEVER Run git stash / stash pop Without Explicit User Permission [ACTIVE]
 `git stash pop` on a pre-existing stash is irreversible and destroys in-progress user work. To check whether failures are pre-existing, read existing output or use `git diff HEAD` — never touch git state. Any git operation that modifies history, stash, or working tree is a dangerous action requiring explicit user approval first.

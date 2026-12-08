@@ -3,10 +3,10 @@
  * ones, and records the file's line count. FR-TRNS-0037 (malformed_line once per file, incomplete
  * last line skipped and counted there), FR-TRNS-0060 (lines per file).
  */
-import { malformedLineMessage } from "../errors.js";
+import { malformedLineMessage, oversizeLineMessage } from "../errors.js";
 import type { RawEntry } from "../dialects/types.js";
 import type { SessionFile, Warnings } from "../types.js";
-import { readLines } from "./line-reader.js";
+import { MAX_LINE_BYTES, readLines } from "./line-reader.js";
 
 export interface JsonlOptions {
   /** Position of a record; default is the 1-based line number. */
@@ -15,17 +15,25 @@ export interface JsonlOptions {
   ref?: (line: number) => string;
   /** Thread of every record of the file. Default: `f.thread`. */
   thread?: string;
+  /** Line cap in bytes; default MAX_LINE_BYTES. */
+  maxLineBytes?: number;
 }
 
 export async function* readJsonl(f: SessionFile, w: Warnings, opts: JsonlOptions = {}): AsyncGenerator<RawEntry> {
   const thread = opts.thread ?? f.thread;
   let lines = 0;
+  const cap = opts.maxLineBytes ?? MAX_LINE_BYTES;
   for await (const l of readLines(f.path, {
+    maxLineBytes: cap,
     ...(f.window?.start !== undefined ? { start: f.window.start } : {}),
     ...(f.window?.end !== undefined ? { end: f.window.end } : {}),
     ...(f.window?.startLine !== undefined ? { startLine: f.window.startLine } : {}),
   })) {
     lines = l.line;
+    if (l.oversize !== undefined) {
+      w.add({ code: "malformed_line", message: oversizeLineMessage(l.line, l.oversize, cap), key: String(f.index), first_ref: opts.ref?.(l.line) ?? String(l.line), count: 1 });
+      continue;
+    }
     if (l.text.trim() === "") continue;
     let record: unknown;
     try {

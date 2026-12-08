@@ -20,7 +20,7 @@ import { WarningSink } from "./engine/warnings.js";
 import { EntryDescriber, acceptsEntry, needsCalls } from "./engine/entry-filter.js";
 import { ProbeSink } from "./engine/probe-sink.js";
 import { TranscriptError } from "./errors.js";
-import type { LookupMatch, LookupResult } from "./output-types.js";
+import type { LookupMatch, LookupResult, ProbeRow } from "./output-types.js";
 import { openSession } from "./session/files.js";
 import type { Params } from "./types.js";
 import { OUTPUT_CEILING, measure } from "./engine/page.js";
@@ -28,6 +28,21 @@ import { OUTPUT_CEILING, measure } from "./engine/page.js";
 /** Bytes of matches with snippets, then of refs-only matches, so the whole result stays under the output ceiling. */
 const SNIPPET_ROOM = OUTPUT_CEILING - 8_000;
 const REF_ROOM = 5_000;
+/** Bytes of probe rows in one call; the rows after them are reached with `probes_offset` (FR-TRNS-0100). */
+const PROBE_ROOM = 9_000;
+
+/** The rows from `from` that fit `room` bytes, at least one so a page always advances; the offset that continues, when rows are left. */
+export function pageProbeRows(rows: readonly ProbeRow[], from: number, room: number): { page: ProbeRow[]; next?: number } {
+  const page: ProbeRow[] = [];
+  let bytes = 0;
+  for (let i = from; i < rows.length; i++) {
+    const n = measure(rows[i]) + 1;
+    if (page.length > 0 && bytes + n > room) return { page, next: i };
+    page.push(rows[i] as ProbeRow);
+    bytes += n;
+  }
+  return { page };
+}
 
 export async function cmdLookup(p: Params): Promise<RunEnvelope<LookupResult>> {
   const s = await openSession(p);
@@ -46,6 +61,9 @@ export async function cmdLookup(p: Params): Promise<RunEnvelope<LookupResult>> {
   const echoes = new Set(table.echoTypes ?? []);
   const filters = { kind: p.kind, tool: p.tool, role: p.role };
   const probes = p.probes ?? [];
+  if (p.probes_offset !== undefined && probes.length === 0) {
+    return new TranscriptError("invalid_parameter", "probes_offset needs probes").toEnvelope();
+  }
   const describer = new EntryDescriber(table, needsCalls(filters) || probes.some((x) => needsCalls(x)));
   const probeSink = probes.length > 0
     ? new ProbeSink(probes, table, makeWalker(table, p), { hasArea: matcher !== undefined, inArea })
@@ -105,6 +123,11 @@ export async function cmdLookup(p: Params): Promise<RunEnvelope<LookupResult>> {
   if (reversed) return reversed.toEnvelope();
   const missing = matcher?.missing() ?? [];
   const rows = probeSink?.rows();
+  const probeFrom = p.probes_offset ?? 0;
+  if (rows && probeFrom >= rows.probes.length) {
+    return new TranscriptError("invalid_parameter", `probes_offset ${probeFrom} is past the ${rows.probes.length} probes`).toEnvelope();
+  }
+  const probePage = rows ? pageProbeRows(rows.probes, probeFrom, PROBE_ROOM) : undefined;
   const result = (): LookupResult => {
     const shown = matches.length + moreRefs.length;
     const after = Math.max(0, total - offset);
@@ -112,15 +135,20 @@ export async function cmdLookup(p: Params): Promise<RunEnvelope<LookupResult>> {
     return {
       total, matches, ...(moreRefs.length > 0 ? { more_refs: moreRefs } : {}),
       ...(shown < window ? { unshown: window - shown } : {}),
-      // every match past the shown ones is reached by the same call with this offset
-      ...(shown < after ? { next_offset: offset + shown } : {}),
+      // every match past the shown ones is reached by the same call with this offset; never the offset of this call (no loop)
+      ...(shown < after && shown > 0 ? { next_offset: offset + shown } : {}),
       ...(missing.length > 0 ? { missing } : {}),
-      ...(rows ? { probes: rows.probes, probe_summary: rows.summary } : {}), warnings: warnings.list(),
+      ...(rows && probePage ? {
+        probes: probePage.page, probe_summary: rows.summary, probe_total: rows.probes.length,
+        ...(probePage.next !== undefined ? { probes_next_offset: probePage.next } : {}),
+      } : {}),
+      warnings: warnings.list(),
     };
   };
-  // probe rows and warnings are never cut: snippets give way to refs, then refs to the unshown count (FR-TRNS-0100)
+  // warnings are never cut and probe rows are paged above: snippets give way to refs, then refs to the unshown count,
+  // but one match stays shown so `next_offset` always moves forward (FR-TRNS-0100)
   let out = result();
-  while (measure(out) > OUTPUT_CEILING && (matches.length > 0 || moreRefs.length > 0)) {
+  while (measure(out) > OUTPUT_CEILING && matches.length + moreRefs.length > 1) {
     if (matches.length > 0) moreRefs.unshift(matches.pop()!.ref);
     else moreRefs.pop();
     out = result();

@@ -11,7 +11,7 @@ Requirements for rosettify npm package: a unified tool runner for Rosetta with d
 | [ARCH.md](ARCH.md) | Architecture | Approved |
 | [PLAN.md](PLAN.md) | Plan command | Approved |
 | [SPECS.md](SPECS.md) | Specs command | Approved |
-| [TRANSCRIPT.md](TRANSCRIPT.md) | Transcript command | Approved; FR-TRNS-0003, 0052, 0059, 0063, 0065, 0066, 0068, 0069, 0070, 0074, 0075, 0076, 0077, 0078, 0079, 0080, 0081, 0085, 0086, 0087, 0089, 0091, 0100, 0101, 0102, 0108, 0109, 0110, 0111, 0112, 0113 Draft (2026-12-08) |
+| [TRANSCRIPT.md](TRANSCRIPT.md) | Transcript command | Approved |
 | [HELP.md](HELP.md) | Help command | Approved |
 | [CLI.md](CLI.md) | CLI frontend | Approved |
 | [MCP.md](MCP.md) | MCP frontend | Approved |

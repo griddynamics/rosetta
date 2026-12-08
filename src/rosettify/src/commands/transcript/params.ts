@@ -55,6 +55,7 @@ export const TRANSCRIPT_PARAMS = [
   { field: "probes", type: "probe-list", subcommands: ["lookup"], cli: { flag: "--probes <path|json>" } }, // 0097
   { field: "max_matches", type: "integer", subcommands: ["lookup"], default: 50, cli: { flag: "--max-matches <n>" } }, // 0096
   { field: "offset", type: "integer", subcommands: ["extract", "lookup"], min0: true, cli: { flag: "--offset <n>" } }, // 0100
+  { field: "probes_offset", type: "integer", subcommands: ["lookup"], min0: true, cli: { flag: "--probes-offset <n>" } }, // 0100
   { field: "part", type: "integer", subcommands: ["dig"], default: 1, cli: { flag: "--part <n>" } }, // 0091
 ] as const satisfies readonly ParamRow[];
 
