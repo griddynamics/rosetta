@@ -67,6 +67,7 @@ def load(runs=RUNS, report=None):
     rows, warnings = [], []
     paths = [(report, Path("small-storage-conditions/claude-code/rosetta-flow"))] if report else [
         (rep, rep.parent.relative_to(runs)) for rep in sorted(runs.glob("*/*/*/report.md"))
+        if "-attempt-" not in rep.parent.name
     ]
     for rep, rel in paths:
         d = front_matter(rep.read_text())
@@ -157,7 +158,7 @@ def main():
     ap.add_argument("--out", type=Path, help="also write the Markdown summary to this file")
     ap.add_argument("--csv", type=Path, help="also write one CSV row per run")
     ap.add_argument("--runs", type=Path, default=RUNS, help="directory containing <task>/<runner>/<method>/report.md")
-    ap.add_argument("--scc06-report", type=Path, help="publish a single archived S-CC-06 report")
+    ap.add_argument("--scc06-report", type=Path, help="publish one S-CC-06 report, returning an error after writing if required fields are missing")
     args = ap.parse_args()
     rows, warnings = load(args.runs, args.scc06_report)
     if not rows:
@@ -179,6 +180,8 @@ def main():
             w = csv.DictWriter(f, fieldnames=keys)
             w.writeheader()
             w.writerows(rows)
+    if args.scc06_report and warnings:
+        sys.exit("\n".join(warnings))
 
 
 if __name__ == "__main__":
