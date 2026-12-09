@@ -121,7 +121,7 @@ async function main() {
       services = false;
     }
     try {
-      if (judge) evaluate('judge', input);
+      if (judge) evaluate('run-diff-judge', input);
     } finally {
       // Keep partial results exportable when a judge process exits early.
       publishReport(reportContext(input), { requireJudge: judge });

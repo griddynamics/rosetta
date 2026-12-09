@@ -62,7 +62,7 @@
       "use": "external",
       "command": "node",
       "args": [
-        "evaluators/judge.mjs"
+        "evaluators/run-diff-judge.mjs"
       ],
       "timeoutSec": 43200
     },

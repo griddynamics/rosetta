@@ -181,7 +181,7 @@ function withKnownDeficiencyNote(directives) {
  *  Returns the two markdown lists as free text (the judge's first message wants prose, not
  *  a schema). I6: unlike before, this now THROWS on a missing report.md or a helper
  *  failure -- a placeholder text must never be sent to the judge as if it were real
- *  "Already checked"/"Agent was directed with" data. The caller (evaluators/judge.mjs's
+ *  "Already checked"/"Agent was directed with" data. The caller (evaluators/run-diff-judge.mjs's
  *  top-level try/catch) records the failure in section 8 and skips starting the judge
  *  entirely, instead of silently rating a run with fabricated directives. */
 function runDirectives(reportPath, env) {

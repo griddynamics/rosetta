@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Score and record the independently validated diffs of this trial.
+// Run the judge on the independently validated diffs of this trial and record the score.
 import { closeSync, existsSync, openSync, rmSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFileSync, mkdtempSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';

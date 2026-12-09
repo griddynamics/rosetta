@@ -301,7 +301,7 @@ try {
     return { run, sessionId, report, input, marker:join(run, 'session', '.judge-scored') };
   }
   function evaluate(trial, mode = 'ok', overrides = {}) {
-    const child = spawnSync(process.execPath, [join(caseDir, 'evaluators/judge.mjs')], {
+    const child = spawnSync(process.execPath, [join(caseDir, 'evaluators/run-diff-judge.mjs')], {
       env: { ...env, JUDGE_FIXTURE_MODE: mode, ...overrides }, encoding: 'utf8', input:trial.input, timeout:30000,
     });
     assert.equal(child.status, 0, child.stderr || child.error?.message);
