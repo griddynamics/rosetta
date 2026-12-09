@@ -1,10 +1,10 @@
 // Task data for the S-CC-06 case: prompts, hidden questions, extra answers, Done-when checklist.
-// Read from task.json and validated by field. No Markdown parsing.
+// Read from storage-conditions-task.json and validated by field. No Markdown parsing.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CASE_DIR } from './bench-source.mjs';
 
-export const TASK_FILE = join(CASE_DIR, 'task.json');
+export const TASK_FILE = join(CASE_DIR, 'storage-conditions-task.json');
 const TASK_VERSION = 1;
 
 const isText = value => typeof value === 'string' && value.trim() !== '';
@@ -72,7 +72,7 @@ export function validateTask(task) {
     for (const id of known) if (!covered.has(id)) problems.push(`hiddenCheck.items: hidden question ${id} has no check item`);
   }
 
-  if (problems.length) throw new Error(`task data is invalid:\n- ${problems.join('\n- ')}`);
+  if (problems.length) throw new Error(`storage-conditions-task.json is invalid:\n- ${problems.join('\n- ')}`);
   return task;
 }
 
@@ -84,6 +84,12 @@ export function loadTask(path = TASK_FILE) {
     throw new Error(`cannot read ${path}: ${error.message}`);
   }
   return validateTask(task);
+}
+
+let cached;
+/** The task this case runs. Loaded and validated once per process. */
+export function currentTask() {
+  return (cached ??= loadTask());
 }
 
 export const joinLines = lines => lines.join('\n');

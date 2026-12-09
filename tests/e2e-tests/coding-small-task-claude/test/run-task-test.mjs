@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Offline test for task.json and lib/task.mjs.
+// Offline test for storage-conditions-task.json and lib/load-task.mjs.
 // Part 1 compares every value with what the Markdown parsers in lib/bench-source.mjs,
 // lib/judge.mjs and build-case.mjs return today. Part 2 checks that the validator names
 // each broken field. Read-only; writes no files.
@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import * as bs from '../lib/bench-source.mjs';
 import { verificationChecklist } from '../lib/judge.mjs';
 import { buildPromptMd } from '../build-case.mjs';
-import * as T from '../lib/task.mjs';
+import * as T from '../lib/load-task.mjs';
 
 let failures = 0;
 function check(label, fn) {
