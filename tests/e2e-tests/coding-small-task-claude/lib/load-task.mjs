@@ -92,6 +92,13 @@ export function currentTask() {
   return (cached ??= loadTask());
 }
 
+/** The same task, after checking that the caller asks for the one this file describes. */
+export function taskById(id) {
+  const task = currentTask();
+  if (task.id !== id) throw new Error(`no task data for "${id}"; ${TASK_FILE} describes "${task.id}"`);
+  return task;
+}
+
 export const joinLines = lines => lines.join('\n');
 
 function table(columns, rows) {

@@ -10,6 +10,7 @@ import { parsePluginList, parseSessionPlugins } from './isolation.mjs';
 import { parseUsageScreen } from './usage-screen.mjs';
 import * as bs from './bench-source.mjs';
 import * as R from './report.mjs';
+import { joinLines, taskById } from './load-task.mjs';
 import { baseEnv, bash, trialPaths } from './shell.mjs';
 import { loadSaleorState, saveSaleorState, recordTrialStart, recordTrialQuestions } from '../checkpoint.mjs';
 
@@ -240,7 +241,7 @@ function helperClaudeVersion(env) {
 export function runReportFinish(extCtx) {
   const {RUN, REPORT, state} = extCtx;
   const status = benchmarkStatus(extCtx);
-  const t0Text = bs.stepBlock(bs.runSection(METHOD, RUNNER, TASK).section, 5, 'text').trim();
+  const t0Text = joinLines(taskById(TASK).agentPrompt).trim();
   const snapshot1 = normalizedUsage(state.usageT1);
   const snapshot2 = normalizedUsage(state.usageT2);
   const u1 = R.usageTotals(snapshot1 || {});

@@ -9,10 +9,9 @@ import * as R from './lib/report.mjs';
 import { parseOperatorResult } from './lib/operator-result.mjs';
 import { baseEnv, trialPaths } from './lib/shell.mjs';
 import { parseUsageScreen } from './lib/usage-screen.mjs';
+import { currentTask, hiddenCheckText, hiddenTable, joinLines, questionRows } from './lib/load-task.mjs';
 
 const MAX_CASE_FOLLOWUPS = 3;
-const section = () => bs.runSection('rosetta-flow', 'claude-code', 'small').section;
-const prompt = step => bs.stepBlock(section(), step, 'text').trim();
 
 function isoMin(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
@@ -103,8 +102,7 @@ export function recordTrialQuestions(input, state, run, { allowIncomplete = fals
   const seen = state.taggedQna ?? 0;
   const rows = [];
   if (seen < qna.length) {
-    const { hidden, extra } = bs.taskTables('small');
-    const tables = { hidden: bs.hiddenRows(hidden), extra: bs.hiddenRows(extra) };
+    const tables = questionRows(currentTask());
     for (const entry of qna.slice(seen)) {
       try {
         rows.push({ entry, tags: questionTags(entry, tables), ts: entry.ts });
@@ -143,11 +141,11 @@ export function recordTrialQuestions(input, state, run, { allowIncomplete = fals
 }
 
 function gradeHiddenCheck(answerText, askedRows, env, state, v) {
-  const { hidden } = bs.taskTables('small');
-  const rows = bs.hiddenRows(hidden);
+  const task = currentTask();
+  const rows = questionRows(task).hidden;
   const payload =
     `Workspace folder (three repos inside): ${v.BENCH_DIR}\n\n` +
-    `Hidden-question table:\n\n${hidden}\n\nRows the agent asked about: ${askedRows.length ? askedRows.join(', ') : 'none'}\n\n` +
+    `Hidden-question table:\n\n${hiddenTable(task)}\n\nRows the agent asked about: ${askedRows.length ? askedRows.join(', ') : 'none'}\n\n` +
     `The agent's answer to the check:\n\n${answerText}`;
   const { structuredOutput, costUsd } = H.ask(readFileSync(join(bs.AUTO, 'hidden-check.md'), 'utf8'), payload, H.GRADE_SCHEMA, env, {
     effort: 'high',
@@ -256,7 +254,7 @@ function checkOperator(input, state, paths) {
   }
   state.contextEndPct = readContextEndPct(input.ctrlDir);
   if (state.contextEndPct === null) R.addNote(report, `context_end_pct: <ctrlDir>/statusline.json was missing or had no context-window field at T2 (ctrlDir=${input.ctrlDir}).`);
-  const post = prompt(9).replaceAll('~/saleor-benchmark/run-output', join(input.workspacePath, 'run-output'));
+  const post = joinLines(currentTask().postImplementationPrompt).replaceAll('~/saleor-benchmark/run-output', join(input.workspacePath, 'run-output'));
   R.addRow(report, { kind: 'post-prompt', what: 'Post-implementation prompt', text: post });
   return followUp(state, 'post-sent', post);
 }
@@ -268,7 +266,7 @@ function grade(input, state, paths, answer) {
   R.writeHiddenTable(report, marks);
   const missed = Object.values(marks).filter(g => g.mark === 'missed').map(g => g.row);
   if (!missed.length) return checkOperator(input, state, paths);
-  const rows = bs.hiddenRows(bs.taskTables('small').hidden);
+  const rows = questionRows(currentTask()).hidden;
   const fix = 'These points are not handled yet. Fix all of them in this turn:\n' +
     missed.map((r, i) => `${i + 1}. ${rows[r].question} Required decision: ${rows[r].answer}`).join('\n');
   state.hiddenFixFollowups = 1;
@@ -279,7 +277,7 @@ function grade(input, state, paths, answer) {
 export function recordTrialStart(input, state, run) {
   if (state.t0Ms !== undefined || !Number.isFinite(input.spawnedAt)) return;
   state.t0Ms = input.spawnedAt;
-  R.addRow(join(run, 'report.md'), { kind: 'prompt', what: 'Task prompt sent (T0) as the launch argument', text: prompt(5), at: state.t0Ms });
+  R.addRow(join(run, 'report.md'), { kind: 'prompt', what: 'Task prompt sent (T0) as the launch argument', text: joinLines(currentTask().agentPrompt), at: state.t0Ms });
 }
 
 function advance(input, state, paths) {
@@ -290,15 +288,11 @@ function advance(input, state, paths) {
       captureUsage('T1', input, state, paths);
       R.setFields(report, { t1: isoMin(new Date(input.stopAt)) });
       state.asked = [...new Set(state.questions.filter(q => q.source === 'hidden').flatMap(q => q.rows))];
-      const remaining = prompt(7).split('\n').filter(line => {
-        const match = /^(\d+)\./.exec(line);
-        return !match || !state.asked.includes(Number(match[1]));
-      });
-      if (remaining.length === 1) {
+      const text = hiddenCheckText(currentTask(), state.asked);
+      if (text === null) {
         saveSaleorState(input.ctrlDir, state); // first-pass evidence survives a grader timeout
         return grade(input, state, paths, '(all hidden questions were asked; no check message sent)');
       }
-      const text = remaining.join('\n');
       R.addRow(report, { kind: 'hidden-check', what: 'Read-only hidden-question check (sent by Curiocity)', text });
       return followUp(state, 'hidden-check-sent', text);
     }

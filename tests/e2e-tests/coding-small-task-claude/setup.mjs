@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { CASE_DIR, PLUGIN_DIR, REPO, SB, runSection, stepBlock } from './lib/bench-source.mjs';
 import { baseEnv, bash, makeTrialPaths, pinnedClaudeBinDir, REPOS } from './lib/shell.mjs';
 import { isolationProblems } from './lib/isolation.mjs';
+import { currentTask, joinLines } from './lib/load-task.mjs';
 import { fillPreflight } from './lib/report.mjs';
 import { preflightModelEffortOk, preflightFullAccessOk, preflightSandboxOff, readEffortLevel, REQUIRED_EFFORT } from './lib/preflight.mjs';
 
@@ -166,8 +167,8 @@ export function initializeReport(paths, ctrlDir, output, problems) {
 async function main() {
   const { section } = runSection('rosetta-flow', 'claude-code', 'small');
   if (process.argv.includes('--plan')) {
-    console.log(JSON.stringify({ run_id: 'S-CC-06', model: 'claude-sonnet-5-5', start_tag: 'rosetta-v1',
-      plugin: PLUGIN_DIR, t0: stepBlock(section, 5, 'text').trim() }, null, 2));
+    console.log(JSON.stringify({ run_id: currentTask().runId, model: 'claude-sonnet-5-5', start_tag: 'rosetta-v1',
+      plugin: PLUGIN_DIR, t0: joinLines(currentTask().agentPrompt) }, null, 2));
     return;
   }
   const workspace = process.env.CURIOCITY_WORKSPACE;

@@ -27,7 +27,7 @@ check(
   !qna.includes('If not, decide, answer, and add a row right away to the active table'),
   qna.slice(qna.indexOf('## Rules'), qna.indexOf('## Rules') + 800),
 );
-check('1.3 I5: the automated replacement bullet is present (shared bs.automatedRules text)', qna.includes(bs.AUTOMATED_REPLACEMENT_BULLET));
+check('1.3 I5: the automated replacement bullet is present', qna.includes('If not, the automated-run rule applies (BENCHMARKS.md section 5, "Automated runs (Curiocity)")'));
 check('1.4 the Hard fallback section itself is unchanged ("I don\'t have that information. Decide yourself.")', qna.includes("I don't have that information. Decide yourself."));
 check('1.5 answers multiple questions separately', qna.includes('one decision per distinct product question, in the order asked'));
 check('1.6 native replies omit private grading metadata', qna.includes('Keep table names, row numbers, grading and'));

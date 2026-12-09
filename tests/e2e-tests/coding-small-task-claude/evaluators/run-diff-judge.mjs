@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as bs from '../lib/bench-source.mjs';
 import * as J from '../lib/judge.mjs';
+import { taskById } from '../lib/load-task.mjs';
 import * as H from '../lib/claude-helper.mjs';
 import * as R from '../lib/report.mjs';
 import { verificationSchema, summarizeStructuredVerification } from '../lib/verification.mjs';
@@ -89,7 +90,7 @@ async function main() {
     }
     clearScore(REPORT);
     const env = H.helperEnv(baseEnv());
-    const { runId } = bs.runSection(METHOD, RUNNER, TASK);
+    const { runId } = taskById(TASK);
     const stage = mkdtempSync(join(ctrlDir, 'judge-'));
     const dir = join(stage, 'baseline');
     J.prepJudgeFolder(dir, TASK);

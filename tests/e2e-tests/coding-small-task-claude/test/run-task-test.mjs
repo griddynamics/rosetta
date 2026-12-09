@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Offline test for storage-conditions-task.json and lib/load-task.mjs.
-// Part 1 compares every value with what the Markdown parsers in lib/bench-source.mjs,
-// lib/judge.mjs and build-case.mjs return today. Part 2 checks that the validator names
-// each broken field. Read-only; writes no files.
+// Part 1 checks the loaded values and the files generated from them (prompt.md, qna.md, the
+// judge input golden file). Part 2 checks that the validator names each broken field.
+// Read-only; writes no files.
 //
 // Usage: node test/run-task-test.mjs
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import * as bs from '../lib/bench-source.mjs';
-import { verificationChecklist } from '../lib/judge.mjs';
-import { buildPromptMd } from '../build-case.mjs';
+import { buildPromptMd, buildQnaMd } from '../build-case.mjs';
+import { buildTaskMd, verificationChecklist } from '../lib/judge.mjs';
 import * as T from '../lib/load-task.mjs';
 
 let failures = 0;
@@ -24,50 +25,51 @@ function check(label, fn) {
 }
 
 const task = T.loadTask();
-const { runId, section } = bs.runSection('rosetta-flow', 'claude-code', 'small');
-const tables = bs.taskTables('small');
-const step = n => bs.stepBlock(section, n, 'text').trim();
+const here = dirname(fileURLToPath(import.meta.url));
+const read = (...parts) => readFileSync(join(here, '..', ...parts), 'utf8');
 
-// --- Part 1: same values as the Markdown parsers -------------------------------------------
-check('1.1 run id', () => assert.equal(task.runId, runId));
-check('1.2 hidden-question table', () => assert.equal(T.hiddenTable(task), tables.hidden));
-check('1.3 extra-answers table', () => assert.equal(T.extraTable(task), tables.extra));
-check('1.4 question rows by id', () => assert.deepEqual(T.questionRows(task), {
-  hidden: bs.hiddenRows(tables.hidden), extra: bs.hiddenRows(tables.extra),
-}));
-check('1.5 Q&A rules text', () => assert.equal(T.joinLines(task.qnaRules), bs.automatedRules(tables.rules)));
-check('1.6 agent prompt (step 5) and prompt.md', () => {
-  assert.equal(T.joinLines(task.agentPrompt), step(5));
-  assert.equal(T.joinLines(task.agentPrompt) + '\n', buildPromptMd());
+// --- Part 1: values and generated files ----------------------------------------------------
+check('1.1 run id and task id', () => {
+  assert.equal(task.runId, 'S-CC-06');
+  assert.equal(task.id, 'small');
 });
-check('1.7 post-implementation prompt (step 9)', () => assert.equal(T.joinLines(task.postImplementationPrompt), step(9)));
-check('1.8 hidden-question check (step 7), nothing asked', () => assert.equal(T.hiddenCheckText(task), step(7)));
-check('1.9 hidden-question check (step 7), some rows asked', () => {
-  for (const asked of [[1], [2, 5], [1, 2, 3, 4, 5, 6]]) {
-    const legacy = step(7).split('\n').filter(line => {
-      const match = /^(\d+)\./.exec(line);
-      return !match || !asked.includes(Number(match[1]));
-    }).join('\n');
-    assert.equal(T.hiddenCheckText(task, asked), legacy, `asked ${asked}`);
-  }
+check('1.2 prompt.md is generated from agentPrompt', () => {
+  assert.equal(buildPromptMd(), T.joinLines(task.agentPrompt) + '\n');
+  assert.equal(read('prompt.md'), buildPromptMd());
+});
+check('1.3 qna.md is generated from the data file', () => assert.equal(read('qna.md'), buildQnaMd()));
+check('1.4 judge input matches the golden file', () => assert.equal(buildTaskMd('small'), read('test', 'fixtures', 'judge-task-small.md')));
+check('1.5 tables have one row per question', () => {
+  assert.equal(T.hiddenTable(task).split('\n').length, task.hiddenQuestions.length + 2);
+  assert.equal(T.extraTable(task).split('\n').length, task.extraAnswers.length + 2);
+});
+check('1.6 question rows by id', () => {
+  const rows = T.questionRows(task);
+  assert.deepEqual(Object.keys(rows.hidden).map(Number), task.hiddenQuestions.map(row => row.id));
+  assert.deepEqual(Object.keys(rows.extra).map(Number), task.extraAnswers.map(row => row.id));
+  assert.equal(rows.hidden[1].question, task.hiddenQuestions[0].question);
+});
+check('1.7 extra table without "First asked in"', () => {
+  assert.ok(T.extraTable(task).includes('First asked in'));
+  assert.ok(!T.extraTable(task, { firstAskedIn: false }).includes('First asked in'));
+});
+check('1.8 hidden-question check, nothing asked, lists every question', () => {
+  const lines = T.hiddenCheckText(task).split('\n');
+  assert.equal(lines.filter(line => /^\d+\./.test(line)).length, task.hiddenQuestions.length);
+});
+check('1.9 hidden-question check leaves out the rows already asked', () => {
+  const lines = T.hiddenCheckText(task, [2, 5]).split('\n');
+  assert.equal(lines.filter(line => /^\d+\./.test(line)).length, task.hiddenQuestions.length - 2);
+  assert.ok(!lines.some(line => /^(2|5)\./.test(line)));
 });
 check('1.10 nothing left to ask when every row was asked', () => {
   assert.equal(T.hiddenCheckText(task, task.hiddenQuestions.map(row => row.id)), null);
 });
-check('1.11 Done-when checklist', () => assert.deepEqual(T.loadTask().doneWhen, verificationChecklist('small')));
-check('1.12 judge inputs: starter prompt and extra table without "First asked in"', () => {
-  const text = readFileSync(bs.BENCHMARKS_MD, 'utf8');
-  const start = text.indexOf(`### ${bs.TASK_TITLE.small}`);
-  const next = text.indexOf('\n### ', start + 1);
-  const sec = text.slice(start, next === -1 ? undefined : next);
-  assert.equal(T.joinLines(task.starterPrompt) + '\n', /```text\n([\s\S]*?)```/.exec(sec)[1]);
-  assert.equal(sec.split('\n')[0].replace(/^### /, ''), task.title);
-  const legacyExtra = tables.extra.split('\n').map(line => {
-    const cells = line.split('|');
-    return cells.length > 5 ? cells.slice(0, -2).join('|') + '|' : line;
-  }).join('\n');
-  assert.equal(T.extraTable(task, { firstAskedIn: false }), legacyExtra);
+check('1.11 Done-when checklist', () => {
+  assert.deepEqual(verificationChecklist('small'), task.doneWhen);
+  assert.deepEqual(task.doneWhen.map(entry => entry.id), ['C1', 'C2', 'C3', 'C4', 'C5']);
 });
+check('1.12 taskById rejects another task', () => assert.throws(() => T.taskById('large'), /no task data for "large"/));
 
 // --- Part 2: the validator names each broken field -----------------------------------------
 const copy = () => structuredClone(task);
