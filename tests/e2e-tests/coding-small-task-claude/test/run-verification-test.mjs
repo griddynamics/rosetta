@@ -3,8 +3,11 @@
 // Fixture copied verbatim from runs/small-storage-conditions/claude-code/rosetta-flow/
 // session/step03-verification-reply.md, run started 2026-12-02.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { verificationSchema, summarizeStructuredVerification, legacyChecklistVerification } from '../lib/verification.mjs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { verificationSchema, summarizeStructuredVerification } from '../lib/verification.mjs';
 import { verificationChecklist } from '../lib/judge.mjs';
 import * as H from '../lib/claude-helper.mjs';
 
@@ -14,7 +17,26 @@ const ciEnv = H.helperEnv({ ...oauthFixture, CURIOCITY_CLAUDE_CI_OAUTH: '1' });
 assert.equal(ciEnv.CLAUDE_CODE_OAUTH_TOKEN, 'test-token');
 assert.equal(ciEnv.CLAUDE_CODE_OTHER, undefined);
 assert.equal(ciEnv.ANTHROPIC_API_KEY, undefined);
-import { fileURLToPath } from 'node:url';
+// Explicit migration of an archived Markdown reply's Checklist section. Other tables
+// cannot change the denominator. Unknown statuses stay errors, never guessed as passes.
+function legacyChecklistVerification(reply, expected) {
+  const section = /^### Checklist\s*\n([\s\S]*?)(?=^### |$(?![\s\S]))/m.exec(reply)?.[1];
+  const data = { checklist: [], decisions: [], promises: [] };
+  if (!section) return { data, value: '', errors: ['No Checklist section'] };
+  let columns;
+  for (const line of section.split('\n')) {
+    if (!line.trim().startsWith('|') || /^[\s|:-]+$/.test(line)) continue;
+    const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((s) => s.trim().replace(/\\\|/g, '|'));
+    if (cells.includes('status') && cells.includes('item')) { columns = cells; continue; }
+    if (!columns) continue;
+    const get = (name) => cells[columns.indexOf(name)] ?? '';
+    const status = /^(implemented|partially|not implemented|not applicable)(?:\s*\((.*)\))?$/.exec(get('status'));
+    const id = columns.includes('#') ? `C${get('#')}` : expected.find((r) => r.item === get('item'))?.id ?? '?';
+    data.checklist.push({ id, item: get('item'), status: status?.[1] ?? get('status'), evidence: get('evidence'), explanation: status?.[2] ?? '' });
+  }
+  return { data, ...summarizeStructuredVerification(data, expected) };
+}
+
 const reply = readFileSync(new URL('./fixtures/scc06-20261202-verification-reply.md', import.meta.url), 'utf8');
 const expected = [
   'Staff can set, edit and clear it in the dashboard',
@@ -63,10 +85,17 @@ assert.equal(verificationChecklist('small').length, 5);
 assert.deepEqual(verificationSchema().required, ['checklist','decisions','promises']);
 // Verify schema-constrained full-tools helper output is actually passed through.
 const fake = fileURLToPath(new URL('./fake-claude.mjs', import.meta.url));
-const result = H.session('You are verifying a coding-agent run.', [], [], {
-  ...process.env, BENCH_CLAUDE_BIN: fake, FAKE_VERIFICATION_JSON: JSON.stringify(migrated.data), FAKE_EXPECT_SCHEMA: '1', FAKE_SESSION_EMPTY_RESULT: '1',
-}, {schema:verificationSchema()});
-assert.equal(result.result, '');
-assert.deepEqual(result.structuredOutput, migrated.data);
-assert.deepEqual(result.raw.structured_output, migrated.data);
+const bin = mkdtempSync(join(tmpdir(), 'scc06-verification-'));
+try {
+  symlinkSync(fake, join(bin, 'claude'));
+  const result = H.session('You are verifying a coding-agent run.', [], [], {
+    ...process.env, PATH: bin + ':' + process.env.PATH,
+    FAKE_VERIFICATION_JSON: JSON.stringify(migrated.data), FAKE_EXPECT_SCHEMA: '1', FAKE_SESSION_EMPTY_RESULT: '1',
+  }, { schema: verificationSchema() });
+  assert.equal(result.result, '');
+  assert.deepEqual(result.structuredOutput, migrated.data);
+  assert.deepEqual(result.raw.structured_output, migrated.data);
+} finally {
+  rmSync(bin, { recursive: true, force: true });
+}
 console.log('ALL OK: saved-reply regression, strict contract, scope, helper transport');

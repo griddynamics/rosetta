@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Publish the independently validated diff score after the ordinary run metrics.
-import { closeSync, existsSync, openSync, rmSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, mkdtempSync } from 'node:fs';
+// Score and record the independently validated diffs of this trial.
+import { closeSync, existsSync, openSync, rmSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFileSync, mkdtempSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
@@ -9,16 +9,16 @@ import * as bs from '../lib/bench-source.mjs';
 import * as J from '../lib/judge.mjs';
 import * as H from '../lib/claude-helper.mjs';
 import * as R from '../lib/report.mjs';
-import { publishSummary } from '../lib/publish-summary.mjs';
-import { baseEnv } from '../lib/shell.mjs';
+import { verificationSchema, summarizeStructuredVerification } from '../lib/verification.mjs';
+import { baseEnv, REPOS } from '../lib/shell.mjs';
 import { reportContext } from '../lib/finish-report.mjs';
-import { scoreDigest, loadState as loadJudgeState, statePath as judgeStatePath } from '../judge/checkpoint.mjs';
+import { scoreDigest } from '../judge/checkpoint.mjs';
 
 // Bind the score file to the validator completion recorded by this nested attempt.
 function judgeValidatorGate(jsonPath, method, attempt, evidencePath) {
   let checkpoint;
   try {
-    checkpoint = loadJudgeState(jsonPath, evidencePath);
+    checkpoint = JSON.parse(readFileSync(evidencePath, 'utf8'));
   } catch (err) {
     return { ok: false, reason: `judge checkpoint could not be read (${evidencePath}): ${err && err.message ? err.message : err}` };
   }
@@ -48,20 +48,13 @@ const RUNNER = 'claude-code';
 const TASK = 'small';
 const template = fileURLToPath(new URL('../judge/', import.meta.url));
 
-// The override lets the offline suite exercise runner failures deterministically.
 function runNestedJudgeSession(judgeCaseDir, env, logPath) {
-  const command = process.env.BENCH_JUDGE_CURIOCITY_CMD
-    ? JSON.parse(process.env.BENCH_JUDGE_CURIOCITY_CMD)
-    : J.nestedCuriocityCommand(env);
-  const [cmd, ...args] = command;
-  // S6 fix round's isolation rule, same as helperEnv (plan: "Run the nested Curiocity with
-  // env WITHOUT CLAUDE_CONFIG_DIR, CLAUDECODE, CLAUDE_CODE*, ANTHROPIC_API_KEY").
-  const cleanEnv = H.helperEnv(env);
+  const [cmd, ...args] = J.nestedCuriocityCommand(env);
   const log = openSync(logPath, 'wx');
   try {
     process.stderr.write(`Judge progress: ${logPath}\n`);
     return spawnSync(cmd, args, {
-      cwd: judgeCaseDir, env: cleanEnv, encoding: 'utf8', timeout: 8 * 3600_000, maxBuffer: 64 * 1024 * 1024,
+      cwd: judgeCaseDir, env, encoding: 'utf8', timeout: 8 * 3600_000, maxBuffer: 64 * 1024 * 1024,
       stdio: ['ignore', 'pipe', log],
     });
   } finally {
@@ -69,49 +62,36 @@ function runNestedJudgeSession(judgeCaseDir, env, logPath) {
   }
 }
 
-function publishScore(REPORT, RUN, DONE_MARKER, archived) {
-  const ok = publishSummary(REPORT, RUN, { archived });
-  R.replaceNote(REPORT, 'Judge publication', ok ? 'Published summary.md and runs.csv.' : 'Publication incomplete. Retry to publish the saved score.');
-  if (ok) writeFileSync(DONE_MARKER, 'v2 ' + new Date().toISOString() + '\n');
-  process.stdout.write(JSON.stringify({ values: [{ name: 'judge_ran', value: 100 }, { name: 'judge_published', value: ok ? 100 : 0 }] }));
+function clearScore(report) {
+  const block = readFileSync(report, 'utf8').split('\n---\n')[0];
+  R.setFields(report, Object.fromEntries([...block.matchAll(/^(judge_\w+):/gm)].map(([, field]) => [field, ''])));
+}
+
+function saveScore(marker, sessionId, fields) {
+  const temp = marker + '.' + process.pid;
+  writeFileSync(temp, JSON.stringify({ sessionId, fields }) + '\n');
+  renameSync(temp, marker);
 }
 
 async function main() {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
-  const { RUN, REPORT, ctrlDir, sessionId, archived } = reportContext(JSON.parse(raw));
-  if (archived) process.env.BENCH_JUDGE_JSON_DIR = join(RUN, 'session', 'judge-scores');
-  const SCORED_MARKER = join(RUN, 'session', '.judge-scored');
-  const DONE_MARKER = join(RUN, 'session', '.judge-done');
-
-  if (existsSync(DONE_MARKER) && readFileSync(DONE_MARKER, 'utf8').startsWith('v2 ')) {
-    process.stdout.write(JSON.stringify({ values: [{ name: 'judge_skipped', value: 100 }] }));
-    return;
-  }
-
+  const { RUN, REPORT, ctrlDir, sessionId } = reportContext(JSON.parse(raw));
+  const scoredMarker = join(RUN, 'session', '.judge-scored');
   try {
-    if (existsSync(SCORED_MARKER)) {
-      const marker = readFileSync(SCORED_MARKER, 'utf8');
-      if (marker.startsWith('{')) {
-        const saved = JSON.parse(marker);
-        if (saved.sessionId !== sessionId) throw new Error('Saved score belongs to a different benchmark trial');
-        R.setFields(REPORT, saved.fields);
-      }
-      return publishScore(REPORT, RUN, DONE_MARKER, archived);
+    const saved = J.readSavedScore(RUN, sessionId);
+    const previous = saved ?? J.legacyScore(RUN, sessionId);
+    if (previous) {
+      R.setFields(REPORT, previous);
+      if (!saved) saveScore(scoredMarker, sessionId, previous);
+      process.stdout.write(JSON.stringify({ values: [{ name: 'judge_skipped', value: 100 }] }));
+      return;
     }
-    // Older releases marked scoring and publication together, including failed publications.
-    if (existsSync(DONE_MARKER) && R.getField(REPORT, 'judge_total') !== '') {
-      writeFileSync(SCORED_MARKER, 'publication pending\n');
-      return publishScore(REPORT, RUN, DONE_MARKER, archived);
-    }
-    // A resumed or imported report may still contain a previous attempt's ratings.
-    const emptyScores = Object.fromEntries([...readFileSync(REPORT, 'utf8').split('\n---\n')[0]
-      .matchAll(/^(judge_\w+):/gm)].map(([, field]) => [field, '']));
-    R.setFields(REPORT, emptyScores);
+    clearScore(REPORT);
     const env = H.helperEnv(baseEnv());
     const { runId } = bs.runSection(METHOD, RUNNER, TASK);
     const stage = mkdtempSync(join(ctrlDir, 'judge-'));
-    const dir = process.env.BENCH_JUDGE_DIR || join(stage, 'baseline');
+    const dir = join(stage, 'baseline');
     J.prepJudgeFolder(dir, TASK);
 
     // §6 step 0.3: schema-constrained verification with a fixed checklist denominator.
@@ -125,14 +105,14 @@ async function main() {
     try {
       const target = J.prepVerificationFolder(dir, runId, RUN);
       const prompt = J.step03Prompt(dir, runId, RUN, TASK);
-      const { result, structuredOutput, raw } = H.session(prompt, [], [target, RUN], env, { effort: 'high', timeoutMs: 2 * 3600_000, schema: J.verificationSchema() });
+      const { result, structuredOutput, raw } = H.session(prompt, [], [target, RUN], env, { effort: 'high', timeoutMs: 2 * 3600_000, schema: verificationSchema() });
       // Keep the raw reply (the helper runs with --no-session-persistence, so it is otherwise
       // lost): a failed parse can then be reproduced and re-parsed without another LLM call.
       mkdirSync(join(RUN, 'session'), { recursive: true });
       writeFileSync(replyPath, result);
       writeFileSync(join(RUN, 'session', 'step03-verification-response.json'), JSON.stringify(raw, null, 2) + '\n');
       writeFileSync(structuredPath, JSON.stringify(structuredOutput ?? null, null, 2) + '\n');
-      const validation = J.summarizeStructuredVerification(structuredOutput, J.verificationChecklist(TASK));
+      const validation = summarizeStructuredVerification(structuredOutput, J.verificationChecklist(TASK));
       verified = validation.value;
       if (verified) R.setFields(REPORT, { verified_in_code: verified });
       const outcome = validation.errors.length
@@ -146,8 +126,13 @@ async function main() {
 
     // §6 step 2: the first message, for the ONE rated run (D16).
     const baselineDir = join(bs.SB, 'runs', 'small-storage-conditions', RUNNER, J.BASELINE_METHOD);
-    const jsonPath = J.judgeJsonPath(runId);
-    mkdirSync(J.judgeJsonDir(), { recursive: true }); // R6: honors BENCH_JUDGE_JSON_DIR, never hardcoded to bs.SB
+    const attempt = randomUUID();
+    const judgeSessionDir = join(RUN, 'session', 'judge-session');
+    const evidence = join(judgeSessionDir, `attempt-${attempt}.json`);
+    const scores = join(RUN, 'session', 'judge-scores', attempt);
+    mkdirSync(scores, { recursive: true });
+    mkdirSync(judgeSessionDir, { recursive: true });
+    const jsonPath = J.judgeJsonPath(scores, runId);
     const message = J.buildFirstMessage({
       task: 'small-storage-conditions',
       runner: RUNNER,
@@ -163,14 +148,13 @@ async function main() {
     });
     const judgeCaseDir = join(stage, 'run');
     const nestedCase = join(judgeCaseDir, 'cases', 'judge');
-    const judgeSessionDir = join(RUN, 'session', 'judge-session');
     const caseTemplate = join(template, 'cases', 'judge');
     mkdirSync(nestedCase, { recursive: true });
     for (const file of ['qna.md', 'evaluation.md']) {
       copyFileSync(join(caseTemplate, file), join(nestedCase, file));
     }
     const nestedConfig = JSON.parse(readFileSync(join(caseTemplate, 'config.json'), 'utf8'));
-    nestedConfig.checkpoint.args = nestedConfig.checkpoint.args.map(arg => resolve(caseTemplate, arg));
+    nestedConfig.checkpoint.args = [resolve(caseTemplate, nestedConfig.checkpoint.args[0]), jsonPath, evidence, attempt];
     nestedConfig.setup = nestedConfig.setup.map(script => resolve(caseTemplate, script));
     writeFileSync(join(nestedCase, 'config.json'), JSON.stringify(nestedConfig));
     writeFileSync(join(nestedCase, 'prompt.md'), message);
@@ -179,20 +163,11 @@ async function main() {
     writeFileSync(join(judgeCaseDir, 'judge.json'), JSON.stringify(profile));
     // Include only the three clean baseline repos and the judge rubric's task
     // sheet. The trial receives its own unpacked copy and native workspace snapshot.
-    const zip = spawnSync('zip', ['-q', '-r', '-y', join(nestedCase, 'src.zip'), ...J.REPOS, `task-${TASK}.md`],
+    const zip = spawnSync('zip', ['-q', '-r', '-y', join(nestedCase, 'src.zip'), ...REPOS, `task-${TASK}.md`],
       { cwd: dir, encoding: 'utf8' });
     if (zip.status !== 0) throw new Error(`Could not stage judge source: ${zip.stderr || zip.error}`);
-    const attempt = randomUUID();
-    mkdirSync(judgeSessionDir, { recursive: true });
-    const nestedEnv = {
-      ...env,
-      BENCH_JUDGE_JSON_PATH: jsonPath,
-      BENCH_JUDGE_METHOD: METHOD,
-      BENCH_JUDGE_STATE_PATH: join(judgeSessionDir, `attempt-${attempt}.json`),
-      BENCH_JUDGE_ATTEMPT: attempt,
-    };
     const logPath = join(judgeSessionDir, `attempt-${attempt}.log`);
-    const run = runNestedJudgeSession(judgeCaseDir, nestedEnv, logPath);
+    const run = runNestedJudgeSession(judgeCaseDir, env, logPath);
     if (run.status !== 0) {
       R.addNote(
         REPORT,
@@ -208,7 +183,7 @@ async function main() {
     // The totals script rewrites its input. Evaluate one immutable snapshot of the validated bytes.
     const verifiedScore = join(stage, 'verified-score.json');
     copyFileSync(jsonPath, verifiedScore);
-    const gate = judgeValidatorGate(verifiedScore, METHOD, nestedEnv.BENCH_JUDGE_ATTEMPT, nestedEnv.BENCH_JUDGE_STATE_PATH);
+    const gate = judgeValidatorGate(verifiedScore, METHOD, attempt, evidence);
     if (!gate.ok) {
       R.addNote(
         REPORT,
@@ -219,11 +194,12 @@ async function main() {
       return;
     }
     // Keep the historical bundle filename as a copy of this attempt's proof.
-    copyFileSync(nestedEnv.BENCH_JUDGE_STATE_PATH, judgeStatePath(jsonPath));
+    copyFileSync(evidence, join(scores, '.judge-controller-state.json'));
     const totalsScript = join(bs.SB, 'scripts', 'score-diffs.py');
-    const totals = spawnSync('python3', [totalsScript, verifiedScore], { encoding: 'utf8', timeout: 120_000 });
+    const totals = spawnSync('python3', [totalsScript, verifiedScore, '--report', REPORT], { encoding: 'utf8', timeout: 120_000 });
     if (totals.status !== 0) throw new Error(`score-diffs.py exited ${totals.status}: ${(totals.stderr || totals.stdout || '').trim().slice(0, 500)}`);
     const fields = J.parseTotalsOutput(totals.stdout, join('saleor', 'runs', 'small-storage-conditions', RUNNER, METHOD, 'report.md'));
+    saveScore(scoredMarker, sessionId, fields);
     R.setFields(REPORT, fields);
     R.addNote(
       REPORT,
@@ -232,12 +208,11 @@ async function main() {
         'D17: the self-challenge’s "Approved, continue." was sent automatically by the judge completion checkpoint.',
     );
 
-    mkdirSync(join(RUN, 'session'), { recursive: true });
-    writeFileSync(SCORED_MARKER, JSON.stringify({ sessionId, fields }) + '\n');
-    publishScore(REPORT, RUN, DONE_MARKER, archived);
+    process.stdout.write(JSON.stringify({ values: [{ name: 'judge_ran', value: 100 }] }));
   } catch (err) {
     process.stderr.write(`judge evaluator warning: ${err && err.stack ? err.stack : err}\n`);
     try {
+      clearScore(REPORT);
       R.addNote(REPORT, `Diff judge could not complete: ${err && err.message ? err.message : err} (D23: never fatal to this run's report).`);
     } catch {
       /* report.md itself unreadable: nothing left to note, but this evaluator still must not fail the trial */

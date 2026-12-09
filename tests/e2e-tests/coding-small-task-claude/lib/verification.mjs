@@ -1,5 +1,5 @@
 // Step 0.3 wire contract. Only the fixed task checklist contributes to the fraction.
-export const VERIFICATION_STATUSES = ['implemented', 'partially', 'not implemented', 'not applicable'];
+const VERIFICATION_STATUSES = ['implemented', 'partially', 'not implemented', 'not applicable'];
 const GROUPS = ['checklist', 'decisions', 'promises'];
 
 export function verificationSchema() {
@@ -49,24 +49,4 @@ export function summarizeStructuredVerification(data, expected) {
   if (errors.length) return { value: '', errors };
   const checked = data.checklist.filter((r) => r.status !== 'not applicable');
   return { value: checked.length ? `${checked.filter((r) => r.status === 'implemented').length}/${checked.length}` : '', errors };
-}
-
-// Explicit migration of an archived Markdown reply's Checklist section. Other tables
-// cannot change the denominator. Unknown statuses stay errors, never guessed as passes.
-export function legacyChecklistVerification(reply, expected) {
-  const section = /^### Checklist\s*\n([\s\S]*?)(?=^### |$(?![\s\S]))/m.exec(reply)?.[1];
-  const data = { checklist: [], decisions: [], promises: [] };
-  if (!section) return { data, value: '', errors: ['No Checklist section'] };
-  let columns;
-  for (const line of section.split('\n')) {
-    if (!line.trim().startsWith('|') || /^[\s|:-]+$/.test(line)) continue;
-    const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((s) => s.trim().replace(/\\\|/g, '|'));
-    if (cells.includes('status') && cells.includes('item')) { columns = cells; continue; }
-    if (!columns) continue;
-    const get = (name) => cells[columns.indexOf(name)] ?? '';
-    const status = /^(implemented|partially|not implemented|not applicable)(?:\s*\((.*)\))?$/.exec(get('status'));
-    const id = columns.includes('#') ? `C${get('#')}` : expected.find((r) => r.item === get('item'))?.id ?? '?';
-    data.checklist.push({ id, item: get('item'), status: status?.[1] ?? get('status'), evidence: get('evidence'), explanation: status?.[2] ?? '' });
-  }
-  return { data, ...summarizeStructuredVerification(data, expected) };
 }

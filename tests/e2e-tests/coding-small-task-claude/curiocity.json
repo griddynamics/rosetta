@@ -34,5 +34,5 @@
     "maxStddev": 100
   },
   "concurrency": 1,
-  "out": "rosetta-benchmarks/saleor/runs/small-storage-conditions/claude-code/rosetta-flow/session/curiocity"
+  "out": "tests/e2e-tests/.runtime/coding-small-task-claude"
 }

@@ -11,13 +11,6 @@ import { baseEnv, trialPaths } from './lib/shell.mjs';
 import { parseUsageScreen } from './lib/usage-screen.mjs';
 
 const MAX_CASE_FOLLOWUPS = 3;
-const QUESTION_ATTRIBUTION_PROMPT = `# Attribute recorded benchmark questions
-
-Curiocity has already answered these questions. The benchmark report counts product questions individually and records which hidden requirements the agent asked about before its first completion.
-
-Use only the supplied tables and recorded turns. For each distinct product question, return its input entry number, the agent's question (a short faithful paraphrase is acceptable), its source and matching row numbers. Copy the corresponding answer **verbatim from the recorded answer**. A turn containing two questions contributes two items with the same entry number. A single question may match several rows. For menu turns the recorded answer is the actual workhorse reply.
-
-Use \`hidden\` or \`extra\` for the table that decides the question. Use \`none\` with an empty list for a question the tables do not decide. For a turn that asks only for approval, confirmation, a retry or permission to proceed, use \`approval\` with an empty list. When a message asks a real question and requests permission, count only the real question. Keep entries and questions in the order they were answered.`;
 const section = () => bs.runSection('rosetta-flow', 'claude-code', 'small').section;
 const prompt = step => bs.stepBlock(section(), step, 'text').trim();
 
@@ -73,53 +66,61 @@ export function readContextEndPct(ctrlDir) {
   return null;
 }
 
-// The workhorse has already answered these turns. The benchmark only needs the attribution
-// of each product decision for its hidden table and report, including multi-question turns.
-export function recordTrialQuestions(input, state, run) {
+// Reference identifiers are supplied by the workhorse alongside the actual answer.
+function questionTags(entry, tables) {
+  // Older archived turns recorded only the public text. Exact approval replies
+  // are still recognizable without inferring which table a product answer used.
+  if (!entry.decisions && entry.answer?.trim() === H.CONTINUE) return [];
+  if (!Array.isArray(entry.decisions) || !entry.decisions.length) throw new Error('missing Q&A decisions');
+  const rendered = entry.decisions.length === 1 ? entry.decisions[0].answer
+    : entry.decisions.map((d, i) => `${i + 1}. ${d.answer}`).join('\n\n');
+  if (rendered !== entry.answer) throw new Error('Q&A decisions do not match the recorded answer');
+  return entry.decisions.map(({ question, answer, references }) => {
+    if (!question?.trim() || !answer?.trim() || !Array.isArray(references) || !references.length) {
+      throw new Error('incomplete Q&A reference evidence');
+    }
+    const first = references[0];
+    if (references.length === 1 && (first === 'none' || first === 'approval')) {
+      return { question, answer, source: first, rows: [] };
+    }
+    const source = /^(hidden|extra):[1-9]\d*$/.exec(first)?.[1];
+    const rows = references.map(ref => {
+      const match = /^(hidden|extra):([1-9]\d*)$/.exec(ref);
+      if (!match || match[1] !== source || !Object.hasOwn(tables[source], match[2])) {
+        throw new Error(`invalid Q&A reference: ${ref}`);
+      }
+      return Number(match[2]);
+    });
+    if (new Set(rows).size !== rows.length) throw new Error('duplicate Q&A reference');
+    return { question, answer, source, rows };
+  });
+}
+
+export function recordTrialQuestions(input, state, run, { allowIncomplete = false } = {}) {
   const report = join(run, 'report.md');
   const qna = input.qna ?? [];
   const idle = input.idleContinuations ?? [];
   const seen = state.taggedQna ?? 0;
-  const newEntries = qna.slice(seen);
-  const toTag = newEntries.flatMap((entry, index) =>
-    entry.answer.trim() === H.CONTINUE ? [] : [{ entry: seen + index, ...entry }]);
-  const byEntry = new Map();
-  if (toTag.length) {
+  const rows = [];
+  if (seen < qna.length) {
     const { hidden, extra } = bs.taskTables('small');
-    const payload = `Hidden-question table:
-${hidden}
-
-Extra-answers table:
-${extra}
-
-Recorded turns:
-${JSON.stringify(toTag)}`;
-    const env = H.helperEnv(baseEnv());
-    const { structuredOutput, costUsd } = H.ask(QUESTION_ATTRIBUTION_PROMPT, payload, H.ATTRIBUTION_SCHEMA, env);
-    state.helperCostUsd += costUsd;
-    const validRows = { hidden: bs.hiddenRows(hidden), extra: bs.hiddenRows(extra) };
-    for (const q of structuredOutput.questions) {
-      const entry = qna[q.entry];
-      if (!toTag.some(e => e.entry === q.entry) || !q.question?.trim() || !q.answer?.trim() || !entry.answer.includes(q.answer)) {
-        throw new Error('question attribution did not match the recorded Q&A');
+    const tables = { hidden: bs.hiddenRows(hidden), extra: bs.hiddenRows(extra) };
+    for (const entry of qna.slice(seen)) {
+      try {
+        rows.push({ entry, tags: questionTags(entry, tables), ts: entry.ts });
+      } catch (error) {
+        if (!allowIncomplete) throw error;
+        break;
       }
-      const table = validRows[q.source];
-      const valid = table ? q.rows.length > 0 && q.rows.every(n => Number.isInteger(n) && Object.hasOwn(table, n))
-        : ['none', 'approval'].includes(q.source) && q.rows.length === 0;
-      if (!valid) throw new Error('question attribution referenced an unknown table or row');
-      if (!byEntry.has(q.entry)) byEntry.set(q.entry, []);
-      byEntry.get(q.entry).push(q);
     }
-    if (byEntry.size !== toTag.length) throw new Error('question attribution omitted a recorded turn');
   }
-
-  const rows = newEntries.map((entry, n) => ({ entry, tags: byEntry.get(seen + n), ts: entry.ts }));
+  const tagged = seen + rows.length;
   for (const entry of idle.slice(state.idleContinues ?? 0)) rows.push({ idle: entry, ts: entry.ts });
   const timestamp = ts => typeof ts === 'number' ? ts : Date.parse(ts);
   rows.sort((a, b) => timestamp(a.ts) - timestamp(b.ts));
   for (const row of rows) {
     const at = timestamp(row.ts);
-    if (row.idle || !row.tags || row.tags.every(q => q.source === 'approval')) {
+    if (row.idle || row.tags.every(q => q.source === 'approval')) {
       state.methodSteps += 1;
       R.addRow(report, { kind: 'method-step', at, what: row.idle ? 'Agent idle for the freeze window; driver reply' :
         'Agent stopped for approval despite No HITL; driver reply', text: row.idle?.text ?? row.entry.answer });
@@ -135,7 +136,9 @@ ${JSON.stringify(toTag)}`;
       }
     }
   }
-  state.taggedQna = qna.length;
+  state.taggedQna = tagged;
+  if (tagged < qna.length) state.unattributedQna = qna.slice(tagged);
+  else delete state.unattributedQna;
   state.idleContinues = idle.length;
 }
 

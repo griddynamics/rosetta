@@ -6,7 +6,7 @@
 //
 // No dependencies (D6).
 
-export const REQUIRED_CASES = ['TC-001', 'TC-002'];
+const REQUIRED_CASES = ['TC-001', 'TC-002'];
 
 /** `{ kind, failed?, missing?, conflicting? }` with kind one of:
  *   - `blocked`    empty result or a `BLOCKED` marker (protocol: stops the UI verdict);

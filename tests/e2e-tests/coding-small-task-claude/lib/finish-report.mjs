@@ -7,7 +7,6 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSy
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { parsePluginList, parseSessionPlugins } from './isolation.mjs';
-import { CONTINUE } from './claude-helper.mjs';
 import { parseUsageScreen } from './usage-screen.mjs';
 import * as bs from './bench-source.mjs';
 import * as R from './report.mjs';
@@ -17,7 +16,6 @@ import { loadSaleorState, saveSaleorState, recordTrialStart, recordTrialQuestion
 const METHOD = 'rosetta-flow';
 const RUNNER = 'claude-code';
 const TASK = 'small';
-export const METHODS = { 'rosetta-flow': 'coding-flow' }; // method file -> data block `flow`
 
 /** Resolve every report artifact from the setup and checkpoint evidence of this trial. */
 export function reportContext(input = {}) {
@@ -37,22 +35,13 @@ export function reportContext(input = {}) {
     rawTranscriptPath: input.rawTranscriptPath || hook.transcript_path };
 }
 
-export function saveAlreadyDone({ RUN }) {
+function saveAlreadyDone({ RUN }) {
   return existsSync(join(RUN, 'session', '.save-done'));
 }
 
 export function afterRunComplete(report) {
   return ['yes', 'no'].includes(R.getField(report, 'tests_pass')) &&
     /^- After-run checks \(helper session\): after-run: done[ \t]*$/m.test(readFileSync(report, 'utf8'));
-}
-
-export function incompleteEvaluation(ctx) {
-  const missing = [];
-  if (!saveAlreadyDone(ctx)) missing.push('saved artifacts');
-  if (!afterRunComplete(ctx.REPORT)) missing.push('after-run checks');
-  if (!R.getField(ctx.REPORT, 'judge_total')) missing.push('judge score');
-  if (!existsSync(join(ctx.RUN, 'session', '.judge-done'))) missing.push('judge and summary publication');
-  return missing;
 }
 
 export function finishQuestions(ctx) {
@@ -63,22 +52,11 @@ export function finishQuestions(ctx) {
   }
   if (evidence.sessionId) {
     recordTrialStart(evidence, state, RUN);
-    const qna = evidence.qna ?? [];
-    const tagged = state.taggedQna ?? 0;
-    const pending = qna.slice(tagged);
-    // Successful completion checkpoints already attributed all product questions.
-    // On interruption, preserve raw answers and still record known idle/approval steps.
-    // Reporting never waits for a new model call during the remaining teardown window.
-    const firstUnknown = pending.findIndex(entry => entry.answer.trim() !== CONTINUE);
-    const known = firstUnknown < 0 ? qna.length : tagged + firstUnknown;
-    recordTrialQuestions({ ...evidence, qna: qna.slice(0, known) }, state, RUN);
-    if (known < qna.length) {
-      state.unattributedQna = qna.slice(known);
-      R.replaceNote(ctx.REPORT, 'Question attribution', `${state.unattributedQna.length} unprocessed Q&A turn(s) saved in session/controller-state.json. Question and method-step totals are incomplete.`);
-    } else if (state.unattributedQna) {
-      delete state.unattributedQna;
-      R.replaceNote(ctx.REPORT, 'Question attribution', '');
-    }
+    recordTrialQuestions(evidence, state, RUN, { allowIncomplete: true });
+    const pending = state.unattributedQna?.length ?? 0;
+    R.replaceNote(ctx.REPORT, 'Question attribution', pending
+      ? `${pending} unprocessed Q&A turn(s) saved in session/controller-state.json. Question and method-step totals are incomplete.`
+      : '');
     saveSaleorState(ctrlDir, state);
   }
   // Old report bundles expose this filename. Its contents are a published copy of
@@ -104,7 +82,7 @@ export function helperCost({ state, evidence }) {
   return (state.helperCostUsd || 0) + Object.values(evidence.roleCostUsd ?? {}).reduce((sum, value) => sum + value, 0);
 }
 
-export function benchmarkStatus({ state, evidence }) {
+function benchmarkStatus({ state, evidence }) {
   if (evidence.outcome === 'timeout') return 'timeout';
   if (evidence.outcome && evidence.outcome !== 'done') return 'infra-fail';
   return state.endStatus || (evidence.outcome === 'done' ? 'done' : 'infra-fail');
@@ -202,7 +180,7 @@ function normalizedUsage(u) {
   return u;
 }
 
-export function usageMeasured(u) {
+function usageMeasured(u) {
   return u && Object.values(R.usageTotals(u)).some(value => value !== '');
 }
 
@@ -251,7 +229,7 @@ function agentClaudeVersion(envDir) {
 
 function helperClaudeVersion(env) {
   try {
-    const r = spawnSync(process.env.BENCH_CLAUDE_BIN || 'claude', ['--version'], { encoding: 'utf8', env, timeout: 10_000 });
+    const r = spawnSync('claude', ['--version'], { encoding: 'utf8', env, timeout: 10_000 });
     return (r.stdout || '').trim();
   } catch {
     return '';
@@ -286,7 +264,7 @@ export function runReportFinish(extCtx) {
 
   const fields = {
     method_version: pluginVersionFromIsolation(RUN),
-    flow: METHODS[METHOD] || METHOD,
+    flow: 'coding-flow',
     entry_command: entry,
     runner_version: agentClaudeVersion(extCtx.ENV_DIR),
     operator: 'Curiocity (automated, no human)',

@@ -34,6 +34,9 @@ function fixture(t) {
   const ctrlDir = join(root, 'ctrl');
   const workspacePath = join(root, 'workspace');
   for (const dir of [run, ctrlDir, workspacePath]) mkdirSync(dir);
+  const bin = join(root, 'saleor-benchmark/envs/rosetta/cli/node_modules/.bin');
+  mkdirSync(bin, { recursive: true });
+  symlinkSync(join(here, 'fake-claude.mjs'), join(bin, 'claude'));
   const paths = makeTrialPaths(ctrlDir, workspacePath, run);
   writeFileSync(join(ctrlDir, 'saleor-trial.json'), JSON.stringify(paths));
   copyFileSync(join(SB, 'templates/run-report-small.md'), join(run, 'report.md'));
@@ -48,7 +51,7 @@ function fixture(t) {
   function call(overrides = {}, env = {}) {
     const proc = spawnSync(process.execPath, [join(here, '../checkpoint.mjs')], {
       env: {
-        PATH: process.env.PATH, BENCH_CLAUDE_BIN: join(here, 'fake-claude.mjs'), BENCH_RUN_DIR: run,
+        HOME: root, PATH: [bin, dirname(process.execPath), '/usr/bin', '/bin'].join(':'), BENCH_RUN_DIR: run,
         FAKE_HIDDEN_ROWS: marks(), FAKE_OPERATOR_RESULT: pass, ...env,
       },
       input: JSON.stringify({ ...input, ...overrides }), encoding: 'utf8', timeout: 8000,
@@ -77,7 +80,12 @@ test('native answers drive the method, with separate hidden/extra/fallback quest
     { entry: 2, question: 'Schema endpoint?', source: 'extra', rows: [66], answer: turns[2].answer },
     { entry: 3, question: 'Index name?', source: 'none', rows: [], answer: unknown },
   ];
-  const hidden = f.call({}, { FAKE_ATTRIBUTION: JSON.stringify(questions) });
+  for (const { entry, question, answer, source, rows } of questions) {
+    (turns[entry].decisions ??= []).push({
+      question, answer, references: rows.length ? rows.map(row => source + ':' + row) : [source],
+    });
+  }
+  const hidden = f.call();
   assert.equal(hidden.action, 'follow-up');
   assert.match(hidden.text, /^Don't change any code/);
   assert.doesNotMatch(hidden.text, /^[12]\./m);
@@ -110,7 +118,7 @@ test('native answers drive the method, with separate hidden/extra/fallback quest
   assert.equal(state.hiddenFixFollowups, 1);
   assert.equal(state.operatorFollowups, 1);
   assert.equal(state.operatorCheckRounds, 2);
-  assert.ok(Math.abs(state.helperCostUsd - 0.004) < 1e-8);
+  assert.ok(Math.abs(state.helperCostUsd - 0.003) < 1e-8);
   assert.equal(readFileSync(join(f.run, 'agent-session-id'), 'utf8').trim(), f.input.sessionId);
   assert.equal(JSON.parse(readFileSync(join(f.run, 'session/usage-t2.json'))).total_cost_usd, 3.50);
   assert.throws(() => f.call({ sessionId: 'stale-attempt' }), /different trial/);
@@ -119,9 +127,9 @@ test('native answers drive the method, with separate hidden/extra/fallback quest
 test('attribution cannot invent an agent reply or a table row', t => {
   const f = fixture(t);
   const question = { type: 'free-text', question: 'Product or variant?', answer: 'Per product.', ts: at - 1 };
-  const entry = { entry: 0, question: question.question, source: 'hidden', rows: [3], answer: question.answer };
-  for (const bad of [{ ...entry, rows: [999] }, { ...entry, answer: 'Per variant.' }]) {
-    assert.throws(() => f.call({ qna: [question] }, { FAKE_ATTRIBUTION: JSON.stringify([bad]) }), /question attribution/);
+  const decision = { question: question.question, references: ['hidden:3'], answer: question.answer };
+  for (const bad of [{ ...decision, references: ['hidden:999'] }, { ...decision, answer: 'Per variant.' }]) {
+    assert.throws(() => f.call({ qna: [{ ...question, decisions: [bad] }] }), /Q&A/);
   }
   assert.equal(f.state().endStatus, 'infra-fail');
   assert.equal(f.state().taggedQna, 0);
@@ -131,9 +139,9 @@ test('attribution cannot invent an agent reply or a table row', t => {
 test('all seven hidden rows already asked skip verification message and reuse T1 for T2', t => {
   const f = fixture(t);
   const question = { type: 'free-text', question: 'All requirements?', answer: 'Decisions for rows 1–7.', ts: at - 10 };
-  f.input.qna = [question];
-  const text = f.call({}, { FAKE_ATTRIBUTION: JSON.stringify([{ entry: 0, question: question.question, source: 'hidden',
-    rows: [1, 2, 3, 4, 5, 6, 7], answer: question.answer }]) }).text;
+  f.input.qna = [{ ...question, decisions: [{ question: question.question, answer: question.answer,
+    references: [1, 2, 3, 4, 5, 6, 7].map(n => 'hidden:' + n) }] }];
+  const text = f.call().text;
   assert.match(text, /^Do not commit/);
   assert.equal(f.field('t2'), f.field('t1'));
   assert.deepEqual(Object.values(f.state().marks).map(g => g.mark), Array(7).fill('asked'));
@@ -203,7 +211,7 @@ test('packaged Curiocity runs the Saleor method in one PTY', { skip: !process.en
   const name = 'coding-small-task-claude';
   const original = dirname(here);
   const c = join(root, 'cases', name);
-  const bin = join(root, 'bin');
+  const bin = join(root, 'saleor-benchmark/envs/rosetta/cli/node_modules/.bin');
   const run = join(root, 'report');
   for (const dir of [c, bin, run]) mkdirSync(dir, { recursive: true });
   for (const file of ['prompt.md', 'qna.md', 'evaluation.md', 'checkpoint.mjs']) copyFileSync(join(original, file), join(c, file));
@@ -271,8 +279,7 @@ test('packaged Curiocity runs the Saleor method in one PTY', { skip: !process.en
     '--case', name, '--agent', 'claude-code', '--config', join(root, 'profile.json'), '--out', join(root, 'out')], {
     cwd: root, encoding: 'utf8', timeout: 29000, env: {
       PATH: [bin, dirname(process.execPath), '/usr/bin', '/bin'].join(':'), LANG: 'en_US.UTF-8', TMPDIR: root,
-      BENCH_RUN_DIR: run, BENCH_CLAUDE_BIN: join(here, 'fake-claude.mjs'),
-      FAKE_ATTRIBUTION: JSON.stringify([{ entry: 0, question, source: 'hidden', rows: [1], answer: 'Plain text, max 250 characters.' }]),
+      HOME: root, BENCH_RUN_DIR: run,
       FAKE_HIDDEN_ROWS: marks([4]), FAKE_OPERATOR_RESULT: pass,
     },
   });
@@ -283,6 +290,8 @@ test('packaged Curiocity runs the Saleor method in one PTY', { skip: !process.en
   const { native, state } = JSON.parse(readFileSync(join(run, 'verified.json')));
   assert.equal(trial.qna.length, 1);
   assert.equal(trial.qna[0].answer, 'Plain text, max 250 characters.');
+  assert.deepEqual(trial.qna[0].decisions, [{ question, answer: trial.qna[0].answer, references: ['hidden:1'] }]);
+  assert.equal(state.helperCostUsd, 0.002); // hidden-row grading + operator check only
   assert.deepEqual(trial.cost.roleCostUsd, { fast: 0.001, workhorse: 0.001 });
   assert.deepEqual(native.checkpoints, trial.checkpoints);
   assert.deepEqual(trial.checkpoints.map(c => c.action), ['follow-up', 'follow-up', 'follow-up', 'finish']);

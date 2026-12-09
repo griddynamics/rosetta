@@ -1,12 +1,8 @@
 #!/usr/bin/env node
-// Offline test of the report and after-run evaluators and the teardown
-// fallback, against a temp RUN dir (`BENCH_RUN_DIR`, never the real `runs/.../rosetta-flow/`
-// folder) and a fake `claude` binary (`BENCH_CLAUDE_BIN`). Publication only writes
-// to fixture directories. There is no Docker stack or real model call.
-//
+// Test the production evaluators with a temporary report, workspace and simulated Claude CLI.
 // Usage: node test/run-evaluators-test.mjs
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, copyFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, copyFileSync, existsSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +28,7 @@ const sessionId = 'eval-test-session';
 function fixtureContext(runDir, workspace, profile, outcome = 'done') {
   const ctrlDir = join(runDir, 'session', 'ctrl');
   mkdirSync(ctrlDir, { recursive: true });
-  const paths = { ...makeTrialPaths(ctrlDir, workspace, runDir), CLAUDE_CONFIG_DIR: profile };
+  const paths = { ...makeTrialPaths(ctrlDir, workspace, runDir), ENV_DIR: methodEnv, CLAUDE_CONFIG_DIR: profile };
   writeFileSync(join(ctrlDir, 'saleor-trial.json'), JSON.stringify(paths));
   const checkpointsPath = join(ctrlDir, 'checkpoints.json');
   writeFileSync(checkpointsPath, JSON.stringify({
@@ -53,16 +49,15 @@ mkdirSync(join(run, 'session'), { recursive: true });
 copyFileSync(TEMPLATE, join(run, 'report.md'));
 
 const fakeBenchDir = mkdtempSync(join(tmpdir(), 'bench-eval-test-benchdir-'));
-// L3: report.mjs --publish writes EXPERIMENTS.md's S-CC-06 row once the report is "done" -- this
-// MUST be a throwaway fixture, never the real, tracked rosetta-benchmarks/saleor/EXPERIMENTS.md.
-const fakeExperimentsMd = join(run, 'EXPERIMENTS-fixture.md');
-writeFileSync(
-  fakeExperimentsMd,
-  '| # | Run ID | Task | Runner | Model · effort | Method | Run folder | Status |\n' +
-    '| ---: | --- | --- | --- | --- | --- | --- | --- |\n' +
-    '| 6 | `S-CC-06` | Small — product storage conditions | Claude Code | Sonnet 5.5 · medium | Rosetta Flow | `runs/small-storage-conditions/claude-code/rosetta-flow/` | not started |\n',
-);
-const baseEnv = { ...process.env, BENCH_RUN_DIR: run, BENCH_CLAUDE_BIN: FAKE_CLAUDE, BENCH_DIR_OVERRIDE: fakeBenchDir, BENCH_CLAUDE_CONFIG_DIR: join(run, 'profile'), BENCH_EXPERIMENTS_MD: fakeExperimentsMd };
+const home = join(run, 'home');
+const methodEnv = join(home, 'saleor-benchmark', 'envs', 'rosetta');
+const bin = join(methodEnv, 'cli', 'node_modules', '.bin');
+mkdirSync(bin, { recursive: true });
+symlinkSync(FAKE_CLAUDE, join(bin, 'claude'));
+const baseEnv = {
+  ...process.env, HOME: home, PATH: bin + ':' + process.env.PATH,
+  BENCH_RUN_DIR: run, BENCH_DIR_OVERRIDE: fakeBenchDir, BENCH_CLAUDE_CONFIG_DIR: join(run, 'profile'),
+};
 delete baseEnv.ANTHROPIC_API_KEY;
 delete baseEnv.ANTHROPIC_AUTH_TOKEN;
 
@@ -209,109 +204,20 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
   check('after-run.mjs exits 0', r.status === 0, `stderr=${(r.stderr || '').slice(0, 300)} stdout=${r.stdout}`);
 }
 
-// 5. report.mjs --publish (R7): adds the helper-cost note; runs collect-results.py the way
-//    BENCHMARKS.md section 6 says (--out/--csv) and parses its stdout for THIS run's own
-//    "Missing values" line -- an exit-0 alone must not mean collect_results_ok. Every write
-//    collect-results.py makes here is redirected via BENCH_COLLECT_RESULTS_OUT/_CSV to temp
-//    files: the checked-in `saleor/reports/summary.md`/`runs.csv` must never be touched by
-//    this test.
+// A full finalization still exports this run's partial artifacts before reporting failure.
 {
-
-  const collectOut = join(run, 'summary.md');
-  const collectCsv = join(run, 'runs.csv');
-
-  // 5.0 (unit): the pure parser against a synthetic stdout, exactly collect-results.py's own
-  // `warnings.append(f"{rel}/report.md: empty {', '.join(missing)}")` format.
-  const { missingValuesForFolder } = await import(join(ROOT, 'lib', 'publish-summary.mjs'));
-  const sampleStdout =
-    '# Benchmark results\n\n## Every run\n\n...\n\n## Missing values (fill them in the report)\n\n' +
-    '- small-storage-conditions/claude-code/rosetta-flow/report.md: empty operator_score\n' +
-    '- large-age-restriction/copilot/baseline/report.md: empty hidden_total\n';
-  check(
-    '5.0.1 missingValuesForFolder finds THIS run\'s own folder',
-    missingValuesForFolder(sampleStdout, 'small-storage-conditions/claude-code/rosetta-flow').length === 1,
-  );
-  check(
-    '5.0.2 missingValuesForFolder ignores a DIFFERENT folder\'s warning',
-    missingValuesForFolder(sampleStdout, 'small-storage-conditions/claude-code/some-other-method').length === 0,
-  );
-  check('5.0.3 missingValuesForFolder: no "Missing values" section at all -> []', missingValuesForFolder('# Benchmark results\n\nno warnings here\n', 'x/y/z').length === 0);
-
-  // A report outside the scanned task/runner/method tree must stay unpublished.
-  const r = runNode(join(ROOT, 'evaluators', 'report.mjs'), { ...baseEnv, BENCH_COLLECT_RESULTS_OUT: collectOut, BENCH_COLLECT_RESULTS_CSV: collectCsv }, '{}', ['--publish']);
-  check('report.mjs --publish exits 0', r.status === 0, `stderr=${(r.stderr || '').slice(0, 300)}`);
+  const result = runNode(join(ROOT, 'evaluators', 'report.mjs'), baseEnv, '{}', ['--publish']);
   const report = readFileSync(join(run, 'report.md'), 'utf8');
+  const csv = readFileSync(join(run, 'session', 'runs.csv'), 'utf8');
+  const summary = readFileSync(join(run, 'session', 'summary.md'), 'utf8');
   const state = JSON.parse(readFileSync(join(run, 'session', 'controller-state.json'), 'utf8'));
   const expectedCost = Math.round((state.helperCostUsd + 2) * 100) / 100;
-  check('helper cost includes the after-run charge once', report.includes(`after-run checks) cost $${expectedCost} in total`));
-  check('report.mjs --publish added the helper-cost note', report.includes('Helper sessions (claude-opus-5-5'));
-  let outFinalize = {};
-  try {
-    outFinalize = JSON.parse(r.stdout);
-  } catch {
-    /* checked below */
-  }
-  check(
-    '5a.1 report.mjs --publish: report outside collector tree remains unpublished',
-    Array.isArray(outFinalize.values) && outFinalize.values.some((v) => v.name === 'collect_results_ok' && v.value === 0),
-    r.stdout,
-  );
-  check('5a.2 BENCH_COLLECT_RESULTS_OUT/_CSV honored: real saleor/reports/ files untouched', !existsSync(join(SB, 'reports', '.r7-test-should-never-exist')));
-
-  // 5a.3 (L3): the fixture EXPERIMENTS.md's S-CC-06 row was set to "done", every other part
-  // of that same fixture file is untouched, and the evaluator reports it in a §8 note.
-  const experimentsAfter = readFileSync(fakeExperimentsMd, 'utf8');
-  check('5a.3 L3: EXPERIMENTS.md fixture row for S-CC-06 now says done', /\| 6 \|[^\n]*\| done /.test(experimentsAfter), experimentsAfter);
-  check('5a.4 L3: experiments_md_ok:100 reported', Array.isArray(outFinalize.values) && outFinalize.values.some((v) => v.name === 'experiments_md_ok' && v.value === 100), r.stdout);
-  check('5a.5 L3: a §8 note records the EXPERIMENTS.md update', report.includes('EXPERIMENTS.md:') && report.includes('S-CC-06'), report.slice(report.indexOf('## 8. Notes')));
-
-  // 5a.6 (L3 idempotency): running report.mjs --publish again must NOT re-touch the already-"done" row.
-  const experimentsBeforeRerun = readFileSync(fakeExperimentsMd, 'utf8');
-  const rRerun = runNode(join(ROOT, 'evaluators', 'report.mjs'), { ...baseEnv, BENCH_COLLECT_RESULTS_OUT: collectOut, BENCH_COLLECT_RESULTS_CSV: collectCsv }, '{}', ['--publish']);
-  check('5a.7 L3: second report.mjs --publish run exits 0', rRerun.status === 0, `stderr=${(rRerun.stderr || '').slice(0, 300)}`);
-  check('5a.8 L3: the fixture EXPERIMENTS.md is untouched by the second run (already done)', readFileSync(fakeExperimentsMd, 'utf8') === experimentsBeforeRerun);
-
-  // 5b. R7 end-to-end: a THROWAWAY real folder under saleor/runs/ (its own unique task name,
-  // removed in `finally`, never an existing run) whose report.md is missing a required
-  // field -- collect-results.py (real, exit 0) must list it, and report.mjs --publish must turn that
-  // into collect_results_ok:0 + a §8 note, not a silent pass.
-  const task5b = 'r7-offline-test-task';
-  const runner5b = 'claude-code';
-  const method5b = 'r7-offline-test-method';
-  const runsRoot = mkdtempSync(join(tmpdir(), 'bench-collection-'));
-  const run5bFolder = join(runsRoot, task5b, runner5b, method5b);
-  try {
-    mkdirSync(run5bFolder, { recursive: true });
-    copyFileSync(TEMPLATE, join(run5bFolder, 'report.md')); // template: every REQUIRED field is empty
-    mkdirSync(join(run5bFolder, 'session'), { recursive: true });
-    const r5b = runNode(join(ROOT, 'evaluators', 'report.mjs'), {
-      ...baseEnv,
-      BENCH_RUN_DIR: run5bFolder,
-      BENCH_COLLECT_RESULTS_RUNS: runsRoot,
-      BENCH_COLLECT_RESULTS_OUT: collectOut,
-      BENCH_COLLECT_RESULTS_CSV: collectCsv,
-    }, '{}', ['--publish']);
-    check('5b.1 report.mjs --publish exits 0 even when collect-results.py reports missing values', r5b.status === 0, `stderr=${(r5b.stderr || '').slice(0, 300)}`);
-    let out5b = {};
-    try {
-      out5b = JSON.parse(r5b.stdout);
-    } catch {
-      /* checked below */
-    }
-    check(
-      '5b.2 R7: this run\'s own "Missing values" -> collect_results_ok:0 (not a silent exit-0 pass)',
-      Array.isArray(out5b.values) && out5b.values.some((v) => v.name === 'collect_results_ok' && v.value === 0),
-      r5b.stdout,
-    );
-    const report5b = readFileSync(join(run5bFolder, 'report.md'), 'utf8');
-    check(
-      '5b.3 R7: §8 note names this run\'s own folder and "Missing values"',
-      report5b.includes('Missing values') && report5b.includes(`${task5b}/${runner5b}/${method5b}`),
-      report5b.slice(report5b.indexOf('## 8. Notes')),
-    );
-  } finally {
-    rmSync(runsRoot, { recursive: true, force: true }); // the whole throwaway parent
-  }
+  check('final publication includes helper and after-run costs once', report.includes(`after-run checks) cost $${expectedCost} in total`));
+  check('incomplete trial publishes only its own row', csv.trim().split('\n').length === 2 &&
+    csv.includes('small-storage-conditions/claude-code/rosetta-flow'));
+  check('collector leaves required-field warnings in the partial summary', summary.includes('Missing values'));
+  check('missing evidence fails the final evaluator and is identified in the report',
+    result.status !== 0 && result.stderr.includes('Evaluation incomplete') && report.includes('validated judge score'));
 }
 
 // 6. report teardown: save already ran (marker present) -> no-op
@@ -339,7 +245,7 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
   native.qna = [unanswered];
   writeFileSync(partial.checkpointsPath, JSON.stringify(native));
   const calls = join(run2, 'helper-input.log');
-  const env2 = { ...process.env, FAKE_STDIN_LOG: calls, BENCH_RUN_DIR: run2, BENCH_CLAUDE_BIN: FAKE_CLAUDE, CURIOCITY_CTRL_DIR:partial.ctrlDir, CURIOCITY_WORKSPACE:emptyBench };
+  const env2 = { ...baseEnv, FAKE_STDIN_LOG: calls, BENCH_RUN_DIR: run2, CURIOCITY_CTRL_DIR:partial.ctrlDir, CURIOCITY_WORKSPACE:emptyBench };
   const r = spawnSync('node', [join(ROOT, 'evaluators', 'report.mjs'), '--teardown'], { cwd: ROOT, env: env2, encoding: 'utf8' });
   // nothing was saved (no agent-report.md / tokens.md): report still written, but NO marker
   check('report teardown runs save+report when save never ran (partial save: no marker)', r.status === 0 && !existsSync(join(run2, 'session', '.save-done')) && /Save incomplete/.test(readFileSync(join(run2, 'report.md'), 'utf8')), r.stdout + r.stderr);
@@ -348,12 +254,12 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
   check('timeout retains native Q&A and leaves unattributed counts blank', evidence.unattributedQna?.[0]?.answer === 'USD.'
     && /^questions_total:[ \t]*$/m.test(incomplete) && /^method_steps:[ \t]*$/m.test(incomplete));
   check('teardown makes no model calls', !existsSync(calls));
-  // An unavailable helper cannot block the evaluator from saving the same partial evidence.
+  // The evaluator also saves partial evidence without calling a model.
   const failedHelper = spawnSync(process.execPath, [join(ROOT,'evaluators','report.mjs')], {
-    env: { ...env2, BENCH_CLAUDE_BIN: join(run2, 'missing-claude') },
+    env: env2,
     input: JSON.stringify(partial), encoding: 'utf8',
   });
-  check('unavailable evaluator helper still saves partial evidence', failedHelper.status === 0 &&
+  check('normal evaluator also saves partial evidence', failedHelper.status === 0 &&
     JSON.parse(readFileSync(join(run2, 'session', 'controller-state.json'))).unattributedQna?.[0]?.answer === 'USD.');
 
   // Launch failure after report initialization has no native interaction outcome.
@@ -395,24 +301,55 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
     const recovered = runNode(afterRun, { ...fixture, FAKE_AFTER_RUN: 'done' }, input);
     check('recovery publishes after-run fields once after success',
       recovered.stdout.includes('"after_run_ok","value":100') && getField(report, 'done_checks_passed') === '8');
-    const originalExperiment = readFileSync(fakeExperimentsMd, 'utf8');
-    const output = runNode(reportEvaluator, fixture, input, ['--publish']);
-    const csv = readFileSync(join(archive, 'session', 'runs.csv'), 'utf8');
-    check('archived report outside the runs tree publishes a single canonical row',
-      output.stdout.includes('"collect_results_ok","value":100') && csv.trim().split('\n').length === 2 &&
-      csv.includes('small-storage-conditions/claude-code/rosetta-flow'));
-    check('archived publication preserves the shared experiments file', readFileSync(fakeExperimentsMd, 'utf8') === originalExperiment);
-    const archivedContext = fixtureContext(archive, fakeBenchDir, join(archive, 'profile'));
-    const completion = () => spawnSync(process.execPath, [reportEvaluator, '--verify'], {
-      input: JSON.stringify({ ...archivedContext, archived: true }), encoding: 'utf8',
-    });
-    check('incomplete evaluation exits nonzero and explains missing evidence',
-      completion().status !== 0 && readFileSync(report, 'utf8').includes('Evaluation incomplete'));
-    setFields(report, { judge_total: 0 });
-    writeFileSync(join(archive, 'session', '.judge-done'), 'v2 fixture');
-    writeFileSync(join(archive, 'session', '.save-done'), 'v2 fixture');
-    check('a complete evaluation may still have a low product score',
-      completion().status === 0 && !readFileSync(report, 'utf8').includes('Evaluation incomplete'));
+    const publish = () => runNode(reportEvaluator, fixture, input, ['--publish']);
+    const session = join(archive, 'session');
+    const pending = publish();
+    check('saved run without a score still exports a local summary for recovery',
+      pending.status !== 0 && existsSync(join(session, 'summary.md')) && existsSync(join(session, 'runs.csv')));
+
+    const fields = { judge_total: '0', judge_bonus: '0', judge_blockers: '0', judge_majors: '0',
+      judge_minors: '0', judge_strengths: '0', judge_merge_ready_advice: 'none' };
+    setFields(report, fields);
+    writeFileSync(join(session, '.save-done'), 'v2 fixture');
+    const score = { sessionId, fields };
+    writeFileSync(join(session, '.judge-scored'), JSON.stringify({ ...score, sessionId: 'stale' }));
+    check('finalization rejects a score from another session', publish().status !== 0);
+    writeFileSync(join(session, '.judge-scored'), JSON.stringify(score));
+    const completed = publish();
+    check('completed archive with zero score passes finalization', completed.status === 0 &&
+      completed.stdout.includes('"evaluation_complete","value":100') && !readFileSync(report, 'utf8').includes('Evaluation incomplete'),
+      completed.stderr);
+    const csv = readFileSync(join(session, 'runs.csv'), 'utf8').trim().split('\n');
+    const columns = csv[0].split(',');
+    check('the only row in the local CSV has the validated zero score',
+      csv.length === 2 && csv[1].split(',')[columns.indexOf('judge_total')] === '0');
+
+    rmSync(join(session, 'runs.csv'));
+    mkdirSync(join(session, 'runs.csv'));
+    check('collector write failure is reported', publish().status !== 0);
+    rmSync(join(session, 'runs.csv'), { recursive: true });
+    check('retry republishes the saved score and clears the previous failure', publish().status === 0 &&
+      readFileSync(join(session, 'runs.csv'), 'utf8').trim().split('\n').length === 2 &&
+      !readFileSync(report, 'utf8').includes('Evaluation incomplete'));
+
+    const runs = join(archive, 'runs');
+    const group = join(runs, 'small-storage-conditions', 'claude-code');
+    const official = join(group, 'rosetta-flow');
+    const attempt = join(group, 'rosetta-flow-attempt-20261207-1713');
+    for (const dir of [official, attempt]) {
+      mkdirSync(dir, { recursive: true });
+      copyFileSync(report, join(dir, 'report.md'));
+    }
+    const collector = join(SB, 'scripts', 'collect-results.py');
+    const csvPath = join(archive, 'catalog.csv');
+    const collect = (...args) => spawnSync('python3', [collector, ...args, '--csv', csvPath], { encoding: 'utf8' });
+    const all = collect('--runs', runs);
+    const catalog = readFileSync(csvPath, 'utf8').trim().split('\n');
+    check('catalog includes only the registered method even when a sibling attempt is done', all.status === 0 &&
+      catalog.length === 2 && catalog[1].includes('small-storage-conditions/claude-code/rosetta-flow') && !catalog[1].includes('-attempt-'));
+    const one = collect('--scc06-report', join(attempt, 'report.md'));
+    check('an archived attempt can still be exported explicitly', one.status === 0 &&
+      readFileSync(csvPath, 'utf8').trim().split('\n').length === 2);
   } finally {
     rmSync(archive, { recursive: true, force: true });
   }

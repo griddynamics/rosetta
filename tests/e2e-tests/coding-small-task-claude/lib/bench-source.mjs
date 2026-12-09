@@ -12,7 +12,7 @@ export const BENCHMARKS_MD = join(SB, '..', 'BENCHMARKS.md');
 export const AUTO = join(SB, 'checks', 'auto');
 export const EXECUTE = join(SB, 'checks', 'execute', 'small-task-execute.md');
 
-export const RUNNER_LABEL = { 'claude-code': 'Claude Code', copilot: 'Copilot' };
+const RUNNER_LABEL = { 'claude-code': 'Claude Code', copilot: 'Copilot' };
 export const TASK_TITLE = { small: 'Task 1 (small)', large: 'Task 2 (large)' };
 
 /** methods/<method>.md -> the "## N. Run <id>: <task> task: ..., <runner label>" section body. */
@@ -34,7 +34,7 @@ export function stepBlock(section, n, lang) {
 }
 
 /** The first Markdown table (contiguous `|` lines) after the line containing `marker`. */
-export function mdTableAfter(text, marker) {
+function mdTableAfter(text, marker) {
   const lines = text.split('\n');
   const start = lines.findIndex((l) => l.includes(marker));
   if (start === -1) throw new Error(`marker not found: ${marker}`);

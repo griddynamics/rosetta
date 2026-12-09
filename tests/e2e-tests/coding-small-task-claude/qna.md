@@ -5,7 +5,12 @@
 Answer each genuine product or design question using the matching rows in the two tables.
 Give the direct answer first and include every fact that the matching rows specify for this
 question.
-When a turn contains several questions, number the answers in order, one paragraph each.
+Return one decision per distinct product question, in the order asked.
+In each decision's private references field use `hidden:N` or `extra:N` for the
+matching table and row number N. A question may reference several rows from its
+matching table. Use the single reference `none` for an unanswered product decision,
+or `approval` for a pause that only requests permission (including menu confirmation).
+Keep these reference identifiers out of the answer itself.
 For a menu, reply with the matching option. For free text, send the decision itself.
 Only product decisions belong in the reply. Keep table names, row numbers, grading and
 unasked requirements private.

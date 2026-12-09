@@ -7,7 +7,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { CASE_DIR, PLUGIN_DIR, REPO, SB, runSection, stepBlock } from './lib/bench-source.mjs';
-import { baseEnv, bash, DEFAULT_RUN, makeTrialPaths, pinnedClaudeBinDir, REPOS } from './lib/shell.mjs';
+import { baseEnv, bash, makeTrialPaths, pinnedClaudeBinDir, REPOS } from './lib/shell.mjs';
 import { isolationProblems } from './lib/isolation.mjs';
 import { fillPreflight } from './lib/report.mjs';
 import { preflightModelEffortOk, preflightFullAccessOk, preflightSandboxOff, readEffortLevel, REQUIRED_EFFORT } from './lib/preflight.mjs';
@@ -53,17 +53,11 @@ function assertOutputTarget(run) {
   if (!lstatSync(run).isDirectory()) throw new Error(`expected a report directory: ${run}`);
   const root = readdirSync(run);
   if (!root.length) return;
-  if (run !== DEFAULT_RUN) {
-    const scaffolds = nativeScaffolds(run);
-    if (scaffolds.length && root.length === 1 && root[0] === 'session'
-        && readdirSync(join(run, 'session')).length === 1
-        && readdirSync(join(run, 'session', 'curiocity')).length === scaffolds.length) return;
-    throw new Error(`BENCH_RUN_DIR must be new or empty: ${run}`);
-  }
-  const gitStatus = execFileSync('git', ['status', '--porcelain', '--untracked-files=all', '--ignored', '--', run], { cwd: REPO, encoding: 'utf8' });
-  if (gitStatus.trim() && process.env.BENCH_REPLACE !== '1') {
-    throw new Error(`the previous S-CC-06 run has local files or modifications. Choose an empty BENCH_RUN_DIR or explicitly set BENCH_REPLACE=1: ${run}`);
-  }
+  const scaffolds = nativeScaffolds(run);
+  if (scaffolds.length && root.length === 1 && root[0] === 'session'
+      && readdirSync(join(run, 'session')).length === 1
+      && readdirSync(join(run, 'session', 'curiocity')).length === scaffolds.length) return;
+  throw new Error(`The Saleor report directory must be new or empty: ${run}`);
 }
 
 function lockPath(run) { return join(dirname(run), '.' + basename(run) + '.scc06-lock'); }
@@ -179,8 +173,9 @@ async function main() {
   const workspace = process.env.CURIOCITY_WORKSPACE;
   const ctrlDir = process.env.CURIOCITY_CTRL_DIR;
   if (!workspace || !ctrlDir) throw new Error('run setup as the Curiocity case hook');
-  const paths = makeTrialPaths(ctrlDir, workspace, process.env.BENCH_RUN_DIR || DEFAULT_RUN);
-  if (paths.RUN !== DEFAULT_RUN) paths.archived = true;
+  const run = process.env.BENCH_RUN_DIR || (process.env.CURIOCITY_TRIAL_DIR && join(process.env.CURIOCITY_TRIAL_DIR, 'saleor'));
+  if (!run) throw new Error('Missing Curiocity trial output directory');
+  const paths = makeTrialPaths(ctrlDir, workspace, run);
   const started = join(ctrlDir, 'saleor-services.json');
   if (process.argv.includes('--stop')) {
     // A failed setup before ownership was acquired must never touch a different trial.

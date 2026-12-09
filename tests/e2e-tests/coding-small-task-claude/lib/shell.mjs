@@ -6,14 +6,13 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { CASE_DIR, SB, PLUGIN_DIR } from './bench-source.mjs';
 
 export const REPOS = ['saleor', 'saleor-dashboard', 'react-storefront'];
-export const DEFAULT_RUN = join(SB, 'runs/small-storage-conditions/claude-code/rosetta-flow');
 const ENV_DIR = join(homedir(), 'saleor-benchmark/envs/rosetta');
 
 export function pinnedClaudeBinDir() {
   return join(ENV_DIR, 'cli/node_modules/.bin');
 }
 
-export function makeTrialPaths(ctrlDir, workspace, runDir = DEFAULT_RUN) {
+export function makeTrialPaths(ctrlDir, workspace, runDir) {
   return {
     SB, B: join(SB, 'scripts/bench.sh'), BENCH_DIR: realpathSync(workspace),
     BENCH_PROJECT: `saleor-${basename(ctrlDir).toLowerCase().replace(/[^a-z0-9-]/g, '-')}`,

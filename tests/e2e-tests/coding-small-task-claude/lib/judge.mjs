@@ -8,13 +8,12 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import * as bs from './bench-source.mjs';
 import * as H from './claude-helper.mjs';
 import { REPOS } from './shell.mjs';
-export { REPOS } from './shell.mjs';
-export { verificationSchema, summarizeStructuredVerification } from './verification.mjs';
+import { getField } from './report.mjs';
 
 export const BASELINE_METHOD = 'baseline'; // SCORE-DIFFS.md constraint 22 / score-diffs.py BASELINE_RUN
 
 /** The Curiocity version the S-CC-06 case is built for (plan D7). */
-export const CURIOCITY_VERSION = '0.2.17';
+const CURIOCITY_VERSION = '0.2.17';
 
 export function nestedCuriocityCommand(env = process.env) {
   const cli = env.CURIOCITY_CLI || join(bs.REPO, 'src', 'curiocity', 'dist', 'cli.js');
@@ -25,7 +24,7 @@ export function nestedCuriocityCommand(env = process.env) {
   return [process.execPath, cli, 'run', '--config', 'judge.json', '--source', 'cases', '--case', 'judge'];
 }
 
-export function repoAtBaseline(dir, repo) {
+function repoAtBaseline(dir, repo) {
   const r = spawnSync('git', ['-C', join(dir, repo), 'rev-parse', '--verify', '-q', 'HEAD'], { encoding: 'utf8' });
   if (r.status !== 0) return false;
   const base = spawnSync('git', ['-C', join(dir, repo), 'rev-parse', '--verify', '-q', 'baseline-v1'], { encoding: 'utf8' });
@@ -54,39 +53,24 @@ export function prepJudgeFolder(dir, task = 'small') {
   return { preppedRepos: !ready };
 }
 
-/** `~/.claude.json` by default (the judge runs on the operator's own login, D22, with no
- *  `CLAUDE_CONFIG_DIR`); `BENCH_CLAUDE_JSON` overrides it for the offline test, which must
- *  never touch the real file. */
-export function claudeJsonPath() {
-  return process.env.BENCH_CLAUDE_JSON || join(homedir(), '.claude.json');
-}
-
-/** Use Claude's native dialog and config writer so concurrent project updates retain
- *  Claude's own locking and merge semantics. A custom config needs an explicit test CLI. */
-export function ensureFolderTrusted(dir, cfgPath = claudeJsonPath(), binary = process.env.BENCH_CLAUDE_BIN) {
-  try {
-    const target = realpathSync(dir);
-    const trusted = () => JSON.parse(readFileSync(cfgPath, 'utf8')).projects?.[target]?.hasTrustDialogAccepted === true;
-    if (trusted()) return { status: 'already', detail: `${target} is already trusted` };
-    if (!binary && cfgPath !== join(homedir(), '.claude.json')) return { status: 'skipped', detail: 'custom profile requires an explicit Claude binary' };
-    const helper = fileURLToPath(new URL('./trust-folder.py', import.meta.url));
-    const env = H.helperEnv(process.env);
-    if (cfgPath !== join(homedir(), '.claude.json')) env.CLAUDE_CONFIG_DIR = dirname(cfgPath);
-    const r = spawnSync('python3', [helper, binary || 'claude', target, cfgPath], {
-      env, encoding: 'utf8', timeout: 40_000,
-    });
-    if (r.status === 0 && trusted()) return { status: 'set', detail: `Claude trusted ${target}` };
-    return { status: 'skipped', detail: `Claude did not confirm folder trust for ${target}` };
-  } catch (err) {
-    return { status: 'skipped', detail: err.message };
-  }
+/** Let Claude update its own profile so concurrent folder-trust writes stay serialized. */
+function ensureFolderTrusted(dir) {
+  const cfgPath = join(homedir(), '.claude.json');
+  const target = realpathSync(dir);
+  const trusted = () => existsSync(cfgPath) && JSON.parse(readFileSync(cfgPath, 'utf8')).projects?.[target]?.hasTrustDialogAccepted === true;
+  if (trusted()) return;
+  const helper = fileURLToPath(new URL('./trust-folder.py', import.meta.url));
+  const result = spawnSync('python3', [helper, 'claude', target, cfgPath], {
+    env: H.helperEnv(process.env), encoding: 'utf8', timeout: 40_000,
+  });
+  if (result.status !== 0 || !trusted()) throw new Error(`Claude did not confirm folder trust for ${target}`);
 }
 
 /** §6 step 1's "copies the task's inputs from section 4 word for word" — Starter Prompt +
  *  "Done when" + hidden-question table verbatim, plus the extra-answers table with the
  *  "First asked in" column dropped (the existing hand-written
  *  `saleor/judge/inputs-small-copilot/task-small.md` is the template this follows). */
-export function buildTaskMd(task) {
+function buildTaskMd(task) {
   const text = readFileSync(bs.BENCHMARKS_MD, 'utf8');
   const title = bs.TASK_TITLE[task];
   const secStart = text.indexOf(`### ${title}`);
@@ -119,18 +103,44 @@ export function buildTaskMd(task) {
   );
 }
 
-/** The real judge JSON output directory, `<SB>/judge` by default; `BENCH_JUDGE_JSON_DIR`
- *  overrides it (R6: so an offline test can keep every judge-JSON write inside its own temp
- *  dir and NEVER touch, read-for-cleanup, or delete the real dated production file under
- *  `saleor/judge/`). */
-export function judgeJsonDir() {
-  return process.env.BENCH_JUDGE_JSON_DIR || join(bs.SB, 'judge');
+export function judgeJsonPath(dir, runId) {
+  return join(dir, `judge-small-storage-conditions-claude-code-${runId}-${isoDate()}.json`);
 }
 
-/** JSON path for §6 step 2 / step 10 (plan's naming rule), absolute. `date` defaults to
- *  today (`YYYY-MM-DD`), overridable for a deterministic test. */
-export function judgeJsonPath(runId, task = 'small-storage-conditions', runner = 'claude-code', date = isoDate()) {
-  return join(judgeJsonDir(), `judge-${task}-${runner}-${runId}-${date}.json`);
+const SCORE_FIELDS = ['judge_total', 'judge_bonus', 'judge_blockers', 'judge_majors', 'judge_minors', 'judge_strengths', 'judge_merge_ready_advice'];
+
+function validFields(fields) {
+  return fields && Object.keys(fields).length === SCORE_FIELDS.length && SCORE_FIELDS.every(name => {
+    const value = fields[name];
+    if (name === 'judge_merge_ready_advice') return ['none', 'yes', 'no'].includes(value);
+    return (typeof value === 'string' || typeof value === 'number') && String(value).trim() !== '' && Number.isFinite(Number(value));
+  });
+}
+
+export function readSavedScore(run, sessionId) {
+  const path = join(run, 'session', '.judge-scored');
+  if (!existsSync(path)) return null;
+  const text = readFileSync(path, 'utf8').trim();
+  if (!text.startsWith('{')) return null; // earlier marker contained only a timestamp
+  const saved = JSON.parse(text);
+  if (!sessionId || saved.sessionId !== sessionId || !validFields(saved.fields)) {
+    throw new Error('Saved score is invalid or belongs to a different benchmark trial');
+  }
+  return saved.fields;
+}
+
+// Earlier score and publication markers were unscoped timestamps. Reuse an archived
+// row only when the accompanying session evidence identifies the completed trial.
+export function legacyScore(run, sessionId) {
+  const session = join(run, 'session');
+  if (!['.judge-done', '.judge-scored'].some(name => existsSync(join(session, name)))) return null;
+  const id = join(run, 'agent-session-id');
+  const statePath = join(session, 'controller-state.json');
+  if (!existsSync(id) || !existsSync(statePath)) return null;
+  const state = JSON.parse(readFileSync(statePath, 'utf8'));
+  if (!sessionId || readFileSync(id, 'utf8').trim() !== sessionId || state.sessionId !== sessionId || state.endStatus !== 'done') return null;
+  const fields = Object.fromEntries(SCORE_FIELDS.map(name => [name, getField(join(run, 'report.md'), name)]));
+  return validFields(fields) ? fields : null;
 }
 
 function isoDate(d = new Date()) {
@@ -140,14 +150,14 @@ function isoDate(d = new Date()) {
 
 // I1: BENCHMARKS.md section 5 "Known deficiency: dashboard type check" -- the assistant
 // "adds to the 'Already checked' line of each run that fails" this exact sentence, verbatim.
-export const CHECK_TYPES_KNOWN_DEFICIENCY_NOTE =
+const CHECK_TYPES_KNOWN_DEFICIENCY_NOTE =
   'dashboard check-types: fails; known benchmark deficiency, counted as +1 follow-up; ignore these type errors';
 
 /** I1: true when this run's report.md records the after-run check (checks/auto/after-run.md
  *  step 5, which writes "passes"/"fails" into section 8 Notes per BENCHMARKS.md section 5)
  *  as a fail. Scoped to the "## 8. Notes" section so an unrelated "fails" elsewhere in the
  *  report (e.g. a test-suite note) is never mistaken for the dashboard type-check result. */
-export function checkTypesFailed(report) {
+function checkTypesFailed(report) {
   const notesIdx = report.indexOf('## 8. Notes');
   const section = notesIdx === -1 ? report : report.slice(notesIdx);
   return /check-types[\s\S]{0,60}\bfail/i.test(section);
@@ -156,7 +166,7 @@ export function checkTypesFailed(report) {
 /** I1: ensures CHECK_TYPES_KNOWN_DEFICIENCY_NOTE is present under the "Already checked"
  *  heading, inserting it right after that heading when the helper's own text does not
  *  already include it (never duplicated when it does). */
-export function withKnownDeficiencyNote(directives) {
+function withKnownDeficiencyNote(directives) {
   if (directives.includes(CHECK_TYPES_KNOWN_DEFICIENCY_NOTE)) return directives;
   const headingRe = /(Already checked \(do not re-check\)[^\n]*\n)/i;
   if (headingRe.test(directives)) {
@@ -174,7 +184,7 @@ export function withKnownDeficiencyNote(directives) {
  *  "Already checked"/"Agent was directed with" data. The caller (evaluators/judge.mjs's
  *  top-level try/catch) records the failure in section 8 and skips starting the judge
  *  entirely, instead of silently rating a run with fabricated directives. */
-export function runDirectives(reportPath, env) {
+function runDirectives(reportPath, env) {
   const STEP2_RULES = `Before the first message, read this run's report.md fully, then produce two lists:
 
 1. "Already checked (do not re-check)": every test suite, linter and check that this report records as run, with its result, each as "<what> was run: <result>". Use only what the report's timeline and notes actually record.
@@ -213,7 +223,7 @@ export function buildFirstMessage({ task, runner, method, runDir, baselineDir, b
     `- Base repos (before the change, at baseline-v1): ${baseReposDir}/saleor, ${baseReposDir}/saleor-dashboard, ${baseReposDir}/react-storefront\n` +
     `- Task prompt, "Done when", hidden questions with answers, extra answers: ${taskMdPath}\n` +
     `- Write the JSON to: ${jsonPath}\n` +
-    `- Totals script: ${totalsScriptPath}\n\n` +
+    `- Totals script: ${totalsScriptPath}. On every round pass the score path as its positional argument and \`--report\` with the actual report path ${join(runDir, 'report.md')}.\n\n` +
     `The JSON's "runs" object must have exactly one key, "${method}" (the rated run). Do not add a "${BASELINE_METHOD}" key: it has no values and the totals script rejects a baseline entry with values (constraint 22's own rule, verified: "the \`baseline\` run gets no DELTA").\n\n` +
     `## ${method}\n\n${directives}\n\n## ${BASELINE_METHOD} (DELTA reference only, not rated)\n\n${baselineDirectives}\n`
   );
@@ -292,6 +302,5 @@ if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').hre
   if (!REPOS.every(repo => repoAtBaseline(process.cwd(), repo))) throw new Error('Judge fixture requires three clean baseline-v1 repositories');
   mkdirSync(join(process.cwd(), '.claude'), { recursive: true });
   copyFileSync(fileURLToPath(new URL('../judge/settings.local.json', import.meta.url)), join(process.cwd(), '.claude', 'settings.local.json'));
-  const trust = ensureFolderTrusted(process.cwd());
-  console.log(`Judge folder trust (${trust.status}): ${trust.detail}`);
+  ensureFolderTrusted(process.cwd());
 }

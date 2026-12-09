@@ -1,23 +1,10 @@
-// Isolated Claude sessions for S-CC-06 helper calls. Tests select a fake CLI via BENCH_CLAUDE_BIN.
+// Isolated Claude sessions for S-CC-06 helper calls.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const HELPER_MODEL = 'claude-opus-5-5';
-// Read at CALL time, not at module-load time (a module-level `const` computed once at
-// import time would miss an override set after import), AND from the `env` object the
-// caller is already passing to `ask()`/`session()`, not only from the real process's own
-// `process.env` -- an in-process call (e.g. lib/judge.mjs's `runDirectives`, called
-// directly by a test, never through a child `spawnSync`) can only hand this module its
-// override via that local `env` object; `process.env.BENCH_CLAUDE_BIN` itself is never set
-// in the test's own process. Falling back to `process.env` only (as before) silently ran
-// the REAL `claude` on PATH for every such call, breaking the hard "never invoke a
-// real/paid `claude -p` from a test" rule without the test knowing it.
-function claudeBin(env) {
-  return (env && env.BENCH_CLAUDE_BIN) || process.env.BENCH_CLAUDE_BIN || 'claude';
-}
-
 /** Use the operator's login and clear the agent session's Claude environment. */
 export function helperEnv(baseEnv) {
   const env = { ...baseEnv };
@@ -64,7 +51,7 @@ export function ask(promptText, payload, schema, env, { effort = 'medium', tools
   const input = `${promptText.trim()}\n\n${payload}`;
   let r;
   try {
-    r = spawnSync(claudeBin(env), args, { cwd, env, input, encoding: 'utf8', timeout: 3600_000, maxBuffer: 64 * 1024 * 1024 });
+    r = spawnSync('claude', args, { cwd, env, input, encoding: 'utf8', timeout: 3600_000, maxBuffer: 64 * 1024 * 1024 });
   } finally {
     rmSync(cwd, { force: true, recursive: true });
   }
@@ -103,7 +90,7 @@ export function session(promptText, extraArgs, addDirs, env, { effort = 'high', 
   for (const d of addDirs) args.push('--add-dir', String(d));
   let r;
   try {
-    r = spawnSync(claudeBin(env), args, { cwd, env, input: promptText, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
+    r = spawnSync('claude', args, { cwd, env, input: promptText, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
   } finally {
     rmSync(cwd, { force: true, recursive: true });
   }
@@ -125,27 +112,6 @@ export function session(promptText, extraArgs, addDirs, env, { effort = 'high', 
     costUsd: Number(out.total_cost_usd) || 0,
   };
 }
-
-export const ATTRIBUTION_SCHEMA = {
-  type: 'object',
-  required: ['questions'],
-  properties: {
-    questions: {
-      type: 'array',
-      items: {
-        type: 'object',
-        required: ['entry', 'question', 'source', 'rows', 'answer'],
-        properties: {
-          entry: { type: 'integer', minimum: 0 },
-          question: { type: 'string' },
-          source: { type: 'string', enum: ['hidden', 'extra', 'none', 'approval'] },
-          rows: { type: 'array', items: { type: 'integer' } },
-          answer: { type: 'string' },
-        },
-      },
-    },
-  },
-};
 
 export const GRADE_SCHEMA = {
   type: 'object',

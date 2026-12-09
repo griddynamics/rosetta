@@ -17,7 +17,7 @@ export function addRow(reportPath, { kind, what, text = '', tag = '', at }) {
   flushRows(reportPath, [row]);
 }
 
-export function flushRows(reportPath, pending) {
+function flushRows(reportPath, pending) {
   const lines = readFileSync(reportPath, 'utf8').split('\n');
   const h = lines.findIndex((l) => l.startsWith('| # | Time | Type |'));
   if (h === -1) throw new Error(`${reportPath}: no timeline table header`);

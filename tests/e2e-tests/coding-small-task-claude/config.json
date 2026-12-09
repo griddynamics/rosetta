@@ -62,15 +62,6 @@
       "use": "external",
       "command": "node",
       "args": [
-        "evaluators/report.mjs",
-        "--publish"
-      ],
-      "timeoutSec": 600
-    },
-    {
-      "use": "external",
-      "command": "node",
-      "args": [
         "evaluators/judge.mjs"
       ],
       "timeoutSec": 43200
@@ -80,9 +71,10 @@
       "command": "node",
       "args": [
         "evaluators/report.mjs",
-        "--verify"
+        "--publish"
       ],
-      "timeoutSec": 60
+      "timeoutSec": 600
     }
-  ]
+  ],
+  "qnaReferences": true
 }

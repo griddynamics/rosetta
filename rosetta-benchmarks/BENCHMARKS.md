@@ -811,8 +811,9 @@ automated).
   The raw reply, full CLI response and structured result are saved under `session/` as
   `step03-verification-reply.md`, `step03-verification-response.json` and
   `step03-verification.json`. The CLI schema is also checked locally before counting.
-  An archived Markdown reply can be inspected with `legacyChecklistVerification()`;
-  it explicitly reads only its Checklist section and never updates old reports automatically.
+  The archived-reply parser `legacyChecklistVerification()` now lives only in
+  `test/run-verification-test.mjs`. It reads only the Checklist section of an old Markdown reply
+  and never updates old reports automatically.
   From the case directory, run `node test/run-verification-test.mjs` and `node test/run-judge-test.mjs` for the offline verification and judge scenarios.
 - **Step 1** prepares an attempt-specific judge workspace with three clean repositories at
   `baseline-v1` from `test-library/saleor-not-initialized-repos.zip`, plus `task-small.md`

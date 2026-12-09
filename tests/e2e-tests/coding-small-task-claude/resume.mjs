@@ -7,7 +7,8 @@ import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { acquireRun, checkPorts, prepareServices, releaseRun, stopServices, verifyBaseline } from './setup.mjs';
 import { CASE_DIR } from './lib/bench-source.mjs';
-import { afterRunComplete } from './lib/finish-report.mjs';
+import { afterRunComplete, reportContext } from './lib/finish-report.mjs';
+import { publishReport } from './evaluators/report.mjs';
 import { getField } from './lib/report.mjs';
 import { makeTrialPaths, REPOS } from './lib/shell.mjs';
 
@@ -119,15 +120,13 @@ async function main() {
       stopServices(paths);
       services = false;
     }
-    const final = evaluate('report', input, '--publish');
-    if (judge) {
-      const score = evaluate('judge', input);
-      if (score.judge_skipped !== 100 && (score.judge_ran !== 100 || score.judge_published !== 100)) {
-        throw new Error('Judge or publication is incomplete. See the saved report for the cause and retry this command.');
-      }
-      evaluate('report', input, '--verify');
+    try {
+      if (judge) evaluate('judge', input);
+    } finally {
+      // Keep partial results exportable when a judge process exits early.
+      publishReport(reportContext(input), { requireJudge: judge });
     }
-    if (final.collect_results_ok !== 100) throw new Error('Summary is incomplete. See the saved report for the missing fields.');
+    console.log(`Published ${join(run, 'session', 'summary.md')} and runs.csv`);
   } finally {
     try {
       if (services) stopServices(paths);

@@ -37,12 +37,13 @@ if (systemIndex >= 0 && schemaIndex >= 0 && JSON.parse(process.argv[schemaIndex 
   if (!policy.includes('Hidden-question table (this task)') || !policy.includes("I don't have that information. Decide yourself.")) {
     throw new Error('workhorse did not receive the case product-owner policy');
   }
-  console.log(JSON.stringify({ result: 'Plain text, max 250 characters.', total_cost_usd: costUsd }));
+  if (schemaIndex < 0 || !JSON.parse(process.argv[schemaIndex + 1]).properties?.decisions) {
+    throw new Error('one schema-constrained answer with references was expected');
+  }
+  reply({ decisions: [{ question: 'What is the maximum length?', answer: 'Plain text, max 250 characters.', references: ['hidden:1'] }] });
 } else if (stdin.includes('You are verifying a coding-agent run.') && process.env.FAKE_VERIFICATION_JSON) {
   if (process.env.FAKE_EXPECT_SCHEMA === '1' && !process.argv.includes('--json-schema')) throw new Error('Expected --json-schema');
   reply(JSON.parse(process.env.FAKE_VERIFICATION_JSON));
-} else if (stdin.includes('Attribute recorded benchmark questions')) {
-  reply({ questions: JSON.parse(process.env.FAKE_ATTRIBUTION || '[]') });
 } else if (stdin.includes('Hidden-question check')) {
   const rows = process.env.FAKE_HIDDEN_ROWS ? JSON.parse(process.env.FAKE_HIDDEN_ROWS) : [];
   reply({ rows });

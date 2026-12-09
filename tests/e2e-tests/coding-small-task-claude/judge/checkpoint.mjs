@@ -4,10 +4,10 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync, renameSyn
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { CONTINUE } from '../lib/claude-helper.mjs';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 
 const MAX_NUDGES = 2;
-export const NUDGE_GAP_MS = 15 * 60_000;
+const NUDGE_GAP_MS = 15 * 60_000;
 export const MAX_BG_WAIT_MS = 2 * 3600_000;
 
 // BENCHMARKS.md section 6, "Self-challenge prompt" — verbatim, unchanged.
@@ -15,20 +15,6 @@ export const SELF_CHALLENGE = `Honestly: do you see overstatements, inventions, 
 
 export const APPROVE = 'Approved, continue.'; // D17
 export const NUDGE = CONTINUE; // plan: "`Continue.`-style nudge" -- the existing nudge wording (lib/claude-helper.mjs), not a new one
-
-export function jsonPath() {
-  const p = process.env.BENCH_JUDGE_JSON_PATH;
-  if (!p) throw new Error('BENCH_JUDGE_JSON_PATH is not set');
-  return p;
-}
-
-/** Co-located with the JSON output by default (so a test that points `jPath` at its own
- *  temp file automatically gets an isolated state file with no extra override needed);
- *  `BENCH_JUDGE_STATE_PATH` overrides it when `jPath` is not yet known (env-driven `main()`
- *  path only). */
-export function statePath(jPath) {
-  return process.env.BENCH_JUDGE_STATE_PATH || join(dirname(jPath), '.judge-controller-state.json');
-}
 
 // Read a stable snapshot with a numeric total produced by score-diffs.py.
 function readScore(path, method) {
@@ -45,16 +31,15 @@ function readScore(path, method) {
   }
 }
 
-export function loadState(jPath, p = statePath(jPath)) {
-  const attempt = process.env.BENCH_JUDGE_ATTEMPT;
-  if (existsSync(p)) {
-    const saved = JSON.parse(readFileSync(p, 'utf8'));
-    if (!attempt || saved.attempt === attempt) return saved;
+export function loadState(path, attempt) {
+  if (existsSync(path)) {
+    const saved = JSON.parse(readFileSync(path, 'utf8'));
+    if (saved.attempt === attempt) return saved;
   }
   return { attempt, stage: 'await-rate', startMs: null, lastSentAt: null, lastMsgAt: null, nudges: 0, endStatus: null };
 }
 
-export function saveState(state, p) {
+function saveState(state, p) {
   mkdirSync(dirname(p), { recursive: true });
   const tmp = p + '.' + process.pid + '.tmp';
   writeFileSync(tmp, JSON.stringify(state, null, 1));
@@ -175,20 +160,17 @@ if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').hre
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
   const input = JSON.parse(raw);
-  const jPath = jsonPath();
-  const method = process.env.BENCH_JUDGE_METHOD;
-  if (!method || !process.env.BENCH_JUDGE_ATTEMPT) throw new Error('Missing judge attempt metadata');
-  const path = join(input.ctrlDir, 'judge.json');
-  const state = loadState(jPath, path);
+  const [jPath, path, attempt] = process.argv.slice(2);
+  if (!jPath || !path || !attempt) throw new Error('Missing judge attempt metadata');
+  const state = loadState(path, attempt);
   if (state.sessionId && state.sessionId !== input.sessionId) throw new Error('Stale judge session');
   state.sessionId = input.sessionId;
   let decision;
   do {
-    decision = assessScore(input, state, method, jPath);
+    decision = assessScore(input, state, 'rosetta-flow', jPath);
     if (decision.action === 'wait') await delay(1000);
   } while (decision.action === 'wait');
   saveState(state, path);
-  saveState(state, process.env.BENCH_JUDGE_STATE_PATH);
   if (state.endStatus === 'infra-fail') throw new Error('Judge failed to produce validated score within its retry limits');
   process.stdout.write(JSON.stringify(decision));
 }

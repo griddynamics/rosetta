@@ -29,7 +29,7 @@ check(
 );
 check('1.3 I5: the automated replacement bullet is present (shared bs.automatedRules text)', qna.includes(bs.AUTOMATED_REPLACEMENT_BULLET));
 check('1.4 the Hard fallback section itself is unchanged ("I don\'t have that information. Decide yourself.")', qna.includes("I don't have that information. Decide yourself."));
-check('1.5 answers multiple questions separately', qna.includes('number the answers in order'));
+check('1.5 answers multiple questions separately', qna.includes('one decision per distinct product question, in the order asked'));
 check('1.6 native replies omit private grading metadata', qna.includes('Keep table names, row numbers, grading and'));
 
 // Every OTHER bullet of the rules section must survive untouched (only the one conflicting

@@ -18,10 +18,10 @@ function stop(text) {
 }
 function writeScore(total, validated = false) {
   const score = JSON.parse(process.env.JUDGE_REPLAY_SCORE);
-  const run = score.runs[process.env.BENCH_JUDGE_METHOD];
+  const run = score.runs['rosetta-flow'];
   run.totals = { total };
   if (validated) run.objections = [];
-  writeFileSync(process.env.BENCH_JUDGE_JSON_PATH, JSON.stringify(score));
+  writeFileSync(process.env.JUDGE_REPLAY_SCORE_PATH, JSON.stringify(score));
 }
 
 writeFileSync(process.env.MOCK_SESSION_START, JSON.stringify({ session_id, transcript_path, model: 'mock-model' }));
