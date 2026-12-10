@@ -73,7 +73,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-SHRD-0001"
      implementation="Implemented">
   <title>Listed parameters are optional inputs with defaults</title>
@@ -811,7 +811,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0036"
      implementation="Implemented">
   <title>What starts a turn per agent</title>
@@ -899,7 +899,7 @@ Compaction events SHALL be listed with pre and post tokens where recorded, and t
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      implementation="Implemented">
   <title>Unrecorded metrics reported as not recorded</title>
   <statement>A metric the format or the active sources do not record SHALL be omitted from rows and reported once as a `not_recorded` warning with the metric name, the threads it applies to, and the reason (format does not record it, or which switch supplies it). It SHALL NOT be emitted as 0. The `not_recorded` warning SHALL list `threads` up to 5 aliases, else `all_threads: true`, with the reason `the format does not record it` or `needs <switch>`; metrics with one reason and the same threads SHALL share one warning that names each of them (FR-TRNS-0120). A format that records failures for some tools only SHALL get one `per_call_failures(partial)` warning, and a format that records times but whose session holds none a `timestamps` warning. Facts a format never records that callers ask for SHALL also be named once each as `not_recorded` with a reason: claude `context_window_limit`, `tool_call_duration` (time.tool_s is derived from timestamps), `message_delivery`; codex `reasoning_text` (encrypted_content and summary only), `tool_call_duration`; copilot CLI `per_call_input_tokens`, `per_subagent_input_tokens`, `context_window_limit`, `tool_call_duration`; copilot VS Code `per_round_tokens`, `cache_tokens`, `context_window_limit`, `per_record_timestamps`, `thinking_tokens`.</statement>
@@ -942,7 +942,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0036"
      implementation="Implemented">
   <title>Per-agent call roles for diagnostics</title>
@@ -981,7 +981,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0039, FR-TRNS-0070, FR-TRNS-0080"
      implementation="Implemented">
   <title>Tool-output characters by caller path class, tool, thread and turn</title>
@@ -1026,7 +1026,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0052, FR-TRNS-0069, FR-TRNS-0070"
      implementation="Implemented">
   <title>Wall time split into model, tool, waiting and unexplained</title>
@@ -1050,7 +1050,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0052, FR-TRNS-0073, FR-TRNS-0080"
      implementation="Implemented">
   <title>Repeated calls, failure runs, rewrites and polling loops</title>
@@ -1071,7 +1071,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0073, FR-TRNS-0074"
      implementation="Implemented">
   <title>Failed calls grouped by signature; denials and hook blocks</title>
@@ -1380,7 +1380,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0031, FR-TRNS-0092"
      implementation="Implemented">
   <title>lookup match rules, filters and caps</title>
@@ -1447,7 +1447,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-ARCH-0011, FR-SHRD-0004"
      implementation="Implemented">
   <title>Error codes and warning codes</title>
@@ -1592,7 +1592,7 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0041, FR-TRNS-0050"
      implementation="Implemented">
   <title>How a subagent is linked to its parent, per format</title>
@@ -1668,7 +1668,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0050, FR-TRNS-0052, FR-TRNS-0073, FR-TRNS-0077, FR-TRNS-0078, FR-TRNS-0085"
      implementation="Implemented">
   <title>Spawns, waits and messages a Codex `exec` script makes</title>
@@ -1689,7 +1689,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0066"
      implementation="Implemented">
   <title>Headless and slash-command prompts start a Claude turn</title>
@@ -1709,7 +1709,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0052, FR-TRNS-0078"
      implementation="Implemented">
   <title>A shell loop that sleeps is a sleep call; a sleep call is a poll loop</title>
@@ -1728,7 +1728,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0073, FR-TRNS-0079, FR-TRNS-0084, FR-TRNS-0096"
      implementation="Implemented">
   <title>stats, event_refs, lookup and failure runs count the same failed calls</title>
@@ -1748,7 +1748,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0077"
      implementation="Implemented">
   <title>`wait_parent_s` on subagent rows</title>
@@ -1767,7 +1767,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0075, FR-TRNS-0087"
      implementation="Implemented">
   <title>Instruction versus project output for code-mode scripts</title>
@@ -1786,7 +1786,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0064, FR-TRNS-0070, FR-TRNS-0109"
      implementation="Implemented">
   <title>One warning per not-recorded reason</title>
@@ -1804,7 +1804,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0082"
      implementation="Implemented">
   <title>One name per skill in loaded and available lists</title>
@@ -1822,7 +1822,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0096, FR-TRNS-0097"
      implementation="Implemented">
   <title>With a tool or call role, the query matches the call and its result</title>
@@ -1841,7 +1841,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0080, FR-TRNS-0081, FR-TRNS-0096, FR-TRNS-0097"
      implementation="Implemented">
   <title>Writes by any method for lookup and probes</title>
@@ -1859,7 +1859,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0096, FR-TRNS-0097, FR-TRNS-0099"
      implementation="Implemented">
   <title>`(?i)` in a regex; invalid_regex and invalid_probe without help</title>
@@ -1878,7 +1878,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Could" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0003, FR-TRNS-0096"
      implementation="Implemented">
   <title>`max_matches` 0 returns the total only</title>
@@ -1896,7 +1896,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" approved_by="" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
      depends="FR-TRNS-0050, FR-TRNS-0110"
      implementation="Implemented">
   <title>Link a nested subagent by the `agentId:` line of its spawn result</title>

@@ -41,7 +41,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 18. Subagent prompt must be concise, terse, factual, specific, DRY, grounded, etc.
 19. Predefined subagents have fixed models; ENFORCE listed models/efforts only where the runtime allows.
 20. Complete every phase fully; final report per phase per task.
-21. MUST wait for subagent completion notification: one long wait; no polling (sleep loops, short wait timeouts, repeated status listing), no progress pings to subagents.
+21. MUST wait for subagent completion notification: one long wait; if impossible, wait with the longest period the runtime allows; no polling (sleep loops, short wait timeouts, repeated status listing), no progress pings to subagents.
 22. MUST NOT call the `advisor` tool in this workflow (main thread and every phase).
 
 </prerequisites>
