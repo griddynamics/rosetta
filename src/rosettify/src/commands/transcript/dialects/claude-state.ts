@@ -12,6 +12,8 @@ export interface ClaudePriv {
   skills: Map<string, { name: string; pos: string }>;
   /** TaskCreate calls waiting for the id in their result: tool_use id to subject. */
   creates: Map<string, string>;
+  /** Ids of spawn calls (Agent, Task) not yet answered: a result with no `toolUseResult.agentId` is linked by its `agentId:` line (FR-TRNS-0126). */
+  spawns: Set<string>;
   /** Hook runs by `toolUseID` + hook name: seen via `hook_success`, or a `hook_additional_context` still waiting for its run (FR-TRNS-0083). */
   hooks: Map<string, true | { pos: string; event: string; name?: string }>;
   session: { cwd?: string; version?: string; effort?: string };
@@ -36,7 +38,7 @@ export function endFact(last: { iso: string; pos: string }, type: string): Entry
 }
 
 export function privOf(st: ThreadState): ClaudePriv {
-  if (!st.priv) st.priv = { skills: new Map(), creates: new Map(), hooks: new Map(), session: {} } satisfies ClaudePriv;
+  if (!st.priv) st.priv = { skills: new Map(), creates: new Map(), spawns: new Set(), hooks: new Map(), session: {} } satisfies ClaudePriv;
   return st.priv as ClaudePriv;
 }
 

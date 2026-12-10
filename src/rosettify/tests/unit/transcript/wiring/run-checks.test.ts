@@ -37,7 +37,8 @@ describe("runTranscript checks", () => {
     expect(r.help).toBeDefined();
   });
   it("FR-TRNS-0003.AC2: budget_bytes 0 is invalid_parameter naming the field, for every integer field", async () => {
-    for (const f of ["budget_bytes", "large_words", "large_chars", "truncate_words", "collapse_min", "top_n", "gap_seconds", "max_matches"]) {
+    // max_matches 0 is the count-only lookup (FR-TRNS-0125)
+    for (const f of ["budget_bytes", "large_words", "large_chars", "truncate_words", "collapse_min", "top_n", "gap_seconds"]) {
       const r = await run({ subcommand: "extract", agent: "claude", path: "/x", [f]: 0 });
       expect(r.error, f).toBe(`invalid_parameter: ${f} must be a positive integer`);
       expect(r.include_help).toBe(true);
@@ -56,13 +57,13 @@ describe("runTranscript checks", () => {
       expect(r).toMatchObject({ error: `invalid_level: ${level} | valid: truncated, full`, include_help: true });
     }
   });
-  it("FR-TRNS-0096: missing_query and invalid_regex are usage errors", async () => {
+  it("FR-TRNS-0096: missing_query is a usage error; invalid_regex carries no help (FR-TRNS-0124)", async () => {
     expect(await run({ subcommand: "lookup", agent: "claude", path: "/x" })).toMatchObject({
       error: "missing_query: query must not be empty", include_help: true,
     });
     const r = await run({ subcommand: "lookup", agent: "claude", path: "/x", query: "(", regex: true });
     expect(r.error).toMatch(/^invalid_regex: /);
-    expect(r.include_help).toBe(true);
+    expect(r.include_help).toBe(false);
   });
   it("a regex-looking query is fine without the regex switch", async () => {
     const r = await run({ subcommand: "lookup", agent: "claude", path: "/definitely/missing", query: "(" });

@@ -36,6 +36,7 @@ Act as a senior workspace initialization auditor. This is the final phase of wor
 <verification_process>
 
 Run every checkpoint. Each must pass or have documented justification.
+Checkpoints 13-15 apply only if shells phase 2 ran; else mark N/A.
 Include new untracked files (`git diff --check` skips them). Report separately: link checks · sampled fact checks · runtime validation.
 
 FILE EXISTENCE (non-empty, correct scope):

@@ -80,9 +80,20 @@ function commandItem(c: Ctx, item: Rec): void {
   // the error text of a failed item is the output of the direct call that ran it (FR-TRNS-0079)
   if (filesOf !== undefined) c.priv.itemOwner = filesOf;
   const owner = own ? rawId : (filesOf ?? c.priv.itemOwner);
-  if (failed && owner !== undefined) c.priv.itemFails.set(owner, (c.priv.itemFails.get(owner) ?? 0) + 1);
-  itemCall(c, item, "CommandExecution", "CommandExecution", "shell", status === "failed" || (code !== undefined && code !== 0), art, undefined, filesOf, undefined, textOut(item["aggregated_output"]),
+  if (failed && owner !== undefined) {
+    c.priv.itemFails.set(owner, (c.priv.itemFails.get(owner) ?? 0) + 1);
+    if (!c.priv.itemErr.has(owner)) c.priv.itemErr.set(owner, itemErrorLine(item["aggregated_output"], code));
+  }
+  itemCall(c, item, "CommandExecution", "CommandExecution", "shell", failed, art, undefined, filesOf, undefined, textOut(item["aggregated_output"]),
     item["command"] !== undefined ? inputKeyOf({ command: item["command"] }) : undefined);
+  // the direct call that ran this item counts its failure (FR-TRNS-0117)
+  if (failed && owner !== undefined) (c.out[c.out.length - 1]!.result as NonNullable<EntryFacts["result"]>).countedBy = owner;
+}
+
+/** Error line of a failed command item: the last non-empty line of its output (the failing command writes last), else its exit code (FR-TRNS-0079). */
+function itemErrorLine(output: unknown, code: number | undefined): string {
+  const lines = typeof output === "string" ? output.split("\n").map((l) => l.trim()).filter((l) => l !== "") : [];
+  return lines[lines.length - 1] ?? `exit code ${code ?? "unknown"}`;
 }
 
 function changeItem(c: Ctx, item: Rec): void {
@@ -135,6 +146,14 @@ function userMessage(c: Ctx, item: Rec): void {
   }
 }
 
+/** Closes the code-mode spawn this child was started by: the one with its agent path, else the oldest (FR-TRNS-0114). */
+function linkCodeSpawn(c: Ctx, child: string, path: string | undefined): void {
+  const q = c.priv.codeSpawns;
+  const k = path !== undefined ? q.findIndex((x) => x.path === path) : -1;
+  const [hit] = q.splice(k >= 0 ? k : 0, 1);
+  c.out.push(newFact(c.type, { role: "metadata", timeless: true, result: { callId: (hit as { id: string }).id, spawnLink: child, isError: false } }));
+}
+
 export function itemFacts(c: Ctx): void {
   const item = isRec(c.p["item"]) ? c.p["item"] : {};
   switch (str(item["type"])) {
@@ -151,7 +170,10 @@ export function itemFacts(c: Ctx): void {
     case "SubAgentActivity": {
       const child = str(item["agent_thread_id"]);
       const id = str(item["id"]);
-      if (item["kind"] === "started" && child !== undefined && id !== undefined) c.priv.spawns.set(id, child);
+      if (item["kind"] === "started" && child !== undefined && id !== undefined) {
+        if (c.priv.calls.has(id) || c.priv.codeSpawns.length === 0) c.priv.spawns.set(id, child);
+        else return linkCodeSpawn(c, child, str(item["agent_path"]));
+      }
       break;
     }
     case "HookPrompt":

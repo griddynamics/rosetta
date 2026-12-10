@@ -45,7 +45,7 @@ export const PARAM_DESCRIPTIONS: Record<TranscriptField, string> = {
   tool: "lookup: only entries of calls to this normalized tool name, and the results of those calls",
   role: "lookup: entry role (prompt, injected, model_call, tool_call, tool_result, message, hook, compaction, spawn, metadata), event role (interrupt, rejected_call, mid_turn_message, failed_call, skill_load) or call role (wait, sleep, status, ask_user, plan)",
   probes: "lookup: probes checked in one pass (count = matching entries, one per entry), a JSON file path or inline JSON list (max 200); query then optional. Probe: {id, pattern, regex?, tool?, role?, area?, kind?, min?, max?, before? | after?, order_scope?}",
-  max_matches: "lookup: most matches returned",
+  max_matches: "lookup: most matches returned (0: total only)",
   probes_offset: "lookup: probe rows skipped",
   offset: "extract: items skipped at the start of each top_n list; lookup: matches skipped. A cut entry or next_offset names the value that continues",
   part: "dig: page of an entry over the budget; next_part names the next page (keep the other options)",
@@ -180,8 +180,8 @@ export const transcriptHelpContent = {
     },
   ],
   errors: {
-    usage: ["unsupported_agent", "invalid_parameter", "invalid_area", "invalid_level", "missing_query", "invalid_regex", "invalid_probe"],
-    other: ["path_not_found", "invalid_path", "agent_mismatch", "unsupported_store", "not_main_file"],
+    usage: ["unsupported_agent", "invalid_parameter", "invalid_area", "invalid_level", "missing_query"],
+    other: ["path_not_found", "invalid_path", "agent_mismatch", "unsupported_store", "not_main_file", "invalid_regex", "invalid_probe"],
   },
   topics: [
     { name: "schemas", how: "help transcript --topic <name> (CLI: `help transcript --topic schemas` or `transcript --help --topic schemas`) | MCP help {subcommand: transcript, topic: <name>}", description: "the shapes of the extract input and output" },
@@ -212,6 +212,8 @@ export const PROBES_TOPIC = {
     "probes (a JSON file path, or an inline JSON list starting with `[`) give one row per probe: verdict pass, fail or not_recorded, count, first_ref, last_ref, threads and, for before/after, the refs compared; rows are never cut; probe_summary totals the verdicts",
     "a probe passes when its count is between min (default 1, but 0 when max is 0) and max (default none) and its before/after order holds; order_scope session compares recorded time (ties by processing order; not_recorded when entries of different threads have no time); order_scope thread compares inside each thread holding both probes",
     "a probe whose tool or role filter needs something this agent does not record is not_recorded with a reason, never fail; the probe file is caller data and the tool ships no probes",
+    "matching (probes and lookup): a regex is JavaScript, case-sensitive; a leading (?i) ignores case. With tool or a call role or call event role (failed_call, rejected_call, skill_load, spawn_call), the pattern matches the call input and the result output, not record metadata such as Claude attributionSkill; with role file_write it matches the paths the entry writes by any method (Write, Edit, apply_patch, shell redirect, heredoc, tee, sed -i), interpreter writes excepted",
+    "count per entry: one Skill call is one skill_load entry; lookup --max-matches 0 returns the total only",
   ],
   examples: {
     cli: "transcript lookup claude /path/to/session.jsonl --probes /path/to/probes.json",

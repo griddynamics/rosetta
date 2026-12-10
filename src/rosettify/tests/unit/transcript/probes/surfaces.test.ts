@@ -68,7 +68,7 @@ describe("malformed probes reach the delegate through dispatch (both frontends v
     expect(noPattern.error).toContain("invalid_probe: np pattern");
     const badMin = await dispatch(transcriptToolDef, { subcommand: "lookup", agent: "claude", path: s.main, probes: [{ id: "bm", pattern: "x", min: "1" }] });
     expect(badMin.error).toContain("invalid_probe: bm min");
-    expect(badMin.include_help).toBe(true);
+    expect(badMin.include_help).toBe(false);
   });
 });
 
@@ -82,7 +82,7 @@ describe("six layers (FR-TRNS-0003.AC3)", () => {
     const names = transcriptHelpContent.inputs.map((i) => i.name);
     expect(names).toEqual(expect.arrayContaining(["probes", "tool", "role"]));
     expect(transcriptHelpContent.inputs.find((i) => i.name === "query")?.default).toBe("required unless probes is given");
-    expect(transcriptHelpContent.errors.usage).toContain("invalid_probe");
+    expect(transcriptHelpContent.errors.other).toContain("invalid_probe");
     // probe rules and examples live in the help topic probes; the default help names the topic
     expect(transcriptHelpContent.notes.join(" ")).toContain("help topic probes");
     expect(PROBES_TOPIC.notes.join(" ")).toContain("the tool ships no probes");

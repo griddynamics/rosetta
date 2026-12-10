@@ -7,6 +7,10 @@ import type { EntryFacts } from "../dialects/types.js";
 import type { Candidate } from "../heuristics/candidates.js";
 import type { Artifact, Ref } from "../types.js";
 import { countedShellOp, shellSourceOf } from "../heuristics/shell.js";
+import { failureOf } from "./failed-op.js";
+
+/** A skill name without its plugin namespace (`rosetta:hitl` = `hitl`): a Skill call and a read of the skill's file name one skill (FR-TRNS-0121). */
+const bareSkill = (name: string): string => name.slice(name.lastIndexOf(":") + 1);
 
 export interface Counted { count: number; refs: Ref[] }
 export interface FileItem extends Counted { path: string; op: string; methods: string[]; readChars?: number; shared?: true }
@@ -178,7 +182,7 @@ export class Aggregator {
           b.skillsAvailable.listings += 1;
           if (b === this.session) {
             const set = (b.skillsAvailable.names ??= new Set<string>());
-            for (const n of f.skill.names) set.add(n);
+            for (const n of f.skill.names) set.add(bareSkill(n));
           }
         }
       }
@@ -231,7 +235,8 @@ export class Aggregator {
     }
   }
 
-  private skillLoaded(b: AggBucket, name: string, method: string, ref: Ref): void {
+  private skillLoaded(b: AggBucket, raw: string, method: string, ref: Ref): void {
+    const name = bareSkill(raw);
     addMethod(this.touch(b.skillsLoaded, name, () => ({ name, methods: NO_METHODS, count: 0, refs: [] }), ref), method);
   }
 
@@ -289,18 +294,18 @@ export class Aggregator {
     if (r.outputChars !== undefined && !itemLayer) {
       for (const b of threadScopes) b.toolOutputChars = (b.toolOutputChars ?? 0) + r.outputChars;
     }
-    if (r.failed) {
+    if (r.failed && o) {
+      for (const t of o.items) t.failed += 1;
+      for (const m of o.mcp) m.failed += 1;
+    }
+    if (failureOf(r) !== undefined) {
       // one count per operation, whatever the layer, with or without an open call (same rule as the thread rows)
       const op = dupOf ?? r.callId;
       const key = op === undefined ? undefined : `${thread}\0${op}`;
       const fresh = key === undefined || !this.failedOps.has(key);
       if (key !== undefined) this.failedOps.add(key);
       if (fresh) for (const b of threadScopes) b.failedOps += 1;
-      if (o) {
-        for (const t of o.items) t.failed += 1;
-        for (const m of o.mcp) m.failed += 1;
-        if (fresh) for (const t of (dupOf !== undefined ? this.open.get(dupOf)?.items : undefined) ?? o.items) t.opFailed += 1;
-      }
+      if (o && fresh) for (const t of (dupOf !== undefined ? this.open.get(dupOf)?.items : undefined) ?? o.items) t.opFailed += 1;
     }
     if (!o) return;
     if (r.spawnLink !== undefined) for (const sp of o.spawns) sp.child = r.spawnLink;

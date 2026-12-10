@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { CallRole } from "./dialects/types.js";
 import { parseArea } from "./engine/area.js";
+import { compileQuery } from "./engine/search.js";
 import { TranscriptError, invalidPath, invalidProbe, pathNotFound, tooManyProbes } from "./errors.js";
 import type { Role, TranscriptProbe } from "./types.js";
 
@@ -16,7 +17,7 @@ export const ENTRY_ROLES = [
 ] as const satisfies readonly Role[];
 export const CALL_ROLES = ["wait", "sleep", "status", "ask_user", "plan"] as const satisfies readonly CallRole[];
 /** Event roles (FR-TRNS-0084): the kinds of `diagnostics.event_refs`; `lookup --role <kind>` lists every event of the kind. */
-export const EVENT_ROLES = ["interrupt", "rejected_call", "mid_turn_message", "failed_call", "skill_load", "spawn_call"] as const;
+export const EVENT_ROLES = ["interrupt", "rejected_call", "mid_turn_message", "failed_call", "skill_load", "spawn_call", "file_write"] as const;
 export const KNOWN_ROLES_TEXT = [...ENTRY_ROLES, ...EVENT_ROLES, ...CALL_ROLES].join(", ");
 
 export const isEntryRole = (r: string): boolean => (ENTRY_ROLES as readonly string[]).includes(r);
@@ -56,7 +57,7 @@ function checkItem(raw: unknown, n: number): TranscriptProbe | { who: string; re
   }
   if (o["regex"] === true) {
     try {
-      new RegExp(o["pattern"]);
+      compileQuery(o["pattern"], true);
     } catch (e) {
       return bad(`pattern is not a valid regular expression: ${e instanceof Error ? e.message : String(e)}`);
     }

@@ -49,7 +49,7 @@ describe("context, time, cache", () => {
     const main = new Thread().prompt("go").tick(2).assistant("m1", [textBlock("done")], usage(1)).tick(600).prompt("next").tick(1).assistant("m2", [textBlock("x")], usage(1));
     const t = threadOf((await diag({ main })).r, SESSION_ID);
     expect(t.time?.wait_user_s).toBe(600);
-    expect(t.time!.active_s).toBeLessThan(t.time!.wait_user_s + 10);
+    expect(t.time!.active_s).toBeLessThan(t.time!.wait_user_s! + 10);
     expect(t.time?.recorded).toBeUndefined();
   });
   it("counts the wait for a task notification as wait_subagents, the call of a wait tool too (0077)", async () => {

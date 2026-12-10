@@ -73,7 +73,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-09"
      depends="FR-SHRD-0001"
      implementation="Implemented">
   <title>Listed parameters are optional inputs with defaults</title>
@@ -102,7 +102,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
 | `probes` (file path or JSON list, at most 200) | lookup | none | Inferred | FR-TRNS-0097 |
 | `offset` | extract, lookup | none (extract: page mode off), 0 (lookup) | Inferred | FR-TRNS-0100 |
 | `probes_offset` | lookup | none (rows from the first) | Inferred | FR-TRNS-0100 |
-| `part` | dig | 1 | Inferred | FR-TRNS-0091 | The help payload SHALL list each input as `{name, type, subcommands, default, description}`. A help topic `schemas` (CLI `help transcript --topic schemas` or `transcript --help --topic schemas`; MCP help with topic `schemas`) SHALL return a flat `schemas` dictionary of the named input and output shapes, without defaults or field descriptions, and SHALL NOT be part of the default help. CLI flags SHALL be kebab-case (`--budget-bytes`), with the snake_case form accepted. A non-integer value for an integer input SHALL fail input validation as a usage error (FR-SHRD-0001); `invalid_parameter` SHALL apply to numbers below 1.</statement>
+| `part` | dig | 1 | Inferred | FR-TRNS-0091 | The help payload SHALL list each input as `{name, type, subcommands, default, description}`. A help topic `schemas` (CLI `help transcript --topic schemas` or `transcript --help --topic schemas`; MCP help with topic `schemas`) SHALL return a flat `schemas` dictionary of the named input and output shapes, without defaults or field descriptions, and SHALL NOT be part of the default help. CLI flags SHALL be kebab-case (`--budget-bytes`), with the snake_case form accepted. A non-integer value for an integer input SHALL fail input validation as a usage error (FR-SHRD-0001); `invalid_parameter` SHALL apply to numbers below 1, except `max_matches`, where 0 returns the total only (FR-TRNS-0125).</statement>
   <rationale>User: "All parameters are overridable via optional args"; `path` + `agent` as the only required session inputs; 100 words, 1,000 chars, about 25 KB, truncation "for example 100 words" and defaults-off are user-given. Other defaults are Inferred, as the table states. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0003.AC1" ears="event" when="extract runs with large_words 50" system="the transcript command" shall="treat a 60-word value as large"/>
@@ -811,11 +811,11 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-09"
      depends="FR-TRNS-0036"
      implementation="Implemented">
   <title>What starts a turn per agent</title>
-  <statement>A turn SHALL start at a prompt, per agent: claude main thread = a `user` record with `origin.kind` human, not a tool result, `isMeta` not true; in a thread that records no `origin` on any record (older versions), a non-meta `user` record whose content is a string or text list [claude §3/4; oracle-qa]; claude subagent thread = its first record and each later non-meta, non-tool-result `user` record (defined metric; no recorded turn field [oracle-qa]); codex = `event_msg:task_started`, ended by `task_complete` or `turn_aborted` with the same `turn_id`, its prompt being the `UserMessage` item (fork children have none) [codex §4; oracle-qa]; copilot CLI = `user.message` [copilot S1 §4]; copilot VS Code = one element of `requests[]` [copilot S4 §4]; cursor = a `user` record containing `<user_query>` [cursor §4; oracle-qa]. On the claude main thread, peer, task-notification, scheduled and system messages, system reminders and tagged injections SHALL be injected inputs counted on the current turn with their origin, not turn starts. No phase names SHALL be hard-coded. On the claude main thread, interrupt markers (`interruptedMessageId` or `[Request interrupted by user]`), `isCompactSummary` records and `queued_command` attachments SHALL be injected inputs of kinds `interrupt`, `compaction-summary` and `queued_command` or `queued_notification`. A cursor user record with no wrapper tag SHALL also start a turn. A codex `task_complete` with `error` SHALL give turn status `failed`, and `turn_aborted` status `aborted`. The codex entry role `prompt` SHALL belong to every `UserMessage` item (the turn's prompt and each mid-turn message, which also stays an injected input `mid_turn_user` of its turn); `task_started` SHALL start the turn with role `metadata`.</statement>
+  <statement>A turn SHALL start at a prompt, per agent: claude main thread = a `user` record with `origin.kind` human, not a tool result, `isMeta` not true; in a thread that records no `origin` on any record (older versions), a non-meta `user` record whose content is a string or text list [claude §3/4; oracle-qa]; claude subagent thread = its first record and each later non-meta, non-tool-result `user` record (defined metric; no recorded turn field [oracle-qa]); codex = `event_msg:task_started`, ended by `task_complete` or `turn_aborted` with the same `turn_id`, its prompt being the `UserMessage` item (fork children have none) [codex §4; oracle-qa]; copilot CLI = `user.message` [copilot S1 §4]; copilot VS Code = one element of `requests[]` [copilot S4 §4]; cursor = a `user` record containing `<user_query>` [cursor §4; oracle-qa]. On the claude main thread, peer, task-notification, scheduled and system messages, system reminders and tagged injections SHALL be injected inputs counted on the current turn with their origin, not turn starts; a record with `turnOrigin` `sdk` or opening with `<command-message>` SHALL be a prompt (FR-TRNS-0115). No phase names SHALL be hard-coded. On the claude main thread, interrupt markers (`interruptedMessageId` or `[Request interrupted by user]`), `isCompactSummary` records and `queued_command` attachments SHALL be injected inputs of kinds `interrupt`, `compaction-summary` and `queued_command` or `queued_notification`. A cursor user record with no wrapper tag SHALL also start a turn. A codex `task_complete` with `error` SHALL give turn status `failed`, and `turn_aborted` status `aborted`. The codex entry role `prompt` SHALL belong to every `UserMessage` item (the turn's prompt and each mid-turn message, which also stays an injected input `mid_turn_user` of its turn); `task_started` SHALL start the turn with role `metadata`.</statement>
   <rationale>Generic turns let the consumer derive phases from main-thread turns (intent: no hard-coded phase names). Rules follow the oracle answer keys. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0066.AC1" ears="event" when="a Claude main-thread user record has origin.kind task-notification" system="the engine" shall="count it as an injected input on the current turn"/>
@@ -899,10 +899,10 @@ Compaction events SHALL be listed with pre and post tokens where recorded, and t
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-09"
      implementation="Implemented">
   <title>Unrecorded metrics reported as not recorded</title>
-  <statement>A metric the format or the active sources do not record SHALL be omitted from rows and reported once as a `not_recorded` warning with the metric name, the threads it applies to, and the reason (format does not record it, or which switch supplies it). It SHALL NOT be emitted as 0. The `not_recorded` warning SHALL list `threads` up to 5 aliases, else `all_threads: true`, with the reason `the format does not record it` or `needs <switch>`. A format that records failures for some tools only SHALL get one `per_call_failures(partial)` warning, and a format that records times but whose session holds none a `timestamps` warning. Facts a format never records that callers ask for SHALL also be named once each as `not_recorded` with a reason: claude `context_window_limit`, `tool_call_duration` (time.tool_s is derived from timestamps), `message_delivery`; codex `reasoning_text` (encrypted_content and summary only), `tool_call_duration`; copilot CLI `per_call_input_tokens`, `per_subagent_input_tokens`, `context_window_limit`, `tool_call_duration`; copilot VS Code `per_round_tokens`, `cache_tokens`, `context_window_limit`, `per_record_timestamps`, `thinking_tokens`.</statement>
+  <statement>A metric the format or the active sources do not record SHALL be omitted from rows and reported once as a `not_recorded` warning with the metric name, the threads it applies to, and the reason (format does not record it, or which switch supplies it). It SHALL NOT be emitted as 0. The `not_recorded` warning SHALL list `threads` up to 5 aliases, else `all_threads: true`, with the reason `the format does not record it` or `needs <switch>`; metrics with one reason and the same threads SHALL share one warning that names each of them (FR-TRNS-0120). A format that records failures for some tools only SHALL get one `per_call_failures(partial)` warning, and a format that records times but whose session holds none a `timestamps` warning. Facts a format never records that callers ask for SHALL also be named once each as `not_recorded` with a reason: claude `context_window_limit`, `tool_call_duration` (time.tool_s is derived from timestamps), `message_delivery`; codex `reasoning_text` (encrypted_content and summary only), `tool_call_duration`; copilot CLI `per_call_input_tokens`, `per_subagent_input_tokens`, `context_window_limit`, `tool_call_duration`; copilot VS Code `per_round_tokens`, `cache_tokens`, `context_window_limit`, `per_record_timestamps`, `thinking_tokens`.</statement>
   <rationale>A zero reads as a measurement; Cursor tokens, Codex hooks and Copilot CLI per-call input are absent, not zero [cursor §5, codex §9, copilot S1 §5]. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0070.AC1" ears="event" when="extract runs on a Codex session" system="extract" shall="report hooks not recorded once and emit no hook count of 0"/>
@@ -942,11 +942,11 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-09"
      depends="FR-TRNS-0036"
      implementation="Implemented">
   <title>Per-agent call roles for diagnostics</title>
-  <statement>For each agent the engine SHALL hold, as data in code, a map from normalized tool name (and, for shell commands, leading verb) to call roles used by the diagnostics: `wait` (waits on subagents or background tasks, for example Codex `wait_agent`, `wait` [codex §7], Claude `Monitor` [claude §7]), `sleep` (shell `sleep`), `status` (status or listing polls, for example Codex `list_agents` [codex §7]), `ask_user` (Claude `AskUserQuestion` [claude §7], Codex `request_user_input` [codex §7], Cursor `AskQuestion` [cursor §7], VS Code `vscode_askQuestions` [copilot S4 §7]), `plan` (Claude `TodoWrite`, `TaskCreate`, `TaskUpdate` [claude §7], Codex `update_plan` [codex §7], VS Code `manage_todo_list` [copilot S4 §7], Cursor `TodoWrite` [cursor §7]). A tool with no role SHALL get none; diagnostics that need a role SHALL ignore it. claude SHALL also map `TaskOutput` → `wait`, `Sleep` → `sleep`, and `BashOutput`, `TaskList`, `TaskGet` → `status`; copilot CLI SHALL map only shell `sleep`. Claude `TodoWrite` is not in the format profile [claude §7]. The leading verb SHALL be the command word of the first statement after environment prefixes (`A=1 cmd`); a first statement of assignments only (`f=x; sleep 9`) SHALL have no verb.</statement>
+  <statement>For each agent the engine SHALL hold, as data in code, a map from normalized tool name (and, for shell commands, leading verb) to call roles used by the diagnostics: `wait` (waits on subagents or background tasks, for example Codex `wait_agent`, `wait` [codex §7], Claude `Monitor` [claude §7]), `sleep` (shell `sleep`), `status` (status or listing polls, for example Codex `list_agents` [codex §7]), `ask_user` (Claude `AskUserQuestion` [claude §7], Codex `request_user_input` [codex §7], Cursor `AskQuestion` [cursor §7], VS Code `vscode_askQuestions` [copilot S4 §7]), `plan` (Claude `TodoWrite`, `TaskCreate`, `TaskUpdate` [claude §7], Codex `update_plan` [codex §7], VS Code `manage_todo_list` [copilot S4 §7], Cursor `TodoWrite` [cursor §7]). A tool with no role SHALL get none; diagnostics that need a role SHALL ignore it. claude SHALL also map `TaskOutput` → `wait`, `Sleep` → `sleep`, and `BashOutput`, `TaskList`, `TaskGet` → `status`; copilot CLI SHALL map only shell `sleep`. Claude `TodoWrite` is not in the format profile [claude §7]. The leading verb SHALL be the command word of the first statement after environment prefixes (`A=1 cmd`); a first statement of assignments only (`f=x; sleep 9`) SHALL have no verb. A command whose loop body runs `sleep` SHALL have the verb `sleep` (FR-TRNS-0116). A code-mode script call with no role of its own SHALL take the role of the calls it runs (FR-TRNS-0114).</statement>
   <rationale>Diagnostics must not hard-code tool names in their rules; the map is data the test loop may tune. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0052.AC1" ears="event" when="a Codex thread calls wait_agent" system="the engine" shall="give the call role wait"/>
@@ -981,11 +981,11 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-09"
      depends="FR-TRNS-0039, FR-TRNS-0070, FR-TRNS-0080"
      implementation="Implemented">
   <title>Tool-output characters by caller path class, tool, thread and turn</title>
-  <statement>extract SHALL accept `path_classes`, a list of `{pattern, class, instruction}` items (glob over artifact paths, first match wins; `instruction` optional boolean; default empty list); a path matching no pattern SHALL be class `unclassified`. For every tool result the engine SHALL count its output characters as recorded (the result text the model received: claude `tool_result` content [claude §7]; codex call-layer `function_call_output`/`custom_tool_call_output` output [codex §2]; copilot CLI `tool.execution_complete.result.content` [copilot S1 §2]; copilot VS Code `resultDetails` output [copilot S4 §7]; opaque values counted separately), and attribute it to the normalized tool, the thread, the turn, and the class of the call's file artifacts (class `mixed` when they span several classes; a call with none per the table rules below). The command SHALL report characters, not token estimates. Output: stats `tool_output_chars`; a session list of classes with characters and the refs of the top_n largest results per class; per thread row and per turn row, characters by class and by tool (top_n tools). Cursor tool output is not recorded in JSONL (FR-TRNS-0070) [cursor §7]. Cut slots: session class list refs step 6, items step 7; per-thread breakdown step 4; per-turn breakdown with turn rows. When `path_classes` is not given, a default class table kept as data SHALL apply, classing as `instruction` the paths of agent instruction locations common to the supported agents (agent config folders, skill, agent, workflow and rule folders, and instruction file names such as SKILL.md, AGENTS.md, CLAUDE.md, *.instructions.md); the result SHALL say which table applied. The default table SHALL be `generic-agent-instructions`, first match wins, `instruction` true except the last item: `**/SKILL.md`, `**/skills/**` → skill; `**/agents/*.md` → agent; `**/.claude/commands/**` → command; `**/.cursor/rules/**`, `**/rules/**`, `**/*.mdc` → rule; `**/AGENTS.md`, `**/CLAUDE.md`, `**/GEMINI.md`, `**/copilot-instructions.md`, `**/*.instructions.md` → agents-file; `**/.github/prompts/**`, `**/*.prompt.md` → prompt; `**` → project. Under the default table a path-less call SHALL be class `project`; under a caller table an unmatched path stays `unclassified` and a path-less call `none`. The result SHALL name the table in `session.path_classes {table: caller|default, name?, count}`. Output SHALL be `diagnostics.output_by_class[] {class, chars, first_ref, last_ref, refs, omitted}` and, on thread and turn rows, `output_chars {chars, opaque, by_class, by_tool}`; opaque characters SHALL be in no class. Copilot VS Code output SHALL fall back to `toolSpecificData.terminalCommandOutput.text`, or for a subagent part `toolSpecificData.result`. The paths that class a call SHALL be: an explicit path field of its input (`file_path`, `path`, `notebook_path`, `filePath`); for a skill-load call, `skills/<name>/SKILL.md`; else the path tokens (`~`, `.`, `..` or a relative first segment, then one or more `/segment`; longer than 2 characters; no unresolved `$` variable) of its `command`, `cmd` or `pattern` field (a list of strings joined by spaces), or of a raw non-JSON input; prose fields (prompts, messages, URLs) SHALL NOT class a call; and only when the input names no path, the call's file artifacts. Opaque characters SHALL stay out of every class. Codex item-layer output (CommandExecution `aggregated_output`, FileChange `stdout` and `stderr`, McpToolCall result text parts; image data opaque) SHALL be reported apart in `diagnostics.output_item_layer {chars, opaque, results, by_class, by_tool}`, classed by the command's path tokens and parsed paths together, and SHALL NOT count in stats, thread or turn output characters. Characters SHALL be counted as Unicode code points (an astral character, stored as a UTF-16 surrogate pair, counts once). A codex output given as a list of text parts SHALL count the sum of its parts, no separator between them.</statement>
+  <statement>extract SHALL accept `path_classes`, a list of `{pattern, class, instruction}` items (glob over artifact paths, first match wins; `instruction` optional boolean; default empty list); a path matching no pattern SHALL be class `unclassified`. For every tool result the engine SHALL count its output characters as recorded (the result text the model received: claude `tool_result` content [claude §7]; codex call-layer `function_call_output`/`custom_tool_call_output` output [codex §2]; copilot CLI `tool.execution_complete.result.content` [copilot S1 §2]; copilot VS Code `resultDetails` output [copilot S4 §7]; opaque values counted separately), and attribute it to the normalized tool, the thread, the turn, and the class of the call's file artifacts (class `mixed` when they span several classes; a call with none per the table rules below). The command SHALL report characters, not token estimates. Output: stats `tool_output_chars`; a session list of classes with characters and the refs of the top_n largest results per class; per thread row and per turn row, characters by class and by tool (top_n tools). Cursor tool output is not recorded in JSONL (FR-TRNS-0070) [cursor §7]. Cut slots: session class list refs step 6, items step 7; per-thread breakdown step 4; per-turn breakdown with turn rows. When `path_classes` is not given, a default class table kept as data SHALL apply, classing as `instruction` the paths of agent instruction locations common to the supported agents (agent config folders, skill, agent, workflow and rule folders, and instruction file names such as SKILL.md, AGENTS.md, CLAUDE.md, *.instructions.md); the result SHALL say which table applied. The default table SHALL be `generic-agent-instructions`, first match wins, `instruction` true except the last item: `**/SKILL.md`, `**/skills/**` → skill; `**/.*/agents/**`, `**/plugins/**/agents/*.md` → agent (FR-TRNS-0119); `**/.claude/commands/**` → command; `**/.cursor/rules/**`, `**/rules/**`, `**/*.mdc` → rule; `**/AGENTS.md`, `**/CLAUDE.md`, `**/GEMINI.md`, `**/copilot-instructions.md`, `**/*.instructions.md` → agents-file; `**/.github/prompts/**`, `**/*.prompt.md` → prompt; `**` → project. Under the default table a path-less call SHALL be class `project`; under a caller table an unmatched path stays `unclassified` and a path-less call `none`. The result SHALL name the table in `session.path_classes {table: caller|default, name?, count}`. Output SHALL be `diagnostics.output_by_class[] {class, chars, first_ref, last_ref, refs, omitted}` and, on thread and turn rows, `output_chars {chars, opaque, by_class, by_tool}`; opaque characters SHALL be in no class. Copilot VS Code output SHALL fall back to `toolSpecificData.terminalCommandOutput.text`, or for a subagent part `toolSpecificData.result`. The paths that class a call SHALL be: an explicit path field of its input (`file_path`, `path`, `notebook_path`, `filePath`); for a skill-load call, `skills/<name>/SKILL.md`; else the path tokens (`~`, `.`, `..` or a relative first segment, then one or more `/segment`; longer than 2 characters; no unresolved `$` variable) of its `command`, `cmd` or `pattern` field (a list of strings joined by spaces), or of a raw non-JSON input (a code-mode script: the inputs of its tool calls, FR-TRNS-0119); prose fields (prompts, messages, URLs) SHALL NOT class a call; and only when the input names no path, the call's file artifacts. Opaque characters SHALL stay out of every class. Codex item-layer output (CommandExecution `aggregated_output`, FileChange `stdout` and `stderr`, McpToolCall result text parts; image data opaque) SHALL be reported apart in `diagnostics.output_item_layer {chars, opaque, results, by_class, by_tool}`, classed by the command's path tokens and parsed paths together, and SHALL NOT count in stats, thread or turn output characters. Characters SHALL be counted as Unicode code points (an astral character, stored as a UTF-16 surrogate pair, counts once). A codex output given as a list of text parts SHALL count the sum of its parts, no separator between them.</statement>
   <rationale>Lets a caller split context spend into its own categories (for example instruction vs project files) without the tool knowing project names. Characters are exact; token estimates would be invented. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0075.AC1" ears="event" when="path_classes maps `**/skills/**` to instruction and a Read of skills/a/SKILL.md returns 4,000 characters" system="extract" shall="add 4,000 characters to class instruction for that tool, thread and turn"/>
@@ -1026,11 +1026,11 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-09"
      depends="FR-TRNS-0052, FR-TRNS-0069, FR-TRNS-0070"
      implementation="Implemented">
   <title>Wall time split into model, tool, waiting and unexplained</title>
-  <statement>Per thread and per turn, extract SHALL split wall time into: `model` (from the input entry preceding a model call to the call's first response entry); `tool` (call to result, calls without a waiting role); `wait_subagents` (durations of calls with role `wait`, and gaps that end at a subagent or task notification); `wait_user` (from the wait anchor to the next prompt, whatever calls were left open, and durations of calls with role `ask_user`); `unexplained` (the rest). Intervals SHALL be taken in file order and overlaps counted once, in the priority model, tool, wait_subagents, wait_user. `active` SHALL be wall minus wait_user. Recorded durations SHALL be shown beside the derived ones where present (claude `thinkingDurationMs` [claude §6], codex `time_to_first_token_ms` and `duration_ms` [codex §6], copilot CLI `totalApiDurationMs` [copilot S1 §5], VS Code `result.timings` [copilot S4 §6]). Each gap (FR-TRNS-0069) SHALL carry what follows it: the next entry's role and the next model call's reasoning or thinking tokens or duration where recorded. Copilot VS Code SHALL report only request time and wait_user between requests; cursor SHALL report the breakdown not recorded [cursor §6]. Output: stats `active_time`, `wait_user_time`; thread rows and turn rows carry the breakdown. Cut slots: thread fields uncut; turn fields with turn rows; gap labels with gap lists (step 1). Stats SHALL be named `active_s` and `wait_user_s`; session `wait_user_s` SHALL be the union of every thread's wait_user, and `active_s` = `wall_s` − `wait_user_s`. The row field `time` SHALL be `{model_s, tool_s, wait_subagents_s, wait_user_s, unexplained_s, active_s, recorded?}`, with `recorded` keys claude `thinking_ms`, codex `ttft_ms`, `turn_ms`, copilot CLI `api_total_ms`, VS Code `request_total_ms`, `ttft_ms`. Time before a thread's first turn SHALL count in the thread row only; idle time after its last record that is not a session lifecycle record SHALL count as wait_user. The wait anchor SHALL be the last record before the prompt that is not a session lifecycle record; for codex it SHALL be the previous turn's last end record (`task_complete` or `turn_aborted`) when one was recorded since that turn started. Session lifecycle records SHALL be: copilot CLI `session.*` records, `system.message`, and hooks of type `sessionStart` or `sessionEnd`; codex `session_meta` and `thread_settings_applied`; claude none.</statement>
+  <statement>Per thread and per turn, extract SHALL split wall time into: `model` (from the input entry preceding a model call to the call's first response entry); `tool` (call to result, calls without a waiting role); `wait_subagents` (durations of calls with role `wait`, and gaps that end at a subagent or task notification); `wait_user` (from the wait anchor to the next prompt, whatever calls were left open, and durations of calls with role `ask_user`); `unexplained` (the rest). Intervals SHALL be taken in file order and overlaps counted once, in the priority model, tool, wait_subagents, wait_user. `active` SHALL be wall minus wait_user. Recorded durations SHALL be shown beside the derived ones where present (claude `thinkingDurationMs` [claude §6], codex `time_to_first_token_ms` and `duration_ms` [codex §6], copilot CLI `totalApiDurationMs` [copilot S1 §5], VS Code `result.timings` [copilot S4 §6]). Each gap (FR-TRNS-0069) SHALL carry what follows it: the next entry's role and the next model call's reasoning or thinking tokens or duration where recorded. Copilot VS Code SHALL report only request time and wait_user between requests; cursor SHALL report the breakdown not recorded [cursor §6]. Output: stats `active_time`, `wait_user_time`; thread rows and turn rows carry the breakdown. Cut slots: thread fields uncut; turn fields with turn rows; gap labels with gap lists (step 1). Stats SHALL be named `active_s` and `wait_user_s`; session `wait_user_s` SHALL be the main thread's wait_user (a subagent's wait before a prompt is `wait_parent_s` on its rows, FR-TRNS-0118), and `active_s` = `wall_s` − `wait_user_s`. The row field `time` SHALL be `{model_s, tool_s, wait_subagents_s, wait_user_s, unexplained_s, active_s, recorded?}`, with `recorded` keys claude `thinking_ms`, codex `ttft_ms`, `turn_ms`, copilot CLI `api_total_ms`, VS Code `request_total_ms`, `ttft_ms`. Time before a thread's first turn SHALL count in the thread row only; idle time after its last record that is not a session lifecycle record SHALL count as wait_user. The wait anchor SHALL be the last record before the prompt that is not a session lifecycle record; for codex it SHALL be the previous turn's last end record (`task_complete` or `turn_aborted`) when one was recorded since that turn started. Session lifecycle records SHALL be: copilot CLI `session.*` records, `system.message`, and hooks of type `sessionStart` or `sessionEnd`; codex `session_meta` and `thread_settings_applied`; claude none.</statement>
   <rationale>Separates time the user spent from time the harness spent, and latency from thinking. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0077.AC1" ears="event" when="a turn's final answer is followed 600 s later by the next prompt" system="extract" shall="add 600 s to wait_user and exclude it from active"/>
@@ -1050,11 +1050,11 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-09"
      depends="FR-TRNS-0052, FR-TRNS-0073, FR-TRNS-0080"
      implementation="Implemented">
   <title>Repeated calls, failure runs, rewrites and polling loops</title>
-  <statement>Per session, extract SHALL list, each top_n with counts and refs: (a) identical calls repeated in a thread, keyed by normalized tool name plus input with whitespace collapsed, count at least 2; (b) runs of at least 2 consecutive failed calls (FR-TRNS-0073) in a thread, with length, tools and ref range; (c) files written or edited at least twice, with count and refs; (d) polling loops: runs of at least 2 consecutive calls with role `wait`, `sleep` or `status`, with count, the timeout values found in their inputs (for example Codex `timeout_ms` [codex §7], Claude `Monitor` `timeout_ms` [claude §7], Bash `timeout`) and, where recorded, how many returned on timeout. Stats SHALL give `repeated_calls`, `failure_runs`, `rewritten_files`, `polling_calls`. Cut slots: refs step 6, items step 7. An `append` SHALL NOT count toward rewritten files (only write, create, edit); neither SHALL a shell-heuristic create (mkdir, touch, cp, mv) or a directory token (`.`, `..`, a path ending in a separator). A result that names files its call changed (Claude `bashEditDiff`) SHALL count with its call as one operation, at the call ref. The identical-call key SHALL be the tool plus the input as canonical JSON with whitespace collapsed (codex custom tools: the raw input), item-layer calls excluded. Output SHALL be `repeated_calls[] {tool, thread, count, first_ref, last_ref, refs, omitted}`, `failure_runs[] {thread, length, tools, first_ref, last_ref, refs}`, `rewritten_files[] {path, count, first_ref, last_ref, refs, omitted}`, `polling[] {thread, count, roles, timeouts_ms, timed_out?, first_ref, last_ref, refs}`. Timeouts SHALL come from input `timeout_ms` or `timeout` (claude, codex) and `block_until_ms` or `timeout_ms` (cursor); a timed-out return from claude `toolUseResult.timedOutAfterMs` or codex output `timed_out: true`. Where per-call failures are not recorded or recorded in part, `failure_runs` SHALL be absent. Each polling loop SHALL carry `tools` (calls per tool); diagnostics SHALL give `polling_by_tool` and `polling_by_thread`, the calls of every loop per tool and per thread alias whatever top_n keeps of the list. Shell-heuristic operations SHALL count toward rewritten files only as file operands of `>`, tee and `sed -i` (the FR-TRNS-0102 shell scope rule); curl or wget outputs and interpreter one-liner writes SHALL NOT.</statement>
+  <statement>Per session, extract SHALL list, each top_n with counts and refs: (a) identical calls repeated in a thread, keyed by normalized tool name plus input with whitespace collapsed, count at least 2; (b) runs of at least 2 consecutive failed calls (FR-TRNS-0073) in a thread, with length, tools and ref range; (c) files written or edited at least twice, with count and refs; (d) polling loops: runs of at least 2 consecutive calls with role `wait`, `sleep` or `status`, and a call with role `sleep` on its own (FR-TRNS-0116), with count, the timeout values found in their inputs (for example Codex `timeout_ms` [codex §7], Claude `Monitor` `timeout_ms` [claude §7], Bash `timeout`) and, where recorded, how many returned on timeout. Stats SHALL give `repeated_calls`, `failure_runs`, `rewritten_files`, `polling_calls`. Cut slots: refs step 6, items step 7. An `append` SHALL NOT count toward rewritten files (only write, create, edit); neither SHALL a shell-heuristic create (mkdir, touch, cp, mv) or a directory token (`.`, `..`, a path ending in a separator). A result that names files its call changed (Claude `bashEditDiff`) SHALL count with its call as one operation, at the call ref. The identical-call key SHALL be the tool plus the input as canonical JSON with whitespace collapsed (codex custom tools: the raw input), item-layer calls excluded. Output SHALL be `repeated_calls[] {tool, thread, count, first_ref, last_ref, refs, omitted}`, `failure_runs[] {thread, length, tools, first_ref, last_ref, refs}`, `rewritten_files[] {path, count, first_ref, last_ref, refs, omitted}`, `polling[] {thread, count, roles, timeouts_ms, timed_out?, first_ref, last_ref, refs}`. Timeouts SHALL come from input `timeout_ms` or `timeout` (claude, codex) and `block_until_ms` or `timeout_ms` (cursor); a timed-out return from claude `toolUseResult.timedOutAfterMs` or codex output `timed_out: true`. Where per-call failures are not recorded or recorded in part, `failure_runs` SHALL be absent. Each polling loop SHALL carry `tools` (calls per tool); diagnostics SHALL give `polling_by_tool` and `polling_by_thread`, the calls of every loop per tool and per thread alias whatever top_n keeps of the list. Shell-heuristic operations SHALL count toward rewritten files only as file operands of `>`, tee and `sed -i` (the FR-TRNS-0102 shell scope rule); curl or wget outputs and interpreter one-liner writes SHALL NOT.</statement>
   <rationale>Loops, retries and rewrites are the main rework signals; counts with refs let a caller dig the cases. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0078.AC1" ears="event" when="a thread calls Read with the same input 4 times" system="extract" shall="list one repeated-call item with count 4 and 4 refs"/>
@@ -1071,11 +1071,11 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-09"
      depends="FR-TRNS-0073, FR-TRNS-0074"
      implementation="Implemented">
   <title>Failed calls grouped by signature; denials and hook blocks</title>
-  <statement>Per session, extract SHALL group failed calls (FR-TRNS-0073) by signature = normalized tool name plus the first non-empty line of the error text, with digit runs replaced by `#`, paths by `<path>`, hex ids by `<id>`, cut to 120 characters, and list the top_n signatures with count, first ref and threads. Error text: claude `tool_result` content when `is_error` [claude §7]; codex output text or item error [codex §7]; copilot CLI `data.error` [copilot S1 §2]; VS Code `resultDetails` output [copilot S4 §7]; cursor `turn_ended.error` as a turn-level signature [cursor §2]. Facets SHALL add `permission_denial` (claude `toolDenialKind` and `permissionDecision` reject [claude §7]; copilot CLI `permission.completed` results that deny, value set unverified [copilot S1 §2]) and `hook_block` (claude `stop_hook_summary.preventedContinuation` and `hook_cancelled` [claude §9]); a format that does not record one SHALL report it not recorded. Cut slots: refs step 6, items step 7. The signature SHALL be `<tool>: <line>`, the line masked, whitespace collapsed and cut to 120 characters. A codex or cursor turn end with error text SHALL add a signature with tool `turn`; codex per-call error text SHALL be the call-layer output only. `permission_denial` and `hook_block` SHALL count by the blocked call's tool name; copilot CLI SHALL count `permission.completed` whose `result.kind` starts with `denied`. Items SHALL be `failure_signatures[] {signature, count, first_ref, last_ref, threads, threads_omitted?}`. Each signature item SHALL carry `hash` = the first 8 hex characters of the SHA-1 of its signature string `<tool>: <masked line>`. The codex error line SHALL be the first non-empty line of the call-layer output text, also when that line is a caption such as `Script completed` or `Script failed`. A codex call whose `CommandExecution` items failed SHALL count as one failed call under that line, however many of its items failed, and its items SHALL add no failure of their own. A path to mask SHALL be a token that starts with a drive, `~/`, `./`, `../` or a separator and runs to whitespace, a colon or a quote, or a relative run of three or more segments, or a relative run ending in a file extension. Turn-level signatures SHALL be listed in `turn_failure_signatures` (FR-TRNS-0109), not in `failure_signatures`.</statement>
+  <statement>Per session, extract SHALL group failed calls (FR-TRNS-0073) by signature = normalized tool name plus the first non-empty line of the error text, with digit runs replaced by `#`, paths by `<path>`, hex ids by `<id>`, cut to 120 characters, and list the top_n signatures with count, first ref and threads. Error text: claude `tool_result` content when `is_error` [claude §7]; codex output text or item error [codex §7]; copilot CLI `data.error` [copilot S1 §2]; VS Code `resultDetails` output [copilot S4 §7]; cursor `turn_ended.error` as a turn-level signature [cursor §2]. Facets SHALL add `permission_denial` (claude `toolDenialKind` and `permissionDecision` reject [claude §7]; copilot CLI `permission.completed` results that deny, value set unverified [copilot S1 §2]) and `hook_block` (claude `stop_hook_summary.preventedContinuation` and `hook_cancelled` [claude §9]); a format that does not record one SHALL report it not recorded. Cut slots: refs step 6, items step 7. The signature SHALL be `<tool>: <line>`, the line masked, whitespace collapsed and cut to 120 characters. A codex or cursor turn end with error text SHALL add a signature with tool `turn`; codex per-call error text SHALL be the call-layer output only. `permission_denial` and `hook_block` SHALL count by the blocked call's tool name; copilot CLI SHALL count `permission.completed` whose `result.kind` starts with `denied`. Items SHALL be `failure_signatures[] {signature, count, first_ref, last_ref, threads, threads_omitted?}`. Each signature item SHALL carry `hash` = the first 8 hex characters of the SHA-1 of its signature string `<tool>: <masked line>`. The codex error line SHALL be the first non-empty line of the call-layer output text, also when that line is the caption `Script failed`; a call that did not fail itself (caption `Script completed`) but ran failed items SHALL take the last non-empty output line of its first failed item, or `exit code N` (FR-TRNS-0117). A codex call whose `CommandExecution` items failed SHALL count as one failed call under that line, however many of its items failed, and its items SHALL add no failure of their own. A path to mask SHALL be a token that starts with a drive, `~/`, `./`, `../` or a separator and runs to whitespace, a colon or a quote, or a relative run of three or more segments, or a relative run ending in a file extension. Turn-level signatures SHALL be listed in `turn_failure_signatures` (FR-TRNS-0109), not in `failure_signatures`.</statement>
   <rationale>Grouping turns many failures into a few causes; masking keeps one cause from splitting by path or number. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0079.AC1" ears="event" when="3 Bash calls fail with `ls: /tmp/a1: No such file`, `/tmp/b2` and `/tmp/c3`" system="extract" shall="list one signature with count 3"/>
@@ -1380,11 +1380,11 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-09"
      depends="FR-TRNS-0031, FR-TRNS-0092"
      implementation="Implemented">
   <title>lookup match rules, filters and caps</title>
-  <statement>lookup SHALL match `query` as case-insensitive text, or as a regular expression when `regex` is true, against the full value of every string of every entry left after the `truncated` exclude list (with `exclude_add`/`exclude_remove` applied), opaque values (FR-TRNS-0035) excepted. Field paths the agent's table marks as instruction text (system prompts, base instructions, hook-injected context) SHALL be searched even when the `truncated` exclude list omits them. Optional `area`, `kind` (record type), `tool` (normalized tool name) and `role` (entry role or call role, FR-TRNS-0052) SHALL narrow the entries searched. The result SHALL give the total match count and up to `max_matches` matches (default 50), each with ref, type, field path and a snippet of at most `truncate_words` words around the match. A copied entry SHALL match once, under its owning ref. Errors: `missing_query` (empty or absent query when no `probes` are given), `invalid_regex`. `total` SHALL count matching entries; an entry SHALL match at most once, at its first matching string; only string values SHALL be searched. Text matching SHALL be case-insensitive and a regular expression case-sensitive. Record types the table lists as echoes (claude `queue-operation`, `api-request-blob`) SHALL be left out of lookup and probes unless `kind` names that type. `role` SHALL accept the entry roles, the event roles `interrupt, rejected_call, mid_turn_message, failed_call, skill_load, spawn_call` (matching the `diagnostics.event_refs` kinds, `spawn_call` = `spawn`) and the call roles; any other value SHALL return `invalid_parameter`. A tool result SHALL carry the tool, call role and spawn role of its call, and a failed call-layer result `failed_call`. The result SHALL be `{total, matches: [{ref, type, path, snippet}], missing?, probes?, probe_summary?, warnings}`.</statement>
+  <statement>lookup SHALL match `query` as case-insensitive text, or as a regular expression when `regex` is true, against the full value of every string of every entry left after the `truncated` exclude list (with `exclude_add`/`exclude_remove` applied), opaque values (FR-TRNS-0035) excepted. Field paths the agent's table marks as instruction text (system prompts, base instructions, hook-injected context) SHALL be searched even when the `truncated` exclude list omits them. Optional `area`, `kind` (record type), `tool` (normalized tool name) and `role` (entry role or call role, FR-TRNS-0052) SHALL narrow the entries searched. The result SHALL give the total match count and up to `max_matches` matches (default 50), each with ref, type, field path and a snippet of at most `truncate_words` words around the match. A copied entry SHALL match once, under its owning ref. Errors: `missing_query` (empty or absent query when no `probes` are given), `invalid_regex`. `total` SHALL count matching entries; an entry SHALL match at most once, at its first matching string; only string values SHALL be searched. Text matching SHALL be case-insensitive and a regular expression case-sensitive, a leading `(?i)` making it case-insensitive (FR-TRNS-0124); with `tool` or a call-tied role the query SHALL match the call and result fields (FR-TRNS-0122). Record types the table lists as echoes (claude `queue-operation`, `api-request-blob`) SHALL be left out of lookup and probes unless `kind` names that type. `role` SHALL accept the entry roles, the event roles `interrupt, rejected_call, mid_turn_message, failed_call, skill_load, spawn_call`, `file_write` (FR-TRNS-0123) (matching the `diagnostics.event_refs` kinds, `spawn_call` = `spawn`) and the call roles; any other value SHALL return `invalid_parameter`. A tool result SHALL carry the tool, call role and spawn role of its call, and a failed call-layer result `failed_call`. The result SHALL be `{total, matches: [{ref, type, path, snippet}], missing?, probes?, probe_summary?, warnings}`.</statement>
   <rationale>Honouring the truncated exclude list keeps noise copies (Claude `api-request-blob`, Codex `item_completed` output duplicates [claude §11, codex §11]) from inflating counts. Tool and role filters serve probes (FR-TRNS-0097) and plain lookup; a file filter is not needed because aggregate refs already point at those entries. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0096.AC1" ears="event" when="query matches 140 entries" system="lookup" shall="return total 140 and 50 matches with refs and snippets"/>
@@ -1447,7 +1447,7 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-09"
      depends="FR-ARCH-0011, FR-SHRD-0004"
      implementation="Implemented">
   <title>Error codes and warning codes</title>
@@ -1461,7 +1461,8 @@ Every item below is a stats number, a facet, or a top_n list with refs; each nam
 | `agent_mismatch`, `unsupported_store`, `not_main_file` | all | no |
 | `invalid_area` | dig, extract, lookup | yes |
 | `invalid_level` | dig | yes |
-| `missing_query`, `invalid_regex`, `invalid_probe` | lookup | yes |
+| `missing_query` | lookup | yes |
+| `invalid_regex`, `invalid_probe` | lookup | no (FR-TRNS-0124) |
 
 Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 shape), never errors: `sqlite_unavailable`, `unknown_type`, `malformed_line`, `not_recorded`, `unlinked_thread`, `copied_history`, `twin_session_file`, `stale_refs`, `sidecar_unreadable`, `anomaly`, `budget_exceeded`. Errors SHALL take the form `<code>: <detail>`. `path_not_found` and `invalid_path` SHALL also cover `codex_root` and a lookup `probes` file, the detail naming the input. `invalid_parameter` SHALL also cover an unknown `sections` name, a malformed `path_classes` item, an unknown `role` value, more than 200 probes a lookup `probes_offset` at or past the number of probes, and a lookup `probes_offset` given without probes. A missing required input and a value of the wrong type SHALL be usage errors from input validation (FR-SHRD-0001).</statement>
   <rationale>A missing optional source or an unknown record type must not cost the caller the rest of the session. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
@@ -1591,11 +1592,11 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Should" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Draft" approved_by="" changed="2026-12-09"
      depends="FR-TRNS-0041, FR-TRNS-0050"
      implementation="Implemented">
   <title>How a subagent is linked to its parent, per format</title>
-  <statement>The `session` section SHALL carry `subagent_link`, a fixed text per format naming how a subagent is linked to its parent, given whether or not the session holds a subagent: claude a separate file `<session>/subagents/agent-<agentId>.jsonl`, records carrying agentId and the parent sessionId, the parent Agent or Task result carrying `toolUseResult.agentId`; codex a separate rollout file whose session_meta carries `parent_thread_id` (`forked_from_id` for forks) and `source.subagent`; copilot CLI inline events carrying agentId and `data.parentToolCallId`; copilot VS Code inline tool parts carrying `subAgentInvocationId`; cursor folder nesting `<parent>/subagents/<id>.jsonl` only, with no parent id key.</statement>
+  <statement>The `session` section SHALL carry `subagent_link`, a fixed text per format naming how a subagent is linked to its parent, given whether or not the session holds a subagent: claude a separate file `<session>/subagents/agent-<agentId>.jsonl`, records carrying agentId and the parent sessionId, the parent Agent or Task result carrying `toolUseResult.agentId` or, for a nested subagent, an `agentId:` line in its text (FR-TRNS-0126); codex a separate rollout file whose session_meta carries `parent_thread_id` (`forked_from_id` for forks) and `source.subagent`; copilot CLI inline events carrying agentId and `data.parentToolCallId`; copilot VS Code inline tool parts carrying `subAgentInvocationId`; cursor folder nesting `<parent>/subagents/<id>.jsonl` only, with no parent id key.</statement>
   <rationale>An answer about a session without subagents could not say how the format links them; the mechanism is a property of the format, not of the session.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0110.AC1" ears="event" when="extract runs on a Cursor session with no subagent file" system="extract" shall="give session.subagent_link naming folder nesting and no parent id key"/>
@@ -1655,6 +1656,256 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
     <criteria id="FR-TRNS-0113.AC1" ears="event" when="a VS Code log holds a kind 0 line, a kind 1 line on customTitle and a kind 2 line pushing a canceled request" system="extract" shall="give header log_lines 3, log_kinds {0: 1, 1: 1, 2: 1}, the three (line, kind, path) rows and canceled_requests 1"/>
   </acceptance>
   <implementationNotes>Implemented: dialects/copilot-vscode-replay.ts (log), dialects/copilot-vscode.ts (headerOf), session/files.ts, extract.ts, engine/overview.ts.</implementationNotes>
+</req>
+
+## Eval Fixes 2026-12-09 (Draft)
+
+Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (list B). AI-authored, pending user approval.
+
+### FR-TRNS-0114 Collaboration calls inside a Codex code-mode script
+
+<req id="FR-TRNS-0114" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Must" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0050, FR-TRNS-0052, FR-TRNS-0073, FR-TRNS-0077, FR-TRNS-0078, FR-TRNS-0085"
+     implementation="Implemented">
+  <title>Spawns, waits and messages a Codex `exec` script makes</title>
+  <statement>For codex, each `tools.collaboration__<name>({...})` call in the input of a code-mode `exec` call SHALL be an item-layer call of that `exec` call, at the `exec` entry, in source order: tool `<name>` normalized by the table, its literal arguments only (strings, numbers, booleans, null; any other value absent), the script read as text and never run (FR-TRNS-0038). A `spawn_agent` call SHALL be a spawn (spawn row, `subagents`, `event_refs.spawn`, spawn ref at the `exec` entry), linked to the child named by the next `SubAgentActivity` item of kind `started` whose `agent_path` is `/root/<task_name>`, else to the oldest spawn not yet linked. `send_message` and `followup_task` SHALL be sent messages. The `exec` call SHALL take the role its calls give (FR-TRNS-0052), in the order ask_user, wait, sleep, status, plan, the first `timeout_ms` among them, and a timed-out return from any output part holding `"timed_out": true`, so polling (FR-TRNS-0078) and `wait_subagents` (FR-TRNS-0077) count it. These item-layer calls SHALL NOT count in `tool_calls` and SHALL add no time event of their own.</statement>
+  <rationale>Eval 2026-12-08 (Codex, `features.multi_agent_v2.non_code_mode_only=false`): every spawn, wait and message ran inside `exec`; the CLI reported 0 subagents and 0 polling calls against 3 spawns and 26 waits in the raw rollout.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0114.AC1" ears="event" when="an exec script calls collaboration__spawn_agent with task_name k and a SubAgentActivity started item names agent_path /root/k" system="extract" shall="count 1 subagent, link the child to that spawn with the spawn ref at the exec entry, and keep tool_calls at the call layer"/>
+    <criteria id="FR-TRNS-0114.AC2" ears="event" when="two consecutive exec scripts each call collaboration__wait_agent with timeout_ms 20000 and one returns timed_out true" system="extract" shall="give both exec calls role wait and list one polling loop with count 2, timeouts 20000, timed_out 1 and tools {wait_agent: 2}"/>
+    <criteria id="FR-TRNS-0114.AC3" ears="event" when="one exec script calls wait_agent and list_agents, and a plain exec call follows before the next wait" system="extract" shall="give the first exec role wait and count no polling loop"/>
+    <criteria id="FR-TRNS-0114.AC4" ears="event" when="one exec script calls send_message and followup_task" system="extract" shall="count 2 sent messages and 2 item-layer calls"/>
+  </acceptance>
+  <implementationNotes>Implemented: heuristics/code-mode.ts (scanner), dialects/codex-calls.ts, dialects/codex-items.ts, dialects/codex-state.ts, engine/diag/roles.ts (callRoleSource), engine/diag/repetition.ts, engine/diag/time.ts (timeless), dialects/types.ts (`call.runs`, `timeless`).</implementationNotes>
+</req>
+
+### FR-TRNS-0115 Claude prompts recorded without origin
+
+<req id="FR-TRNS-0115" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Must" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0066"
+     implementation="Implemented">
+  <title>Headless and slash-command prompts start a Claude turn</title>
+  <statement>On the claude main thread, a non-meta `user` record that holds no tool result and no `origin` SHALL start a turn when it carries `turnOrigin` `sdk` (a headless prompt; turn origin `sdk`) or when its text opens with `<command-message>` (a slash command the user ran). A record that opens with `<command-name>` (a local command) SHALL stay an injected input.</statement>
+  <rationale>Eval 2026-12-08 (Claude, headless `/rosetta:init-workspace-flow`): main:10 was an injected input, so main showed prompts 0, turns 0 and no phase row. Local sessions: skill and custom slash commands open with `<command-message>`, built-in local commands with `<command-name>`; only the headless prompt carries `turnOrigin: sdk`.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0115.AC1" ears="event" when="a headless Claude main thread opens with a user record whose text starts with `&lt;command-message&gt;` and has no origin" system="extract" shall="count 1 prompt and 1 turn"/>
+    <criteria id="FR-TRNS-0115.AC2" ears="event" when="a Claude user record with turnOrigin sdk opens with another tag" system="extract" shall="start a turn with origin sdk"/>
+    <criteria id="FR-TRNS-0115.AC3" ears="event" when="a Claude user record opens with `&lt;command-name&gt;`" system="extract" shall="count it as an injected input"/>
+  </acceptance>
+  <implementationNotes>Implemented: dialects/claude-facts.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0116 Shell poll loops
+
+<req id="FR-TRNS-0116" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0052, FR-TRNS-0078"
+     implementation="Implemented">
+  <title>A shell loop that sleeps is a sleep call; a sleep call is a poll loop</title>
+  <statement>A shell command holding a `for`, `while` or `until` loop whose body runs `sleep` at a command position SHALL have the leading verb `sleep` (role `sleep`, FR-TRNS-0052), whatever its first statement; the command text is read whole, heredoc bodies included. FR-TRNS-0052.AC3 stays: a command with no such loop keeps the first-statement rule. A call with role `sleep` SHALL count as a polling loop (FR-TRNS-0078) on its own when no other wait, sleep or status call is next to it; next to them it counts in their run.</statement>
+  <rationale>Eval 2026-12-08 (Claude): main polled with `for … sleep 10; done` and `sleep N; check` calls; the CLI reported polling 0. Claude Code itself blocks `sleep N` followed by a command as polling. Inferred: a lone sleep call is a wait-then-check poll; a lone wait call (one long wait) is not.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0116.AC1" ears="event" when="a Bash command is `cd /w; for i in $(seq 1 55); do [ -f a ] &amp;&amp; break; sleep 10; done; ls`" system="the engine" shall="give the call role sleep"/>
+    <criteria id="FR-TRNS-0116.AC2" ears="event" when="a thread runs a sleep loop call, a Read, then two sleep calls in a row" system="extract" shall="list two polling loops with counts 1 and 2 and polling_calls 3"/>
+  </acceptance>
+  <implementationNotes>Implemented: dialects/claude-content.ts (sleepsInLoop, shellVerbOf), engine/diag/repetition.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0117 One failed-call definition
+
+<req id="FR-TRNS-0117" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Must" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0073, FR-TRNS-0079, FR-TRNS-0084, FR-TRNS-0096"
+     implementation="Implemented">
+  <title>stats, event_refs, lookup and failure runs count the same failed calls</title>
+  <statement>A failed call SHALL be one definition for stats `failed_calls`, thread rows, `event_refs.failed_call`, lookup and probe role `failed_call`, and failure runs: a call-layer result that failed, or whose call ran failed items (codex `CommandExecution` items of an `exec` or `exec_command` call), counted once per operation at that result; a failed item that its call counts SHALL add no failure of its own. A call counted through its failed items SHALL have method `format`. A codex call that did not fail itself (caption `Script completed`) SHALL take as error line the last non-empty line of its first failed item's output, or `exit code N` when that output is empty.</statement>
+  <rationale>Eval 2026-12-08 (Codex): stats failed_calls 3, lookup failed_call 0, event_refs failed_call 0; all three signatures read `exec: Script completed`, the wrapper caption, while the item outputs end with the error (`ls: docs: No such file or directory`, `fatal: not a git repository …`).</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0117.AC1" ears="event" when="an exec call with caption Script completed ran one failed item whose output ends with `ls: docs: No such file or directory`" system="extract and lookup" shall="count 1 failed call in stats, event_refs and lookup role failed_call, at the exec output, with signature `exec: ls: docs: No such file or directory`"/>
+    <criteria id="FR-TRNS-0117.AC2" ears="event" when="an exec call with caption Script failed ran two failed items" system="extract" shall="count 1 failed call with signature `exec: Script failed`"/>
+    <criteria id="FR-TRNS-0117.AC3" ears="event" when="a direct exec_command fails and its same-id item fails" system="extract" shall="count 1 failed call with method format"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/failed-op.ts, engine/analyzer.ts, engine/aggregates.ts, engine/diag/event-refs.ts, engine/entry-filter.ts, engine/diag/repetition.ts, dialects/codex-items.ts (`countedBy`, item error line), dialects/codex-calls.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0118 Subagent wait for the parent
+
+<req id="FR-TRNS-0118" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Must" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0077"
+     implementation="Implemented">
+  <title>`wait_parent_s` on subagent rows</title>
+  <statement>On a subagent's thread and turn rows, the time FR-TRNS-0077 measures as waiting before a prompt SHALL be named `wait_parent_s` (waiting for the parent's follow-up), in place of `wait_user_s`; `active_s` SHALL be wall minus it. Session `wait_user_s` SHALL be the main thread's wait_user only, and session `active_s` = `wall_s` − `wait_user_s`.</statement>
+  <rationale>Eval 2026-12-08 (Codex, headless, 1 user prompt): stats wait_user_s 192.7 came from the architect (97.1 s) and reviewer (95.5 s) waiting for the parent's follow-up between their turns.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0118.AC1" ears="event" when="a subagent's second prompt comes 49 s after its first turn ends" system="extract" shall="give that subagent row wait_parent_s 49 and no wait_user_s"/>
+    <criteria id="FR-TRNS-0118.AC2" ears="event" when="main waits 98 s for the user and a subagent waits 49 s for main" system="extract" shall="give stats wait_user_s 98"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/diag/time.ts, output-types.ts, schemas.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0119 Path classes of scripts and agent folders
+
+<req id="FR-TRNS-0119" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0075, FR-TRNS-0087"
+     implementation="Implemented">
+  <title>Instruction versus project output for code-mode scripts</title>
+  <statement>A raw call input that holds code-mode tool calls (`tools.<name>({...})`, codex `exec`) SHALL be classed by the inputs of those calls, each by the FR-TRNS-0075 input rule (explicit path field, else the path tokens of `cmd`, `command` or `pattern`), not by its other literals such as `workdir`; with no path among them, the call's file artifacts decide. The default table SHALL class as `agent` the paths `**/.*/agents/**` (agent folders inside agent config folders such as `.claude`, `.codex`, `.github`, `.cursor`) and `**/plugins/**/agents/*.md`, in place of `**/agents/*.md`, so a workspace `agents/` folder is `project`.</statement>
+  <rationale>Eval 2026-12-08 (Codex): main:19 read four `.agents/skills/**` files in one `exec`; its `workdir` literal made the output `mixed`, and no output was classed as instruction. Rosetta's own workspace files (`agents/init-workspace-flow-state.md`, `agents/IMPLEMENTATION.md`) were classed `agent`.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0119.AC1" ears="event" when="an exec script runs exec_command with cmd `cat .agents/skills/a/SKILL.md .agents/skills/b/SKILL.md` and workdir /w/proj" system="extract" shall="class its output by the two SKILL.md paths only"/>
+    <criteria id="FR-TRNS-0119.AC2" ears="event" when="paths /w/.claude/agents/architect.md and /w/agents/MEMORY.md are classed by the default table" system="extract" shall="give agent and project"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/diag/roles.ts (classPathsOf), heuristics/code-mode.ts, tables/path-classes.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0120 Grouped not-recorded warnings
+
+<req id="FR-TRNS-0120" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0064, FR-TRNS-0070, FR-TRNS-0109"
+     implementation="Implemented">
+  <title>One warning per not-recorded reason</title>
+  <statement>`not_recorded` warnings with the same reason and the same threads SHALL be one warning naming each metric in first-seen order, `<a>, <b> are not recorded: <reason>`; a single metric keeps `<a> is not recorded: <reason>`. Every metric SHALL still be named and every reason given (FR-TRNS-0070).</statement>
+  <rationale>Eval 2026-12-08 (Codex): every call repeated the same 9 `not_recorded` warnings, about 2.3 KB per extract; 6 of them share one reason.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0120.AC1" ears="event" when="hooks and api_errors are not recorded for the same threads with reason `the format does not record it`, and model needs include_sqlite" system="the command" shall="return `hooks, api_errors are not recorded: the format does not record it` and `model is not recorded: needs include_sqlite`"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/warnings.ts (groupNotRecorded).</implementationNotes>
+</req>
+
+### FR-TRNS-0121 Skill names without plugin namespace
+
+<req id="FR-TRNS-0121" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0082"
+     implementation="Implemented">
+  <title>One name per skill in loaded and available lists</title>
+  <statement>Loaded and available skill names in aggregates and the `skill` facet SHALL drop a plugin namespace (`rosetta:hitl` → `hitl`), so a Skill call and a read of the skill's `SKILL.md` count under one name. Skills of two plugins with the same name SHALL count as one.</statement>
+  <rationale>Eval 2026-12-08 (Claude): facet `skill` listed `reverse-engineering` 13 and `rosetta:reverse-engineering` 2, `subagent-directives` 13 and `rosetta:subagent-directives` 6.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0121.AC1" ears="event" when="a Skill call names rosetta:hitl and a Read loads /p/skills/hitl/SKILL.md" system="extract" shall="list skill hitl loaded with count 2"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/aggregates.ts (bareSkill).</implementationNotes>
+</req>
+
+### FR-TRNS-0122 Call-filtered matching
+
+<req id="FR-TRNS-0122" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0096, FR-TRNS-0097"
+     implementation="Implemented">
+  <title>With a tool or call role, the query matches the call and its result</title>
+  <statement>When lookup or a probe gives `tool`, a call role (FR-TRNS-0052) or one of the event roles `failed_call`, `rejected_call`, `skill_load`, `spawn_call`, the query SHALL match only the non-empty strings under the fields `input`, `arguments`, `output` and `content` (tried in that order, `type`, `id`, `tool_use_id` and `call_id` leaves excepted); an entry with no non-empty such string SHALL be matched on all its strings. The snippet SHALL come from the matched field. Entry roles SHALL match the whole entry as before.</statement>
+  <rationale>Eval 2026-12-08 (Claude): `lookup . --regex --role spawn_call` returned `message.model` for every match; a `hitl` probe with role skill_load counted the orchestration Skill call too, through its `attributionSkill` metadata.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0122.AC1" ears="event" when="a Skill call for rosetta:orchestration carries attributionSkill rosetta:hitl" system="lookup with query hitl and role skill_load" shall="not match that call"/>
+    <criteria id="FR-TRNS-0122.AC2" ears="event" when="lookup runs `.` as a regex with role spawn_call on an Agent call" system="lookup" shall="give the snippet of `message.content[].input.description`"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/search.ts (callFiltered, callFieldOf), lookup.ts, engine/probe-sink.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0123 Event role file_write
+
+<req id="FR-TRNS-0123" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0080, FR-TRNS-0081, FR-TRNS-0096, FR-TRNS-0097"
+     implementation="Implemented">
+  <title>Writes by any method for lookup and probes</title>
+  <statement>lookup and probes SHALL accept the event role `file_write`: entries with a file artifact of op write, append, edit or create by any method (native, format, patch, shell heuristic such as `>`, heredoc, tee, `sed -i`). With this role the query SHALL match the written paths, reported under field `written`. Interpreter writes (FR-TRNS-0078) SHALL NOT count.</statement>
+  <rationale>Eval 2026-12-08 (Claude): a `tool: Write` probe failed although the state file was written by a Bash heredoc.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0123.AC1" ears="event" when="a Bash call writes agents/state.md through a heredoc" system="a probe with role file_write and pattern agents/state.md" shall="count 1, while a probe with tool Write counts 0"/>
+  </acceptance>
+  <implementationNotes>Implemented: probes.ts, engine/entry-filter.ts (written), engine/probe-sink.ts, engine/search.ts (firstOf), lookup.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0124 Regex flags and small lookup errors
+
+<req id="FR-TRNS-0124" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Should" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0096, FR-TRNS-0097, FR-TRNS-0099"
+     implementation="Implemented">
+  <title>`(?i)` in a regex; invalid_regex and invalid_probe without help</title>
+  <statement>A regular expression (lookup `regex`, probe `regex`) SHALL be JavaScript syntax; a leading group of the flags `i`, `s`, `m` (`(?i)`, `(?is)`) SHALL set those flags. `invalid_regex` and `invalid_probe` SHALL be returned without help attached (their detail names the problem).</statement>
+  <rationale>Eval 2026-12-08: `(?i)` was rejected in both runtimes, and the error carried the whole help (about 15 KB) into the caller's context.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0124.AC1" ears="event" when="a regex query is `(?i)wait TIMED`" system="lookup" shall="match `Wait timed out`"/>
+    <criteria id="FR-TRNS-0124.AC2" ears="unwanted" if="a probe holds an invalid regex" system="lookup" shall="return invalid_probe with no help"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/search.ts (compileQuery), index.ts, probes.ts, errors.ts, help-content.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0125 Count-only lookup
+
+<req id="FR-TRNS-0125" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Could" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0003, FR-TRNS-0096"
+     implementation="Implemented">
+  <title>`max_matches` 0 returns the total only</title>
+  <statement>lookup SHALL accept `max_matches` 0 and then return `total` and an empty `matches` list, with no `next_offset`.</statement>
+  <rationale>Eval 2026-12-08 (Codex): no count-only lookup; the caller read `total` through `--max-matches 1`.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0125.AC1" ears="event" when="two entries match and max_matches is 0" system="lookup" shall="return total 2 and no match"/>
+  </acceptance>
+  <implementationNotes>Implemented: params.ts (min0), help-content.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0126 Nested Claude subagents linked from the transcript
+
+<req id="FR-TRNS-0126" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Must" verification="Test"
+     status="Draft" approved_by="" changed="2026-12-09"
+     depends="FR-TRNS-0050, FR-TRNS-0110"
+     implementation="Implemented">
+  <title>Link a nested subagent by the `agentId:` line of its spawn result</title>
+  <statement>For claude, the result of an Agent or Task call that carries no `toolUseResult.agentId` SHALL link the child named on an `agentId: <id>` line of its text, without `include_subagent_meta`. The line SHALL link only a result of a spawn call.</statement>
+  <rationale>Eval 2026-12-09 (Claude, run 2): the 15 nested threads spawned by architects were `unlinked_thread` and listed under main unless `--include-subagent-meta` was given; their spawn results hold no `toolUseResult`, only the text line `agentId: …`.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0126.AC1" ears="event" when="a subagent's Agent call result has no toolUseResult and its text holds `agentId: ab22`" system="extract" shall="give thread ab22 that subagent as parent and no unlinked_thread warning"/>
+  </acceptance>
+  <implementationNotes>Implemented: dialects/claude-facts.ts, dialects/claude-state.ts, tables/claude.ts (subagent_link text).</implementationNotes>
 </req>
 
 ## Non-Functional
@@ -1768,4 +2019,5 @@ Recorded from the test loop: NFR-TRNS-0002 limits; Codex copy detection (turn_id
 | User-file content is data, not a leak | FR-TRNS-0038 |
 | Harness diagnostics proposals P2-P10, cache reuse, assistant text, sections, instruction-text search (`plans/transcript/harness-diagnostics-proposals.md`; Inferred) | FR-TRNS-0052, 0056, 0059, 0075-0079, 0084-0089, 0096 |
 | Harness diagnostics P1 probes on lookup (Inferred) | FR-TRNS-0096, 0097, 0098, 0099 |
+| Eval fixes 2026-12-09, list B (Codex code-mode collaboration, Claude prompts, polling, failed calls, waits, path classes, warnings, skills, lookup and probes; AI-authored, Draft) | FR-TRNS-0114-0126; amended 0003, 0052, 0066, 0070, 0075, 0077, 0078, 0079, 0096, 0099, 0110 |
 | Specs first; branch shared with others; Process 1-5 | process; no unit |

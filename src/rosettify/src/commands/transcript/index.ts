@@ -2,6 +2,7 @@
  * transcript command entry point. Routes extract | dig | lookup and runs the input checks
  * (FR-TRNS-0099 order). Engine modules are imported lazily so registry load stays light.
  */
+import { compileQuery } from "./engine/search.js";
 import type { RunEnvelope, ToolDef } from "../../registry/types.js";
 import { ok } from "../../shared/envelope.js";
 import { parseArea } from "./engine/area.js";
@@ -58,7 +59,7 @@ function checkInput(i: TranscriptInput, sub: TranscriptSubcommand, loaded: { pro
     if (!i.query && !pr.probes && !pr.error) return missingQuery().toEnvelope();
     if (i.query && i.regex === true) {
       try {
-        new RegExp(i.query);
+        compileQuery(i.query, true);
       } catch (e) {
         return invalidRegex(e instanceof Error ? e.message : String(e)).toEnvelope();
       }

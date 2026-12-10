@@ -21,13 +21,17 @@ export interface CodexPriv {
   /** Key of the model call whose records are being read; its usage arrives later. */
   pending?: string;
   /** Calls waiting for their output: call id to tool name and kind. */
-  calls: Map<string, { name: string; kind: string }>;
+  calls: Map<string, { name: string; kind: string; runs?: string[] }>;
+  /** Spawns made inside code-mode `exec` scripts and not yet linked to their child, oldest first (FR-TRNS-0114). */
+  codeSpawns: Array<{ id: string; path?: string }>;
   /** Shell-like direct calls (`exec`, `exec_command`) not yet answered, oldest first: an item with another id is matched to the oldest (kept until its output). */
   execQueue: string[];
   /** `apply_patch` calls not yet answered, oldest first: a FileChange item with another id repeats the oldest (kept until its output). */
   patchQueue: string[];
   /** Failed CommandExecution items per direct call that ran them: the call's output text is their error text (FR-TRNS-0079). */
   itemFails: Map<string, number>;
+  /** Error line of the first failed item per direct call (FR-TRNS-0079). */
+  itemErr: Map<string, string>;
   /** The direct call the last item was matched to, until its output: a later item of the same call has no queue entry left. */
   itemOwner?: string;
   /** Child thread ids announced by `SubAgentActivity` items, by spawn call id. */
@@ -48,7 +52,7 @@ export interface CodexPriv {
 export function privOf(st: ThreadState): CodexPriv {
   if (!st.priv) {
     st.priv = {
-      turnOpen: false, prompted: false, session: {}, tur: false, seenResp: new Set(), calls: new Map(), execQueue: [], patchQueue: [], itemFails: new Map(), spawns: new Map(),
+      turnOpen: false, prompted: false, session: {}, tur: false, seenResp: new Set(), calls: new Map(), execQueue: [], patchQueue: [], itemFails: new Map(), itemErr: new Map(), spawns: new Map(), codeSpawns: [],
       metaSeen: false, fork: false, noKey: false, burst: false,
     } satisfies CodexPriv;
   }

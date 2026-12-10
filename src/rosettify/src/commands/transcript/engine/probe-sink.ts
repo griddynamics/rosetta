@@ -15,7 +15,7 @@ import { parseArea } from "./area.js";
 import type { CopyMark } from "./copies.js";
 import { acceptsEntry, type EntryInfo } from "./entry-filter.js";
 import type { AnalyzerView } from "./run.js";
-import { compileQuery, type StringVisit } from "./search.js";
+import { callFieldOf, callFiltered, compileQuery, type StringVisit } from "./search.js";
 
 interface Occ {
   ref: string;
@@ -67,7 +67,7 @@ const msOf = (e: RawEntry, facts: readonly EntryFacts[]): number | undefined => 
 export function notRecordedReason(p: TranscriptProbe, table: AgentTable): string | undefined {
   if (p.role !== undefined) {
     const produced = isEventRole(p.role)
-      ? (p.role === "skill_load" || p.role === "spawn_call" || table.capabilities[p.role === "failed_call" ? "per_call_failures" : (p.role as Metric)] === "recorded")
+      ? (p.role === "skill_load" || p.role === "spawn_call" || p.role === "file_write" || table.capabilities[p.role === "failed_call" ? "per_call_failures" : (p.role as Metric)] === "recorded")
       : isCallRole(p.role)
       ? Object.values(table.callRoles).includes(p.role as never)
       : Object.values(table.knownTypes).some((m) => Object.values(m).includes(p.role as never));
@@ -106,6 +106,7 @@ export class ProbeSink {
     const seq = this.seq++;
     const alias = v.alias(owner);
     let texts: string[] | undefined;
+    let callTexts: string[] | undefined;
     let ms: number | undefined;
     let timed = false;
     for (const s of this.states) {
@@ -129,13 +130,18 @@ export class ProbeSink {
       }
       if (!texts) {
         const found: string[] = [];
-        this.strings(e.record, (t) => {
+        const own: string[] = [];
+        this.strings(e.record, (t, path) => {
           found.push(t);
+          if (t !== "" && callFieldOf(path) !== undefined) own.push(t);
           return undefined;
         });
         texts = found;
+        callTexts = own.length > 0 ? own : found;
       }
-      if (!texts.some((t) => s.re.test(t))) continue;
+      // a probe on a tool or a call-tied role matches the call input and result output, as lookup does (FR-TRNS-0122)
+      const pool = p.role === "file_write" ? (info.written ?? []) : callFiltered(p) ? (callTexts as string[]) : texts;
+      if (!pool.some((t) => s.re.test(t))) continue;
       if (!timed) {
         ms = msOf(e, facts);
         timed = true;

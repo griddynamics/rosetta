@@ -86,12 +86,12 @@ describe("0097 invalid_probe, one test per reason (the probe is named)", () => {
 });
 
 describe("0097 / 0099 through the command", () => {
-  it("AC2: invalid_probe carries help; probes with no query is not missing_query; no probes and no query still is", async () => {
+  it("AC2: invalid_probe carries no help (its detail names the fix, FR-TRNS-0124); probes with no query is not missing_query; no probes and no query still is", async () => {
     const s = session({ main: mainWithCalls(1) });
     const bad = (await lookup({ agent: "claude", path: s.main, probes: [P({ before: "ghost" })] })) as { ok: boolean; error?: string; include_help?: boolean };
     expect(bad.ok).toBe(false);
     expect(bad.error).toContain("invalid_probe: a names ghost");
-    expect(bad.include_help).toBe(true);
+    expect(bad.include_help).toBe(false);
     const good = await lookup({ agent: "claude", path: s.main, probes: [P({ pattern: "echo" })] });
     expect(good.ok).toBe(true);
     expect((await lookup({ agent: "claude", path: s.main })).error).toContain("missing_query");

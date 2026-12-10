@@ -45,7 +45,8 @@ describe("FR-HELP-0002 (amended): help topic schemas", () => {
     expect(r.error).toContain("valid: schemas");
   });
   it("a usage error with help attached stays small", async () => {
-    const r = (await dispatch(transcriptToolDef, { subcommand: "lookup", agent: "claude", path: "/x", probes: [{ id: "a", pattern: "" }] })) as { ok: boolean; help?: unknown };
+    // a usage error that still attaches help (an invalid level); invalid_probe no longer does (FR-TRNS-0124)
+    const r = (await dispatch(transcriptToolDef, { subcommand: "dig", agent: "claude", path: "/x", area: "main", level: "summary" })) as { ok: boolean; help?: unknown };
     expect(r.ok).toBe(false);
     expect(JSON.stringify(r.help).length).toBeLessThan(15_000);
     expect(JSON.stringify(r.help)).not.toContain("TranscriptExtractInput");

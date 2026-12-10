@@ -7,6 +7,7 @@ import { reportNotRecorded, statsAvailability } from "../../../../../src/command
 import { WarningSink } from "../../../../../src/commands/transcript/engine/warnings.js";
 import type { FakeRec } from "../../../../fixtures/transcript/fake-dialect.js";
 import { diagTable, main, runDiag } from "./helpers.js";
+import { expandNotRecorded } from "../../../../fixtures/transcript/warnings.js";
 
 const file = (value: string, op = "read") => [{ kind: "file" as const, value, op: op as "read", method: "native" as const }];
 const call = (id: string, tool: string, art?: string[], extra: Partial<FakeRec> = {}): FakeRec[] => [
@@ -124,7 +125,7 @@ describe("0075 output characters", () => {
     expect(statsAvailability(diagTable(["time_breakdown"])).stats("tool_output_chars")).toBe(false);
     const w = new WarningSink();
     reportNotRecorded(diagTable(["time_breakdown"]), w, ["main"], new Set(), r.state.diag!.notRecorded.slice(0, 4));
-    expect(w.list().map((x) => x.code)).toEqual(["not_recorded", "not_recorded", "not_recorded", "not_recorded"]);
+    expect(expandNotRecorded(w.list()).map((x) => x.code)).toEqual(["not_recorded", "not_recorded", "not_recorded", "not_recorded"]);
   });
   it("area narrows the count to results inside it; copied records count nowhere", async () => {
     const recs: FakeRec[] = [{ type: "prompt", text: "p" }, ...call("1", "Read", ["a.ts"]), res("1", 10), ...call("2", "Read", ["a.ts"]), res("2", 20)];

@@ -177,8 +177,8 @@ describe("every error code, with help only for usage errors (FR-TRNS-0099)", () 
     { name: "invalid_area", args: () => ["dig", "claude", claude().path, "main:40-10"], code: "invalid_area", help: true },
     { name: "invalid_level", args: () => ["dig", "claude", claude().path, "main", "--level", "summary"], code: "invalid_level", help: true },
     { name: "missing_query", args: () => ["lookup", "claude", claude().path], code: "missing_query", help: true },
-    { name: "invalid_regex", args: () => ["lookup", "claude", claude().path, "(", "--regex"], code: "invalid_regex", help: true },
-    { name: "invalid_probe", args: () => ["lookup", "claude", claude().path, "--probes", '[{"id":"a"}]'], code: "invalid_probe", help: true },
+    { name: "invalid_regex", args: () => ["lookup", "claude", claude().path, "(", "--regex"], code: "invalid_regex", help: false },
+    { name: "invalid_probe", args: () => ["lookup", "claude", claude().path, "--probes", '[{"id":"a"}]'], code: "invalid_probe", help: false },
   ];
 
   it.each(cases)("$name: error code in the message, one JSON document, non-zero exit", (c) => {

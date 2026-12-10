@@ -27,6 +27,30 @@ export class WarningSink implements Warnings {
   }
 
   list(): Warning[] {
-    return [...this.byId.values()].map((w) => ({ ...w, ...(w.threads ? { threads: [...w.threads] } : {}) }));
+    return groupNotRecorded([...this.byId.values()].map((w) => ({ ...w, ...(w.threads ? { threads: [...w.threads] } : {}) })));
   }
+}
+
+const NOT_RECORDED = /^(\S+) is not recorded: ([\s\S]*)$/;
+
+/**
+ * `not_recorded` warnings with one reason and the same threads become one warning naming every metric, in first-seen
+ * order (`a, b are not recorded: <reason>`): each metric is still named, the reason is given once (FR-TRNS-0120).
+ */
+export function groupNotRecorded(list: Warning[]): Warning[] {
+  const groups = new Map<string, { at: number; names: string[]; reason: string; w: Warning }>();
+  const out: Array<Warning | undefined> = [];
+  for (const w of list) {
+    const m = w.code === "not_recorded" && w.first_ref === undefined && w.count === undefined ? NOT_RECORDED.exec(w.message) : null;
+    if (!m) { out.push(w); continue; }
+    const key = `${m[2]}\0${w.all_threads === true ? "*" : (w.threads ?? []).join(",")}`;
+    const g = groups.get(key);
+    if (g) { g.names.push(m[1] as string); continue; }
+    groups.set(key, { at: out.length, names: [m[1] as string], reason: m[2] as string, w });
+    out.push(undefined);
+  }
+  for (const g of groups.values()) {
+    out[g.at] = g.names.length === 1 ? g.w : { ...g.w, message: `${g.names.join(", ")} are not recorded: ${g.reason}` };
+  }
+  return out as Warning[];
 }

@@ -7,6 +7,7 @@ import type { ResolvedSession } from "../../../../src/commands/transcript/sessio
 import { transcriptToolDef } from "../../../../src/commands/transcript/index.js";
 import { CliLog, cid, oracleShapedCli, tmp, vsLog, vsPaths, vsRequest, writeVsJsonl, type Tmp } from "../../../fixtures/transcript/copilot.js";
 import { paramsFor, run } from "./copilot-helpers.js";
+import { expandNotRecorded } from "../../../fixtures/transcript/warnings.js";
 
 let t: Tmp;
 afterEach(() => t?.cleanup());
@@ -44,14 +45,14 @@ describe("extract reports the switch-supplied session values not recorded (0023.
   const extract = async (file: string, agent: string, over: Record<string, unknown> = {}) =>
     (await transcriptToolDef.run({ subcommand: "extract", agent, path: file, ...over } as never)) as unknown as { ok: boolean; result: { warnings: Array<{ code: string; message: string }> } };
   const names = (r: { result: { warnings: Array<{ code: string; message: string }> } }): string[] =>
-    r.result.warnings.filter((w) => w.code === "not_recorded").map((w) => w.message.split(" ")[0] as string);
+    expandNotRecorded(r.result.warnings).filter((w) => w.code === "not_recorded").map((w) => w.message.split(" ")[0] as string);
 
   it("copilot CLI: session_name, summary and client name the switch; the switch silences them", async () => {
     t = tmp();
     const file = new CliLog(cid(3)).start().user("x").write(t.dir);
     const off = await extract(file, "copilot");
     for (const m of ["session_name", "summary", "client"]) expect(names(off)).toContain(m);
-    expect(off.result.warnings.find((w) => w.message.startsWith("client "))?.message).toContain("include_workspace_meta");
+    expect(expandNotRecorded(off.result.warnings).find((w) => w.message.startsWith("client "))?.message).toContain("include_workspace_meta");
     const on = await extract(file, "copilot", { include_workspace_meta: true });
     for (const m of ["session_name", "summary", "client"]) expect(names(on)).not.toContain(m);
   });

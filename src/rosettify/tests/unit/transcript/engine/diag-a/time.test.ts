@@ -136,16 +136,21 @@ describe("0077 time breakdown", () => {
     expect(r.state.diag?.waitUserS).toBeUndefined();
     expect(r.state.diag?.notRecorded).toContain("time_breakdown");
   });
-  it("stats: wait_user_s is the union over threads; active_s is wall minus it", async () => {
+  it("stats: wait_user_s is the main thread's; a subagent's wait is wait_parent_s on its row (0118.AC1, AC2)", async () => {
     const r = await runDiag([
       { id: "main", records: [prompt(0), use(2, "a"), prompt(100), use(102, "b")] },
       { id: "kid", parent: "main", records: [prompt(0), use(1, "k"), prompt(50), use(51, "j")] },
     ]);
     const c = r.state.stats!.counts;
-    // main waits 2-100, kid waits 1-50: union 1-100
-    expect(c.waitUserS).toBe(99);
+    // main waits 2-100; the kid's wait 1-50 is a wait for its parent, not the user
+    expect(c.waitUserS).toBe(98);
     expect(c.wallS).toBe(102);
-    expect(c.activeS).toBe(3);
+    expect(c.activeS).toBe(4);
+    const kid = r.state.threads.find((t) => !t.isMain)!;
+    expect(kid.time).toMatchObject({ wait_parent_s: 49 });
+    expect(kid.time).not.toHaveProperty("wait_user_s");
+    expect(kid.turns[0]?.time).toHaveProperty("wait_parent_s");
+    expect(r.state.threads.find((t) => t.isMain)!.time).toMatchObject({ wait_user_s: 98 });
   });
   it("unionLength merges overlapping and touching ranges", () => {
     expect(unionLength([0, 10, 5, 20, 20, 25, 40, 41])).toBe(26);

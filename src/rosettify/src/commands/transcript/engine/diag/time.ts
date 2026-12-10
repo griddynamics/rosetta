@@ -116,6 +116,7 @@ export class TimeCollector {
     if (c.deferred) return;
     this.labelGaps(t, c);
     const ms = c.ms;
+    if (f.timeless) return;
     if (ms === undefined) {
       this.opens(t, c);
       return;
@@ -300,14 +301,18 @@ export class TimeCollector {
       const acc = perTurn.get(i) ?? perTurn.set(i, new Array<number>(KINDS).fill(0)).get(i) as number[];
       for (let k = 0; k < KINDS; k++) acc[k] = (acc[k] as number) + (parts[k] as number);
     }
-    for (let i = 0; i < w.waitUser.length; i += 3) {
-      if (turnOf(w.waitUser[i + 2] as number) >= 0) this.waitUser.push(w.waitUser[i] as number, w.waitUser[i + 1] as number);
+    // a subagent waits for its parent, not for the user: its waits are `wait_parent_s`, outside the session's wait_user (FR-TRNS-0118)
+    if (t.isMain) {
+      for (let i = 0; i < w.waitUser.length; i += 3) {
+        if (turnOf(w.waitUser[i + 2] as number) >= 0) this.waitUser.push(w.waitUser[i] as number, w.waitUser[i + 1] as number);
+      }
     }
+    const waitKey = t.isMain ? "wait_user_s" : "wait_parent_s";
     const build = (parts: readonly number[], wallMs: number): TimeBreakdown => {
       const covered = parts.reduce((a, b) => a + b, 0);
       return {
         model_s: sec(parts[MODEL] as number), tool_s: sec(parts[TOOL] as number),
-        wait_subagents_s: sec(parts[WAIT_SUB] as number), wait_user_s: sec(parts[WAIT_USER] as number),
+        wait_subagents_s: sec(parts[WAIT_SUB] as number), [waitKey]: sec(parts[WAIT_USER] as number),
         unexplained_s: sec(Math.max(0, wallMs - covered)), active_s: sec(Math.max(0, wallMs - (parts[WAIT_USER] as number))),
       };
     };

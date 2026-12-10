@@ -10,13 +10,13 @@ baseSchema: docs/schemas/phase.md
 <init_workspace_flow_documentation>
 
 <description_and_purpose>
-Agents without workspace documentation re-discover facts, repeat mistakes, and make incorrect assumptions every session. This phase creates the shared understanding layer all subsequent agent work depends on. Proof: five doc files exist and every prepped-workspace skill reads them. Use top tier model, as this documentation will be loaded every single time in every single user session with AI.
+Agents without workspace documentation re-discover facts, repeat mistakes, and make incorrect assumptions every session. This phase creates the shared understanding layer all subsequent agent work depends on. Proof: seven doc files exist and every prepped-workspace skill reads them. Use top tier model, as this documentation will be loaded every single time in every single user session with AI.
 </description_and_purpose>
 
 <workflow_context>
 - Phase 5 of 7 in init-workspace-flow
 - Input: TECHSTACK, CODEMAP, DEPENDENCIES, source code, state.file_count, state.mode, state.composite
-- Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, AGENT MEMORY.md
+- Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, TODO.md, AGENT MEMORY.md, README.md, gain.json updates
 - Prerequisite: Phase 3 complete
 - Notes: if subagents needed: prefer discoverer subagent or built-in subagent with cheap/fast model with high reasoning (haiku, luna, flash, etc) for reverse engineering, give them manageable sized tasks; `engineer` also allowed; never `architect` (no recursive architects); predefined subagent models are fixed.
 </workflow_context>
@@ -33,9 +33,9 @@ Agents without workspace documentation re-discover facts, repeat mistakes, and m
 3. Read state.mode, state.composite, state.file_count
 </read_state>
 
-<execute_documentation step="5.2" subagent="built-in" role="Senior technical writer synthesizing workspace documentation" subagent_recommended_model="claude-opus-5-5,gpt-6.1-sol-high,gemini-4-argon-high,gemini-3.8-flash-high">
+<execute_documentation step="5.2" subagent="architect" role="Senior technical writer synthesizing workspace documentation" subagent_recommended_model="claude-opus-5-5,gpt-6.1-sol-high,gemini-4-argon-high,gemini-3.8-flash-high">
 
-Act as a senior technical writer — recovers intent from code, not transcribes implementation. Workspaces lack structured documentation, forcing every session to re-discover facts and repeat mistakes. This creates five foundational docs from source code analysis. Proof: all five docs exist, are non-empty, complementary, and track unknowns.
+Act as a senior technical writer: recovers intent from code, not transcribes implementation. Workspaces lack structured documentation, forcing every session to re-discover facts and repeat mistakes. This creates seven foundational docs from source code analysis. Proof: all seven docs exist, are non-empty, complementary, and track unknowns.
 
 1. Look around for any additional documentation and verify findings
 2. Execute documentation creation with state.mode, state.composite, state.file_count as inputs, following the content below
@@ -48,6 +48,7 @@ Act as a senior technical writer — recovers intent from code, not transcribes 
 - Documentation phase is based on discovery phase to perform **deep** analysis, but avoid reading entire codebase.
 - Select which files to read, group organize by modules/batches/groups and must assign to subagents to execute; many files → cheap subagents read them (top-tier model reading all files is very expensive).
 - All docs MUST BE COMPRESSED, TERSE, CONCISE as those are ALWAYS loaded in LLM context.
+- MUST NOT call the `advisor` tool in this phase; phase 7 reviewer is the quality gate.
 
 </core_concepts>
 
@@ -111,12 +112,14 @@ AGENT MEMORY.md:
 
 README.md:
 - Create in workspace and in each repository root README.md files if missing
+- Skip README.md that this repository's `git status` shows deleted (user's deliberate deletion; never recreate)
 
 6. Special cases:
    - Speckit: if `memory/constitution.md` and `specs` folder exist, add "MUST APPLY RULE speckit-integration-policy.md" to CONTEXT.md
    - Composite (state.composite = true): create top-level docs as registries with workspace-relative paths to sub-repo docs
    - If large project add "MUST USE SKILL `large-workspace-handling`" to CONTEXT.md
    - Code-graph backend: if Phase 4 state shows a backend installed, add to CONTEXT.md: "MUST USE SKILL `codemap`, <Graphify|Gitnexus> USE IS REQUIRED." (naming the installed backend)
+7. Update `gain.json`: replace phase 1 placeholders and guesses (`description`, `servicesDescription`, other fields) with values evidenced by sources and these docs; never overwrite confirmed values; leave unknown fields as placeholders.
 
 </documentation_process>
 
@@ -190,12 +193,13 @@ For detailed change history, use git history and PRs instead of expanding this f
 
 <update_state step="5.3">
 1. Write Phase 5 completion to `agents/init-workspace-flow-state.md`
-2. Update file inventory for CONTEXT, ARCHITECTURE, IMPLEMENTATION, ASSUMPTIONS, AGENT MEMORY
+2. Update file inventory for CONTEXT, ARCHITECTURE, IMPLEMENTATION, ASSUMPTIONS, TODO, AGENT MEMORY, README, gain.json
 3. Log gaps identified for Phase 6
 </update_state>
 
 <validation_checklist>
-- All 7 doc files exist and are non-empty
+- All 7 doc files exist and are non-empty (README.md: except deletions shown by `git status`)
+- `gain.json` keeps no placeholder or guess where sources or docs hold the value
 - If composite: top-level docs are registries with sub-repo references
 - If upgrade mode: human-added content preserved
 - State file shows Phase 5 complete with per-file status

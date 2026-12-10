@@ -52,8 +52,22 @@ export function textShape(text: string): NonNullable<EntryFacts["assistantText"]
   return { words: countWords(text), chars: cpLen(text), lines: countLines(text), kind: "text" };
 }
 
-/** Leading verb of a shell command, after env assignments; undefined when none. */
+/** A shell loop (`for`, `while`, `until`) and its body up to the first `done`. */
+const LOOP = /(?:^|[;&|\n({]|\s)(?:for|while|until)\s[\s\S]*?\bdo\b([\s\S]*?)\bdone\b/g;
+/** `sleep` at a command position of a loop body. */
+const BODY_SLEEP = /(?:^|[;&|\n({]|\bthen|\belse|\bdo)\s*sleep(?:\s|$)/;
+
+/** A command that polls in a loop: a loop whose body runs `sleep` (FR-TRNS-0116). */
+export function sleepsInLoop(cmd: string): boolean {
+  if (!cmd.includes("sleep")) return false;
+  LOOP.lastIndex = 0;
+  for (let m = LOOP.exec(cmd); m !== null; m = LOOP.exec(cmd)) if (BODY_SLEEP.test(m[1] as string)) return true;
+  return false;
+}
+
+/** Leading verb of a shell command, after env assignments; undefined when none. A loop that runs `sleep` has the verb `sleep`. */
 export function shellVerbOf(cmd: string): string | undefined {
+  if (sleepsInLoop(cmd)) return "sleep";
   // environment prefixes (`A=1 cmd`) are skipped; a first statement of assignments only (`f=x; sleep 9`) has no verb (FR-TRNS-0052)
   const m = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=[^\s;&|]*\s+)*([^\s;&|()<>]+)/.exec(cmd);
   const v = m?.[1];

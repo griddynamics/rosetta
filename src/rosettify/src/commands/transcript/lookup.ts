@@ -15,7 +15,7 @@ import { areaScope } from "./engine/area-scope.js";
 import { parseArea } from "./engine/area.js";
 import { CopyIndex } from "./engine/copies.js";
 import { runEngine, type Sink } from "./engine/run.js";
-import { makeSearcher, makeWalker } from "./engine/search.js";
+import { callFiltered, makeSearcher, makeWalker } from "./engine/search.js";
 import { WarningSink } from "./engine/warnings.js";
 import { EntryDescriber, acceptsEntry, needsCalls } from "./engine/entry-filter.js";
 import { ProbeSink } from "./engine/probe-sink.js";
@@ -95,7 +95,9 @@ export async function cmdLookup(p: Params): Promise<RunEnvelope<LookupResult>> {
           ref = `${ownerAlias}:${copy.owner.pos}`;
         }
       }
-      const hit = searcher.first(e.record);
+      // with a tool or a call-tied role the query matches the call input and the result output (FR-TRNS-0122)
+      // role file_write: the query matches the paths the entry writes (FR-TRNS-0123)
+      const hit = filters.role === "file_write" ? searcher.firstOf(info.written ?? [], "written") : searcher.first(e.record, callFiltered(filters));
       if (!hit) return;
       total += 1;
       // offset skips the first matches; max_matches caps the matches after it (FR-TRNS-0100)

@@ -57,6 +57,8 @@ Suggests user to install LSPs xor Code graphs only.
 
 <suggest_codegraph step="4.3">
 
+If "No HITL" or "Fully Autonomously" requested: do not ask, skip the selector; record availability (installed, detected) in state; select none.
+
 1. Read docs/TECHSTACK.md if not in context, to be grounded
 2. Always show selector with recommend Default first, then optional LSPs, then Graphify, then GitNexus (show ALL even if something is installed)
 3. Warn the user about licenses and IP: "third-party tool will have access to IP", "review license and policy with your manager"

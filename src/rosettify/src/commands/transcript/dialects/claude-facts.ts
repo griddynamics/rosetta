@@ -97,6 +97,7 @@ function callFact(c: Ctx, b: Rec, mc: string | undefined): EntryFacts {
     if (art.length > 0) f.artifacts = art;
   }
   if (t.kind === "spawn") {
+    if (id !== undefined) c.p.spawns.add(id);
     const type = str(input["subagent_type"]);
     const model = str(input["model"]);
     const args: Record<string, unknown> = {};
@@ -171,6 +172,9 @@ function persistedOf(tu: Rec | undefined): Pick<NonNullable<EntryFacts["result"]
   return { persisted: { path, ...(num(tu?.["persistedOutputSize"]) !== undefined ? { size: tu?.["persistedOutputSize"] as number } : {}) } };
 }
 
+/** The child agent id a spawn result's text names. */
+const AGENT_LINE = /(?:^|\n)agentId: ([A-Za-z0-9_-]+)/;
+
 function resultFacts(c: Ctx, blocks: Rec[]): void {
   const tu = isRec(c.r["toolUseResult"]) ? c.r["toolUseResult"] : undefined;
   const deny = str(c.r["toolDenialKind"]);
@@ -182,7 +186,9 @@ function resultFacts(c: Ctx, blocks: Rec[]): void {
     const failed = b["is_error"] === true;
     const { chars, opaque } = resultChars(b["content"]);
     const err = failed ? firstLine(textOf(b["content"])) : undefined;
-    const link = str(tu?.["agentId"]);
+    // a nested subagent's result records no toolUseResult: its text names the child on an `agentId:` line (FR-TRNS-0126)
+    const spawned = id !== undefined && c.p.spawns.delete(id);
+    const link = str(tu?.["agentId"]) ?? (spawned ? AGENT_LINE.exec(textOf(b["content"]))?.[1] : undefined);
     const f = newFact("user", [], {
       role: "tool_result",
       result: {
@@ -281,6 +287,9 @@ function userRecordFacts(c: Ctx): void {
   };
   if (c.sidechain) return start({});
   if (origin === "human") return start({ origin });
+  // a headless prompt records no origin, only `turnOrigin: sdk`; a slash command opens with `<command-message>` (FR-TRNS-0115)
+  if (origin === undefined && c.r["turnOrigin"] === "sdk") return start({ origin: "sdk" });
+  if (tag === "command-message") return start({});
   if (tag !== undefined) return injectedFacts(c, tag, text);
   start({ fallback: true });
 }

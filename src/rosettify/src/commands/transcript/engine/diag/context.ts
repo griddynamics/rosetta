@@ -11,6 +11,8 @@ import type { GapAnalysis } from "../analysis-types.js";
 export interface PairedCall {
   tool: string;
   role?: CallRole;
+  /** Tool that gave the role when it is not the call's own (a call of a code-mode script, FR-TRNS-0114). */
+  roleTool?: string;
   /** Layer of the call tool (a call with no layer is `call`). */
   layer: "call" | "item";
   thread: string;

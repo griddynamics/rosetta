@@ -5,6 +5,7 @@
  * is `{count: 0}` (FR-TRNS-0070). Refs follow processing order (main thread first).
  */
 import type { Ref } from "../../types.js";
+import { FailedOps } from "../failed-op.js";
 import type { FactCtx } from "./context.js";
 
 export const EVENT_KINDS = ["interrupt", "rejected_call", "mid_turn_message", "failed_call", "skill_load", "spawn"] as const;
@@ -15,6 +16,7 @@ export type EventRefsState = Partial<Record<EventKind, EventRef>>;
 
 export class EventRefsCollector {
   private readonly ev = new Map<EventKind, EventRef>();
+  private readonly failed = new FailedOps();
 
   /** `recorded`: the kinds the table records. */
   constructor(private readonly recorded: ReadonlySet<EventKind>) {
@@ -35,7 +37,7 @@ export class EventRefsCollector {
     const iv = c.f.intervention;
     if (iv) this.hit(iv.kind, c);
     const r = c.f.result;
-    if (r?.failed && c.paired?.layer !== "item") this.hit("failed_call", c);
+    if (this.failed.fresh(c.thread, c.f)) this.hit("failed_call", c);
     if (c.f.skill?.state === "loaded") this.hit("skill_load", c);
     if (c.f.call?.spawn) this.hit("spawn", c);
   }

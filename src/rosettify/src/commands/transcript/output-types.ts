@@ -83,7 +83,10 @@ export interface TimeBreakdown {
   model_s: number;
   tool_s: number;
   wait_subagents_s: number;
-  wait_user_s: number;
+  /** Main thread: waiting for the user. */
+  wait_user_s?: number;
+  /** Subagent thread: waiting for its parent (a follow-up message), in place of `wait_user_s` (FR-TRNS-0118). */
+  wait_parent_s?: number;
   unexplained_s: number;
   active_s: number;
   recorded?: Record<string, number>;

@@ -53,7 +53,7 @@ export const TRANSCRIPT_PARAMS = [
   { field: "tool", type: "string", subcommands: ["lookup"], cli: { flag: "--tool <name>" } }, // 0096
   { field: "role", type: "string", subcommands: ["lookup"], cli: { flag: "--role <role>" } }, // 0096
   { field: "probes", type: "probe-list", subcommands: ["lookup"], cli: { flag: "--probes <path|json>" } }, // 0097
-  { field: "max_matches", type: "integer", subcommands: ["lookup"], default: 50, cli: { flag: "--max-matches <n>" } }, // 0096
+  { field: "max_matches", type: "integer", subcommands: ["lookup"], default: 50, min0: true, cli: { flag: "--max-matches <n>" } }, // 0096, 0125 (0 = count only)
   { field: "offset", type: "integer", subcommands: ["extract", "lookup"], min0: true, cli: { flag: "--offset <n>" } }, // 0100
   { field: "probes_offset", type: "integer", subcommands: ["lookup"], min0: true, cli: { flag: "--probes-offset <n>" } }, // 0100
   { field: "part", type: "integer", subcommands: ["dig"], default: 1, cli: { flag: "--part <n>" } }, // 0091

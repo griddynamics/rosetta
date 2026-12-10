@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { transcriptToolDef } from "../../../../src/commands/transcript/index.js";
 import type { ExtractResult } from "../../../../src/commands/transcript/output-types.js";
 import { CodexThread, type CodexStore, idOf, writeCodexStore } from "../../../fixtures/transcript/codex.js";
+import { expandNotRecorded } from "../../../fixtures/transcript/warnings.js";
 
 const A = idOf(1);
 const stores: CodexStore[] = [];
@@ -23,11 +24,11 @@ describe("codex hooks (FR-TRNS-0083)", () => {
   it("lists a HookPrompt item and still reports hook runs not recorded", async () => {
     const r = await extract(true);
     expect(r.aggregates?.session?.hooks).toEqual([expect.objectContaining({ event: "HookPrompt", runs: 1 })]);
-    expect(r.warnings.some((w) => w.code === "not_recorded" && w.message.startsWith("hooks "))).toBe(true);
+    expect(expandNotRecorded(r.warnings).some((w) => w.code === "not_recorded" && w.message.startsWith("hooks "))).toBe(true);
   });
   it("omits the hook list when the session holds no hook item", async () => {
     const r = await extract(false);
     expect(r.aggregates?.session?.hooks).toBeUndefined();
-    expect(r.warnings.some((w) => w.code === "not_recorded" && w.message.startsWith("hooks "))).toBe(true);
+    expect(expandNotRecorded(r.warnings).some((w) => w.code === "not_recorded" && w.message.startsWith("hooks "))).toBe(true);
   });
 });

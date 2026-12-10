@@ -5,6 +5,7 @@ import { emptyTable } from "../../../../../src/commands/transcript/dialects/type
 import { WarningSink } from "../../../../../src/commands/transcript/engine/warnings.js";
 import { fakeDialect, fakeTable, type FakeRec } from "../../../../fixtures/transcript/fake-dialect.js";
 import { aliasOf, runState } from "./helpers.js";
+import { expandNotRecorded } from "../../../../fixtures/transcript/warnings.js";
 
 const calls = (tool: string, n: number, extra: Partial<FakeRec> = {}): FakeRec[] =>
   Array.from({ length: n }, (): FakeRec => ({ type: "call", tool, kind: "other", ...extra }));
@@ -139,13 +140,15 @@ describe("0070 capabilities decide omit versus zero", () => {
   it("one not_recorded warning per metric, naming the threads and the reason (format or switch); an active switch is silent; `only` limits the list", () => {
     const w = new WarningSink();
     reportNotRecorded(cursorLike(), w, ["main", "s1"], new Set(), ["tokens", "model", "hooks", "timestamps"]);
-    const list = w.list();
+    const list = expandNotRecorded(w.list());
     expect(list.map((x) => x.code)).toEqual(["not_recorded", "not_recorded", "not_recorded"]);
     expect(list.map((x) => x.message)).toEqual([
+      // one warning per reason names its metrics in first-seen order (FR-TRNS-0120): tokens and hooks share theirs
       "tokens is not recorded: the format does not record it",
-      "model is not recorded: needs include_sqlite",
       "hooks is not recorded: the format does not record it",
+      "model is not recorded: needs include_sqlite",
     ]);
+    expect(w.list().map((x) => x.message)).toEqual(["tokens, hooks are not recorded: the format does not record it", "model is not recorded: needs include_sqlite"]);
     expect(list[0]?.threads).toEqual(["main", "s1"]);
     const w2 = new WarningSink();
     reportNotRecorded(cursorLike(), w2, ["main"], new Set(["include_sqlite"]), ["model"]);
@@ -155,9 +158,9 @@ describe("0070 capabilities decide omit versus zero", () => {
     expect(w2b.list().map((x) => x.message)).toEqual(["model is not recorded: include_sqlite is on but the database was unavailable"]);
     const w3 = new WarningSink();
     reportNotRecorded(emptyTable(), w3, ["main"]);
-    expect(w3.list().length).toBe(Object.keys(emptyTable().capabilities).length);
+    expect(expandNotRecorded(w3.list()).length).toBe(Object.keys(emptyTable().capabilities).length);
     reportNotRecorded(emptyTable(), w3, ["main"]);
-    expect(w3.list().length).toBe(Object.keys(emptyTable().capabilities).length);
+    expect(expandNotRecorded(w3.list()).length).toBe(Object.keys(emptyTable().capabilities).length);
   });
   it("the engine itself does not emit not_recorded warnings (the row builder decides which metrics it omits)", async () => {
     const r = await runState([{ id: "main", records: [{ type: "meta" }] }], { dialect: fakeDialect(fakeTable()) });

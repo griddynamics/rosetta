@@ -4,6 +4,7 @@ import { transcriptToolDef } from "../../../../../src/commands/transcript/index.
 import type { ExtractResult } from "../../../../../src/commands/transcript/output-types.js";
 import { SESSION_ID, Thread, textBlock, toolUse, usage, writeClaudeSession, type ClaudeSession } from "../../../../fixtures/transcript/claude.js";
 import { CodexThread, idOf, writeCodexStore, type CodexStore } from "../../../../fixtures/transcript/codex.js";
+import { expandNotRecorded } from "../../../../fixtures/transcript/warnings.js";
 
 const cleanups: Array<() => void> = [];
 afterEach(() => { while (cleanups.length > 0) cleanups.pop()!(); });
@@ -93,7 +94,7 @@ describe("0070 Codex", () => {
   it("AC1: hooks are reported not recorded once and no hook count of 0 is emitted", async () => {
     const s = codex();
     const r = (await extract({ agent: "codex", path: s.paths[0] })).result!;
-    expect(r.warnings.filter((w) => w.code === "not_recorded" && w.message.startsWith("hooks "))).toHaveLength(1);
+    expect(expandNotRecorded(r.warnings).filter((w) => w.code === "not_recorded" && w.message.startsWith("hooks "))).toHaveLength(1);
     expect(r.stats).not.toHaveProperty("hook_runs");
     expect(r.aggregates!.session).not.toHaveProperty("hooks");
     expect(r.facets).not.toHaveProperty("hook_event");

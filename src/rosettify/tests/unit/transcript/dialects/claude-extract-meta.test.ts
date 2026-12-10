@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { transcriptToolDef } from "../../../../src/commands/transcript/index.js";
 import type { ExtractResult } from "../../../../src/commands/transcript/output-types.js";
 import { type ClaudeSession, SESSION_ID, Thread, textBlock, toolUse, usage, writeClaudeSession } from "../../../fixtures/transcript/claude.js";
+import { expandNotRecorded } from "../../../fixtures/transcript/warnings.js";
 
 const open: ClaudeSession[] = [];
 afterEach(() => open.splice(0).forEach((s) => s.cleanup()));
@@ -21,7 +22,7 @@ async function extract(input: Record<string, unknown>): Promise<ExtractResult> {
 }
 
 const notRecorded = (r: ExtractResult, metric: string): string | undefined =>
-  r.warnings.find((w) => w.code === "not_recorded" && w.message.startsWith(`${metric} `))?.message;
+  expandNotRecorded(r.warnings).find((w) => w.code === "not_recorded" && w.message.startsWith(`${metric} `))?.message;
 
 describe("subagent meta (FR-TRNS-0022.AC1, FR-TRNS-0023)", () => {
   it("outputs description, spawn depth, finished, request shape and tool use id of the thread under include_subagent_meta", async () => {

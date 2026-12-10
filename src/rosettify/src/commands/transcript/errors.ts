@@ -27,8 +27,6 @@ const USAGE_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
   "invalid_area",
   "invalid_level",
   "missing_query",
-  "invalid_regex",
-  "invalid_probe",
 ]);
 
 export class TranscriptError {

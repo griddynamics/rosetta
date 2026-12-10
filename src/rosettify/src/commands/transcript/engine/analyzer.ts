@@ -16,6 +16,7 @@ import { MAIN_ALIAS, aliasesFor } from "./threads.js";
 import { type ThreadData, newThreadData, summarize } from "./thread-data.js";
 import { subtreeTotals } from "./diag/delegation.js";
 import { callRoleOf } from "./diag/roles.js";
+import { failureOf } from "./failed-op.js";
 import { CLASSES, type CallRec, type McRec, addClasses, segAt, turnIndexer } from "./turns.js";
 
 export interface AnalyzerOptions {
@@ -303,10 +304,13 @@ export class Analyzer {
       const layer = open?.call.layer ?? "call";
       if (open) open.call.failed = true;
       t.layerFailed[layer] += 1;
+    }
+    const method = failureOf(r);
+    if (method !== undefined) {
       const op = f.call?.dupOf ?? r.callId;
       if (op === undefined || !t.failedOps.has(op)) {
         if (op !== undefined) t.failedOps.add(op);
-        if (r.failed.method === "format") t.failed.format += 1;
+        if (method === "format") t.failed.format += 1;
         else t.failed.text += 1;
       } else if (open) open.call.opDup = true;
     }

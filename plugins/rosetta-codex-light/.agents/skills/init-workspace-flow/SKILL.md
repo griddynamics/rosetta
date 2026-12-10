@@ -19,7 +19,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 <prerequisites phase="0", applies="ALL">
 
 1. All Rosetta prep steps MUST be FULLY completed
-2. MUST ALWAYS use todo tasks ledger, ASAP. Load phases only when needed, not in advance, once dependencies resolved. Independent tasks can run in parallel.
+2. MUST ALWAYS use todo tasks ledger, ASAP. Load phases only when needed, not in advance, once dependencies resolved: read a phase file only when that phase starts. Independent tasks can run in parallel. Phases 3 → 5 → 7 are dependent: start each only after the previous phase subagent reported complete.
 3. MUST FOLLOW THIS WORKFLOW EXACTLY AND FULLY.
 4. MUST use subagents as this is a large workflow.
 5. Each phase updates `agents/init-workspace-flow-state.md`. Optional phases marked as skipped. Keep state file very brief.
@@ -41,6 +41,8 @@ Validation: State file tracks every phase with file inventory; verification conf
 18. Subagent prompt must be concise, terse, factual, specific, DRY, grounded, etc.
 19. Predefined subagents have fixed models; ENFORCE listed models/efforts only where the runtime allows.
 20. Complete every phase fully; final report per phase per task.
+21. MUST wait for subagent completion notification: one long wait; no polling (sleep loops, short wait timeouts, repeated status listing), no progress pings to subagents.
+22. MUST NOT call the `advisor` tool in this workflow (main thread and every phase).
 
 </prerequisites>
 
@@ -82,7 +84,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 <documentation phase="5" subagent="architect" role="Architect and documentation analyst" subagent_required_model="gpt-6-luna-xhigh, gpt-6.1-sol-high">
 
 1. Create project documentation from workspace analysis.
-2. Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, AGENT MEMORY.md.
+2. Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, TODO.md, AGENT MEMORY.md, README.md, gain.json updates.
 3. APPLY SKILL FILE `phases/init-workspace-flow-documentation.md`
 4. Update state. Log gaps for Phase 6.
 

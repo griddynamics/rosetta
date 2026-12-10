@@ -3,6 +3,7 @@ import { collapseSpace, countWords, cpLen } from "../engine/measure.js";
 import { patchArtifacts, mergeArtifacts, withRoles } from "../heuristics/artifacts.js";
 import { shellArtifacts } from "../heuristics/shell.js";
 import type { Artifact } from "../types.js";
+import { collabCalls, outputTimedOut } from "../heuristics/code-mode.js";
 import { type Ctx, newFact, openCall } from "./codex-state.js";
 import {
   type Rec, contentText, errorLine, inputKeyOf, isRec, num, outText, shellVerbOf, str, tagOf, textFailed, textShape, toolOf,
@@ -76,6 +77,47 @@ function parseArgs(raw: unknown): Rec {
   } catch { return {}; }
 }
 
+/** Peer agent path of a spawn's `task_name` (`k` → `/root/k`). */
+const peerOf = (task: string): string => (task.startsWith("/") ? task : `/root/${task}`);
+
+/**
+ * The collaboration calls a code-mode `exec` script makes: one item-layer call each, at the script's entry (FR-TRNS-0114).
+ * A spawn stays open until the `SubAgentActivity` item that starts its child; every other call is closed at once.
+ */
+function collabFacts(c: Ctx, execId: string | undefined, input: string): { runs: string[]; timeoutMs?: number } {
+  const calls = collabCalls(input);
+  let first: number | undefined;
+  calls.forEach((x, n) => {
+    const t = toolOf(x.fn, "collaboration", c.table);
+    const id = execId !== undefined ? `${execId}#${n + 1}` : undefined;
+    const timeout = num(x.args["timeout_ms"]);
+    first ??= timeout;
+    const f = newFact(c.type, {
+      role: "tool_call", timeless: true,
+      call: {
+        ...(id !== undefined ? { id } : {}), tool: { raw: `collaboration__${x.fn}`, name: t.name, kind: t.kind, ns: "collaboration", layer: "item" },
+        inputKey: inputKeyOf(x.args), ...(timeout !== undefined ? { timeoutMs: timeout } : {}),
+      },
+    });
+    const call = f.call as NonNullable<EntryFacts["call"]>;
+    if (t.kind === "spawn") {
+      call.spawn = spawnOf(x.args);
+      const task = str(x.args["task_name"]);
+      if (task !== undefined && str(x.args["message"]) !== undefined) f.message = { dir: "sent", peer: peerOf(task) };
+      if (str(x.args["agent_type"]) !== undefined) f.artifacts = withRoles([{ kind: "subagent", value: x.args["agent_type"] as string, method: "native", layer: "item" }]);
+      if (id !== undefined) c.priv.codeSpawns.push({ id, ...(task !== undefined ? { path: peerOf(task) } : {}) });
+    } else {
+      if (t.kind === "message") {
+        const to = str(x.args["target"]) ?? str(x.args["id"]);
+        if (to !== undefined) { call.to = to; f.message = { dir: "sent", peer: to }; }
+      }
+      f.result = { ...(id !== undefined ? { callId: id } : {}), isError: false };
+    }
+    c.out.push(f);
+  });
+  return { runs: calls.map((x) => toolOf(x.fn, "collaboration", c.table).name), ...(first !== undefined ? { timeoutMs: first } : {}) };
+}
+
 /** `function_call`, `custom_tool_call`: the call layer (FR-TRNS-0036, 0073). */
 function callFacts(c: Ctx, custom: boolean, fallbackName = "unknown"): void {
   const raw = str(c.p["name"]) ?? fallbackName;
@@ -111,12 +153,17 @@ function callFacts(c: Ctx, custom: boolean, fallbackName = "unknown"): void {
     const plan = planOf(args);
     if (plan) f.plan = plan;
   }
+  c.out.push(f);
+  // the script's own timeout is the first one its calls give (FR-TRNS-0078)
+  const code = t.name === "exec" && rawInput !== undefined ? collabFacts(c, id, rawInput) : { runs: [] };
+  const runs = code.runs;
+  if (runs.length > 0) call.runs = runs;
+  if (call.timeoutMs === undefined && code.timeoutMs !== undefined) call.timeoutMs = code.timeoutMs;
   if (id !== undefined) {
-    c.priv.calls.set(id, { name: t.name, kind: t.kind });
+    c.priv.calls.set(id, { name: t.name, kind: t.kind, ...(runs.length > 0 ? { runs } : {}) });
     if (t.kind === "shell" || t.name === "exec") c.priv.execQueue.push(id);
     if (t.name === "apply_patch") c.priv.patchQueue.push(id);
   }
-  c.out.push(f);
 }
 
 function spawnLinkOf(c: Ctx, id: string | undefined, text: string): string | undefined {
@@ -142,18 +189,21 @@ function outputFacts(c: Ctx): void {
   }
   const { text, chars, opaque } = outText(c.p["output"]);
   const failed = textFailed(text);
-  let timedOut = false;
+  // a code-mode script that waits returns the wait's result after its caption line (FR-TRNS-0114)
+  let timedOut = known?.runs !== undefined && outputTimedOut(text);
   if (text.startsWith("{")) {
     try {
       const v: unknown = JSON.parse(text);
-      timedOut = isRec(v) && v["timed_out"] === true;
+      timedOut ||= isRec(v) && v["timed_out"] === true;
     } catch { /* not JSON */ }
   }
   // item failures of this call take its output as their error text; the call itself then counts as no further signature (FR-TRNS-0079)
   const itemFails = id !== undefined ? (c.priv.itemFails.get(id) ?? 0) : 0;
-  if (id !== undefined) c.priv.itemFails.delete(id);
+  const itemErr = id !== undefined ? c.priv.itemErr.get(id) : undefined;
+  if (id !== undefined) { c.priv.itemFails.delete(id); c.priv.itemErr.delete(id); }
   if (id !== undefined && c.priv.itemOwner === id) c.priv.itemOwner = undefined;
-  const err = failed || itemFails > 0 ? errorLine(text) : undefined;
+  // a call that did not fail itself (`Script completed`) takes the error line of its first failed item
+  const err = failed ? errorLine(text) : itemFails > 0 ? (itemErr ?? errorLine(text)) : undefined;
   const link = known?.kind === "spawn" ? spawnLinkOf(c, id, text) : undefined;
   c.out.push(newFact(c.type, {
     role: "tool_result",

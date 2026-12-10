@@ -4,14 +4,31 @@
  * The registry pairs calls with results once, for every collector.
  */
 import type { AgentTable, CallRole, EntryFacts } from "../../dialects/types.js";
+import { scriptCalls } from "../../heuristics/code-mode.js";
 import type { FactCtx, PairedCall } from "./context.js";
 
+/** Roles in the order a script whose calls have several roles takes them. */
+const ROLE_ORDER: readonly CallRole[] = ["ask_user", "wait", "sleep", "status", "plan"];
+
 export function callRoleOf(table: AgentTable, call: NonNullable<EntryFacts["call"]>): CallRole | undefined {
+  return callRoleSource(table, call)?.role;
+}
+
+/** The role and the tool that gives it: a script call with no role of its own (`call.runs`) takes the first role its calls give. */
+export function callRoleSource(table: AgentTable, call: NonNullable<EntryFacts["call"]>): { role: CallRole; tool: string } | undefined {
   if (call.shellVerb !== undefined) {
     const byVerb = table.callRoles[`shell:${call.shellVerb}`];
-    if (byVerb) return byVerb;
+    if (byVerb) return { role: byVerb, tool: call.tool.name };
   }
-  return table.callRoles[call.tool.name];
+  const own = table.callRoles[call.tool.name];
+  if (own) return { role: own, tool: call.tool.name };
+  if (call.runs === undefined) return undefined;
+  let best: { role: CallRole; tool: string } | undefined;
+  for (const tool of call.runs) {
+    const role = table.callRoles[tool];
+    if (role && (best === undefined || ROLE_ORDER.indexOf(role) < ROLE_ORDER.indexOf(best.role))) best = { role, tool };
+  }
+  return best;
 }
 
 const fileValues = (f: EntryFacts): string[] =>
@@ -39,17 +56,31 @@ export function classPathsOf(f: EntryFacts): string[] | undefined {
     for (const k of EXPLICIT) if (typeof o[k] === "string" && o[k] !== "") return [o[k] as string];
     // a skill-load call is classed as the skill it loads
     if (f.call?.tool.kind === "skill" && typeof (o["skill"] ?? o["name"]) === "string") return [`skills/${String(o["skill"] ?? o["name"])}/SKILL.md`];
-    for (const k of COMMAND) {
-      const v = Array.isArray(o[k]) && o[k].every((x) => typeof x === "string") ? (o[k] as string[]).join(" ") : o[k];
-      if (typeof v !== "string") continue;
-      // a command with no path token leaves the call's file artifacts to decide (`cat AGENTS.md`)
-      const t = tokens(v);
-      return t.length > 0 ? t : undefined;
-    }
-    return undefined;
+    // a command with no path token leaves the call's file artifacts to decide (`cat AGENTS.md`)
+    return inputPaths(o);
   }
-  const all = tokens(typeof input === "string" ? input : key);
+  const raw = typeof input === "string" ? input : key;
+  // a code-mode script is classed by the commands and paths of its tool calls, not by other literals (`workdir`, FR-TRNS-0119)
+  const calls = scriptCalls(raw);
+  if (calls.length > 0) {
+    const out: string[] = [];
+    for (const c of calls) out.push(...(inputPaths(c.args) ?? []));
+    return out.length > 0 ? out : undefined;
+  }
+  const all = tokens(raw);
   return all.length > 0 ? all : undefined;
+}
+
+/** Paths of one parsed input object: an explicit path field, else the path tokens of its command or pattern. */
+function inputPaths(o: Record<string, unknown>): string[] | undefined {
+  for (const k of EXPLICIT) if (typeof o[k] === "string" && o[k] !== "") return [o[k] as string];
+  for (const k of COMMAND) {
+    const v = Array.isArray(o[k]) && o[k].every((x) => typeof x === "string") ? (o[k] as string[]).join(" ") : o[k];
+    if (typeof v !== "string") continue;
+    const t = tokens(v);
+    return t.length > 0 ? t : undefined;
+  }
+  return undefined;
 }
 
 /** Open calls per thread (only unanswered ones are kept). */
@@ -66,8 +97,11 @@ export class CallRegistry {
         tool: f.call.tool.name, layer: f.call.tool.layer ?? "call", thread: c.thread, pos: c.pos, seg: c.seg, files: fileValues(f),
         ...(c.ms !== undefined ? { ms: c.ms } : {}),
       };
-      const role = callRoleOf(this.table, f.call);
-      if (role) call.role = role;
+      const src = callRoleSource(this.table, f.call);
+      if (src) {
+        call.role = src.role;
+        if (src.tool !== call.tool) call.roleTool = src.tool;
+      }
       const cp = classPathsOf(f);
       if (cp !== undefined) call.classPaths = cp;
       c.call = call;

@@ -160,8 +160,8 @@ const outputShapes: Record<(typeof OUTPUT_TYPE_NAMES)[number], Schema> = {
   ),
   FileScopes: obj({ native: ref("FileScopeCounts"), format: ref("FileScopeCounts"), patch: ref("FileScopeCounts"), shell: ref("FileScopeCounts"), distinct_written_any: num }, ["native", "format", "patch", "shell", "distinct_written_any"]),
   TimeBreakdown: obj(
-    { model_s: num, tool_s: num, wait_subagents_s: num, wait_user_s: num, unexplained_s: num, active_s: num, recorded: rec(num) },
-    ["model_s", "tool_s", "wait_subagents_s", "wait_user_s", "unexplained_s", "active_s"],
+    { model_s: num, tool_s: num, wait_subagents_s: num, wait_user_s: num, wait_parent_s: num, unexplained_s: num, active_s: num, recorded: rec(num) },
+    ["model_s", "tool_s", "wait_subagents_s", "unexplained_s", "active_s"],
   ),
   SubtreeTotals: obj({ tokens: ref("TokenClasses"), model_calls: num, tool_calls: num, active_s: num }, ["tool_calls"]),
   OutputChars: obj({ chars: num, opaque: num, by_class: rec(num), by_tool: arr(ref("FacetItem")) }, ["chars", "opaque", "by_class", "by_tool"]),

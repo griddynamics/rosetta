@@ -4,6 +4,7 @@
  * (no input text is kept); a key holds a ref until its second use, then count and at most `top_n` refs.
  * Counting is on the call layer; item-layer facts of the same operation are skipped.
  */
+import { failureOf } from "../failed-op.js";
 import type { Ref } from "../../types.js";
 import type { ThreadAnalysis } from "../analysis-types.js";
 import type { FactCtx, PairedCall } from "./context.js";
@@ -30,7 +31,7 @@ export interface RepetitionState {
 
 interface Seen { tool: string; count: number; refs: string[]; last: string }
 interface Run { length: number; tools: Set<string>; first: string; last: string }
-interface Poll { thread: string; count: number; roles: Set<string>; tools: Map<string, number>; timeouts: Set<number>; timedOut: number; first: string; last: string }
+interface Poll { thread: string; count: number; roles: Set<string>; tools: Map<string, number>; timeouts: Set<number>; timedOut: number; first: string; last: string; listed?: true }
 interface ThreadRep {
   calls: Map<string, string | Seen>;
   run?: Run;
@@ -95,11 +96,16 @@ export class RepetitionCollector {
       p.count += 1;
       p.last = c.pos;
       p.roles.add(call.role);
-      p.tools.set(call.tool, (p.tools.get(call.tool) ?? 0) + 1);
+      const tool = call.roleTool ?? call.tool;
+      p.tools.set(tool, (p.tools.get(tool) ?? 0) + 1);
       const to = c.f.call?.timeoutMs;
       if (to !== undefined) p.timeouts.add(to);
       this.pollOf.set(call, p);
-      if (p.count === 2) t.polls.push(p);
+      // a run of 2 is a loop; a sleep call is one on its own (it waits to check again, FR-TRNS-0116)
+      if (!p.listed && (p.count >= 2 || call.role === "sleep")) {
+        p.listed = true;
+        t.polls.push(p);
+      }
     } else t.poll = undefined;
   }
 
@@ -107,7 +113,7 @@ export class RepetitionCollector {
     const t = this.of(c.thread);
     const p = c.paired ? this.pollOf.get(c.paired) : undefined;
     if (p && c.f.result?.timedOut) p.timedOut += 1;
-    if (c.f.result?.failed) {
+    if (failureOf(c.f.result) !== undefined) {
       const run = (t.run ??= { length: 0, tools: new Set(), first: c.pos, last: c.pos });
       run.length += 1;
       run.last = c.pos;

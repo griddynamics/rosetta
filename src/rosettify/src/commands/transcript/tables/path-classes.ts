@@ -11,7 +11,8 @@ export const DEFAULT_PATH_CLASS_TABLE = "generic-agent-instructions";
 export const DEFAULT_PATH_CLASSES: readonly PathClass[] = [
   { pattern: "**/SKILL.md", class: "skill", instruction: true },
   { pattern: "**/skills/**", class: "skill", instruction: true },
-  { pattern: "**/agents/*.md", class: "agent", instruction: true },
+  { pattern: "**/.*/agents/**", class: "agent", instruction: true },
+  { pattern: "**/plugins/**/agents/*.md", class: "agent", instruction: true },
   { pattern: "**/.claude/commands/**", class: "command", instruction: true },
   { pattern: "**/.cursor/rules/**", class: "rule", instruction: true },
   { pattern: "**/rules/**", class: "rule", instruction: true },

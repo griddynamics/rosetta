@@ -4,6 +4,7 @@ import { transcriptToolDef } from "../../../../src/commands/transcript/index.js"
 import type { ExtractResult } from "../../../../src/commands/transcript/output-types.js";
 import { CursorThread, SESSION_ID, buildStateDb, dynamicTask, sqliteAvailable, stamp, textPart, toolPart } from "../../../fixtures/transcript/cursor.js";
 import { runCursor, writeAndTrack } from "./cursor-helpers.js";
+import { expandNotRecorded } from "../../../fixtures/transcript/warnings.js";
 
 afterEach(() => undefined);
 
@@ -21,15 +22,15 @@ describe("what the default run lacks (FR-TRNS-0023, 0069, 0070)", () => {
     const r = await extract(session());
     expect(r.result.diagnostics?.failure_runs).toBeUndefined();
     expect(r.result.stats?.failure_runs).toBeUndefined();
-    expect(r.result.warnings.some((x) => x.code === "not_recorded" && x.message.startsWith("per_call_failures "))).toBe(true);
+    expect(expandNotRecorded(r.result.warnings).some((x) => x.code === "not_recorded" && x.message.startsWith("per_call_failures "))).toBe(true);
     expect(r.result.diagnostics?.failure_signatures).toBeUndefined();
     expect(r.result.diagnostics?.turn_failure_signatures?.[0]?.signature).toContain("User aborted");
-    expect(r.result.warnings.find((x) => x.message.startsWith("per_call_failures "))?.message).toContain("failure_signatures, failure_runs and failed counts are not recorded");
+    expect(expandNotRecorded(r.result.warnings).find((x) => x.message.startsWith("per_call_failures "))?.message).toContain("failure_signatures, failure_runs and failed counts are not recorded");
   });
   it("reports model not recorded with a reason naming include_sqlite (0023.AC2)", async () => {
     const r = await extract(session());
     expect(r.ok).toBe(true);
-    const w = r.result.warnings.find((x) => x.code === "not_recorded" && x.message.startsWith("model "));
+    const w = expandNotRecorded(r.result.warnings).find((x) => x.code === "not_recorded" && x.message.startsWith("model "));
     expect(w?.message).toContain("include_sqlite");
     expect(r.result.session?.models).toBeUndefined();
     expect(r.result.session?.switches.include_sqlite).toBe(false);
@@ -37,11 +38,11 @@ describe("what the default run lacks (FR-TRNS-0023, 0069, 0070)", () => {
   it("keeps model not recorded when include_sqlite is on but the database gave no value (0021.AC2)", async () => {
     const r = await extract(session(), [], { include_sqlite: true, sqlite_path: "/nowhere/state.vscdb" });
     expect(r.ok).toBe(true);
-    expect(r.result.warnings.some((x) => x.code === "sqlite_unavailable")).toBe(true);
-    const w = r.result.warnings.find((x) => x.code === "not_recorded" && x.message.startsWith("model "));
+    expect(expandNotRecorded(r.result.warnings).some((x) => x.code === "sqlite_unavailable")).toBe(true);
+    const w = expandNotRecorded(r.result.warnings).find((x) => x.code === "not_recorded" && x.message.startsWith("model "));
     expect(w?.message).toBe("model is not recorded: include_sqlite is on but the database was unavailable (see sqlite_unavailable)");
     expect(r.result.session?.models).toBeUndefined();
-    const cp = r.result.warnings.find((x) => x.code === "not_recorded" && x.message.startsWith("context_pct "));
+    const cp = expandNotRecorded(r.result.warnings).find((x) => x.code === "not_recorded" && x.message.startsWith("context_pct "));
     expect(cp?.message).toBe("context_pct is not recorded: include_sqlite is on but the database was unavailable (see sqlite_unavailable)");
   });
   it("reports the SQLite model in session.models and the main thread row, not only in session.sqlite (0021)", async () => {
@@ -60,7 +61,7 @@ describe("what the default run lacks (FR-TRNS-0023, 0069, 0070)", () => {
   });
   it("reports tool results, per-call failures, durations and per-entry timestamps not recorded, naming the switch where one supplies them (0023)", async () => {
     const r = await extract(session());
-    const msg = (m: string) => r.result.warnings.find((x) => x.code === "not_recorded" && x.message.startsWith(`${m} `))?.message;
+    const msg = (m: string) => expandNotRecorded(r.result.warnings).find((x) => x.code === "not_recorded" && x.message.startsWith(`${m} `))?.message;
     expect(msg("tool_results")).toBe("tool_results is not recorded: needs include_sqlite");
     expect(msg("per_call_failures")).toMatch(/^per_call_failures is not recorded: needs include_sqlite; failure_signatures/);
     expect(msg("tool_durations")).toBe("tool_durations is not recorded: the format does not record it");
@@ -68,21 +69,21 @@ describe("what the default run lacks (FR-TRNS-0023, 0069, 0070)", () => {
   });
   it("reports context_pct as needing include_sqlite while the switch is off (F3)", async () => {
     const r = await extract(session());
-    expect(r.result.warnings.find((x) => x.code === "not_recorded" && x.message.startsWith("context_pct "))?.message).toBe("context_pct is not recorded: needs include_sqlite");
+    expect(expandNotRecorded(r.result.warnings).find((x) => x.code === "not_recorded" && x.message.startsWith("context_pct "))?.message).toBe("context_pct is not recorded: needs include_sqlite");
   });
   it("warns timestamps not recorded when no prompt carries a <timestamp> tag, and omits start and end (0070)", async () => {
     const r = await extract(new CursorThread().prompt("no stamp").say("hi").turnEnded("success"));
-    const w = r.result.warnings.find((x) => x.code === "not_recorded" && x.message.startsWith("timestamps "));
+    const w = expandNotRecorded(r.result.warnings).find((x) => x.code === "not_recorded" && x.message.startsWith("timestamps "));
     expect(w).toBeDefined();
     expect(r.result.session?.start).toBeUndefined();
     expect(r.result.session?.end).toBeUndefined();
     const stamped = await extract(session());
-    expect(stamped.result.warnings.some((x) => x.code === "not_recorded" && x.message.startsWith("timestamps "))).toBe(false);
+    expect(expandNotRecorded(stamped.result.warnings).some((x) => x.code === "not_recorded" && x.message.startsWith("timestamps "))).toBe(false);
   });
   it("labels the session start approximate and keeps the offset (0069.AC3); per-call durations are not recorded", async () => {
     const r = await extract(session());
     expect(r.result.session).toMatchObject({ start: "2026-10-02T15:20:00.000Z", end: "2026-10-02T15:50:00.000Z", wall_s: 1800, approx: true, start_offset: "UTC-4" });
-    const msgs = r.result.warnings.filter((x) => x.code === "not_recorded").map((x) => x.message.split(" ")[0]);
+    const msgs = expandNotRecorded(r.result.warnings).filter((x) => x.code === "not_recorded").map((x) => x.message.split(" ")[0]);
     expect(msgs).toEqual(expect.arrayContaining(["tool_output_chars", "context_jumps", "time_breakdown", "cache_reuse", "rejected_call", "permission_denial", "hook_block", "hook_context", "agent_definition", "fork_mode"]));
   });
   it("emits no token field on any thread row and reports tokens not recorded (0070.AC2)", async () => {
@@ -91,19 +92,19 @@ describe("what the default run lacks (FR-TRNS-0023, 0069, 0070)", () => {
       expect(Object.keys(row)).not.toEqual(expect.arrayContaining(["tokens"]));
       expect(Object.keys(row)).not.toEqual(expect.arrayContaining(["model_calls"]));
     }
-    expect(r.result.warnings.some((x) => x.code === "not_recorded" && x.message.startsWith("tokens "))).toBe(true);
-    expect(r.result.warnings.some((x) => x.code === "not_recorded" && x.message.startsWith("model_calls "))).toBe(true);
+    expect(expandNotRecorded(r.result.warnings).some((x) => x.code === "not_recorded" && x.message.startsWith("tokens "))).toBe(true);
+    expect(expandNotRecorded(r.result.warnings).some((x) => x.code === "not_recorded" && x.message.startsWith("model_calls "))).toBe(true);
   });
   it("counts one failed turn and reports per-call failures not recorded (0073.AC3)", async () => {
     const r = await extract(session());
     expect(r.result.stats?.failed_turns).toBe(1);
     expect(r.result.stats?.failed_calls).toBeUndefined();
     expect(r.result.stats?.model_calls).toBeUndefined();
-    expect(r.result.warnings.some((x) => x.code === "not_recorded" && x.message.startsWith("per_call_failures "))).toBe(true);
+    expect(expandNotRecorded(r.result.warnings).some((x) => x.code === "not_recorded" && x.message.startsWith("per_call_failures "))).toBe(true);
   });
   it("adds no warning for a clean session beyond the not-recorded list", async () => {
     const r = await extract(session());
-    expect(r.result.warnings.filter((x) => x.code !== "not_recorded")).toEqual([]);
+    expect(expandNotRecorded(r.result.warnings).filter((x) => x.code !== "not_recorded")).toEqual([]);
   });
 });
 

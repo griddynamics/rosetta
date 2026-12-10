@@ -119,7 +119,7 @@ function build(): AgentTable {
   t.capabilities.finished = { switch: "include_subagent_meta" };
   t.capabilities.request_shape = { switch: "include_subagent_meta" };
   t.capabilities.persisted_output = { switch: "include_tool_results" };
-  t.subagentLink = "separate file <session>/subagents/agent-<agentId>.jsonl; each subagent record carries agentId and the parent sessionId; the parent Agent/Task tool_result carries toolUseResult.agentId";
+  t.subagentLink = "separate file <session>/subagents/agent-<agentId>.jsonl; each subagent record carries agentId and the parent sessionId; the parent Agent/Task tool_result carries toolUseResult.agentId, or (a nested subagent) an `agentId:` line in its text";
   return t;
 }
 

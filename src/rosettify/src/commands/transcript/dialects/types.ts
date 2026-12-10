@@ -106,6 +106,8 @@ export interface EntryFacts {
     inputKey?: string;
     /** Timeout found in the input (FR-TRNS-0078). */
     timeoutMs?: number;
+    /** Normalized tools a code-mode script call runs (Codex `exec` calling `tools.collaboration__*`), in source order: a call with no role of its own takes theirs (FR-TRNS-0052, 0114). */
+    runs?: string[];
     /** An item-layer call that repeats the direct call with this id: both are listed, the operation counts once (FR-TRNS-0073, 0080). */
     dupOf?: string;
     /** An item-layer call whose files belong to the direct call with this id although the ids differ (Codex `CommandExecution` of an `exec` call): output characters of that call are classed by these files (FR-TRNS-0075). The operation is not deduplicated. */
@@ -117,8 +119,10 @@ export interface EntryFacts {
     outputChars?: number; opaqueChars?: number;
     /** First non-empty line of the error text, at most 500 characters, only when failed (FR-TRNS-0079). */
     errorText?: string;
-    /** Failed item-layer operations this call ran (codex): each is one failure with this call's `errorText` (FR-TRNS-0079). */
+    /** Failed item-layer operations this call ran (codex): the call counts as one failed call with its `errorText` (FR-TRNS-0079). */
     itemFailures?: number;
+    /** The direct call that counts this item's failure (codex): the item adds no failed call of its own (FR-TRNS-0117). */
+    countedBy?: string;
     /** Timeout return (FR-TRNS-0078). */
     timedOut?: true;
     /** Answered means a result that is not an error (FR-TRNS-0084). */
@@ -135,6 +139,8 @@ export interface EntryFacts {
     advisor?: { model?: string; calls: number; input?: number; output?: number; cache_read?: number; cache_write?: number };
   };
   apiError?: true;
+  /** No time event of its own (a call a code-mode script made, and its child link): the script call's own record times it (FR-TRNS-0114). */
+  timeless?: true;
   /** A user record that carries no tool result (Claude): counted per thread as `user_records` (FR-TRNS-0111). */
   userRecord?: true;
   time?: { iso: string; offset?: string; approx?: true };
