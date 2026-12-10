@@ -17,6 +17,8 @@ export function deriveCompletedStatus(outcome: InteractionOutcome, verdict?: Ver
       return 'agent-crash';
     case 'timeout':
       return 'timeout';
+    case 'checkpoint-error':
+      return 'eval-error';
     case 'done':
       if (verdict === undefined) return 'passed'; // evaluation not run → passed, no verdict (§7)
       return verdict.pass ? 'passed' : 'failed';

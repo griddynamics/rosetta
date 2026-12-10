@@ -1,7 +1,8 @@
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import type { TerminalSession } from '../../src/terminal/session';
 import { ClaudeCodeAdapter } from '../../src/agents/claude-code/adapter';
 import { ConfigError } from '../../src/shared/errors';
 import { CLAUDE_CODE_DEFAULT_PROFILE } from '../../src/agents/claude-code/profile';
@@ -709,5 +710,106 @@ describe('ClaudeCodeAdapter — trust-folder dialogPattern robustness', () => {
   it('does NOT false-positive on the header alone without the option text', () => {
     const partial = 'Quick safety check: something unrelated happened here.';
     expect(trustRe().test(partial)).toBe(false);
+  });
+});
+
+describe('Claude completion checkpoint evidence', () => {
+  it('keeps Stop background tasks for the engine', () => {
+    const tasks = [{ id: 'validator', type: 'subagent', status: 'running' }];
+    expect(adapter.parseStopSignal(JSON.stringify({ background_tasks: tasks }))?.backgroundTasks).toEqual(tasks);
+    expect(adapter.parseStopSignal('{}')?.backgroundTasks).toBeUndefined();
+  });
+
+  it.each([
+    { name: 'model panel', panel: 'Session\nTotal cost: $0.1624\nUsage by model:\nclaude-sonnet-5-5: 1.6k input', limit: 30_000 },
+    { name: 'partial panel', panel: 'Session\nTotal cost            $0.1624', limit: 30_000 },
+    { name: 'missing panel', panel: undefined, limit: 30_000 },
+    { name: 'soft deadline', panel: undefined, limit: 950 },
+  ])('reads and closes /usage with a $name', async ({ panel, limit }) => {
+    vi.useFakeTimers();
+    try {
+      const writes: string[] = [];
+      const terminal = {
+        hasExited: false,
+        write: async (bytes: string) => { writes.push(bytes); },
+        snapshot: () => (writes.includes('\r') && panel) || '❯ /usage   Show session cost',
+        onScreen: () => () => {},
+      } as unknown as TerminalSession;
+      const reading = adapter.captureUsageScreen(terminal, Date.now() + limit);
+      await vi.runAllTimersAsync();
+      expect(await reading).toBe(panel);
+      expect(writes).toEqual(['/usage', '\r', '\x1b']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('retains the complete live usage frame after a smaller redraw and the panel disappears', async () => {
+    vi.useFakeTimers();
+    try {
+      const first = 'Usage by model:\nclaude-sonnet-5-5: 166.9k input, 426.4k output, 89.0m cache read, 2.3m cache write ($19.47)';
+      const complete = 'Total cost:            $24.43\n' + first +
+        '\nclaude-opus-5-5: 24.9k input, 76.5k output, 8.4m cache read, 328.9k cache write ($4.95)' +
+        '\nclaude-haiku-5-5: 1.2k input, 18 output, 0 cache read, 0 cache write ($0.0001)';
+      let screen = '❯ /usage';
+      let redraw = () => {};
+      const unsubscribe = vi.fn();
+      const writes: string[] = [];
+      const terminal = {
+        hasExited: false,
+        snapshot: () => screen,
+        onScreen: (cb: () => void) => { redraw = cb; return unsubscribe; },
+        write: async (bytes: string) => {
+          writes.push(bytes);
+          if (bytes !== '\r') return;
+          for (const [i, frame] of [first, complete, first, '❯'].entries()) {
+            setTimeout(() => { screen = frame; redraw(); }, 20 * (i + 1));
+          }
+        },
+      } as unknown as TerminalSession;
+      const reading = adapter.captureUsageScreen(terminal, Date.now() + 30_000);
+      await vi.runAllTimersAsync();
+      expect(await reading).toBe(complete);
+      expect(writes.at(-1)).toBe('\x1b');
+      expect(unsubscribe).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('uses the same isolated profile for launch and transcript fallback', async () => {
+    const profile = agentProfileSchema.parse({
+      ...CLAUDE_CODE_DEFAULT_PROFILE,
+      command: '~/pinned-claude/bin/claude',
+      envSet: { CLAUDE_CONFIG_DIR: '~/isolated-claude', LITERAL: '$HOME/keep-literal' },
+      captureStatusLine: true,
+    });
+    const ctrlDir = "/tmp/example'path";
+    const context = ctx({ workspace: '/tmp/workspace', ctrlDir, profile });
+    const plan = await adapter.prepare(context, {
+      sessionStart: { writeTo: join(ctrlDir, 'session-start.json') },
+      stop: { appendTo: join(ctrlDir, 'stop.jsonl') },
+    });
+    const directory = join(homedir(), 'isolated-claude');
+    expect(plan.command).toBe(join(homedir(), 'pinned-claude/bin/claude'));
+    expect(plan.env.CLAUDE_CONFIG_DIR).toBe(directory);
+    expect(plan.env.LITERAL).toBe('$HOME/keep-literal');
+    expect((await adapter.locateTranscript(context)).path).toBe(
+      computeTranscriptPath(homedir(), context.workspace, context.sessionId, directory),
+    );
+    expect(JSON.parse(plan.files[0]!.content).statusLine.command).toBe("cat > '/tmp/example'\\''path/statusline.json'");
+  });
+
+  it('uses hosted CLI OAuth only when explicitly opted in with the normal profile', () => {
+    const profile = agentProfileSchema.parse(CLAUDE_CODE_DEFAULT_PROFILE);
+    try {
+      vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', 'test-placeholder');
+      vi.stubEnv('CURIOCITY_CLAUDE_CI_OAUTH', '');
+      expect(adapter.buildLaunch(ctx({ profile })).env?.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
+      vi.stubEnv('CURIOCITY_CLAUDE_CI_OAUTH', '1');
+      expect(adapter.buildLaunch(ctx({ profile })).env?.CLAUDE_CODE_OAUTH_TOKEN).toBe('test-placeholder');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

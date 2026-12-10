@@ -1,6 +1,7 @@
 import { accessSync, constants, statSync } from 'node:fs';
 import { delimiter, isAbsolute, join } from 'node:path';
 import { minimatch } from './minimatch';
+import { expandHome } from '../shared/paths';
 import { AGENT_API_KEY_ALLOWLIST } from '../orchestrator/env';
 import type { AgentAdapter, CanonicalHookSpec, LaunchFragment, LaunchPlan, TrialContext } from './types';
 
@@ -119,6 +120,6 @@ export async function composeLaunchPlan(
   const hooks = await adapter.renderHooks(hookSpec, ctx);
   const provisioning = await adapter.renderProvisioning(ctx.provision, ctx);
   const launch = adapter.buildLaunch(ctx);
-  const command = applyTemplate(ctx.profile.command, templateVars(ctx));
+  const command = expandHome(applyTemplate(ctx.profile.command, templateVars(ctx)));
   return mergeFragments(command, [hooks, provisioning, launch]);
 }

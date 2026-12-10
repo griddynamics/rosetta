@@ -21,6 +21,7 @@ export interface ScriptEnv {
   agentId: string;
   repeat: number;
   ctrlDir: string;
+  trialDir: string;
 }
 
 function scriptEnv(env: ScriptEnv, base: Record<string, string>): Record<string, string> {
@@ -31,6 +32,7 @@ function scriptEnv(env: ScriptEnv, base: Record<string, string>): Record<string,
     CURIOCITY_AGENT: env.agentId,
     CURIOCITY_REPEAT: String(env.repeat),
     CURIOCITY_CTRL_DIR: env.ctrlDir,
+    CURIOCITY_TRIAL_DIR: env.trialDir,
   };
 }
 

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { partialModelRolesSchema } from './models';
 import { fakeRouterScriptSchema } from './model-router';
 import { qnaEntrySchema } from './trajectory';
+import { checkpointConfigSchema } from './checkpoint';
 
 /**
  * IPC message types (§4). Parent (orchestrator) forks one Curion per matrix cell;
@@ -26,6 +27,11 @@ export const trialSpecSchema = z.object({
   caseName: z.string(),
   repeat: z.number().int().positive(),
   timeoutSec: z.number().int().positive(),
+  sourceDiff: z.literal('git').optional(),
+  checkpoint: checkpointConfigSchema.optional(),
+  teardownGraceSec: z.number().int().nonnegative().optional(),
+  /** Absolute boundary sent by the parent so child startup counts against the timeout. */
+  hardDeadlineAt: z.number().optional(),
   maxTurns: z.number().int().positive().optional(),
   /** Task prompt (launch argument, D15). */
   prompt: z.string(),
