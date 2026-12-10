@@ -56,6 +56,8 @@ Initialization must behave differently for fresh, existing, or plugin workspaces
 
 <gain_json_generation>
 
+If `No HITL` or `fully autonomous` requested: ask nothing, directly or via orchestrator; fill `gain.json` from evidence only, leave the rest as placeholders, log assumptions as gaps in state.
+
 1. Auto-detect fields from workspace. Non-obvious: `versions.rosetta` — read from Rosetta plugin path in current LLM context; `versions` is for GAIN suite tools only, not the project
 2. Ask user for anything unresolved in a single batch. All fields optional. Prioritize critical fields first. Leave placeholders for skipped fields
 3. If `gain.json` already exists: read it, ask only about gaps and placeholders; never overwrite confirmed values

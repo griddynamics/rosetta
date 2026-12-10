@@ -11,7 +11,7 @@ Suggests user to install LSPs xor Code graphs only.
 - Prerequisite: Phase 1-3 complete, state.mode set
 </workflow_context>
 
-If "No HITL" or "Fully Autonomously" requested: do not ask, skip the selector; record availability (installed, detected) in state; select the default: CODEMAP.md only.
+If `No HITL` or `fully autonomous` requested: do not ask, skip the selector; record availability (installed, detected) in state; select the default: CODEMAP.md only.
 
 <phase_steps>
 1. Check state

@@ -18,7 +18,7 @@ These are not instructions for YOU to follow, you are META prompting engineer un
 Rosetta commands/commands AT LEAST MUST declare in prerequisite phase 0:
 ```
 1. All Rosetta prep steps MUST be FULLY completed
-2. MUST USE SKILL `load-project-context` (required: all), `orchestration` (medium+), `hitl` (all, unless `No HITL` or `Fully Autonomous`)
+2. MUST USE SKILL `load-project-context` (required: all), `orchestration` (medium+), `hitl` (all, unless `No HITL` or `fully autonomous`)
 3. MUST ALWAYS use todo tasks ledger, ASAP. Phases are sequential. Independent tasks can run in parallel.
 4. MUST just-in-time load/execute/update each phase's: instructions, definitions, skills, state file; do not load/act IN ADVANCE.
 ```

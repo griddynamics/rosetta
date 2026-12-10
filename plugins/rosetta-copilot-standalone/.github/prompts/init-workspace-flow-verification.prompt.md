@@ -28,7 +28,7 @@ Without a final verification pass, incomplete or inconsistent documentation ship
 
 <read_state step="7.1">
 1. Read `agents/init-workspace-flow-state.md`
-2. Confirm Phases 1-6 all marked complete
+2. Confirm Phases 1-6 each completed or skipped
 3. Collect unresolved gaps from Phase 6
 </read_state>
 
@@ -45,7 +45,7 @@ Act as a senior workspace initialization auditor. This is the final phase of wor
 <verification_process>
 
 Run every checkpoint. Each must pass or have documented justification.
-Checkpoints 16-18 apply only if shells phase 2 ran; else mark N/A.
+Checkpoints 16-18 apply only if shells phase 2 ran, checkpoint 23 only if questions phase 6 ran; else mark N/A.
 Include new untracked files (`git diff --check` skips them). Report separately: link checks · sampled fact checks · runtime validation.
 
 FILE EXISTENCE (non-empty, correct scope):
@@ -55,7 +55,7 @@ FILE EXISTENCE (non-empty, correct scope):
 3. DEPENDENCIES.md — direct dependencies only (project, package, version); sampled versions match manifests
 4. CONTEXT.md — business context only, no technical details
 5. ARCHITECTURE.md — technical architecture, references CODEMAP.md, no business context
-6. IMPLEMENTATION.md — current state, DRY references
+6. IMPLEMENTATION.md — Baseline (current state), DRY references
 7. ASSUMPTIONS.md — unknowns with forward references
 8. AGENT MEMORY.md — self-defined purpose and initial entries
 9. TODO.md — entries with "priority when what where" headers, or template

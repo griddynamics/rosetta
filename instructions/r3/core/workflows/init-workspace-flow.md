@@ -31,7 +31,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 11. Conditional phases:
   - If you have already in context "RUNNING AS A PLUGIN": MUST NOT EXECUTE "shells" phase 2
   - Else MUST EXECUTE "shells" phase 2
-  - If explicitly requested with "No HITL" or "Fully Autonomously": MUST NOT EXECUTE "questions" phase 6; mark skipped
+  - If explicitly requested with `No HITL` or `fully autonomous`: MUST NOT EXECUTE "questions" phase 6; mark skipped
 12. Note: `rosetta@rosetta` is an MCP connector, not a plugin — it follows the normal path (shells phase 2 executes)
 13. If user says to initialize rules, subagents, agents, workflows, commands it ONLY means to execute "shells" phase 2.
 14. Upgrade from R2 to R3 is exactly the same process as define here, but you already have some files available, which you can reuse.
