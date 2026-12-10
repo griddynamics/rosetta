@@ -35,12 +35,14 @@ export function parseSessionPlugins(text) {
   }));
 }
 
+/** The Claude Code version every run of this benchmark uses (methods/rosetta-flow.md, part 1). */
+export const CLAUDE_CODE_VERSION = '2.1.305';
+
 /** @returns {string[]} problems; empty = isolation check passed. */
-export function isolationProblems(text, section, startTag, plugin, allowVersion, pluginDir) {
+export function isolationProblems(text, version, startTag, plugin, allowVersion, pluginDir) {
   const problems = [];
-  const ver = /Claude Code (\d+\.\d+\.\d+) and Node/.exec(section);
-  if (ver && !text.includes(`${ver[1]} (Claude Code)`) && !allowVersion) {
-    problems.push(`Claude Code is not ${ver[1]} (the method's pin); set ALLOW_VERSION=1 to accept a different version`);
+  if (!text.includes(`${version} (Claude Code)`) && !allowVersion) {
+    problems.push(`Claude Code is not ${version} (the method's pin); set ALLOW_VERSION=1 to accept a different version`);
   }
   for (const bad of ['user-level:', 'DIFFERS', 'managed settings present']) {
     if (text.includes(bad)) problems.push(`isolation output has '${bad}'`);

@@ -2,12 +2,17 @@
 // Offline tests for lib/isolation.mjs: isolationProblems() and parsePluginList(), covering
 // I2 ("only rosetta@rosetta" must also flag any OTHER enabled plugin) and L2 (ai-file: lines
 // restored operator duty, only CLAUDE.md / .github/copilot-instructions.md allowed). No
-// dependencies, no filesystem or network side effects: pure-function tests on crafted
-// isolation.txt text, modeled on the real rosetta-flow sample at
+// dependencies, no network side effects: pure-function tests on crafted
+// isolation.txt text (plus a run of scripts/isolation-check.sh against a stub `claude` in a
+// temp folder), modeled on the real rosetta-flow sample at
 // saleor/runs/small-storage-conditions/claude-code/rosetta-flow/isolation.txt.
 //
 // Usage: node test/run-isolation-test.mjs
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { isolationProblems, parsePluginList } from '../lib/isolation.mjs';
+import { runScript } from '../lib/shell.mjs';
 
 let failures = 0;
 function check(label, cond, detail) {
@@ -18,9 +23,7 @@ function check(label, cond, detail) {
   }
 }
 
-const SECTION =
-  "Expected: only `rosetta@rosetta`; no MCP servers; `rosetta-v1` among each repo's tags; no `status` lines. " +
-  '`CLAUDE_CONFIG_DIR` is `envs/rosetta/claude`; Claude Code 2.1.305 and Node v24; the settings from part 1.3;';
+const VERSION = '2.1.305';
 
 function cleanIsolationText({ extraPlugin = '', extraAiFile = '' } = {}) {
   return (
@@ -59,7 +62,7 @@ function cleanIsolationText({ extraPlugin = '', extraAiFile = '' } = {}) {
   const plugin = '  ❯ rosetta@inline\n    Version: 3.1.17\n    Path: ' + path + '\n    Status: ✔ loaded\n\n';
   const installed = cleanIsolationText().replace('✔ enabled', '✘ disabled');
   const native = installed.replace('No MCP servers', 'Session-only plugins (--plugin-dir / --plugin-url):\n\n' + plugin + 'No MCP servers');
-  const verify = text => isolationProblems(text, SECTION, 'rosetta-v1', 'rosetta', false, path);
+  const verify = text => isolationProblems(text, VERSION, 'rosetta-v1', 'rosetta', false, path);
   check('native scope loads exactly the pinned session plugin', verify(native).length === 0);
   check('a second loaded session plugin fails isolation', verify(native.replace(plugin, plugin + plugin.replace('rosetta@inline', 'other@inline'))).length > 0);
   check('a stale version or path fails isolation', verify(native.replace(path, '/wrong')).length > 0 && verify(native.replace('Version: 3.1.17\n    Path', 'Version: 3.1.16\n    Path')).length > 0);
@@ -68,7 +71,7 @@ function cleanIsolationText({ extraPlugin = '', extraAiFile = '' } = {}) {
 
 // ================= 2. isolationProblems: clean fixture -> no problems =================
 {
-  const problems = isolationProblems(cleanIsolationText(), SECTION, 'rosetta-v1', 'rosetta', false);
+  const problems = isolationProblems(cleanIsolationText(), VERSION, 'rosetta-v1', 'rosetta', false);
   check('2.1 clean fixture has no problems', problems.length === 0, JSON.stringify(problems));
 }
 
@@ -77,7 +80,7 @@ function cleanIsolationText({ extraPlugin = '', extraAiFile = '' } = {}) {
   const text = cleanIsolationText({
     extraPlugin: '  ❯ mattpocock-skills@claude-plugins-official\n    Version: 1.3.1\n    Scope: user\n    Status: ✔ enabled\n\n',
   });
-  const problems = isolationProblems(text, SECTION, 'rosetta-v1', 'rosetta', false);
+  const problems = isolationProblems(text, VERSION, 'rosetta-v1', 'rosetta', false);
   check(
     '3.1 a second enabled plugin is flagged',
     problems.some((p) => p.includes('other plugin(s) enabled') && p.includes('mattpocock-skills@claude-plugins-official')),
@@ -90,28 +93,52 @@ function cleanIsolationText({ extraPlugin = '', extraAiFile = '' } = {}) {
   const text = cleanIsolationText({
     extraPlugin: '  ❯ mattpocock-skills@claude-plugins-official\n    Version: 1.3.1\n    Scope: user\n    Status: ✘ disabled\n\n',
   });
-  const problems = isolationProblems(text, SECTION, 'rosetta-v1', 'rosetta', false);
+  const problems = isolationProblems(text, VERSION, 'rosetta-v1', 'rosetta', false);
   check('4.1 a disabled second plugin is not flagged', !problems.some((p) => p.includes('other plugin(s) enabled')), JSON.stringify(problems));
 }
 
 // ================= 5. I2: the wanted plugin missing/disabled is still flagged (unchanged) =================
 {
   const text = cleanIsolationText().replace('Status: ✔ enabled', 'Status: ✘ disabled');
-  const problems = isolationProblems(text, SECTION, 'rosetta-v1', 'rosetta', false);
+  const problems = isolationProblems(text, VERSION, 'rosetta-v1', 'rosetta', false);
   check('5.1 wanted plugin disabled -> "is not installed"', problems.some((p) => p === 'plugin rosetta is not installed'), JSON.stringify(problems));
 }
 
 // ================= 6. L2: an unexpected ai-file: line is a problem =================
 {
   const text = cleanIsolationText({ extraAiFile: 'saleor: ai-file: AGENTS.md\n' });
-  const problems = isolationProblems(text, SECTION, 'rosetta-v1', 'rosetta', false);
+  const problems = isolationProblems(text, VERSION, 'rosetta-v1', 'rosetta', false);
   check('6.1 unexpected ai-file is flagged', problems.some((p) => p.includes('unexpected ai-file: AGENTS.md')), JSON.stringify(problems));
 }
 
 // ================= 7. L2: the two expected ai-file lines alone are not flagged =================
 {
-  const problems = isolationProblems(cleanIsolationText(), SECTION, 'rosetta-v1', 'rosetta', false);
+  const problems = isolationProblems(cleanIsolationText(), VERSION, 'rosetta-v1', 'rosetta', false);
   check('7.1 the two expected ai-file lines are not flagged', !problems.some((p) => p.includes('ai-file')), JSON.stringify(problems));
+}
+
+// ================= 8. scripts/isolation-check.sh loads the staged session plugin =================
+{
+  const dir = mkdtempSync(join(tmpdir(), 'isolation-script-'));
+  try {
+    const bin = join(dir, 'bin');
+    const config = join(dir, 'config');
+    mkdirSync(bin);
+    mkdirSync(config);
+    writeFileSync(join(config, 'settings.json'), '{ "sandbox": { "enabled": false } }\n');
+    writeFileSync(join(bin, 'claude'), '#!/bin/sh\necho "claude $*"\n');
+    chmodSync(join(bin, 'claude'), 0o755);
+    const result = runScript('isolation-check.sh', {
+      PATH: `${bin}:${process.env.PATH}`, CLAUDE_CONFIG_DIR: config, BENCH_DIR: dir, SB: dir, PLUGIN_DIR: '/staged/plugin',
+    }, { cwd: dir, capture: true, check: false });
+    const out = result.stdout;
+    // The folder is not a Git repository, so the last `git status` fails; only the output matters here.
+    check('8.1 the script prints the config dir', out.includes(`CLAUDE_CONFIG_DIR=${config}`), result.stderr);
+    check('8.2 `claude plugin list` gets --plugin-dir from $PLUGIN_DIR', out.includes('claude --plugin-dir /staged/plugin plugin list'), out);
+    check('8.3 the sandbox setting is reported', out.includes('"sandbox": { "enabled": false }'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 console.log(failures === 0 ? '\nALL OK' : `\n${failures} FAILURE(S)`);

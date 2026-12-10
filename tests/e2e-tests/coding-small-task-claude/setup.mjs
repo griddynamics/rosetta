@@ -6,9 +6,9 @@ import { createServer } from 'node:net';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { CASE_DIR, PLUGIN_DIR, REPO, SB, runSection, stepBlock } from './lib/bench-source.mjs';
-import { baseEnv, bash, makeTrialPaths, pinnedClaudeBinDir, REPOS } from './lib/shell.mjs';
-import { isolationProblems } from './lib/isolation.mjs';
+import { CASE_DIR, PLUGIN_DIR, REPO, SB } from './lib/bench-source.mjs';
+import { baseEnv, makeTrialPaths, pinnedClaudeBinDir, REPOS, runScript } from './lib/shell.mjs';
+import { CLAUDE_CODE_VERSION, isolationProblems } from './lib/isolation.mjs';
 import { currentTask, joinLines } from './lib/load-task.mjs';
 import { fillPreflight } from './lib/report.mjs';
 import { preflightModelEffortOk, preflightFullAccessOk, preflightSandboxOff, readEffortLevel, REQUIRED_EFFORT } from './lib/preflight.mjs';
@@ -104,15 +104,13 @@ export function stopServices(paths) {
   runChild(paths.B, ['dispose-trial'], paths);
 }
 
-function isolate(paths, section) {
+function isolate(paths) {
   const { BENCH_DIR, CLAUDE_CONFIG_DIR, PLUGIN_DIR } = paths;
   const env = { ...baseEnv(paths), ...paths, CLAUDE_CONFIG_DIR, PLUGIN_DIR };
   if (!existsSync(join(PLUGIN_DIR, '.claude-plugin/plugin.json'))) throw new Error('stage the pinned Rosetta plugin with build-case.mjs --stage');
-  // The method's existing checks inspect the exact workspace and session plugin the trial launches.
-  const isolation = stepBlock(section, 3, 'bash').replace('claude plugin list;', 'claude --plugin-dir "$PLUGIN_DIR" plugin list;')
-    .replace('} 2>&1 | tee "$RUN/isolation.txt"', '} 2>&1');
-  const output = bash(isolation, env, { cwd: BENCH_DIR, capture: true }).stdout;
-  const issues = isolationProblems(output, section, 'rosetta-v1', 'rosetta', process.env.ALLOW_VERSION === '1', PLUGIN_DIR);
+  // These checks inspect the exact workspace and session plugin the trial launches.
+  const output = runScript('isolation-check.sh', env, { cwd: BENCH_DIR, capture: true }).stdout;
+  const issues = isolationProblems(output, CLAUDE_CODE_VERSION, 'rosetta-v1', 'rosetta', process.env.ALLOW_VERSION === '1', PLUGIN_DIR);
   return { output, issues };
 }
 
@@ -165,7 +163,6 @@ export function initializeReport(paths, ctrlDir, output, problems) {
 }
 
 async function main() {
-  const { section } = runSection('rosetta-flow', 'claude-code', 'small');
   if (process.argv.includes('--plan')) {
     console.log(JSON.stringify({ run_id: currentTask().runId, model: 'claude-sonnet-5-5', start_tag: 'rosetta-v1',
       plugin: PLUGIN_DIR, t0: joinLines(currentTask().agentPrompt) }, null, 2));
@@ -202,7 +199,7 @@ async function main() {
   await checkPorts();
   writeFileSync(started, JSON.stringify({ project: paths.BENCH_PROJECT, workspace: paths.BENCH_DIR }));
   await prepareServices(paths);
-  const { output, issues } = isolate(paths, section);
+  const { output, issues } = isolate(paths);
   initializeReport(paths, ctrlDir, output, issues);
   if (issues.length) throw new Error('isolation check failed:\n' + issues.join('\n'));
   trustWorkspace(paths);

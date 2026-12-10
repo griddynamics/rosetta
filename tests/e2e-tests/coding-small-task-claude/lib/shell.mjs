@@ -41,6 +41,16 @@ export function baseEnv(paths) {
 }
 
 /** Execute a trusted method block with caller-supplied paths. */
+/** Run a bash script file from this case's scripts/ folder. */
+export function runScript(name, env, { cwd, check = true, capture = false } = {}) {
+  const path = join(CASE_DIR, 'scripts', name);
+  const result = spawnSync('bash', [path], {
+    cwd, env, encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
+  });
+  if (check && result.status !== 0) throw new Error(`${name} failed (exit ${result.status})`);
+  return result;
+}
+
 export function bash(script, env, { cwd, check = true, capture = false } = {}) {
   const result = spawnSync('bash', ['-c', script], {
     cwd, env, encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',

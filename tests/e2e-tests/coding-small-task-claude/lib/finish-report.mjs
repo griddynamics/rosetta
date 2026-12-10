@@ -11,11 +11,9 @@ import { parseUsageScreen } from './usage-screen.mjs';
 import * as bs from './bench-source.mjs';
 import * as R from './report.mjs';
 import { joinLines, taskById } from './load-task.mjs';
-import { baseEnv, bash, trialPaths } from './shell.mjs';
+import { baseEnv, runScript, trialPaths } from './shell.mjs';
 import { loadSaleorState, saveSaleorState, recordTrialStart, recordTrialQuestions } from '../checkpoint.mjs';
 
-const METHOD = 'rosetta-flow';
-const RUNNER = 'claude-code';
 const TASK = 'small';
 
 /** Resolve every report artifact from the setup and checkpoint evidence of this trial. */
@@ -94,30 +92,22 @@ export function runSave(ctx) {
   const {RUN, REPORT, state} = ctx;
   if (saveAlreadyDone(ctx)) return { skipped: true };
   const v = ctx;
-  const { section } = bs.runSection(METHOD, RUNNER, TASK);
-  const step10 = bs.stepBlock(section, 10, 'bash');
   const t1 = (state && state.usageT1 && R.getField(REPORT, 't1')) || isoNowMin();
   // The runner supplies the authoritative current-session transcript even when
   // Claude's project-directory encoding differs from the method's shell example.
-  const sourceLine = 'source_logs="$source_logs/$session_id.jsonl"';
-  if (!step10.includes(sourceLine)) throw new Error('Method step 10 transcript selection changed');
-  const patched = step10.replace(/^T1=\S+/m, `T1=${t1}`)
-    .replace(sourceLine, 'source_logs="${BENCH_TRANSCRIPT:-$source_logs/$session_id.jsonl}"');
-  // The method's step 10 uses the paths initialized by its step 1.
   const env = {
     ...baseEnv(v),
     SB: v.SB,
     BENCH_DIR: v.BENCH_DIR,
-    ENV_DIR: v.ENV_DIR,
     CLAUDE_CONFIG_DIR: v.CLAUDE_CONFIG_DIR,
-    B: v.B,
+    BENCH_T1: t1,
     BENCH_REQUIRE_SESSION_ID: '1',
     BENCH_TRANSCRIPT: ctx.rawTranscriptPath || '',
     RUN,
   };
   // capture:true — step10's own stdout/stderr must never leak onto THIS process's stdout,
   // which the `external` evaluator contract requires to carry exactly one JSON object.
-  const stepResult = bash(patched, env, { cwd: bs.REPO, check: false, capture: true });
+  const stepResult = runScript('save-artifacts.sh', env, { cwd: bs.REPO, check: false, capture: true });
   if (stepResult.status !== 0) {
     process.stderr.write(`runSave: step 10 exited ${stepResult.status}\n${(stepResult.stderr || '').slice(-2000)}\n`);
   }
