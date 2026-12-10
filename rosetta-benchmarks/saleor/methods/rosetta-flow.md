@@ -155,7 +155,7 @@ Commit the two zips with the results. Every later start uses them (1.2a).
 
 Folder: `rosetta-benchmarks/saleor/runs/small-storage-conditions/claude-code/rosetta-flow/`. Two terminals, both **inside your rosetta checkout**: terminal 1 runs the agent, terminal 2 is for the other commands.
 
-**Automated S-CC-06.** After part 1, follow [Automated runs (Curiocity)](../../BENCHMARKS.md#automated-runs-curiocity) to run setup and start the case. The controller reads the prompts and shell blocks below.
+**Automated S-CC-06.** The Curiocity case reads the prompts and shell blocks below. For fixture staging, profile setup and the launch command, follow [Automated runs (Curiocity)](../../BENCHMARKS.md#automated-runs-curiocity).
 
 **Step 1. Variables** (paste into both terminals):
 
@@ -221,7 +221,7 @@ Definition of done: the feature is fully implemented end to end, tests are in pl
 No HITL, fully autonomous.
 ```
 
-**Step 6. No stops until the tests are finished.** No human. Do not reply. The agent does not stop and does not ask for approval (`Yes, I approve`, `Yes, I reviewed the design`, `Yes, I reviewed the plan`, `Yes, I approve the implementation`, `Approved, continue.`, a hand check, a login, a retry, a menu, or any other sentence). It goes on by itself through design, plan, implementation, and tests. The operator sends nothing until the tests are finished. After the first "done", the hidden-question check in step 7 runs on its own. The operator does not send it. If the agent still asks a question or stops, the Curiocity controller handles it (BENCHMARKS.md section 5, "Automated runs (Curiocity)").
+**Step 6. No stops until the tests are finished.** No human. Do not reply. The agent does not stop and does not ask for approval (`Yes, I approve`, `Yes, I reviewed the design`, `Yes, I reviewed the plan`, `Yes, I approve the implementation`, `Approved, continue.`, a hand check, a login, a retry, a menu, or any other sentence). It goes on by itself through design, plan, implementation, and tests. The operator sends nothing until the tests are finished. After the first "done", the hidden-question check in step 7 runs on its own. The operator does not send it. If the agent still asks a question or stops, Curiocity handles it (BENCHMARKS.md section 5, "Automated runs (Curiocity)").
 
 
 **Step 7. First "done" (T1).** Write the time (T1) in the report, run `/usage` and paste its output into **Appendix A at the end of `report.md`** (block `## T1`). The hidden-question check then sends the message below on its own, after deleting the lines the agent already asked about. The operator does not paste it:

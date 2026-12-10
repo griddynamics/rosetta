@@ -15,7 +15,7 @@ downloads/
 eggs/
 .eggs/
 lib/
-!/rosetta-benchmarks/saleor/curiocity/lib/
+!/tests/e2e-tests/coding-small-task-claude/lib/
 lib64/
 parts/
 sdist/
