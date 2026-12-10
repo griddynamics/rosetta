@@ -52,17 +52,39 @@ export function textShape(text: string): NonNullable<EntryFacts["assistantText"]
   return { words: countWords(text), chars: cpLen(text), lines: countLines(text), kind: "text" };
 }
 
-/** A shell loop (`for`, `while`, `until`) and its body up to the first `done`. */
-const LOOP = /(?:^|[;&|\n({]|\s)(?:for|while|until)\s[\s\S]*?\bdo\b([\s\S]*?)\bdone\b/g;
+/** A loop header: `for`, `while` or `until` at a command position, then whitespace. */
+const LOOP_HEAD = /(?:^|[;&|\n({]|\s)(?:for|while|until)\s/g;
+const LOOP_DO = /\bdo\b/g;
+const LOOP_DONE = /\bdone\b/g;
+
+/** Bodies of the shell loops (`for`, `while`, `until`): from the first `do` after the header to the next `done`. Linear: every pattern scans forward only; no `do` or `done` ahead ends the scan. */
+function loopBodies(cmd: string): string[] {
+  const out: string[] = [];
+  let at = 0;
+  while (at < cmd.length) {
+    LOOP_HEAD.lastIndex = at;
+    const head = LOOP_HEAD.exec(cmd);
+    if (head === null) break;
+    LOOP_DO.lastIndex = head.index + head[0].length;
+    const d = LOOP_DO.exec(cmd);
+    if (d === null) break;
+    const bodyStart = d.index + d[0].length;
+    LOOP_DONE.lastIndex = bodyStart;
+    const e = LOOP_DONE.exec(cmd);
+    if (e === null) break;
+    out.push(cmd.slice(bodyStart, e.index));
+    at = e.index + e[0].length;
+  }
+  return out;
+}
+
 /** `sleep` at a command position of a loop body. */
 const BODY_SLEEP = /(?:^|[;&|\n({]|\bthen|\belse|\bdo)\s*sleep(?:\s|$)/;
 
 /** A command that polls in a loop: a loop whose body runs `sleep` (FR-TRNS-0116). */
 export function sleepsInLoop(cmd: string): boolean {
   if (!cmd.includes("sleep")) return false;
-  LOOP.lastIndex = 0;
-  for (let m = LOOP.exec(cmd); m !== null; m = LOOP.exec(cmd)) if (BODY_SLEEP.test(m[1] as string)) return true;
-  return false;
+  return loopBodies(cmd).some((body) => BODY_SLEEP.test(body));
 }
 
 /** Leading verb of a shell command, after env assignments; undefined when none. A loop that runs `sleep` has the verb `sleep`. */

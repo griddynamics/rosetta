@@ -1658,9 +1658,9 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
   <implementationNotes>Implemented: dialects/copilot-vscode-replay.ts (log), dialects/copilot-vscode.ts (headerOf), session/files.ts, extract.ts, engine/overview.ts.</implementationNotes>
 </req>
 
-## Eval Fixes 2026-12-09 (Draft)
+## Eval Fixes 2026-12-09
 
-Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (list B). AI-authored, pending user approval.
+Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (list B). AI-authored.
 
 ### FR-TRNS-0114 Collaboration calls inside a Codex code-mode script
 
@@ -1719,7 +1719,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
     <criteria id="FR-TRNS-0116.AC1" ears="event" when="a Bash command is `cd /w; for i in $(seq 1 55); do [ -f a ] &amp;&amp; break; sleep 10; done; ls`" system="the engine" shall="give the call role sleep"/>
     <criteria id="FR-TRNS-0116.AC2" ears="event" when="a thread runs a sleep loop call, a Read, then two sleep calls in a row" system="extract" shall="list two polling loops with counts 1 and 2 and polling_calls 3"/>
   </acceptance>
-  <implementationNotes>Implemented: dialects/claude-content.ts (sleepsInLoop, shellVerbOf), engine/diag/repetition.ts.</implementationNotes>
+  <implementationNotes>Implemented: dialects/claude-content.ts (sleepsInLoop, shellVerbOf; loops found by a linear keyword scan, `loopBodies`), engine/diag/repetition.ts.</implementationNotes>
 </req>
 
 ### FR-TRNS-0117 One failed-call definition
@@ -2019,5 +2019,5 @@ Recorded from the test loop: NFR-TRNS-0002 limits; Codex copy detection (turn_id
 | User-file content is data, not a leak | FR-TRNS-0038 |
 | Harness diagnostics proposals P2-P10, cache reuse, assistant text, sections, instruction-text search (`plans/transcript/harness-diagnostics-proposals.md`; Inferred) | FR-TRNS-0052, 0056, 0059, 0075-0079, 0084-0089, 0096 |
 | Harness diagnostics P1 probes on lookup (Inferred) | FR-TRNS-0096, 0097, 0098, 0099 |
-| Eval fixes 2026-12-09, list B (Codex code-mode collaboration, Claude prompts, polling, failed calls, waits, path classes, warnings, skills, lookup and probes; AI-authored, Draft) | FR-TRNS-0114-0126; amended 0003, 0052, 0066, 0070, 0075, 0077, 0078, 0079, 0096, 0099, 0110 |
+| Eval fixes 2026-12-09, list B (Codex code-mode collaboration, Claude prompts, polling, failed calls, waits, path classes, warnings, skills, lookup and probes; AI-authored, Approved) | FR-TRNS-0114-0126; amended 0003, 0052, 0066, 0070, 0075, 0077, 0078, 0079, 0096, 0099, 0110 |
 | Specs first; branch shared with others; Process 1-5 | process; no unit |

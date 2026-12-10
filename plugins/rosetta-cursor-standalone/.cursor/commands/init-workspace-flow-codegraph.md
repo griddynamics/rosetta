@@ -20,6 +20,8 @@ Suggests user to install LSPs xor Code graphs only.
 - Prerequisite: Phase 1-3 complete, state.mode set
 </workflow_context>
 
+If "No HITL" or "Fully Autonomously" requested: do not ask, skip the selector; record availability (installed, detected) in state; select the default: CODEMAP.md only.
+
 <phase_steps>
 1. Check state
 2. Learn
@@ -66,8 +68,6 @@ Suggests user to install LSPs xor Code graphs only.
 
 <suggest_codegraph step="4.3">
 
-If "No HITL" or "Fully Autonomously" requested: do not ask, skip the selector; record availability (installed, detected) in state; select the default: CODEMAP.md only.
-
 1. Read docs/TECHSTACK.md if not in context, to be grounded
 2. Always show selector with recommend Default first, then optional LSPs, then Graphify, then GitNexus (show ALL even if something is installed)
 3. Warn the user about licenses and IP: "third-party tool will have access to IP", "review license and policy with your manager"
@@ -82,6 +82,7 @@ If "No HITL" or "Fully Autonomously" requested: do not ask, skip the selector; r
 <update_state step="4.4">
 
 1. Write to `agents/init-workspace-flow-state.md`:
+   - selection (default | LSPs | Graphify | GitNexus)
    - lsp/codegraph configs status (created | updated | skipped)
    - Phase 4 completion timestamp
    - Any guiding follow up required/etc

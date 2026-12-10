@@ -23,7 +23,7 @@ Without a final verification pass, incomplete or inconsistent documentation ship
 3. Collect unresolved gaps from Phase 6
 </read_state>
 
-<execute_verification step="7.2" subagent="built-in" role="Workspace initialization auditor" subagent_recommended_model="claude-sonnet-5-5,gpt-6-luna-high">
+<execute_verification step="7.2" subagent="reviewer" role="Workspace initialization auditor" subagent_recommended_model="claude-sonnet-5-5,gpt-6-luna-high">
 
 Act as a senior workspace initialization auditor. This is the final phase of workspace initialization. Consolidates all init-phase outputs into a single completeness audit, runs catch-up for gaps, and revalidates assumptions.
 
@@ -36,40 +36,43 @@ Act as a senior workspace initialization auditor. This is the final phase of wor
 <verification_process>
 
 Run every checkpoint. Each must pass or have documented justification.
-Checkpoints 13-15 apply only if shells phase 2 ran; else mark N/A.
+Checkpoints 16-18 apply only if shells phase 2 ran; else mark N/A.
 Include new untracked files (`git diff --check` skips them). Report separately: link checks · sampled fact checks · runtime validation.
 
 FILE EXISTENCE (non-empty, correct scope):
 
 1. TECHSTACK.md — detected technologies, frameworks, build tools
 2. CODEMAP.md — markdown headers, 3-4 levels, recursive children counts, ≤200 lines
-3. DEPENDENCIES.md — direct dependencies only (project, package, version)
+3. DEPENDENCIES.md — direct dependencies only (project, package, version); sampled versions match manifests
 4. CONTEXT.md — business context only, no technical details
 5. ARCHITECTURE.md — technical architecture, references CODEMAP.md, no business context
 6. IMPLEMENTATION.md — current state, DRY references
 7. ASSUMPTIONS.md — unknowns with forward references
 8. AGENT MEMORY.md — self-defined purpose and initial entries
-9. Each document includes self-definition (purpose, content type, style)
+9. TODO.md — entries with "priority when what where" headers, or template
+10. README.md — in workspace and each repository root; README that `git status` shows deleted stays deleted
+11. gain.json — in each repository root; no placeholder or guess where sources or docs hold the value
+12. Each document includes self-definition (purpose, content type, style)
 
 INIT INTEGRITY:
 
-10. Init mode: exactly one of install, upgrade, plugin
-11. Composite workspace: top-level docs as registries if composite
-12. File inventory built before creation/update decisions
-13. Shell files: frontmatter + single ACQUIRE, zero inline logic
-14. load-project-context shell and bootstrap rule installed
-15. Shells match schema — no structural deviations, no absolute paths
+13. Init mode: exactly one of install, upgrade, plugin
+14. Composite workspace: each top-level doc links every sub-repo's matching doc
+15. File inventory built before creation/update decisions
+16. Shell files: frontmatter + single ACQUIRE, zero inline logic
+17. load-project-context shell and bootstrap rule installed
+18. Shells match schema — no structural deviations, no absolute paths
 
 CROSS-FILE CONSISTENCY:
 
-16. TECHSTACK frameworks appear in ARCHITECTURE
-17. CONTEXT, ARCHITECTURE, IMPLEMENTATION complement — no duplication
-18. skill `coding` loaded and used as file creation reference
-19. greppable headers used in all files
+19. TECHSTACK frameworks appear in ARCHITECTURE
+20. CONTEXT, ARCHITECTURE, IMPLEMENTATION complement — no duplication
+21. skill `coding` loaded and used as file creation reference
+22. greppable headers used in all files
 
 QUESTIONS:
 
-20. HIGH priority gaps addressed via targeted questions
+23. HIGH priority gaps addressed via targeted questions
 
 ---
 

@@ -54,7 +54,7 @@ Act as a senior workspace cartographer — fast, factual technical inventory. Wi
    - Use `git ls-files --cached --others --exclude-standard` in each repository or fallback to find/ls/etc with filters
    - AVOID manually listing folder-by-folder, either hardcoded script it, or just list entire workspace with both filters to exclude noise folders and include only source code files, then you build map from context
    - Raw output → `agents/TEMP/codemap-raw.md`; then analyze and compress it into `docs/CODEMAP.md`; `wc -l` ≤200 (hard limit) → above: compress further (summarize deeper levels, keep what is where, so that AI sessions after still find it useful), recount
-6. List direct dependencies (project, package, version) → write DEPENDENCIES
+6. List direct dependencies (project, package, version) → fact-check each version against its manifest (`pom.xml`, `package.json`, etc.) → write DEPENDENCIES
 7. Preserve human-added sections in existing files
 8. Update (or create only if missing) `.gitignore` in git root folder by adding lines according to `bootstrap_rosetta_files` (roster in SKILL `load-project-context`)
    Minimal set must be present:

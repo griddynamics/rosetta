@@ -114,6 +114,8 @@ export function scriptCalls(input: string): ScriptCall[] {
   for (let m = CALL.exec(input); m !== null; m = CALL.exec(input)) {
     const at = ws(input, m.index + m[0].length);
     out.push({ fn: m[1] as string, args: input[at] === "{" ? objectLiteral(input, at) : {} });
+    // an unbalanced group runs to the end of the script: no call after it is read (keeps the scan linear)
+    if (input[at] === "{" && skipGroup(input, at) >= input.length) break;
   }
   return out;
 }

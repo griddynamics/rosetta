@@ -41,7 +41,7 @@ Initialization must behave differently for fresh, existing, or plugin workspaces
 3. Any found → mode = upgrade; none → mode = install
 4. Scan for multiple sub-repositories with independent documentation roots → set composite flag, treat git repos as modules, requires use of `large-workspace-handling` skill
 5. Build file inventory: path and status for each file per `bootstrap_rosetta_files`
-6. Generate or update repository root `gain.json` — follow the `gain_json_generation` section below
+6. Generate or update repository root `gain.json` (composite: also one in each repository root) — follow the `gain_json_generation` section below
 7. Return: mode (install|upgrade|plugin), plugin_active, composite, existing_files list, gain_json_status (created|updated|skipped|pending_user_input)
 </detection_process>
 
