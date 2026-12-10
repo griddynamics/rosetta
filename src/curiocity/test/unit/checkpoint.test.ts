@@ -7,7 +7,7 @@ const sessionId = 'test-session';
 const input = {
   index: 1, stopAt: 123, agentPureMs: 42, sessionId, caseName: 'case', agentId: 'mock',
   repeat: 1, lastMessage: 'Done.', caseDir: '.', workspacePath: '.', ctrlDir: '.', transcriptPath: '',
-  qna: [], idleContinuations: [],
+  qna: [], idleContinuations: [], waits: 0, waitedMs: 0,
 };
 
 function run(code: string, deadlineAt = Date.now() + 2000) {
@@ -28,7 +28,28 @@ describe('checkpoint command contract', () => {
     expect(reply).toEqual({ action: 'follow-up', text: 'Done. 42' });
   });
 
+  it('accepts a wait reply with a whole-second recheck delay', async () => {
+    const reply = await run("console.log(JSON.stringify({ action: 'wait', recheckAfterSec: 30, reason: 'validator running' }))");
+    expect(reply).toEqual({ action: 'wait', recheckAfterSec: 30, reason: 'validator running' });
+  });
+
+  it('tells the command how long it has already waited', async () => {
+    const reply = await runCheckpoint({
+      config: { command: process.execPath, args: ['--input-type=module', '-e', `
+        let raw = ''; for await (const chunk of process.stdin) raw += chunk;
+        const { waits, waitedMs } = JSON.parse(raw);
+        console.log(JSON.stringify({ action: 'follow-up', text: waits + ':' + waitedMs }));
+      `], timeoutSec: 2, captureUsage: false },
+      cwd: process.cwd(), env: {},
+    }, { ...input, waits: 2, waitedMs: 9000 }, Date.now() + 2000);
+    expect(reply).toEqual({ action: 'follow-up', text: '2:9000' });
+  });
+
   it.each([
+    "console.log(JSON.stringify({ action: 'wait' }))",
+    "console.log(JSON.stringify({ action: 'wait', recheckAfterSec: 0 }))",
+    "console.log(JSON.stringify({ action: 'wait', recheckAfterSec: 1.5 }))",
+    "console.log(JSON.stringify({ action: 'wait', recheckAfterSec: 5, text: 'extra' }))",
     "console.log('unstructured output')",
     "console.log(JSON.stringify({ action: 'follow-up', text: ' ' }))",
     "console.log(JSON.stringify({ action: 'send', text: 'unknown action' }))",

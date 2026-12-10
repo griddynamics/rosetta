@@ -30,12 +30,18 @@ export interface CheckpointInput extends CheckpointSnapshot {
   ctrlDir: string;
   qna: QnaEntry[];
   idleContinuations: { ts: number; text: string }[];
+  /** `wait` replies already given for this completion, and the time spent on them. */
+  waits: number;
+  waitedMs: number;
 }
 
 const replySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('finish') }).strict(),
+  z.object({ action: z.literal('wait'), recheckAfterSec: z.number().int().positive(), reason: z.string().optional() }).strict(),
   z.object({ action: z.literal('follow-up'), text: z.string().refine((text) => text.trim().length > 0) }).strict(),
 ]);
+
+export type CheckpointReply = z.infer<typeof replySchema>;
 
 export class CheckpointTimeout extends Error {}
 export class CheckpointError extends Error {}
@@ -47,7 +53,7 @@ export function runCheckpoint(
   input: CheckpointInput,
   deadlineAt: number,
   now = Date.now,
-): Promise<z.infer<typeof replySchema>> {
+): Promise<CheckpointReply> {
   const ms = deadlineAt - now();
   if (ms <= 0) return Promise.reject(new CheckpointTimeout('checkpoint deadline reached'));
   return new Promise((resolve, reject) => {
@@ -89,7 +95,7 @@ export function runCheckpoint(
       try {
         resolve(replySchema.parse(JSON.parse(stdout)));
       } catch {
-        reject(new CheckpointError('invalid checkpoint reply: expected finish or a nonempty follow-up'));
+        reject(new CheckpointError('invalid checkpoint reply: expected finish, wait or a nonempty follow-up'));
       }
     });
     child.stdin.on('error', () => { /* An early exit is reported on close. */ });

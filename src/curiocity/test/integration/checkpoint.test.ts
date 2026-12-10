@@ -96,6 +96,51 @@ describe('completion checkpoints through a discovered case', () => {
     expect(disk.checkpoints).toEqual(trial.checkpoints);
   });
 
+  // A case that waits on something Curiocity cannot see (here: a marker file) replies `wait`
+  // and is called again with the same completion, instead of sleeping inside its own process.
+  function writeWaitingCheckpoint(wait: string) {
+    writeFileSync(join(caseDir, 'waiting.mjs'), [
+      "import { existsSync, writeFileSync } from 'node:fs';",
+      "import { join } from 'node:path';",
+      "let raw = ''; for await (const chunk of process.stdin) raw += chunk;",
+      'const input = JSON.parse(raw);',
+      "const seen = join(input.ctrlDir, 'wait-seen');",
+      "if (!existsSync(seen)) { writeFileSync(seen, ''); console.log(JSON.stringify(" + wait + ')); process.exit(0); }',
+      "if (input.waits !== 1 || !(input.waitedMs >= 900)) process.exit(1);",
+      "console.log(JSON.stringify({ action: 'finish' }));",
+    ].join('\n'));
+  }
+
+  it('waits when the checkpoint asks and calls it again with the same completion', async () => {
+    writeWaitingCheckpoint("{ action: 'wait', recheckAfterSec: 1, reason: 'validator running' }");
+    const { trials } = await runCase('clean.json', {
+      checkpoint: { command: process.execPath, args: ['waiting.mjs'], maxWaitSec: 5 },
+    });
+    const trial = trials[0]!;
+    expect(trial.status).toBe('passed');
+    expect(trial.checkpoints).toHaveLength(1);
+    expect(trial.checkpoints![0]).toMatchObject({ action: 'finish', index: 1, waits: 1 });
+    expect(trial.checkpoints![0]!.waitedMs).toBeGreaterThanOrEqual(900);
+  });
+
+  it('fails the checkpoint when it asks to wait without checkpoint.maxWaitSec', async () => {
+    writeWaitingCheckpoint("{ action: 'wait', recheckAfterSec: 1 }");
+    const { trials } = await runCase('clean.json', {
+      checkpoint: { command: process.execPath, args: ['waiting.mjs'] },
+    });
+    expect(trials[0]!.status).toBe('eval-error');
+    expect(trials[0]!.checkpoints).toMatchObject([{ action: 'error', error: expect.stringContaining('maxWaitSec') }]);
+  });
+
+  it('stops waiting at checkpoint.maxWaitSec', async () => {
+    writeFileSync(join(caseDir, 'forever.mjs'), "console.log(JSON.stringify({ action: 'wait', recheckAfterSec: 1 }));");
+    const { trials } = await runCase('clean.json', {
+      checkpoint: { command: process.execPath, args: ['forever.mjs'], maxWaitSec: 2 },
+    });
+    expect(trials[0]!.status).toBe('eval-error');
+    expect(trials[0]!.checkpoints).toMatchObject([{ action: 'error', error: expect.stringContaining('wait limit reached (2s)') }]);
+  });
+
   function writeTeardown(body: string) {
     const script = join(caseDir, 'teardown.mjs');
     writeFileSync(script, [

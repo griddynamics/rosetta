@@ -10,6 +10,8 @@ export const checkpointConfigSchema = z.object({
     try { new RegExp(value, 'i'); return true; } catch { return false; }
   }, 'Expected a valid stop-message regular expression').optional(),
   maxRepliesBeforeCompletion: z.number().int().nonnegative().optional(),
+  /** Total time one completion may spend in `wait` replies. Without it, a `wait` reply is an error. */
+  maxWaitSec: z.number().int().positive().optional(),
   idleContinue: z.object({
     text: z.string().trim().min(1),
     maxReplies: z.number().int().positive(),
@@ -28,5 +30,8 @@ export const checkpointRecordSchema = z.object({
   action: z.enum(['follow-up', 'finish', 'timeout', 'error']),
   text: z.string().optional(),
   error: z.string().optional(),
+  /** How many `wait` replies preceded this decision, and how long Curiocity waited for them. */
+  waits: z.number().int().positive().optional(),
+  waitedMs: z.number().nonnegative().optional(),
 });
 export type CheckpointRecord = z.infer<typeof checkpointRecordSchema>;

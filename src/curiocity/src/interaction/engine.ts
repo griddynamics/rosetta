@@ -1,12 +1,12 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import type { AgentProfile } from '../config/schema';
+import type { AgentProfile, CheckpointConfig } from '../config/schema';
 import type { ModelRouter } from '../shared/model-router';
 import type { QnaEntry, TrajectoryEvent, Usage } from '../shared/trajectory';
 import type { AgentAdapter, CanonicalStopSignal, TrialContext } from '../agents/types';
 import type { TerminalSession } from '../terminal/session';
 import type { CheckpointRecord } from '../shared/checkpoint';
-import { CheckpointError, CheckpointTimeout, runCheckpoint, type CheckpointOptions, type CheckpointSnapshot } from './checkpoint';
+import { CheckpointError, CheckpointTimeout, runCheckpoint, type CheckpointOptions, type CheckpointReply, type CheckpointSnapshot } from './checkpoint';
 import { CheckpointTurn } from './checkpoint-turn';
 import { ChangeMonitor } from './change-monitor';
 import {
@@ -242,7 +242,7 @@ export class InteractionEngine {
       return 'terminate';
     }
     const { config, cwd } = this.checkpoint;
-    const deadline = Math.min(this.deadlineAt ?? Infinity, this.now() + config.timeoutSec * 1000);
+    let deadline = Math.min(this.deadlineAt ?? Infinity, this.now() + config.timeoutSec * 1000);
     const snapshot: CheckpointSnapshot & { sessionId: string } = {
       sessionId: this.ctx.sessionId,
       index: this.checkpoints.length + 1,
@@ -254,17 +254,30 @@ export class InteractionEngine {
       lastMessage,
     };
     this.log(`checkpoint ${snapshot.index}: started`);
+    let waits = 0;
+    let waitedMs = 0;
     try {
       if (config.captureUsage && this.adapter.captureUsageScreen) {
         const screen = await this.adapter.captureUsageScreen(this.session, deadline);
         if (screen !== undefined) snapshot.usageScreen = screen;
       }
-      const reply = await runCheckpoint(this.checkpoint, {
-        ...snapshot, spawnedAt: this.spawnedAt, caseName: this.ctx.caseName, agentId: this.ctx.agentId, repeat: this.ctx.repeat,
-        caseDir: cwd, workspacePath: this.ctx.workspace, ctrlDir: this.ctx.ctrlDir,
-        transcriptPath: this.transcriptPath, qna: this.qna, idleContinuations: this.idleContinuations,
-      }, deadline, this.now);
-      if (this.now() >= deadline) throw new CheckpointTimeout('checkpoint deadline reached');
+      let reply: CheckpointReply;
+      for (;;) {
+        reply = await runCheckpoint(this.checkpoint, {
+          ...snapshot, spawnedAt: this.spawnedAt, caseName: this.ctx.caseName, agentId: this.ctx.agentId, repeat: this.ctx.repeat,
+          caseDir: cwd, workspacePath: this.ctx.workspace, ctrlDir: this.ctx.ctrlDir,
+          transcriptPath: this.transcriptPath, qna: this.qna, idleContinuations: this.idleContinuations,
+          waits, waitedMs,
+        }, deadline, this.now);
+        if (this.now() >= deadline) throw new CheckpointTimeout('checkpoint deadline reached');
+        if (reply.action !== 'wait') break;
+        const delayMs = await this.waitForRecheck(config, reply.recheckAfterSec * 1000, waitedMs);
+        this.log(`checkpoint ${snapshot.index}: waited ${Math.round(delayMs / 1000)}s${reply.reason ? ` (${reply.reason})` : ''}`);
+        waits += 1;
+        waitedMs += delayMs;
+        // Each recheck gets its own command deadline; the trial deadline still bounds it.
+        deadline = Math.min(this.deadlineAt ?? Infinity, this.now() + config.timeoutSec * 1000);
+      }
       if (this.session.hasExited) throw new CheckpointError('agent exited during completion checkpoint');
       if (reply.action === 'follow-up') {
         // The slow checkpoint (/usage, browser/validator work) may have queued
@@ -273,7 +286,7 @@ export class InteractionEngine {
         this.followUpTurn = new CheckpointTurn(this.readEvents().length, reply.text);
         await this.session.submitLine(reply.text);
       }
-      this.checkpoints.push({ ...snapshot, ...reply });
+      this.checkpoints.push({ ...snapshot, ...reply, ...(waits ? { waits, waitedMs } : {}) });
       this.log(`checkpoint ${snapshot.index}: ${reply.action}`);
       this.recordTurn(stopAt, this.now(), false, reply.action === 'follow-up');
       return reply.action === 'follow-up' ? 'follow-up' : 'terminate';
@@ -284,6 +297,25 @@ export class InteractionEngine {
       this.recordTurn(stopAt, this.now(), false);
       throw failure;
     }
+  }
+
+  /**
+   * Hold the completion open while the case waits for something it cannot yet see
+   * (background agent work, a gap between reminders). Returns the time waited.
+   * The agent process stays open, and the wait ends early only by failing.
+   */
+  private async waitForRecheck(config: CheckpointConfig, requestedMs: number, waitedMs: number): Promise<number> {
+    const maxMs = (config.maxWaitSec ?? 0) * 1000;
+    if (maxMs <= 0) throw new CheckpointError('checkpoint asked to wait but checkpoint.maxWaitSec is not set');
+    if (waitedMs >= maxMs) throw new CheckpointError(`checkpoint wait limit reached (${config.maxWaitSec}s)`);
+    const delayMs = Math.min(requestedMs, maxMs - waitedMs);
+    const started = this.now();
+    if (this.deadlineAt !== undefined && started + delayMs >= this.deadlineAt) throw new CheckpointTimeout('trial deadline reached while waiting');
+    while (this.now() - started < delayMs) {
+      if (this.session.hasExited) throw new CheckpointError('agent exited while the completion checkpoint waited');
+      await this.sleep(Math.min(1000, delayMs - (this.now() - started)));
+    }
+    return this.now() - started;
   }
 
   /** Best-effort agent model id from the SessionStart ctrl payload (per-model keying,
