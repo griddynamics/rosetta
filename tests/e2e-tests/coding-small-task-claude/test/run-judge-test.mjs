@@ -152,6 +152,7 @@ function validatorLog(dir, at, completedAt = at + 1) {
     writeFileSync(inFlight, readFileSync(inFlight, 'utf8').split('\n')[0]);
     o = JC.assessScore({ ...baseInput, transcriptPath: inFlight }, st, method, jp, A + 40 * MIN);
     check('1.12 background task running, gap long past -> wait (not counted)', o.action === 'wait' && st.nudges === 0, JSON.stringify(o));
+    check('1.12b a wait asks Curiocity to recheck in whole seconds', Number.isInteger(o.recheckAfterSec) && o.recheckAfterSec > 0 && typeof o.reason === 'string', JSON.stringify(o));
     // real silence (no bg task) past the gap -> first nudge, and a second Stop right after is a wait again
     o = JC.assessScore({ ...baseInput }, st, method, jp, A + 40 * MIN);
     check('1.13 gap elapsed, no background task -> nudge', o.action === 'follow-up' && o.text.startsWith(JC.NUDGE) && st.nudges === 1, JSON.stringify(o));
@@ -260,7 +261,7 @@ try {
   const cli = join(temp, 'runner/dist/cli.js');
   mkdirSync(dirname(cli), {recursive: true});
   copyFileSync(join(__dirname, 'fixtures/judge-runner.mjs'), cli);
-  writeFileSync(join(temp, 'runner/package.json'), JSON.stringify({ type: 'module', version: '0.2.17' }));
+  writeFileSync(join(temp, 'runner/package.json'), JSON.stringify({ type: 'module', version: '0.2.18' }));
   const score = {task: 'small-storage-conditions', runner: 'claude-code', runs: {
     'rosetta-flow': { findings: [], values: Object.fromEntries(ALL_METRICS.map(key => [key, {v: '-', checked: 'examined fixture'}])),
       bonus: [], delta: [], merge_advice: {advice: 'none', reason: 'fixture'} }
@@ -391,6 +392,20 @@ try {
     assert.equal(native.qna.length, 0);
     const proof = JSON.parse(readFileSync(join(out,files.find(f => f.endsWith('.json')))));
     assert.equal(proof.validation.id, 'validator-replay');
+  }
+  {
+    // The command itself never sleeps: with no score yet it answers `wait` at once and keeps its clock on disk.
+    const t = mkdtempSync(join(tmpdir(), 'judge-ctrl-wait-'));
+    const statePath = join(t, 'checkpoint.json');
+    const started = Date.now();
+    const run = spawnSync(process.execPath, [join(ROOT, 'judge', 'checkpoint.mjs'), join(t, 'judge.json'), statePath, 'wait-attempt'], {
+      input: JSON.stringify({ spawnedAt: Date.now(), sessionId: 's1', transcriptPath: '' }), encoding: 'utf8', timeout: 20_000,
+    });
+    const reply = JSON.parse(run.stdout || '{}');
+    check('the judge checkpoint answers wait at once instead of sleeping in its own process',
+      run.status === 0 && reply.action === 'wait' && reply.recheckAfterSec <= 60 && Date.now() - started < 10_000, run.stdout + run.stderr);
+    check('a wait keeps the attempt clock for the next call', JSON.parse(readFileSync(statePath, 'utf8')).startMs > 0);
+    rmSync(t, { recursive: true, force: true });
   }
   check('archive resume publishes the score and repeated invocation reuses the same attempt', true);
 } finally {

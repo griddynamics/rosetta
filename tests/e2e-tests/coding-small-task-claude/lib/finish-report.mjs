@@ -328,7 +328,7 @@ export function runReportFinish(extCtx) {
       `never the real session-spawn time; the real spawn time (${typeof state.t0Ms === 'number' ? isoNowMin(new Date(state.t0Ms)) : 'not recorded'}) is recorded only in timeline row #1 ("Task prompt sent (T0) as the launch argument").`,
   );
   updateFinalUsage(extCtx);
-  R.addNote(REPORT, 'Curiocity 0.2.17 completion-checkpoint protocol.');
+  R.addNote(REPORT, 'Curiocity 0.2.18 completion-checkpoint protocol.');
   const helperVer = extCtx.evidence.runnerVersions?.['claude-cli/claude-opus-5-5'] || helperClaudeVersion(baseEnv());
   if (helperVer) R.addNote(REPORT, `Helper \`claude --version\` (PATH): ${helperVer}.`);
   R.addNote(REPORT, `Controller + helper cost so far (claude-cli, claude-opus-5-5): $${Math.round(helperCost(extCtx) * 100) / 100}.`);

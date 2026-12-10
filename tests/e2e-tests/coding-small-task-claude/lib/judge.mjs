@@ -14,7 +14,7 @@ import { extraTable, hiddenTable, joinLines, taskById } from './load-task.mjs';
 export const BASELINE_METHOD = 'baseline'; // SCORE-DIFFS.md constraint 22 / score-diffs.py BASELINE_RUN
 
 /** The Curiocity version the S-CC-06 case is built for (plan D7). */
-const CURIOCITY_VERSION = '0.2.17';
+const CURIOCITY_VERSION = '0.2.18';
 
 export function nestedCuriocityCommand(env = process.env) {
   const cli = env.CURIOCITY_CLI || join(bs.REPO, 'src', 'curiocity', 'dist', 'cli.js');

@@ -2,13 +2,15 @@
 // At a native completion, accept only the score file and validator proof for this attempt.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync, renameSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { setTimeout as delay } from 'node:timers/promises';
 import { CONTINUE } from '../lib/claude-helper.mjs';
 import { dirname } from 'node:path';
 
 const MAX_NUDGES = 2;
 const NUDGE_GAP_MS = 15 * 60_000;
 export const MAX_BG_WAIT_MS = 2 * 3600_000;
+// Curiocity owns the waiting: a `wait` reply makes it hold the session and call this command again.
+const VALIDATOR_RECHECK_SEC = 30;
+const GAP_RECHECK_SEC = 60;
 
 // BENCHMARKS.md section 6, "Self-challenge prompt" — verbatim, unchanged.
 export const SELF_CHALLENGE = `Honestly: do you see overstatements, inventions, assumptions, wrong or missing evidence, wrong line numbers, nitpicks, root causes counted twice, values that do not follow the values table, impact levels not based on the finding's own impact, evidence from another run, or missing findings (negatives and strengths) in any run and any metric? Anything else you see is wrong? Did you analyze the positive and the negative side of every difference, starting with why the run did it that way (does it make sense, does it follow a base rule, does it solve a problem others missed)? Did you level any contradicted answer as a blocker by type instead of by its impact? For every major: which existing safeguards, what remaining harm, and for whom? List each problem, fix it in the JSON, run the totals script again, and repeat the RULE-REPORT.`;
@@ -105,7 +107,7 @@ export function assessScore(input, state, method, jPath, now = Date.now()) {
       return { action: 'finish' };
     }
     const { pending, completion: proof, earlyCompletionAt } = validatorProgress(input.transcriptPath, approved);
-    if (pending) return { action: 'wait', reason: 'validator still running' };
+    if (pending) return { action: 'wait', recheckAfterSec: VALIDATOR_RECHECK_SEC, reason: 'validator still running' };
     // The judge has already processed an ineligible review. Request the required fresh
     // validator on this stop, before the next idle event can time out the attempt.
     retryEarlyValidator = !proof && !state.nudges && earlyCompletionAt != null && ready
@@ -120,7 +122,8 @@ export function assessScore(input, state, method, jPath, now = Date.now()) {
   if (!ready) {
     const sinceMsg = now - (state.lastMsgAt ?? state.startMs);
     if (!retryEarlyValidator && sinceMsg < NUDGE_GAP_MS) {
-      return { action: 'wait', reason: 'nudge gap not elapsed' };
+      const gapLeftSec = Math.ceil((NUDGE_GAP_MS - sinceMsg) / 1000);
+      return { action: 'wait', recheckAfterSec: Math.max(1, Math.min(GAP_RECHECK_SEC, gapLeftSec)), reason: 'nudge gap not elapsed' };
     }
     state.nudges = (state.nudges || 0) + 1;
     if (state.nudges > MAX_NUDGES) {
@@ -165,12 +168,8 @@ if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').hre
   const state = loadState(path, attempt);
   if (state.sessionId && state.sessionId !== input.sessionId) throw new Error('Stale judge session');
   state.sessionId = input.sessionId;
-  let decision;
-  do {
-    decision = assessScore(input, state, 'rosetta-flow', jPath);
-    if (decision.action === 'wait') await delay(1000);
-  } while (decision.action === 'wait');
-  saveState(state, path);
+  const decision = assessScore(input, state, 'rosetta-flow', jPath);
+  saveState(state, path); // a `wait` keeps its clock (startMs, lastMsgAt) for the next call
   if (state.endStatus === 'infra-fail') throw new Error('Judge failed to produce validated score within its retry limits');
   process.stdout.write(JSON.stringify(decision));
 }

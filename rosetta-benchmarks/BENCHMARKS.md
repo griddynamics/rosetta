@@ -607,7 +607,7 @@ For the automated S-CC-06 run, follow [Automated runs (Curiocity)](#automated-ru
 
 ### Automated runs (Curiocity)
 
-The E2E case `coding-small-task-claude` runs S-CC-06 (Rosetta Flow, Claude Code, small). It requires Node 24, the method’s isolated Claude Code 2.1.305 profile and login, Docker Compose, and the checkpoint-enabled Curiocity 0.2.17 runner from revision `c28cc30a`. The coding trial and its isolated judge use the same runner.
+The E2E case `coding-small-task-claude` runs S-CC-06 (Rosetta Flow, Claude Code, small). It requires Node 24, the method’s isolated Claude Code 2.1.305 profile and login, Docker Compose, and the checkpoint-enabled Curiocity 0.2.18 runner (wait replies) from revision `6e6ce3a4` of branch `curiocity/checkpoint-wait`. The coding trial and its isolated judge use the same runner.
 
 Use a clean checkout of the benchmark branch. The run writes its report, experiment status, judge score, summary and CSV there.
 
