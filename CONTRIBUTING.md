@@ -42,8 +42,6 @@ After 30 days without activity, the automation warns the author and marks the pu
 
 Closing for inactivity is not a judgment on the contribution. The author may reopen the pull request or open a new one rebased on `main` to resume review.
 
-The automation is initially deployed in dry-run mode. Maintainers review its candidate list before enabling comments, labels, or closure.
-
 ## Prompt Changes
 
 Prompt changes have outsized impact and need extra care. A prompt change modifies how AI agents behave across every project that uses Rosetta.

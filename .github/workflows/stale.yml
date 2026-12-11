@@ -38,5 +38,5 @@ jobs:
             the review back up.
           remove-pr-stale-when-updated: true
           delete-branch: false
-          debug-only: true
+          debug-only: false
           operations-per-run: 1000
