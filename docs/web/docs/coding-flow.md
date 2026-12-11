@@ -76,7 +76,7 @@ Rosetta provides instructions. Coding agents act on them. Rosetta itself does no
 
 The workflow has a routing table. For each phase and each request size, it names who runs the phase:
 
-- **Current agent**: the agent that runs the workflow does the phase itself, without a subagent.
+- **Current agent**: the agent that runs the workflow does the phase itself by default, or decides to use a subagent.
 - **A subagent type**: `discoverer`, `architect`, `engineer`, `reviewer`, or `validator`.
 - **User**: a human approval gate.
 - **With phase N**: the same agent does this phase in the same pass as phase N.
@@ -113,7 +113,7 @@ Each subagent type has a model tier:
 You can give options as `key=value` in your request or later in the session. Options take priority over the routing table. The agent records them in `coding-flow-state.md`.
 
 - `size=SMALL|MEDIUM|LARGE`: set the request size.
-- `<phase>=<subagent_type>|{current_agent}`: set who runs a phase.
+- `<phase>=<subagent_type>|{current_agent_or_choice}`: set who runs a phase.
 - `<subagent_type>=<model_tier>|<model>`: set the model tier or model for a subagent type.
 
 Options never remove phases or approval gates. Phases that must run in a subagent (the review phases) stay in a subagent.

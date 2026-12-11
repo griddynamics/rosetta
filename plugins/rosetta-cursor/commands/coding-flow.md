@@ -17,23 +17,23 @@ Validation: Each phase produces verifiable outputs; reviewer catches issues befo
 
 <routing>
 
-Executor or named subagent type of each phase by request size: `subagent_type`, `{current_agent}` (no subagent), `user` (HITL gate), or `—` (does not run); `with N` = same agent, same pass as phase N.
+Executor or named subagent type of each phase by request size: `subagent_type`, `{current_agent_or_choice}` (current agent by default, or a subagent if you decide), `user` (HITL gate), or `—` (does not run); `with N` = same agent, same pass as phase N.
 
 | # | phase | SMALL | MEDIUM | LARGE |
 |---|---|---|---|---|
-| 1 | discovery, only if request is non-specific, unclear, ambiguous, or has gaps | {current_agent} | {current_agent} | discoverer |
-| 2 | design | {current_agent} | {current_agent} | architect |
+| 1 | discovery, only if request is non-specific, unclear, ambiguous, or has gaps | {current_agent_or_choice} | {current_agent_or_choice} | discoverer |
+| 2 | design | {current_agent_or_choice} | {current_agent_or_choice} | architect |
 | 3 | user_review_design | user, with 6 | user, with 6 | user |
-| 4 | tech_plan | {current_agent} | {current_agent} | architect |
+| 4 | tech_plan | {current_agent_or_choice} | {current_agent_or_choice} | architect |
 | 5 | architect_review (MEDIUM), review_plan (LARGE) | — | architect, review only | reviewer |
 | 6 | user_review_plan | user, with 3 | user, with 3 | user |
-| 7 | implementation | {current_agent} | {current_agent} ¹ | engineer |
+| 7 | implementation | {current_agent_or_choice} | {current_agent_or_choice} ¹ | engineer |
 | 8 | review_code | reviewer, with 9 | reviewer, with 9 | reviewer |
 | 9 | impl_validation | with 8 | with 8 | validator |
 | 10 | user_review_impl | user, with 13 | user | user |
-| 11 | tests | {current_agent} | {current_agent} ¹ | engineer |
+| 11 | tests | {current_agent_or_choice} | {current_agent_or_choice} ¹ | engineer |
 | 12 | review_tests | — | reviewer, with 13 | reviewer |
-| 13 | final_validation | {current_agent} | with 12 | validator |
+| 13 | final_validation | {current_agent_or_choice} | with 12 | validator |
 
 ¹ MEDIUM: engineer subagents only for clearly separated contexts (e.g. frontend + backend).
 
@@ -54,7 +54,7 @@ Rules:
 Options (`key=value` style; win over routing; record them in `coding-flow-state.md`):
 
 - `size=SMALL|MEDIUM|LARGE` — override sizing.
-- `<phase>=<subagent_type>|{current_agent}` — who executes a phase.
+- `<phase>=<subagent_type>|{current_agent_or_choice}` — who executes a phase.
 - `<subagent_type>=<model_tier>|<model>` — model tier or model for a subagent type.
 - Options NEVER remove phases or HITL gates.
 

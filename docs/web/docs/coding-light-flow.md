@@ -40,7 +40,7 @@ Both are sized by request: SMALL, MEDIUM, or LARGE. On small and medium tasks, t
 
 ## Routing By Size
 
-The workflow has a routing table. For each phase and each request size, it names who runs the phase: the current agent (the agent that runs the workflow, without a subagent), a subagent type, the user (approval gate), "with phase N" (the same agent in the same pass as phase N), or "—" (the phase does not run).
+The workflow has a routing table. For each phase and each request size, it names who runs the phase: the current agent (the agent that runs the workflow, by default without a subagent; it can decide to use one), a subagent type, the user (approval gate), "with phase N" (the same agent in the same pass as phase N), or "—" (the phase does not run).
 
 | # | Phase | Small | Medium | Large |
 |---|---|---|---|---|
@@ -62,7 +62,7 @@ Model tiers: `architect` is Strategist, `engineer` is Tactician, `reviewer` and 
 You can give options as `key=value` in your request or later in the session. Options take priority over the routing table. The agent records them in `coding-flow-state.md`.
 
 - `size=SMALL|MEDIUM|LARGE`: set the request size.
-- `<phase>=<subagent_type>|{current_agent}`: set who runs a phase.
+- `<phase>=<subagent_type>|{current_agent_or_choice}`: set who runs a phase.
 - `<subagent_type>=<model_tier>|<model>`: set the model tier or model for a subagent type.
 
 Options never remove phases or approval gates. Phases that must run in a subagent (the review phases) stay in a subagent.

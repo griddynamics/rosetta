@@ -16,18 +16,18 @@ Lightweight variant: a single design pass produces discovery, design, specs, and
 
 <routing>
 
-Executor or named subagent type of each phase by request size: `subagent_type`, `{current_agent}` (no subagent), `user` (HITL gate), or `—` (does not run); `with N` = same agent, same pass as phase N.
+Executor or named subagent type of each phase by request size: `subagent_type`, `{current_agent_or_choice}` (current agent by default, or a subagent if you decide), `user` (HITL gate), or `—` (does not run); `with N` = same agent, same pass as phase N.
 
 | # | phase | SMALL | MEDIUM | LARGE |
 |---|---|---|---|---|
-| 1 | solution_design | {current_agent} | {current_agent} | architect |
+| 1 | solution_design | {current_agent_or_choice} | {current_agent_or_choice} | architect |
 | 2 | architect_review (MEDIUM), review_plan (LARGE) | — | architect, review only | reviewer |
 | 3 | user_review_design | user | user | user |
-| 4 | implementation | {current_agent} | {current_agent} ¹ | engineer |
+| 4 | implementation | {current_agent_or_choice} | {current_agent_or_choice} ¹ | engineer |
 | 5 | review_code | reviewer | reviewer | reviewer |
-| 6 | tests | {current_agent} | {current_agent} ¹ | engineer |
+| 6 | tests | {current_agent_or_choice} | {current_agent_or_choice} ¹ | engineer |
 | 7 | review_tests | — | reviewer, with 8 | reviewer |
-| 8 | final_validation | {current_agent} | with 7 | validator |
+| 8 | final_validation | {current_agent_or_choice} | with 7 | validator |
 
 ¹ MEDIUM: engineer subagents only for clearly separated contexts (e.g. frontend + backend).
 
@@ -47,7 +47,7 @@ Rules:
 Options (`key=value` style; win over routing; record them in `coding-flow-state.md`):
 
 - `size=SMALL|MEDIUM|LARGE` — override sizing.
-- `<phase>=<subagent_type>|{current_agent}` — who executes a phase.
+- `<phase>=<subagent_type>|{current_agent_or_choice}` — who executes a phase.
 - `<subagent_type>=<model_tier>|<model>` — model tier or model for a subagent type.
 - Options NEVER remove phases or HITL gates.
 
