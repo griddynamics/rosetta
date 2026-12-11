@@ -7,8 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verificationSchema, summarizeStructuredVerification } from '../lib/verification.mjs';
-import { verificationChecklist } from '../lib/judge.mjs';
+import { summarizeStructuredVerification, verificationChecklist, verificationSchema } from '../lib/judge.mjs';
 import * as H from '../lib/claude-helper.mjs';
 
 const oauthFixture = { CLAUDE_CODE_OAUTH_TOKEN: 'test-token', CLAUDE_CODE_OTHER: 'remove', ANTHROPIC_API_KEY: 'remove' };
