@@ -7,7 +7,7 @@
 // functions, so the real checked-in cases/ files are never touched by this test).
 //
 // Usage: node test/run-build-case-test.mjs
-import * as bs from '../lib/bench-source.mjs';
+import * as bs from '../lib/shell.mjs';
 import { buildPromptMd, buildQnaMd } from '../build-case.mjs';
 
 let failures = 0;

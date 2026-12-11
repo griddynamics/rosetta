@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as bs from '../lib/bench-source.mjs';
+import * as bs from '../lib/shell.mjs';
 import * as J from '../lib/judge.mjs';
 import { taskById } from '../lib/load-task.mjs';
 import * as H from '../lib/claude-helper.mjs';

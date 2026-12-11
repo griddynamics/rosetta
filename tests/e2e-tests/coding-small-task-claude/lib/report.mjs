@@ -154,7 +154,7 @@ export function fillPreflight(reportPath, opts) {
   };
 
   const notQueriedBeforeT0 = 'requires asking the agent in-session and reading its reply; this automated run sends no message before T0, so there is nothing to query yet';
-  const editorStateNA = 'describes a human operator own editor state; this automated run has no operator or editor -- the controller reads section 4 programmatically instead (lib/bench-source.mjs taskTables())';
+  const editorStateNA = 'describes a human operator own editor state; this automated run has no operator or editor -- the task data (hidden questions, extra answers) is read from storage-conditions-task.json instead';
   const modelEffortReason = 'the method config dir settings.json model/effortLevel were missing or literally "auto"';
 
   const checklist = [

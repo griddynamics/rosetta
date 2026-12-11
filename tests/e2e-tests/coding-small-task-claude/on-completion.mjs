@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as bs from './lib/bench-source.mjs';
+import * as bs from './lib/shell.mjs';
 import * as H from './lib/claude-helper.mjs';
 import * as R from './lib/report.mjs';
 import { baseEnv, trialPaths } from './lib/shell.mjs';

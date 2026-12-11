@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSy
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { parsePluginList, parseSessionPlugins } from './isolation.mjs';
-import * as bs from './bench-source.mjs';
+import * as bs from './shell.mjs';
 import * as R from './report.mjs';
 import { joinLines, taskById } from './load-task.mjs';
 import { baseEnv, runScript, trialPaths } from './shell.mjs';

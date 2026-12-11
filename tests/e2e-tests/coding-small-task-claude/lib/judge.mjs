@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import * as bs from './bench-source.mjs';
+import * as bs from './shell.mjs';
 import * as H from './claude-helper.mjs';
 import { REPOS } from './shell.mjs';
 import { getField } from './report.mjs';

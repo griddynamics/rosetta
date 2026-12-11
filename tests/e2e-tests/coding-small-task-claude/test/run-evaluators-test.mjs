@@ -6,8 +6,7 @@ import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, copyFileSy
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SB } from '../lib/bench-source.mjs';
-import { makeTrialPaths } from '../lib/shell.mjs';
+import { SB, makeTrialPaths } from '../lib/shell.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');

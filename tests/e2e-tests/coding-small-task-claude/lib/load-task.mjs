@@ -2,7 +2,7 @@
 // Read from storage-conditions-task.json and validated by field. No Markdown parsing.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CASE_DIR } from './bench-source.mjs';
+import { CASE_DIR } from './shell.mjs';
 
 export const TASK_FILE = join(CASE_DIR, 'storage-conditions-task.json');
 const TASK_VERSION = 1;

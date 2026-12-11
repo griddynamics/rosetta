@@ -9,11 +9,10 @@
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SB } from '../lib/bench-source.mjs';
+import { SB, baseEnv, makeTrialPaths, trialPaths } from '../lib/shell.mjs';
 import { preflightModelEffortOk, preflightFullAccessOk, preflightSandboxOff } from '../setup.mjs';
 import { fillPreflight } from '../lib/report.mjs';
 import { acquireRun, initializeReport, prepareServices } from '../setup.mjs';
-import { baseEnv, makeTrialPaths, trialPaths } from '../lib/shell.mjs';
 
 
 let failures = 0;

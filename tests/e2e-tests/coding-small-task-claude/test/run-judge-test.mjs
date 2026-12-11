@@ -10,8 +10,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as JC from '../judge/on-completion.mjs';
 import { getField, setFields, addNote } from '../lib/report.mjs';
-import { SB } from '../lib/bench-source.mjs';
-import { makeTrialPaths, REPOS } from '../lib/shell.mjs';
+import { SB, makeTrialPaths, REPOS } from '../lib/shell.mjs';
 import * as J from '../lib/judge.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

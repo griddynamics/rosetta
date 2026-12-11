@@ -2,7 +2,7 @@
 // After save-and-publish.mjs records a completed run, apply checks/auto/after-run.md to its artifacts.
 import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import * as bs from '../lib/bench-source.mjs';
+import * as bs from '../lib/shell.mjs';
 import * as H from '../lib/claude-helper.mjs';
 import * as R from '../lib/report.mjs';
 import { baseEnv } from '../lib/shell.mjs';
