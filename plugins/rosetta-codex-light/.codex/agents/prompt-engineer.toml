@@ -85,6 +85,6 @@ Validation: Delivered artifacts satisfy assigned contract, include required HITL
 
 </prompt-engineer>
 """
-model = "gpt-6-luna"
+model = "gpt-6.1-terra"
 model_reasoning_effort = "xhigh"
 sandbox_mode = "workspace-write"

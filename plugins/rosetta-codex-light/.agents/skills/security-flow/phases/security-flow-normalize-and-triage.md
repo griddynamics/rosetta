@@ -27,7 +27,7 @@ Phase 6. Requires separate `executor` and `engineer` invocations.
 
 </normalize>
 
-<triage step="6.2" subagent="engineer" role="Security triager correlating evidence without loss" subagent_required_model="gpt-6-luna-high">
+<triage step="6.2" subagent="engineer" role="Security triager correlating evidence without loss" subagent_required_model="gpt-6.1-terra, gpt-6-luna-high">
 
 1. USE SKILL `subagent-directives`.
 2. USE SKILL `security`.

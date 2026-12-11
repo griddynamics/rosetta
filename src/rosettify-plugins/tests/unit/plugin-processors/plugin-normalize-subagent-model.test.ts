@@ -78,13 +78,13 @@ describe('claudeSubagentModelTokenMapper — exact-token tier (claudeLookup, FR-
     expect(claudeSubagentModelTokenMapper('claude-5-opus-high', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-5');
   });
 
-  it('still drops a non-Claude token: gpt-6.1-sol-high -> null', () => {
-    expect(claudeSubagentModelTokenMapper('gpt-6.1-sol-high', CLAUDE_VOCABULARY.map)).toBeNull();
+  it('still drops a non-Claude token: gpt-6.2-sol-high -> null', () => {
+    expect(claudeSubagentModelTokenMapper('gpt-6.2-sol-high', CLAUDE_VOCABULARY.map)).toBeNull();
   });
 });
 
 describe('pluginNormalizeSubagentRequiredModel — end-to-end with the new vocabulary entries', () => {
-  const content = 'subagent_required_model="gpt-6.1-sol-high, claude-5-opus-high, grok-4.7-high, gemini-3.8-flash-high"';
+  const content = 'subagent_required_model="gpt-6.2-sol-high, claude-5-opus-high, grok-4.7-high, gemini-3.8-flash-high"';
 
   it('Claude vocabulary: only the Claude token survives, resolved through the exact-token tier', () => {
     expect(normalize(content, CLAUDE_VOCABULARY, claudeSubagentModelTokenMapper)).toBe(
@@ -94,14 +94,14 @@ describe('pluginNormalizeSubagentRequiredModel — end-to-end with the new vocab
 
   it('Cursor vocabulary: every token the merged map contains survives, in source order, de-duplicated', () => {
     expect(normalize(content, CURSOR_VOCABULARY, cursorSubagentModelTokenMapper)).toBe(
-      'subagent_required_model="gpt-6.1-sol, claude-opus-5-5, grok-4.7, gemini-3.8-flash"',
+      'subagent_required_model="gpt-6.2-sol, claude-opus-5-5, grok-4.7, gemini-3.8-flash"',
     );
   });
 });
 
 describe('pluginNormalizeSubagentRequiredModel — gemini-4-argon beside gemini-3.8-flash (architect list shape)', () => {
   const content =
-    'subagent_required_model="claude-opus-5-5, gpt-6.1-sol-high, gemini-4-argon-high, gemini-3.8-flash-high"';
+    'subagent_required_model="claude-opus-5-5, gpt-6.2-sol-high, gemini-4-argon-high, gemini-3.8-flash-high"';
 
   it('Claude vocabulary: Argon is not claude-compatible, only the opus token survives', () => {
     expect(normalize(content, CLAUDE_VOCABULARY, claudeSubagentModelTokenMapper)).toBe(
@@ -111,13 +111,13 @@ describe('pluginNormalizeSubagentRequiredModel — gemini-4-argon beside gemini-
 
   it('Cursor vocabulary: Argon survives as gemini-4-argon, before gemini-3.8-flash, in source order', () => {
     expect(normalize(content, CURSOR_VOCABULARY, cursorSubagentModelTokenMapper)).toBe(
-      'subagent_required_model="claude-opus-5-5, gpt-6.1-sol, gemini-4-argon, gemini-3.8-flash"',
+      'subagent_required_model="claude-opus-5-5, gpt-6.2-sol, gemini-4-argon, gemini-3.8-flash"',
     );
   });
 
   it('Copilot vocabulary: Argon survives as the Copilot display name Gemini 4 Argon', () => {
     expect(normalize(content, COPILOT_VOCABULARY, copilotSubagentModelTokenMapper)).toBe(
-      'subagent_required_model="Claude Opus 5.5, GPT-6.1 Sol, Gemini 4 Argon, Gemini 3.8 Flash"',
+      'subagent_required_model="Claude Opus 5.5, GPT-6.2 Sol, Gemini 4 Argon, Gemini 3.8 Flash"',
     );
   });
 });
@@ -156,38 +156,38 @@ describe('pluginNormalizeSubagentRequiredModel — Claude mapper, real fixtures'
 });
 
 // The expected values below changed because every legacy Claude/GPT/Gemini/Grok token these fixtures
-// carry upgrades forward to its Claude 5.5 / GPT-6.1 Sol / GPT-6 Luna / Gemini 4 Argon (Pro tier) or
+// carry upgrades forward to its Claude 5.5 / GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna / Gemini 4 Argon (Pro tier) or
 // Gemini 3.8 Flash (every other Gemini) / Grok 4.7 successor (same idiom as the existing grok-4.5 upgrade). Two consequences follow purely from that
 // value change, not from any change to the filtering/dedup rule itself: (1) a legacy token and a
 // same-tier current token appearing in the same fixture can map to the SAME value and collapse under
-// the existing first-occurrence dedup (the old terra tier and the luna tier now share gpt-6-luna);
+// the existing first-occurrence dedup (every terra-tier token now maps to gpt-6.1-terra);
 // (2) tokens the maps could already name keep surviving, just with a newer mapped value.
 describe('pluginNormalizeSubagentRequiredModel — Cursor mapper, real fixtures', () => {
   it('A: filters to tokens present in the merged Cursor map, source order preserved, upgraded tokens de-duplicated', () => {
-    // gpt-5.5-high and the fixture's own gpt-5.6-sol both now map to 'gpt-6.1-sol', so they collapse
+    // gpt-5.5-high and the fixture's own gpt-5.6-sol both now map to 'gpt-6.2-sol', so they collapse
     // to one survivor, keeping the first occurrence. gemini-3.1-pro-high (effort-qualified Pro token, a
     // key since the Argon change; it was unmapped and dropped before) resolves to 'gemini-4-argon'.
     expect(
       normalize(`subagent_required_model="${FIXTURE_A}"`, CURSOR_VOCABULARY, cursorSubagentModelTokenMapper),
-    ).toBe('subagent_required_model="claude-opus-5-5, gpt-6.1-sol, gemini-4-argon"');
+    ).toBe('subagent_required_model="claude-opus-5-5, gpt-6.2-sol, gemini-4-argon"');
   });
 
   it('D: same filtering with the gpt- token appearing FIRST in source order (not IDE priority order), upgraded tokens de-duplicated', () => {
-    // gpt-5.4-medium and the fixture's own gpt-5.6-terra both now map to 'gpt-6-luna', so they
+    // gpt-5.4-medium and the fixture's own gpt-5.6-terra both now map to 'gpt-6.1-terra', so they
     // collapse to one survivor, keeping the first (source-order) occurrence.
     expect(
       normalize(`subagent_required_model="${FIXTURE_D}"`, CURSOR_VOCABULARY, cursorSubagentModelTokenMapper),
-    ).toBe('subagent_required_model="gpt-6-luna, gemini-4-argon, claude-sonnet-5-5, grok-4.7"');
+    ).toBe('subagent_required_model="gpt-6.1-terra, gemini-4-argon, claude-sonnet-5-5, grok-4.7"');
   });
 });
 
 describe('pluginNormalizeSubagentRequiredModel — Copilot mapper, real fixtures', () => {
   it('C: filters to tokens present in the merged Copilot map, mapped to IDE-native display names, upgraded tokens de-duplicated', () => {
-    // gpt-5.4-medium and the fixture's own gpt-5.6-terra both now map to 'GPT-6 Luna', so they
+    // gpt-5.4-medium and the fixture's own gpt-5.6-terra both now map to 'GPT-6.1 Terra', so they
     // collapse to one survivor, keeping the first (source-order) occurrence.
     expect(
       normalize(`subagent_required_model="${FIXTURE_C}"`, COPILOT_VOCABULARY, copilotSubagentModelTokenMapper),
-    ).toBe('subagent_required_model="Claude Sonnet 5.5, GPT-6 Luna, Gemini 4 Argon"');
+    ).toBe('subagent_required_model="Claude Sonnet 5.5, GPT-6.1 Terra, Gemini 4 Argon"');
   });
 
   it('C: grok is still absent from the Copilot list — no Copilot identifier for it is established here', () => {
@@ -220,18 +220,34 @@ describe('pluginNormalizeSubagentRequiredModel — legacy token upgrade', () => 
 });
 
 describe('pluginNormalizeSubagentRequiredModel — Codex mapper, real fixtures (effort retained, whole token)', () => {
-  it('A: superseded gpt- token upgrades forward whole, with its reasoning-effort suffix intact (gpt-5.5-high -> gpt-6.1-sol-high); the bare gpt-5.6-sol upgrades to bare gpt-6.1-sol', () => {
+  it('A: superseded gpt- token upgrades forward whole, with its reasoning-effort suffix intact (gpt-5.5-high -> gpt-6.2-sol-high); the bare gpt-5.6-sol upgrades to bare gpt-6.2-sol', () => {
     // CODEX_VOCABULARY carries an upgrade entry for gpt-5.5-high; the whole-token Codex mapper
     // never effort-splits, so the mapped value's own "-high" suffix comes along as part of the value.
     expect(
       normalize(`subagent_required_model="${FIXTURE_A}"`, CODEX_VOCABULARY, codexSubagentModelTokenMapper),
-    ).toBe('subagent_required_model="gpt-6.1-sol-high, gpt-6.1-sol"');
+    ).toBe('subagent_required_model="gpt-6.2-sol-high, gpt-6.2-sol"');
   });
 
-  it('B: same whole-token upgrade behavior, source order preserved (terra tier: gpt-5.4-medium -> gpt-6-luna-high, effort raised one step; bare gpt-5.6-terra -> gpt-6-luna)', () => {
+  it('B: same whole-token upgrade behavior, source order preserved (terra tier: gpt-5.4-medium -> gpt-6.1-terra-medium, effort kept; bare gpt-5.6-terra -> gpt-6.1-terra)', () => {
     expect(
       normalize(`subagent_required_model="${FIXTURE_B}"`, CODEX_VOCABULARY, codexSubagentModelTokenMapper),
-    ).toBe('subagent_required_model="gpt-6-luna-high, gpt-6-luna"');
+    ).toBe('subagent_required_model="gpt-6.1-terra-medium, gpt-6.1-terra"');
+  });
+
+  it('current gpt-6.1-terra survives on Codex (pass-through), Cursor and Copilot (mapped); dropped on Claude', () => {
+    const list = 'subagent_required_model="claude-sonnet-5-5-medium, gpt-6.1-terra-medium, gpt-6-luna-xhigh"';
+    expect(normalize(list, CODEX_VOCABULARY, codexSubagentModelTokenMapper)).toBe(
+      'subagent_required_model="gpt-6.1-terra-medium, gpt-6-luna-xhigh"',
+    );
+    expect(normalize(list, CURSOR_VOCABULARY, cursorSubagentModelTokenMapper)).toBe(
+      'subagent_required_model="claude-sonnet-5-5, gpt-6.1-terra, gpt-6-luna"',
+    );
+    expect(normalize(list, COPILOT_VOCABULARY, copilotSubagentModelTokenMapper)).toBe(
+      'subagent_required_model="Claude Sonnet 5.5, GPT-6.1 Terra, GPT-6 Luna"',
+    );
+    expect(normalize(list, CLAUDE_VOCABULARY, claudeSubagentModelTokenMapper)).toBe(
+      'subagent_required_model="claude-sonnet-5-5"',
+    );
   });
 });
 

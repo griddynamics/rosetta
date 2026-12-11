@@ -2,7 +2,7 @@
 name: requirements-engineer
 description: "Author, refine, and finalize requirements and specifications with traceability. Full subagent."
 mode: subagent
-model: gpt-6-luna
+model: gpt-6.1-terra
 effort: xhigh
 color: pink
 readonly: false

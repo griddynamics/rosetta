@@ -2,7 +2,7 @@
 name: validator
 description: "Validate that implementation matches intent via execution and evidence. Full subagent."
 mode: subagent
-model: gpt-6-luna
+model: gpt-6.1-terra
 effort: medium
 color: red
 readonly: false

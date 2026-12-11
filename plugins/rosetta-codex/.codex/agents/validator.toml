@@ -49,6 +49,5 @@ Execute real validation tasks locally — git changes, specs, builds, tests, MCP
 
 </validator>
 """
-model = "gpt-6-luna"
-model_reasoning_effort = "high"
+model = "gpt-6.1-terra"
 sandbox_mode = "workspace-write"

@@ -17,9 +17,10 @@ Rosetta structures that work through a design, specs, a plan, review gates, vali
 It runs 13 phases: discovery (only when the request is unclear), design, plan, implementation, tests, and the reviews and validations between them.
 It produces architecture notes and a plan package first, then code, review findings, validation findings, tests, and final validation evidence.
 You must explicitly approve the design, the plan, and the implementation.
-The workflow applies at all request sizes. What changes by size is phase scaling, not whether the workflow should be used.
-Medium and large tasks add separate reviewer and validator work where the source marks those phases as `MEDIUM,LARGE`.
-For small tasks, the source merges two pairs of checkpoints: design review (phase 3) with plan review (phase 6), and implementation review (phase 10) with final validation (phase 13). Approval stays explicit; the source does not define the combined checkpoints in more detail, so this page does not either.
+The workflow applies at all request sizes. What changes by size is who runs each phase, not whether the workflow should be used.
+On small and medium tasks, the agent that runs the workflow does discovery, design, specs, plan, implementation, and tests itself. Subagents do the reviews. On large tasks, an architect designs, engineers implement, and a validator validates.
+On small and medium tasks, design approval (phase 3) and plan approval (phase 6) are one checkpoint. On small tasks, implementation approval (phase 10) is combined with final validation (phase 13). Approval stays explicit.
+You can override size, the executor of a phase, or the model tier of a subagent with [options](#options).
 
 ## When To Use This Workflow
 
@@ -67,27 +68,81 @@ For small tasks, the source merges two pairs of checkpoints: design review (phas
 
 Rosetta changes the user experience before any code is touched. The coding agent must load Rosetta bootstrap rules, then read project context files, then load the coding workflow. That means the session starts with context loading, classification, and planning instead of immediate edits.
 
-Rosetta also forces explicit approvals and role separation. The workflow stays active for all request sizes, but design, planning, implementation, review, and validation run through separate specialized subagents (medium and large tasks use more of them), so the same agent is not trusted to invent, implement, and approve in one pass. Questions are supposed to appear early when requirements, scope, or constraints are unclear.
+Rosetta also forces explicit approvals and role separation. The workflow stays active for all request sizes. Reviews always run in separate subagents, so the agent that writes the code does not also approve it. On large tasks, design, implementation, and validation also run in separate specialized subagents. Questions are supposed to appear early when requirements, scope, or constraints are unclear.
 
 Rosetta provides instructions. Coding agents act on them. Rosetta itself does not see user requests, code, or project data.
+
+## Routing By Size
+
+The workflow has a routing table. For each phase and each request size, it names who runs the phase:
+
+- **Current agent**: the agent that runs the workflow does the phase itself, without a subagent.
+- **A subagent type**: `discoverer`, `architect`, `engineer`, `reviewer`, or `validator`.
+- **User**: a human approval gate.
+- **With phase N**: the same agent does this phase in the same pass as phase N.
+- **—**: the phase does not run.
+
+| # | Phase | Small | Medium | Large |
+|---|---|---|---|---|
+| 1 | Discovery (only if the request is unclear) | Current agent | Current agent | `discoverer` |
+| 2 | Design | Current agent | Current agent | `architect` |
+| 3 | User review design | User, with 6 | User, with 6 | User |
+| 4 | Tech plan | Current agent | Current agent | `architect` |
+| 5 | Architect review (medium) / Review plan (large) | — | `architect`, review only | `reviewer` |
+| 6 | User review plan | User, with 3 | User, with 3 | User |
+| 7 | Implementation | Current agent | Current agent ¹ | `engineer` |
+| 8 | Review code | `reviewer`, with 9 | `reviewer`, with 9 | `reviewer` |
+| 9 | Implementation validation | With 8 | With 8 | `validator` |
+| 10 | User review implementation | User, with 13 | User | User |
+| 11 | Tests | Current agent | Current agent ¹ | `engineer` |
+| 12 | Review tests | — | `reviewer`, with 13 | `reviewer` |
+| 13 | Final validation | Current agent | With 12 | `validator` |
+
+¹ On medium tasks, the agent can use `engineer` subagents only for clearly separated contexts, for example frontend and backend.
+
+Each subagent type has a model tier:
+
+| Subagent type | Model tier |
+|---|---|
+| `discoverer` | Implementer |
+| `architect` | Strategist |
+| `engineer`, `reviewer`, `validator` | Tactician |
+
+## Options
+
+You can give options as `key=value` in your request or later in the session. Options take priority over the routing table. The agent records them in `coding-flow-state.md`.
+
+- `size=SMALL|MEDIUM|LARGE`: set the request size.
+- `<phase>=<subagent_type>|{current_agent}`: set who runs a phase.
+- `<subagent_type>=<model_tier>|<model>`: set the model tier or model for a subagent type.
+
+Options never remove phases or approval gates. Phases that must run in a subagent (the review phases) stay in a subagent.
+
+```text
+/coding-flow Add CSV export to the reports page. size=MEDIUM implementation=engineer
+```
+
+```text
+/coding-flow Refactor the order service. engineer=Strategist
+```
 
 ## Workflow At A Glance
 
 | Phase | Size scaling from source | What you provide | What agents do | Artifacts | Review gate |
 |---|---|---|---|---|---|
-| 1. Discovery | Only if the request is non-specific, unclear, or ambiguous; small stays inline with the orchestrating agent | Request, project context, existing constraints | Gather affected areas, dependencies, constraints, requirements | `discovery-notes.md`; state update | None |
-| 2. Design | `ALL` | Request, project context | Find affected code, design 3 high-level options with pros and cons, pick one | `architecture-notes.md`; state update | None |
-| 3. User review design | `ALL`; small combines this checkpoint with phase 6 | Architecture notes | Present the chosen solution first, then alternatives, and collect approval or revision feedback | Approved design or revised draft | User approval required |
-| 4. Tech plan | `ALL`; small may keep output in chat instead of files | Request, discovery and architecture notes, architecture context | Write specs and execution plan | `<FEATURE>-SPECS.md`, `<FEATURE>-PLAN.md` for medium and large tasks; small tasks get this in chat; state update | None |
-| 5. Review plan | `MEDIUM,LARGE` | Specs, plan, request, discovery notes | Inspect plan and spec quality against intent | Review findings and recommendations; state update | Reviewer for medium and large tasks |
-| 6. User review plan | `ALL` | Specs, plan, review findings | Present the plan package and collect approval or revision feedback | Approved plan or revised draft | User approval required |
-| 7. Implementation | `ALL` | Approved specs and plan | Implement approved scope, make build pass, update affected docs briefly | Code changes, passing build, brief doc updates, state update | None |
-| 8. Review code | `ALL`; small also runs the change locally after review | Diff, specs, plan | Inspect implementation and required doc updates | Review findings and recommendations; state update | Reviewer |
-| 9. Implementation validation | `MEDIUM,LARGE`; small uses a lighter inline check | Diff, specs, plan, review findings | Verify spec coverage and gaps, fact-check, run locally | Validation findings; state update | Validator for medium and large tasks |
-| 10. User review implementation | `ALL`; small combines this checkpoint with phase 13 | Implementation summary, review findings, validation findings | Present implementation package and collect approval or revision feedback | Approved implementation or revision request | User approval required |
-| 11. Tests | `ALL` | Approved implementation, specs | Write and run isolated, idempotent tests | Passing tests with coverage evidence; state update | None |
-| 12. Review tests | `MEDIUM,LARGE` | Tests, specs, implementation | Inspect scenario coverage, edge cases, and mocking correctness | Review findings and recommendations; state update | Reviewer for medium and large tasks |
-| 13. Final validation | `MEDIUM,LARGE`; small confirms build and tests passed | Full delivery set | Perform final by-dependency verification, manual QA, and cleanup checks | Final validation report; state update | Validator for medium and large tasks |
+| 1. Discovery | Only if the request is non-specific, unclear, or ambiguous; small and medium: current agent; large: `discoverer` | Request, project context, existing constraints | Gather affected areas, dependencies, constraints, requirements | `discovery-notes.md`; state update | None |
+| 2. Design | All; small and medium: current agent; large: `architect` | Request, project context | Find affected code, design 3 high-level options with pros and cons, pick one | `architecture-notes.md`; state update | None |
+| 3. User review design | All; small and medium combine this checkpoint with phase 6 | Architecture notes | Present the chosen solution first, then alternatives, and collect approval or revision feedback | Approved design or revised draft | User approval required |
+| 4. Tech plan | All; small and medium: current agent; large: `architect`; small keeps output in chat instead of files | Request, discovery and architecture notes, architecture context | Write specs and execution plan | `<FEATURE>-SPECS.md`, `<FEATURE>-PLAN.md` for medium and large tasks; small tasks get this in chat; state update | None |
+| 5. Architect review / Review plan | Medium: `architect`, review only; large: `reviewer`; small: does not run | Architecture notes, specs, plan, request, discovery notes | Inspect design, specs, and plan against intent | Review findings and recommendations; state update | Architect (medium) or reviewer (large) |
+| 6. User review plan | All; small and medium combine this checkpoint with phase 3 | Specs, plan, review findings | Present the plan package and collect approval or revision feedback | Approved plan or revised draft | User approval required |
+| 7. Implementation | All; small and medium: current agent; large: `engineer` | Approved specs and plan | Implement approved scope, make build pass, update affected docs briefly | Code changes, passing build, brief doc updates, state update | None |
+| 8. Review code | All; `reviewer`; small and medium also do phase 9 in the same pass | Diff, specs, plan | Inspect implementation and required doc updates | Review findings and recommendations; state update | Reviewer |
+| 9. Implementation validation | All; large: `validator`; small and medium: the phase 8 reviewer | Diff, specs, plan, review findings | Verify spec coverage and gaps, fact-check, run locally | Validation findings; state update | Validator (large) or reviewer (small, medium) |
+| 10. User review implementation | All; small combines this checkpoint with phase 13 | Implementation summary, review findings, validation findings | Present implementation package and collect approval or revision feedback | Approved implementation or revision request | User approval required |
+| 11. Tests | All; small and medium: current agent; large: `engineer` | Approved implementation, specs | Write and run isolated, idempotent tests | Passing tests with coverage evidence; state update | None |
+| 12. Review tests | Medium: `reviewer`, also does phase 13 in the same pass; large: `reviewer`; small: does not run | Tests, specs, implementation | Inspect scenario coverage, edge cases, and mocking correctness | Review findings and recommendations; state update | Reviewer for medium and large tasks |
+| 13. Final validation | All; large: `validator`; medium: the phase 12 reviewer; small: current agent confirms build and tests pass | Full delivery set | Perform final by-dependency verification, manual QA, and cleanup checks | Final validation report; state update | Validator (large) or reviewer (medium) |
 
 ## Best Practices
 
@@ -101,7 +156,7 @@ Rosetta provides instructions. Coding agents act on them. Rosetta itself does no
 
 - **If AI gets stuck.** Monitor AI if it tries to solve the same problem but gets stuck, going in loops, or diverges. You should provide inputs on how to exactly solve it or ways to tackle the problem. You can also ask AI to spawn a smarter, focused subagent to solve that problem only by filling in this template:
 
-  `Spawn subagent using <Claude Opus 5.5 | GPT-6.1-sol> with high reasoning model to figure out the <problem/issue/task/bug> itself. Do not provide your thinking, only provide context, the problem definition, expected behavior and allowed tradeoffs/alternatives (the ultimate end goal), do not limit its decisions or reasoning.`
+  `Spawn subagent using <Claude Opus 5.5 | GPT-6.2-sol> with high reasoning model to figure out the <problem/issue/task/bug> itself. Do not provide your thinking, only provide context, the problem definition, expected behavior and allowed tradeoffs/alternatives (the ultimate end goal), do not limit its decisions or reasoning.`
 
 ## Compaction
 
@@ -131,28 +186,30 @@ flowchart TD
 
   A["1 Discovery
 only if request is unclear
-small: inline"] --> B["2 Design
-architect, 3 options"]
+large: discoverer"] --> B["2 Design
+3 options
+large: architect"]
   B --> C[3 User review design]
   C -->|Approved| D["4 Tech plan
-all sizes"]
+large: architect"]
   C -->|Revise| B
-  D --> E["5 Review plan
-medium/large"]
+  D --> E["5 Architect review / Review plan
+medium: architect, large: reviewer"]
   E --> F[6 User review plan]
   F -->|Approved| G[7 Implementation]
   F -->|Revise| D
   G --> H[8 Review code]
   H --> I["9 Implementation validation
-medium/large
-small: inline check"]
+large: validator
+small/medium: with 8"]
   I --> J[10 User review implementation]
   J -->|Approved| K[11 Tests]
   J -->|Revise| G
   K --> L["12 Review tests
 medium/large"]
   L --> M["13 Final validation
-medium/large
+large: validator
+medium: with 12
 small: build and tests confirmed"]
 
 ```
@@ -169,6 +226,7 @@ sequenceDiagram
 
   R->>O: Load bootstrap and coding-flow instructions
   O->>O: Read CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md
+  Note over O,S: Small and medium: the coding agent does discovery, design, plan, implementation, and tests itself. Large: subagents do them.
   O->>S: Run discovery if the request is unclear
   S-->>A: discovery-notes.md
   O->>S: Design options and pick a solution
@@ -177,11 +235,11 @@ sequenceDiagram
   U-->>O: Approve or request revision
   O->>S: Create specs and plan
   S-->>A: Specs and plan artifacts
-  O->>S: Review plan for medium and large tasks
+  O->>S: Review design, specs, and plan (medium: architect, large: reviewer)
   S-->>A: Review findings
   O-->>U: Present plan package for approval
   U-->>O: Approve or request revision
-  Note over O,U: For small tasks, design and plan approval are one checkpoint.
+  Note over O,U: For small and medium tasks, design and plan approval are one checkpoint.
   O->>S: Implement approved scope
   S-->>A: Code changes and passing build
   O->>S: Review and validate implementation
@@ -205,7 +263,7 @@ Ground an unclear request in the real repository before design.
 The request itself plus any constraints or source requirements the agent must not miss.
 
 **Agent actions**  
-Runs only when the request is non-specific, unclear, ambiguous, or has gaps. A `discoverer` subagent gathers project context, affected areas, dependencies, constraints, and requirements from the request, `CONTEXT.md`, `ARCHITECTURE.md`, and `IMPLEMENTATION.md`, and checks for existing libraries or similar solved problems. Small tasks keep this inline with the orchestrating agent. Discovery does not stop until the request is fully clear.
+Runs only when the request is non-specific, unclear, ambiguous, or has gaps. On large tasks, a `discoverer` subagent gathers project context, affected areas, dependencies, constraints, and requirements from the request, `CONTEXT.md`, `ARCHITECTURE.md`, and `IMPLEMENTATION.md`, and checks for existing libraries or similar solved problems. On small and medium tasks, the current agent does this itself. Discovery does not stop until the request is fully clear.
 
 **Produced artifacts**  
 `discovery-notes.md` in the feature plan folder. The workflow also updates `coding-flow-state.md`.
@@ -219,10 +277,10 @@ No user gate here, but bad discovery leaks into every later phase. Watch for mis
 Choose the architecture before writing specs.
 
 **Required user input**  
-The request and project context. Answer design questions if the architect asks.
+The request and project context. Answer design questions if the agent asks.
 
 **Agent actions**  
-An `architect` subagent finds the affected and related code, designs 3 high-level solutions with pros and cons, and picks the best one. It uses the `reasoning` skill.
+The agent finds the affected and related code, designs 3 high-level solutions with pros and cons, and picks the best one. It uses the `reasoning` skill. On large tasks, an `architect` subagent does this phase. On small and medium tasks, the current agent does it.
 
 **Produced artifacts**  
 A concise `architecture-notes.md` in the feature plan folder. The workflow also updates `coding-flow-state.md`.
@@ -247,7 +305,7 @@ Approved design or a revised draft after feedback.
 **Review and approval expectations**  
 This is the first mandatory HITL gate on all task sizes. The workflow requires approval text such as `Yes, I reviewed the design` or `Approve, the design was reviewed`. Anything else counts as feedback.
 
-For small tasks, the source combines this checkpoint with phase 6 into a single checkpoint. Treat that as one explicit approval, not as permission to skip approval.
+For small and medium tasks, this checkpoint and phase 6 are one checkpoint. Treat that as one explicit approval, not as permission to skip approval.
 
 ### 4. Tech plan
 
@@ -258,7 +316,7 @@ Turn the approved design into an explicit target state and an execution path.
 The request, discovery and architecture notes, and architecture constraints that define what is allowed.
 
 **Agent actions**  
-An `architect` subagent uses the `tech-specs` and `planning` skills together. The specs own what must be built. The plan owns how the work will be executed. Medium and large tasks also use the `reasoning` skill.
+The agent uses the `tech-specs` and `planning` skills together. On large tasks, an `architect` subagent does this phase. On small and medium tasks, the current agent does it. The specs own what must be built. The plan owns how the work will be executed. Medium and large tasks also use the `reasoning` skill.
 
 **Produced artifacts**  
 `<FEATURE>-SPECS.md` and `<FEATURE>-PLAN.md` in `plans/<FEATURE>/` for medium and large tasks. For small tasks, the result stays in chat instead of files. The workflow also updates `coding-flow-state.md`.
@@ -266,22 +324,22 @@ An `architect` subagent uses the `tech-specs` and `planning` skills together. Th
 **Review and approval expectations**  
 No user approval yet, but this phase defines the package you will approve in phase 6. If the spec does not state boundaries, acceptance logic, and constraints clearly, do not approve it.
 
-### 5. Review plan
+### 5. Architect review / Review plan
 
 **Goal**  
-Catch weak specs or plan drift before implementation starts.
+Catch weak design, specs, or plan drift before implementation starts.
 
 **Required user input**  
 None beyond the existing request and artifacts.
 
 **Agent actions**  
-For medium and large tasks, a `reviewer` subagent checks the specs and plan against the request and discovery notes.
+On medium tasks, an `architect` subagent reviews `architecture-notes.md`, the specs, and the plan together against the request and discovery notes. It only reviews; it does not edit or write these artifacts. It reports gaps between them, such as a design decision missing from the specs or a spec item missing from the plan. On large tasks, a `reviewer` subagent checks the specs and plan against the request and discovery notes. On small tasks, this phase does not run.
 
 **Produced artifacts**  
 Review findings and recommendations. The workflow also updates `coding-flow-state.md`.
 
 **Review and approval expectations**  
-This is a reviewer gate, not a user gate. You should expect findings that call out missing constraints, unclear sequencing, or scope drift before the package reaches you.
+This is a reviewer gate, not a user gate. It always runs in a subagent. You should expect findings that call out missing constraints, unclear sequencing, or scope drift before the package reaches you.
 
 ### 6. User review plan
 
@@ -298,7 +356,7 @@ The coding agent presents the specs, plan, and any review findings. It must not 
 Approved plan or a revised draft after feedback.
 
 **Review and approval expectations**  
-This is the second mandatory HITL gate. The workflow requires approval text such as `Yes, I reviewed the plan` or `Approve, the plan and specs were reviewed`. For small tasks, this checkpoint also covers the design from phase 3.
+This is the second mandatory HITL gate. The workflow requires approval text such as `Yes, I reviewed the plan` or `Approve, the plan and specs were reviewed`. For small and medium tasks, this checkpoint also covers the design from phase 3.
 
 ### 7. Implementation
 
@@ -309,7 +367,7 @@ Execute the approved scope without drifting.
 Approved specs and plan.
 
 **Agent actions**  
-An `engineer` subagent implements the plan. Build must succeed in this phase. Tests are excluded here. The workflow says the agent must update relevant documentation briefly when the change affects those docs. Independent tasks with no shared files may run on parallel `engineer` subagents.
+The agent implements the plan. Build must succeed in this phase. Tests are excluded here. The workflow says the agent must update relevant documentation briefly when the change affects those docs. On large tasks, `engineer` subagents implement, and independent tasks with no shared files may run in parallel. On small tasks, the current agent implements. On medium tasks, the current agent implements and can use `engineer` subagents only for clearly separated contexts, for example frontend and backend.
 
 **Produced artifacts**  
 Working code, successful build, brief updates to relevant documentation, and an update to `coding-flow-state.md`.
@@ -326,7 +384,7 @@ Inspect implementation against the approved plan before it reaches you.
 None beyond the approved artifacts.
 
 **Agent actions**  
-A `reviewer` subagent checks the implementation diff against the approved specs and plan. The workflow also tells the reviewer to check whether documentation updates are present, brief, and aligned with each file's purpose. For small tasks, once review finds no major issues, the change is also run locally to confirm it works.
+A `reviewer` subagent checks the implementation diff against the approved specs and plan. The workflow also tells the reviewer to check whether documentation updates are present, brief, and aligned with each file's purpose. On small and medium tasks, the same reviewer also does phase 9 in the same pass.
 
 **Produced artifacts**  
 Review findings and recommendations. The workflow also updates `coding-flow-state.md`.
@@ -343,18 +401,18 @@ Verify that the implementation really covers the approved spec and works.
 None beyond the approved artifacts and current diff.
 
 **Agent actions**  
-For medium and large tasks, a `validator` subagent checks git changes, spec coverage, gaps, and performs search and MCP fact-checking, then runs the change locally if there are no major issues. Small tasks use a lighter inline check by the orchestrating agent.
+The agent checks git changes, spec coverage, gaps, and performs search and MCP fact-checking, then runs the change locally if there are no major issues. On large tasks, a `validator` subagent does this. On small and medium tasks, the phase 8 reviewer does it in the same pass as the code review.
 
 **Produced artifacts**  
 Validation findings and an update to `coding-flow-state.md`.
 
 **Review and approval expectations**  
-This is a validator gate. Watch for uncovered spec items, implementation gaps, or claims that have no supporting evidence.
+This is a validation gate. Watch for uncovered spec items, implementation gaps, or claims that have no supporting evidence.
 
 ### 10. User review implementation
 
 **Goal**  
-Approve the implementation before tests continue (medium and large tasks).
+Approve the implementation before tests continue.
 
 **Required user input**  
 An explicit approval or revision decision on the implementation package.
@@ -366,7 +424,7 @@ The coding agent presents the implementation, review findings, and validation fi
 Approved implementation or a revision request.
 
 **Review and approval expectations**  
-This is the third mandatory HITL gate. The workflow requires approval text such as `Yes, I approve the implementation`. For small tasks, the source combines this checkpoint with phase 13 final validation; the source does not define the combined flow in more detail.
+This is the third mandatory HITL gate. The workflow requires approval text such as `Yes, I approve the implementation`. For small tasks, this checkpoint is combined with phase 13 final validation; the source does not define the combined flow in more detail.
 
 ### 11. Tests
 
@@ -377,7 +435,7 @@ Add execution evidence after implementation is approved.
 Approved implementation and the specs that define expected behavior.
 
 **Agent actions**  
-An `engineer` subagent writes and runs tests. The workflow requires them to be isolated, idempotent, and passing.
+The agent writes and runs tests. The workflow requires them to be isolated, idempotent, and passing. On large tasks, an `engineer` subagent does this. On small and medium tasks, the current agent does it (medium can use `engineer` subagents only for clearly separated contexts).
 
 **Produced artifacts**  
 Passing tests with coverage evidence and an update to `coding-flow-state.md`.
@@ -394,7 +452,7 @@ Check that the tests prove the approved behavior.
 None beyond the approved artifacts.
 
 **Agent actions**  
-For medium and large tasks, a `reviewer` subagent checks coverage, scenarios, edge cases, and mocking correctness against the specs.
+For medium and large tasks, a `reviewer` subagent checks coverage, scenarios, edge cases, and mocking correctness against the specs. On medium tasks, the same reviewer also does phase 13 in the same pass. On small tasks, this phase does not run.
 
 **Produced artifacts**  
 Review findings and recommendations. The workflow also updates `coding-flow-state.md`.
@@ -411,20 +469,20 @@ Do the last systematic check before the workflow closes.
 None beyond the full delivery set.
 
 **Agent actions**  
-For medium and large tasks, a `validator` subagent performs by-dependency validation across relevant surfaces such as databases, APIs, web, or mobile, checks logs and cleanup, and does its own manual QA pass. Small tasks use a lighter final confirmation that build and tests passed.
+On large tasks, a `validator` subagent performs by-dependency validation across relevant surfaces such as databases, APIs, web, or mobile, checks logs and cleanup, and does its own manual QA pass. On medium tasks, the phase 12 reviewer does this in the same pass. On small tasks, the current agent confirms that build and tests pass.
 
 **Produced artifacts**  
 Final validation report and an update to `coding-flow-state.md`.
 
 **Review and approval expectations**  
-This is the last validator gate. If the report does not match the real dependency surface of the change, the workflow is not done.
+This is the last validation gate. If the report does not match the real dependency surface of the change, the workflow is not done.
 
 ## How To Review Results
 
 - Review the design before approving phase 3: `architecture-notes.md`, the chosen solution, and the alternatives it was compared against.
 - Review the plan package before approving phase 6: `<FEATURE>-SPECS.md`, `<FEATURE>-PLAN.md`, and review findings when phase 5 exists.
 - Check that the plan names the actual scope, constraints, affected systems, dependencies, and non-goals. Reject it if those are implied but not written.
-- Review the implementation package before approving phase 10: code changes, review findings from phase 8, and validation findings from phase 9 when that phase exists.
+- Review the implementation package before approving phase 10: code changes, review findings from phase 8, and validation findings from phase 9.
 - Check that implementation matches the approved spec, does not expand scope silently, and includes brief doc updates when business or architecture truth changed.
 - Review the test and final validation package before treating the workflow as complete: passing tests and their coverage evidence, review findings from phase 12 when that phase exists, and the final validation report from phase 13 when that phase exists.
 - Watch for these failure modes: the design picked an option without real alternatives, discovery missed an affected dependency, the plan left acceptance logic vague, implementation solved a nearby problem that was never approved, tests prove the happy path only, or final validation claims coverage that the artifacts do not support.
@@ -448,7 +506,7 @@ This is the last validator gate. If the report does not match the real dependenc
 - `<FEATURE>-PLAN.md`.
 - `coding-flow-state.md`.
 - Review findings and recommendations from plan, code, and test review phases when those phases run.
-- Validation findings from implementation validation when that phase runs.
+- Validation findings from implementation validation.
 - Passing tests with coverage evidence.
 - Final validation report when that phase runs.
 - Brief updates to relevant project docs when the approved change modifies business or architectural truth.
@@ -465,7 +523,7 @@ This is the last validator gate. If the report does not match the real dependenc
 
 ## Related Docs
 
-- [Coding Light Flow](/rosetta/docs/coding-light-flow/): one architect pass, one approval gate, 8 phases
+- [Coding Light Flow](/rosetta/docs/coding-light-flow/): one design pass, one approval gate, 8 phases
 - [Modernization Guide](/rosetta/docs/modernization/): principles, red flags, process, and start prompt templates for migration work
 
 ## Source Files

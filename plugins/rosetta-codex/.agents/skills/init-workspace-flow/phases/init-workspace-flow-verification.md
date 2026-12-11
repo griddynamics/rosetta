@@ -23,7 +23,7 @@ Without a final verification pass, incomplete or inconsistent documentation ship
 3. Collect unresolved gaps from Phase 6
 </read_state>
 
-<execute_verification step="7.2" subagent="reviewer" role="Workspace initialization auditor" subagent_recommended_model="claude-sonnet-5-5,gpt-6-luna-high">
+<execute_verification step="7.2" subagent="reviewer" role="Workspace initialization auditor" subagent_recommended_model="claude-sonnet-5-5,gpt-6.1-terra,gpt-6-luna-high">
 
 Act as a senior workspace initialization auditor. This is the final phase of workspace initialization. Consolidates all init-phase outputs into a single completeness audit, runs catch-up for gaps, and revalidates assumptions.
 

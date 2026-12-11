@@ -54,7 +54,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </context>
 
-<shells phase="2" default="true" subagent="engineer" conditional role="Shell file generator" subagent_required_model="claude-sonnet-5-5, gpt-6-luna, grok-4.7">
+<shells phase="2" default="true" subagent="engineer" conditional role="Shell file generator" subagent_required_model="claude-sonnet-5-5, gpt-6.1-terra, gpt-6-luna, grok-4.7">
 
 1. Generate shell files for skills, agents, workflows. Skip if state.plugin_active.
 2. Input: IDEs, Output: shell configs, bootstrap rule, load-project-context skill shell.
@@ -72,7 +72,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </discovery>
 
-<code-graph phase="4" subagent="engineer" type="HITL" role="Code-graph setup gate" subagent_required_model="claude-sonnet-5-5, gpt-6-luna, gemini-3.8-flash, grok-4.7">
+<code-graph phase="4" subagent="engineer" type="HITL" role="Code-graph setup gate" subagent_required_model="claude-sonnet-5-5, gpt-6.1-terra, gpt-6-luna, gemini-3.8-flash, grok-4.7">
 
 1. Suggest user to install LSPs xor code graphs if relevant
 2. Output: user selection, updates to CONTEXT.md
@@ -81,7 +81,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </code-graph>
 
-<documentation phase="5" subagent="architect" role="Architect and documentation analyst" subagent_required_model="claude-opus-5-5, gpt-6-luna, gpt-6.1-sol, gemini-4-argon, gemini-3.8-flash">
+<documentation phase="5" subagent="architect" role="Architect and documentation analyst" subagent_required_model="claude-opus-5-5, gpt-6-luna, gpt-6.2-sol, gemini-4-argon, gemini-3.8-flash">
 
 1. Create project documentation from workspace analysis.
 2. Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, TODO.md, AGENT MEMORY.md, README.md, gain.json updates.
@@ -99,7 +99,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </questions>
 
-<verification phase="7" subagent="reviewer" role="Completeness validator" subagent_required_model="claude-sonnet-5-5, gpt-6-luna, grok-4.7">
+<verification phase="7" subagent="reviewer" role="Completeness validator" subagent_required_model="claude-sonnet-5-5, gpt-6.1-terra, gpt-6-luna, grok-4.7">
 
 1. Verify all files exist, run validation checklist, suggest next steps.
 2. APPLY PHASE `init-workspace-flow-verification.md`

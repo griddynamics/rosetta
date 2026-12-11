@@ -2,7 +2,7 @@
 name: reviewer
 description: "Review artifacts against intent and contracts, recommend, etc. Full subagent."
 mode: subagent
-model: GPT-6 Luna
+model: GPT-6.1 Terra
 effort: medium
 color: yellow
 readonly: false

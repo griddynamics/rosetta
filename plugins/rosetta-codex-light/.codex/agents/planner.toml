@@ -46,6 +46,6 @@ Validation: Outputs contain sequenced plan, risk controls, and measurable accept
 
 </planner>
 """
-model = "gpt-6-luna"
+model = "gpt-6.1-terra"
 model_reasoning_effort = "xhigh"
 sandbox_mode = "workspace-write"

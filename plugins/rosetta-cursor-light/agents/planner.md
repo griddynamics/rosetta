@@ -2,7 +2,7 @@
 name: planner
 description: "Plan execution: turn approved intent/specs into a sequenced plan scaled to size. Full subagent."
 mode: subagent
-model: gpt-6-luna
+model: gpt-6.1-terra
 effort: xhigh
 color: orange
 readonly: false

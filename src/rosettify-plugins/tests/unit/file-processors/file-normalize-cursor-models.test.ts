@@ -107,43 +107,43 @@ describe('fileNormalizeCursorModels — claude token mapping', () => {
 // ─── GPT token: map lookup (exhaustive table) ────────────────────────────────
 
 describe('fileNormalizeCursorModels — gpt token map lookup', () => {
-  it('gpt-5.5-high → CURSOR_GPT_MAP → gpt-6.1-sol', () => {
+  it('gpt-5.5-high → CURSOR_GPT_MAP → gpt-6.2-sol', () => {
     const content = '---\nmodel: gpt-5.5-high\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gpt-5.5-high');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gpt-6.1-sol');
+    expect(result.target_contents as string).toContain('model: gpt-6.2-sol');
   });
 
-  it('gpt-5.5-medium → CURSOR_GPT_MAP → gpt-6.1-sol', () => {
+  it('gpt-5.5-medium → CURSOR_GPT_MAP → gpt-6.2-sol', () => {
     const content = '---\nmodel: gpt-5.5-medium\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gpt-5.5-medium');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gpt-6.1-sol');
-    expect((result.source[0]?.frontmatter as any).model).toBe('gpt-6.1-sol');
+    expect(result.target_contents as string).toContain('model: gpt-6.2-sol');
+    expect((result.source[0]?.frontmatter as any).model).toBe('gpt-6.2-sol');
   });
 
-  it('gpt-5.4-high → CURSOR_GPT_MAP → gpt-6-luna', () => {
+  it('gpt-5.4-high → CURSOR_GPT_MAP → gpt-6.1-terra', () => {
     const content = '---\nmodel: gpt-5.4-high\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gpt-5.4-high');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gpt-6-luna');
-    expect((result.source[0]?.frontmatter as any).model).toBe('gpt-6-luna');
+    expect(result.target_contents as string).toContain('model: gpt-6.1-terra');
+    expect((result.source[0]?.frontmatter as any).model).toBe('gpt-6.1-terra');
   });
 
-  it('gpt-5.3-high → CURSOR_GPT_MAP upgrade → gpt-6-luna', () => {
+  it('gpt-5.3-high → CURSOR_GPT_MAP upgrade → gpt-6.1-terra', () => {
     const content = '---\nmodel: gpt-5.3-high\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gpt-5.3-high');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gpt-6-luna');
-    expect((result.source[0]?.frontmatter as any).model).toBe('gpt-6-luna');
+    expect(result.target_contents as string).toContain('model: gpt-6.1-terra');
+    expect((result.source[0]?.frontmatter as any).model).toBe('gpt-6.1-terra');
   });
 
-  it('gpt-5.3-codex-high → CURSOR_GPT_MAP upgrade → gpt-6-luna', () => {
+  it('gpt-5.3-codex-high → CURSOR_GPT_MAP upgrade → gpt-6.1-terra', () => {
     const content = '---\nmodel: gpt-5.3-codex-high\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gpt-5.3-codex-high');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gpt-6-luna');
-    expect((result.source[0]?.frontmatter as any).model).toBe('gpt-6-luna');
+    expect(result.target_contents as string).toContain('model: gpt-6.1-terra');
+    expect((result.source[0]?.frontmatter as any).model).toBe('gpt-6.1-terra');
   });
 
 });
@@ -202,11 +202,11 @@ describe('fileNormalizeCursorModels — effort-qualified and current tokens', ()
     expect(result.target_contents as string).toContain('model: claude-sonnet-5-5\n');
   });
 
-  it('gpt-5.6-terra-medium → gpt-6-luna (the terra tier now resolves to luna)', () => {
+  it('gpt-5.6-terra-medium → gpt-6.1-terra (the terra tier resolves to gpt-6.1-terra)', () => {
     const content = '---\nmodel: gpt-5.6-terra-medium\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gpt-5.6-terra-medium');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gpt-6-luna');
+    expect(result.target_contents as string).toContain('model: gpt-6.1-terra');
   });
 
   it('grok-4.6-medium → grok-4.7', () => {
@@ -234,7 +234,7 @@ describe('fileNormalizeCursorModels — unknown token passthrough', () => {
     const content = '---\nmodel: gpt-5.5-high, claude-opus-4-6\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gpt-5.5-high, claude-opus-4-6');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    // First token is gpt-5.5-high → maps to gpt-6.1-sol (not claude)
-    expect(result.target_contents as string).toContain('model: gpt-6.1-sol');
+    // First token is gpt-5.5-high → maps to gpt-6.2-sol (not claude)
+    expect(result.target_contents as string).toContain('model: gpt-6.2-sol');
   });
 });

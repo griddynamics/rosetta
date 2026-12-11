@@ -285,3 +285,6 @@ On 2026-10-14 `scripts/pre_commit.py` stalled for 10+ minutes at "Running rosett
 
 ### Exact `overrides` Pins In Published npm Packages Protect No Consumer And Freeze The Repo Lockfile Below Fixes [ACTIVE]
 npm applies `overrides` only in the root project, so the exact pins in `src/rosettify` and `src/rosettify-plugins` never reached `npx` users; they only held this repo's lockfiles below the fixed versions (30+ Dependabot alerts sat behind the PR #134 pins). For a vulnerable transitive: drop the pin and run a targeted `npm update <alerted names> --package-lock-only`, then require `npm audit` = 0 per package (stricter than Dependabot). Raise a `package.json` floor only for DIRECT runtime dependencies that carry an alert; that is what protects consumers. Edit manifests as text, because `npm install <dep>@<ver>` re-serializes `package.json`. Before bumping versions, list the open PRs that claim the same next versions and tell the user the merge order: publish pipelines fail on an already-published version.
+
+### Terse Critique Is A Question, Not A Change Request [ACTIVE]
+A user line like "X conflicts with Y" names a problem, not a fix. Converting the coding-flow routing table to XML on that inference was rejected ("who asked that?"). Ask what the conflict is, then change only what was named.

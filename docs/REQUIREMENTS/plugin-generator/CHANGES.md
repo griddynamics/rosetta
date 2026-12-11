@@ -1,5 +1,25 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-10 — GPT-6.2 Sol replaces GPT-6.1 Sol; GPT-6.1 Terra takes the terra tier
+
+**Files:** `FR-ARCH.md`, `FR-COPY.md`, `docs/ARCHITECTURE.md`, `docs/web/docs/architecture.md`
+
+**Source:** user request 2026-12-10: "gpt 6.1 sol (in all variations) to gpt 6.2 sol" and "introduce terra and upgrade sol"; terra inserted as `gpt-6.1-terra` in model lists. The Copilot display names `GPT-6.2 Sol` and `GPT-6.1 Terra` follow the existing Sol/Luna display pattern; they are not checked against Copilot's published model list.
+
+- `FR-ARCH-0057` statement: sol tier (`gpt-6.1-sol`, `gpt-5.6-sol`, `gpt-5.5`) -> `gpt-6.2-sol`; terra tier (`gpt-5.6-terra`, `gpt-5.4`, `gpt-5.3`, `gpt-5.3-codex`) -> `gpt-6.1-terra` (was `gpt-6-luna`); luna tier unchanged (`gpt-6-luna`). Cursor and Copilot key the current tokens `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna` in each effort form. Codex: every tier keeps the source effort (the terra-tier one-step raise is removed); current `gpt-6.2-sol*`, `gpt-6.1-terra*`, `gpt-6-luna*` pass through unmapped. The sentence relaxing "distinct cost tiers stay distinct" for terra/luna is replaced: the three tiers resolve to three models on every target.
+- `FR-ARCH-0057` rationale: terra now has its own successor; the effort-raise explanation removed.
+- `FR-ARCH-0057` criteria: terra-tier outputs -> `gpt-6.1-terra` / `GPT-6.1 Terra`, Codex effort kept; map-inspection criterion adds the `6.1-sol` family; Codex sol/luna criterion adds `gpt-6.1-sol-low`; the terra/luna criterion now expects different models. One criterion added: `gpt-6.1-terra-medium` on Cursor, Copilot and Codex. `implementationNotes`: `codexEffortForms()` no longer takes a bump flag; merged key counts 180/168 -> 190/178.
+- `FR-ARCH-0046` implementationNotes: map summary restated (6.1-sol -> 6.2-sol; terra -> gpt-6.1-terra; tiers distinct on every target).
+- `FR-COPY-0020` criteria: Cursor `gpt-5.4-medium` -> `gpt-6.1-terra`.
+- `FR-COPY-0021` rationale, criteria and notes: `gpt-6.1-sol-high` -> `gpt-6.2-sol-high`; reviewer, validator and light-profile architect examples now carry `gpt-6.1-terra` as in the r3 agent files. Claude results unchanged.
+- `FR-COPY-0022` criteria: terra-tier Codex outputs -> `gpt-6.1-terra` with effort kept; one criterion added (`gpt-6.1-terra-medium` passes through; `gpt-6.1-sol-high` -> `gpt-6.2-sol`, `high`).
+- `FR-COPY-0083` statement and criteria: whole-emit example `gpt-5.5-high` -> `gpt-6.2-sol-high`, `gpt-5.4-low` -> `gpt-6.1-terra-low`; AC3 -> `gpt-6.1-terra`; AC7 -> `gpt-6.2-sol-high, gpt-6.1-terra-low`.
+- Consequence: on Cursor and Copilot the terra and luna tiers no longer collapse into one model. Codex terra-tier tokens keep the authored effort instead of being raised one step.
+- Status `Approved` (re-approved by user, `approved_by` isolomatov-gd), `changed` -> `2026-12-10`: `FR-ARCH-0057`, `FR-COPY-0020`, `FR-COPY-0021`, `FR-COPY-0022`, `FR-COPY-0083`. `FR-ARCH-0046`: notes only, status kept, `changed` -> `2026-12-10`. `implementation` stays `Implemented` on every unit (`src/rosettify-plugins/src/spec/model-maps.ts` and its tests changed in the same change).
+- Earlier entries in this log keep their original model ids.
+
+---
+
 ## 2026-12-07 — Subagent-start bootstrap payload
 
 **Files:** `FR-HOOK.md`, `FR-VAR.md`, `FR-GEN.md`, `FR-ARCH.md`, `FR-SET.md`, `MODEL.md`, `STRUCTURES.md`, `GLOSSARY.md`, `TRACE.md`

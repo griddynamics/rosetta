@@ -210,7 +210,7 @@ jobs:
           AGENT_EFFORT="${{ inputs.agent_effort }}"
           if [ "$AGENT_ID" = "codex" ]; then
             case "$AGENT_MODEL" in
-              *opus*)   AGENT_MODEL="gpt-6.1-sol" ;;
+              *opus*)   AGENT_MODEL="gpt-6.2-sol" ;;
               *sonnet*)
                 AGENT_MODEL="gpt-6-luna"
                 case "$AGENT_EFFORT" in

@@ -12,18 +12,57 @@ baseSchema: docs/schemas/workflow.md
 Problem: Unstructured coding leads to scope drift, missing validation, autonomous runaway, and misaligned deliverables.
 Solution: Sequential workflow with reviewer gates, HITL gates, subagent delegation, and skill-driven execution scaled per Request size classification.
 Validation: Each phase produces verifiable outputs; reviewer catches issues before user; HITL gates prevent autonomous runaway; final validation confirms implementation matches approved intent.
-Lightweight variant: a single architect pass produces discovery, design, specs, and plan; one reviewer gate and one HITL gate approve all of it before implementation.
+Lightweight variant: a single design pass produces discovery, design, specs, and plan; one review gate and one HITL gate approve all of it before implementation.
 
 </description_and_purpose>
 
+<routing>
+
+Executor or named subagent type of each phase by request size: `subagent_type`, `{current_agent}` (no subagent), `user` (HITL gate), or `—` (does not run); `with N` = same agent, same pass as phase N.
+
+| # | phase | SMALL | MEDIUM | LARGE |
+|---|---|---|---|---|
+| 1 | solution_design | {current_agent} | {current_agent} | architect |
+| 2 | architect_review (MEDIUM), review_plan (LARGE) | — | architect, review only | reviewer |
+| 3 | user_review_design | user | user | user |
+| 4 | implementation | {current_agent} | {current_agent} ¹ | engineer |
+| 5 | review_code | reviewer | reviewer | reviewer |
+| 6 | tests | {current_agent} | {current_agent} ¹ | engineer |
+| 7 | review_tests | — | reviewer, with 8 | reviewer |
+| 8 | final_validation | {current_agent} | with 7 | validator |
+
+¹ MEDIUM: engineer subagents only for clearly separated contexts (e.g. frontend + backend).
+
+<subagent_types>
+<subagent_type name="architect" model_tier="Strategist" subagent_required_model="claude-opus-5-5-high, gpt-6.2-sol-high, gemini-4-argon-high" />
+<subagent_type name="engineer" model_tier="Tactician" subagent_required_model="claude-sonnet-5-5-medium, gpt-6.1-terra-medium, gpt-6-luna-xhigh, gemini-3.8-flash-high, grok-4.7-medium" />
+<subagent_type name="reviewer" model_tier="Implementer" subagent_required_model="gemini-3.8-flash-medium, gpt-6-luna-high, claude-haiku-5-5-high, composer-2.5" />
+<subagent_type name="validator" model_tier="Implementer" subagent_required_model="gemini-3.8-flash-medium, gpt-6-luna-high, claude-haiku-5-5-high, composer-2.5" />
+</subagent_types>
+
+Rules:
+
+1. Route every phase per the table above, `<subagent_types>`, and user options.
+2. Subagent runs a phase: demand it reads inputs (specs, plan) fully; reference them, never repeat contents.
+3. `must-be-subagent` phases stay subagents.
+
+Options (`key=value` style; win over routing; record them in `coding-flow-state.md`):
+
+- `size=SMALL|MEDIUM|LARGE` — override sizing.
+- `<phase>=<subagent_type>|{current_agent}` — who executes a phase.
+- `<subagent_type>=<model_tier>|<model>` — model tier or model for a subagent type.
+- Options NEVER remove phases or HITL gates.
+
+</routing>
+
 <workflow_phases>
 
-<prerequisites phase="0" applies="ALL">
+<prerequisites phase="0">
 
 1. All Rosetta prep steps MUST be FULLY completed
 2. MUST USE SKILL `load-project-context` (required: all), `orchestration` (all except small), `hitl` (all, unless `No HITL` or `fully autonomous`)
 3. MUST ALWAYS use todo tasks ledger, ASAP. Phases start once dependencies resolved. Independent tasks can run in parallel.
-4. No rush, take your time, MUST FOLLOW WORKFLOW ENTIRELY, no skipping, if in doubt - select the safest / longest path, no deviation from the workflow is allowed
+4. No rush, take your time, follow the workflow, skipping or deviation is only when warranted
 5. Heavy debugging → INVOKE SUBAGENT `engineer` with `debugging` skill to save context.
 6. INVOKE SUBAGENT `executor` for verbose mechanical actions (builds, test runs, installs); short ones run directly.
 7. MUST just-in-time load each phase's skills
@@ -33,11 +72,10 @@ Lightweight variant: a single architect pass produces discovery, design, specs, 
 11. LARGE or high-impact decisions: consult advisor if available, else architect subagent with required model.
 12. Coding workflow state MUST be saved to `agents/TEMP/<FEATURE>/coding-flow-state.md` file.
 13. If context already contains request for TDD => implement properly red and green adjusting this workflow, including by moving execution of phases `tests` and `review_tests` to be after `user_review_design` and before `implementation`.
-14. Small uses subagents only for `must-be-subagent` otherwise follow `orchestration`.
 
 </prerequisites>
 
-<solution_design phase="1" applies="ALL" subagent="architect" role="Architect producing discovery, design, specs, and plan in one pass" subagent_required_model="gpt-6.1-sol-high, claude-opus-5-5, grok-4.7-high, gemini-4-argon-high, gemini-3.8-flash-high">
+<solution_design phase="1" role="Architect producing discovery, design, specs, and plan in one pass">
 
 Execute strongly in the specified order. A step MUST NOT start before the previous step is complete.
 
@@ -48,14 +86,24 @@ Execute strongly in the specified order. A step MUST NOT start before the previo
 5. Step 5: Once done, USE SKILL `planning` (load JIT) to create `plans/<FEATURE>/<FEATURE>-PLAN.md`. Plan owns HOW. Target: 100% clarity. Cross-reference specs, never duplicate them.
 6. Required skills: `reasoning`, `tech-specs`, `planning`
 7. Recommended skills: `questioning`, `codemap` (structural project discovery)
-8. If REQUIREMENTS in use: `requirements-use` skill is required. Plan/Specs must have pointers to requirements identifiers.
+8. If REQUIREMENTS in use: Plan/Specs must have pointers to requirements identifiers.
 9. Additionally discover existing libraries, packages, and search web for similar problems/tasks (if this make sense)
 10. SMALL: output specs and plan as message, no files. MEDIUM: concise. LARGE: full.
 11. Update `coding-flow-state.md`
 
 </solution_design>
 
-<review_plan phase="2" applies="MEDIUM,LARGE" subagent="reviewer" role="Reviewer inspecting architecture notes, specs, and plan against intent" subagent_required_model="gemini-3.8-flash-medium, grok-4.7-medium, gpt-6-luna-xhigh, claude-haiku-5-5-high, composer-2.5" must-be-subagent>
+<architect_review phase="2" role="Architect reviewing architecture notes, specs, and plan; review only, authors nothing" must-be-subagent>
+
+1. Review `architecture-notes.md`, specs, and plan together against user request. MUST NOT edit or author them.
+2. Input: architecture notes, specs, plan, user request. Output: review findings and recommendations.
+3. Report gaps between the three artifacts: a design decision absent from specs, a spec element absent from plan.
+4. Required skills: `reasoning`
+5. Update `coding-flow-state.md`
+
+</architect_review>
+
+<review_plan phase="2" role="Reviewer inspecting architecture notes, specs, and plan against intent" must-be-subagent>
 
 1. Review all three artifacts together - `architecture-notes.md`, specs, and plan - against user request, do not assume user is in context, give him full information with TLDR.
 2. Input: architecture notes, specs, plan, user request. Output: review findings and recommendations.
@@ -64,7 +112,7 @@ Execute strongly in the specified order. A step MUST NOT start before the previo
 
 </review_plan>
 
-<user_review_design phase="3" applies="ALL" type="HITL">
+<user_review_design phase="3" type="HITL">
 
 1. Present main solution first and then alternatives, do not assume user is in context, give him full information with TLDR.
 2. Present architecture notes, specs, plan, and review findings. This is the ONLY gate before implementation. User MUST approve: "Yes, I reviewed the design" or "Approve, the design was reviewed".
@@ -72,10 +120,10 @@ Execute strongly in the specified order. A step MUST NOT start before the previo
 
 </user_review_design>
 
-<implementation phase="4" applies="ALL" subagent="engineer" role="Senior engineer executing approved plan" subagent_required_model="gpt-6-luna-xhigh, claude-haiku-5-5-high, gemini-3.8-flash-medium, grok-4.7-medium, composer-2.5">
+<implementation phase="4" role="Senior engineer executing approved plan">
 
 1. Implement approved plan. Build MUST succeed. Tests excluded.
-2. Input: approved specs + plan. Demand subagent to read and execute it fully. Do not repeat contents => reference instead. Output: working code, build passing, update relevant documentation briefly (CONTEXT.md, ARCHITECTURE.md, etc).
+2. Input: approved specs + plan. Read and execute it fully. Output: working code, build passing, update relevant documentation briefly (CONTEXT.md, ARCHITECTURE.md, etc).
 3. MUST follow approved scope. MUST stop and escalate if blocked.
 4. Required skills: `coding`
 5. Recommended skills: `debugging`, `sensitive-data`, `testing`, `dangerous-actions`
@@ -85,7 +133,7 @@ Execute strongly in the specified order. A step MUST NOT start before the previo
 
 </implementation>
 
-<review_code phase="5" applies="ALL" subagent="reviewer" role="Reviewer inspecting implementation against specs" subagent_required_model="gemini-3.8-flash-medium, grok-4.7-medium, gpt-6-luna-xhigh, claude-haiku-5-5-high, composer-2.5" must-be-subagent>
+<review_code phase="5" role="Reviewer inspecting implementation against specs" must-be-subagent>
 
 1. Review code changes against approved specs and plan.
 2. Input: implementation diff, specs, plan, check if documentation is updated, brief, and matches the file intent. Output: review findings and recommendations.
@@ -96,17 +144,17 @@ Execute strongly in the specified order. A step MUST NOT start before the previo
 
 </review_code>
 
-<tests phase="6" applies="ALL" subagent="engineer" role="Senior engineer writing and running tests" subagent_required_model="gpt-6-luna-xhigh, claude-haiku-5-5-high, gemini-3.8-flash-medium, grok-4.7-medium, composer-2.5">
+<tests phase="6" role="Senior engineer writing and running tests">
 
 1. Write and execute tests. All MUST succeed, isolated, idempotent.
-2. Input: implementation, specs. Demand subagent to read specs fully. Do not repeat contents => reference instead. Output: passing tests with coverage.
+2. Input: implementation, specs. Read specs fully. Output: passing tests with coverage.
 3. Required skills: `testing`, `coding`
 4. Recommended skills: `debugging`, `sensitive-data`, `dangerous-actions`
 5. Update `coding-flow-state.md`
 
 </tests>
 
-<review_tests phase="7" applies="MEDIUM,LARGE" subagent="reviewer" role="Reviewer inspecting test coverage and quality" subagent_required_model="gemini-3.8-flash-medium, grok-4.7-medium, gpt-6-luna-xhigh, claude-haiku-5-5-high, composer-2.5" must-be-subagent>
+<review_tests phase="7" role="Reviewer inspecting test coverage and quality" must-be-subagent>
 
 1. Review tests against specs: coverage, scenarios, edge cases, mocking correctness.
 2. Input: tests, specs, implementation. Output: review findings and recommendations.
@@ -116,12 +164,12 @@ Execute strongly in the specified order. A step MUST NOT start before the previo
 
 </review_tests>
 
-<final_validation phase="8" applies="MEDIUM,LARGE" subagent="validator" role="Final end-to-end verification" subagent_required_model="gemini-3.8-flash-medium, grok-4.7-medium, gpt-6-luna-xhigh, claude-haiku-5-5-high, composer-2.5">
+<final_validation phase="8" role="Final end-to-end verification">
 
 1. Systematic by-dependency validation: databases, APIs, web, mobile. Check logs, clean up.
 2. Additionally systematic "manual QA" by yourself.
-3. Input: full delivery (code + tests + specs + review findings). Demand subagent to read specs fully. Do not repeat contents => reference instead. Output: final validation report.
-4. SMALL: orchestrator confirms build + tests pass.
+3. Input: full delivery (code + tests + specs + review findings). Read specs fully. Output: final validation report.
+4. SMALL: confirm build + tests pass.
 5. Recommended skills: `coding`, `debugging`, `sensitive-data`, `testing`, `dangerous-actions`
 6. Update `coding-flow-state.md`
 

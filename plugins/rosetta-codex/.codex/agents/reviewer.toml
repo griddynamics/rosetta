@@ -52,6 +52,5 @@ Validation: Every recommendation traces to a specific contract or intent element
 
 </reviewer>
 """
-model = "gpt-6-luna"
-model_reasoning_effort = "high"
+model = "gpt-6.1-terra"
 sandbox_mode = "workspace-write"

@@ -113,7 +113,7 @@ Both branches authenticate with **the same `BIFROST_API_KEY`**, on different rou
 | Key input | `anthropic_api_key` | `openai-api-key` |
 | GitHub token | `github_token` input | `GH_TOKEN` step env (no input exists) |
 | Actor gate bypass | `allowed_non_write_users: "*"` | `allow-users: "*"` |
-| Model | `--model opus` / `sonnet` | `model: gpt-6.1-sol` / `gpt-6-luna` |
+| Model | `--model opus` / `sonnet` | `model: gpt-6.2-sol` / `gpt-6-luna` |
 | Rosetta instructions | `plugin_marketplaces` + `plugins` inputs | `.github/actions/codex-setup` extracts the `rosetta-codex` release asset into the workspace |
 | Tool boundary | `--allowedTools` / `--disallowedTools` | permission profile + execpolicy deny-list (see below) |
 | Hook trust | n/a | managed hooks in `/etc/codex/requirements.toml` |
@@ -177,7 +177,7 @@ position in each agent's `model:` candidate list:
 
 | Claude | Codex | Seen in |
 |---|---|---|
-| `claude-opus-5-5` | `gpt-6.1-sol` | `architect`, `planner`, `prompt-engineer` |
+| `claude-opus-5-5` | `gpt-6.2-sol` | `architect`, `planner`, `prompt-engineer` |
 | `claude-sonnet-5-5` | `gpt-6-luna` (effort one step higher) | `discoverer`, `engineer`, `researcher` |
 | `claude-haiku-5-5` | `gpt-6-luna` | `executor`, and the light-profile `engineer`, `reviewer`, `validator`, `researcher` |
 
@@ -191,11 +191,11 @@ Per pipeline:
 
 | Pipeline | Claude | Codex |
 |---|---|---|
-| `repo-analysis` | `opus`, effort high | `gpt-6.1-sol`, effort high |
+| `repo-analysis` | `opus`, effort high | `gpt-6.2-sol`, effort high |
 | `repo-triage` | `sonnet`, effort high | `gpt-6-luna`, effort xhigh |
 | `repo-plan` | `sonnet`, effort high | `gpt-6-luna`, effort xhigh |
 | `repo-implement` | `sonnet`, effort medium | `gpt-6-luna`, effort high |
-| `validate-prompts` | `opus`, effort high | `gpt-6.1-sol`, effort high |
+| `validate-prompts` | `opus`, effort high | `gpt-6.2-sol`, effort high |
 | `validate-test-cases` | `sonnet` (script default) | `gpt-6-luna` (script default, `CODEX_EFFORT=high`) |
 
 ### Codex permission profiles
