@@ -10,7 +10,7 @@ import { SB } from '../lib/bench-source.mjs';
 import { makeTrialPaths } from '../lib/shell.mjs';
 import { getField } from '../lib/report.mjs';
 import { parseUsageScreen } from '../lib/usage-screen.mjs';
-import { readContextEndPct } from '../checkpoint.mjs';
+import { readContextEndPct } from '../on-completion.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pass = 'TC-001 | PASS\nTC-002 | PASS';
@@ -49,7 +49,7 @@ function fixture(t) {
     stopAt: at, agentPureMs: 180000, qna: [], idleContinuations: [], usageScreen: usage,
   };
   function call(overrides = {}, env = {}) {
-    const proc = spawnSync(process.execPath, [join(here, '../checkpoint.mjs')], {
+    const proc = spawnSync(process.execPath, [join(here, '../on-completion.mjs')], {
       env: {
         HOME: root, PATH: [bin, dirname(process.execPath), '/usr/bin', '/bin'].join(':'), BENCH_RUN_DIR: run,
         FAKE_HIDDEN_ROWS: marks(), FAKE_OPERATOR_RESULT: pass, ...env,
@@ -214,7 +214,7 @@ test('packaged Curiocity runs the Saleor method in one PTY', { skip: !process.en
   const bin = join(root, 'saleor-benchmark/envs/rosetta/cli/node_modules/.bin');
   const run = join(root, 'report');
   for (const dir of [c, bin, run]) mkdirSync(dir, { recursive: true });
-  for (const file of ['prompt.md', 'qna.md', 'evaluation.md', 'checkpoint.mjs']) copyFileSync(join(original, file), join(c, file));
+  for (const file of ['prompt.md', 'qna.md', 'evaluation.md', 'on-completion.mjs']) copyFileSync(join(original, file), join(c, file));
   symlinkSync(join(original, 'lib'), join(c, 'lib'));
   symlinkSync(join(here, 'fake-claude.mjs'), join(bin, 'claude'));
   copyFileSync(join(fixtures, 'cases/hello-world/src.zip'), join(c, 'src.zip'));

@@ -13,7 +13,7 @@ import * as R from '../lib/report.mjs';
 import { verificationSchema, summarizeStructuredVerification } from '../lib/verification.mjs';
 import { baseEnv, REPOS } from '../lib/shell.mjs';
 import { reportContext } from '../lib/finish-report.mjs';
-import { scoreDigest } from '../judge/checkpoint.mjs';
+import { scoreDigest } from '../judge/on-completion.mjs';
 
 // Bind the score file to the validator completion recorded by this nested attempt.
 function judgeValidatorGate(jsonPath, method, attempt, evidencePath) {

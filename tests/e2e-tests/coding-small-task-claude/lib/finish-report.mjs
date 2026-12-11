@@ -12,7 +12,7 @@ import * as bs from './bench-source.mjs';
 import * as R from './report.mjs';
 import { joinLines, taskById } from './load-task.mjs';
 import { baseEnv, runScript, trialPaths } from './shell.mjs';
-import { loadSaleorState, saveSaleorState, recordTrialStart, recordTrialQuestions } from '../checkpoint.mjs';
+import { loadSaleorState, saveSaleorState, recordTrialStart, recordTrialQuestions } from '../on-completion.mjs';
 
 const TASK = 'small';
 

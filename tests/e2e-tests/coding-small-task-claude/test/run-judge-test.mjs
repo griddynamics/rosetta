@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, copyFileSy
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as JC from '../judge/checkpoint.mjs';
+import * as JC from '../judge/on-completion.mjs';
 import { getField, setFields, addNote } from '../lib/report.mjs';
 import { SB } from '../lib/bench-source.mjs';
 import { makeTrialPaths, REPOS } from '../lib/shell.mjs';
@@ -63,7 +63,7 @@ function validatorLog(dir, at, completedAt = at + 1) {
   return path;
 }
 
-// ================= 1. judge/checkpoint.mjs: deterministic JSON gate =================
+// ================= 1. judge/on-completion.mjs: deterministic JSON gate =================
 {
   const tmp = mkdtempSync(join(tmpdir(), 'judge-ctrl-test-'));
   const jsonPath = join(tmp, 'judge.json');
@@ -398,7 +398,7 @@ try {
     const t = mkdtempSync(join(tmpdir(), 'judge-ctrl-wait-'));
     const statePath = join(t, 'checkpoint.json');
     const started = Date.now();
-    const run = spawnSync(process.execPath, [join(ROOT, 'judge', 'checkpoint.mjs'), join(t, 'judge.json'), statePath, 'wait-attempt'], {
+    const run = spawnSync(process.execPath, [join(ROOT, 'judge', 'on-completion.mjs'), join(t, 'judge.json'), statePath, 'wait-attempt'], {
       input: JSON.stringify({ spawnedAt: Date.now(), sessionId: 's1', transcriptPath: '' }), encoding: 'utf8', timeout: 20_000,
     });
     const reply = JSON.parse(run.stdout || '{}');

@@ -3,7 +3,7 @@
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
-import { APPROVE, SELF_CHALLENGE } from '../../judge/checkpoint.mjs';
+import { APPROVE, SELF_CHALLENGE } from '../../judge/on-completion.mjs';
 
 const session_id = process.env.MOCK_SESSION_ID;
 const transcript_path = process.env.MOCK_TRANSCRIPT;

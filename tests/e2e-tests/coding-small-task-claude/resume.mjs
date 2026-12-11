@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 import { acquireRun, checkPorts, prepareServices, releaseRun, stopServices, verifyBaseline } from './setup.mjs';
 import { CASE_DIR } from './lib/bench-source.mjs';
 import { afterRunComplete, reportContext } from './lib/finish-report.mjs';
-import { publishReport } from './evaluators/report.mjs';
+import { publishReport } from './evaluators/save-and-publish.mjs';
 import { getField } from './lib/report.mjs';
 import { makeTrialPaths, REPOS } from './lib/shell.mjs';
 

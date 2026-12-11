@@ -79,7 +79,7 @@ for (const [i, message, usage] of [
   [2, '1..7 answered', 'sonnet 2k in, 2k out\nTotal cost: $0.30'],
   [3, 'Diffs and report saved.', undefined],
 ]) {
-  const result = runNode(join(ROOT, 'checkpoint.mjs'), {...baseEnv,FAKE_HIDDEN_ROWS:JSON.stringify(hidden),FAKE_OPERATOR_RESULT:'TC-001 | PASS\nTC-002 | PASS\n'},
+  const result = runNode(join(ROOT, 'on-completion.mjs'), {...baseEnv,FAKE_HIDDEN_ROWS:JSON.stringify(hidden),FAKE_OPERATOR_RESULT:'TC-001 | PASS\nTC-002 | PASS\n'},
     JSON.stringify({...baseInput,index:i,lastMessage:message,usageScreen:usage}));
   check('native completion ' + i, result.status === 0, result.stderr);
 }
@@ -93,7 +93,7 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
   mkdirSync(repoDir, { recursive: true });
   spawnSync('git', ['init', '-q', repoDir]);
   writeFileSync(join(repoDir, 'changed.txt'), 'x\n');
-  const r = runNode(join(ROOT, 'evaluators', 'report.mjs'), baseEnv);
+  const r = runNode(join(ROOT, 'evaluators', 'save-and-publish.mjs'), baseEnv);
   check('report save exits 0 on an incomplete save', r.status === 0, `status=${r.status} stderr=${(r.stderr || '').slice(0, 200)}`);
   let out = {};
   try {
@@ -133,11 +133,11 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
     [fakeBenchDir]: { lastSessionId: 'eval-test-session', lastCost: 5, lastModelUsage: {
       sonnet: { inputTokens: 6, outputTokens: 4, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 } } } } }));
   writeFileSync(join(ro, 'saleor.diff'), '');
-  const partial = runNode(join(ROOT, 'evaluators', 'report.mjs'), baseEnv);
+  const partial = runNode(join(ROOT, 'evaluators', 'save-and-publish.mjs'), baseEnv);
   check('an empty diff keeps save retryable', JSON.parse(partial.stdout).values.some(v => v.name === 'save_complete' && v.value === 0));
 
   writeFileSync(join(ro, 'saleor.diff'), 'diff\n');
-  const r = runNode(join(ROOT, 'evaluators', 'report.mjs'), baseEnv);
+  const r = runNode(join(ROOT, 'evaluators', 'save-and-publish.mjs'), baseEnv);
   check('report save repeat after late files exits 0', r.status === 0, r.stderr);
   const out = JSON.parse(r.stdout);
   check('report save repeat: not skipped, save_complete 100', out.values.find((v) => v.name === 'save_skipped')?.value === 0 && out.values.find((v) => v.name === 'save_complete')?.value === 100, JSON.stringify(out));
@@ -147,7 +147,7 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
 
 // 2. report save again: idempotent (skipped)
 {
-  const r = runNode(join(ROOT, 'evaluators', 'report.mjs'), baseEnv);
+  const r = runNode(join(ROOT, 'evaluators', 'save-and-publish.mjs'), baseEnv);
   const out = JSON.parse(r.stdout);
   const skipped = out.values.find((v) => v.name === 'save_skipped');
   check('report save second call after a complete save is skipped (idempotent)', skipped && skipped.value === 100, JSON.stringify(out));
@@ -157,7 +157,7 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
 {
   const trajectoryPath = join(run, 'trajectory.jsonl');
   writeFileSync(trajectoryPath, (JSON.stringify({ kind: 'tool_call', name: 'Agent' }) + '\n').repeat(3));
-  const r = runNode(join(ROOT, 'evaluators', 'report.mjs'), baseEnv, JSON.stringify({ trajectoryPath, agentModel: 'claude-sonnet-5-5', sessionId }));
+  const r = runNode(join(ROOT, 'evaluators', 'save-and-publish.mjs'), baseEnv, JSON.stringify({ trajectoryPath, agentModel: 'claude-sonnet-5-5', sessionId }));
   check('report.mjs exits 0', r.status === 0, `stderr=${(r.stderr || '').slice(0, 300)}`);
   const report = readFileSync(join(run, 'report.md'), 'utf8');
   check('the loaded inline plugin supplies the recorded version', /^method_version: 3\.1\.17$/m.test(report));
@@ -206,7 +206,7 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
 
 // A full finalization still exports this run's partial artifacts before reporting failure.
 {
-  const result = runNode(join(ROOT, 'evaluators', 'report.mjs'), baseEnv, '{}', ['--publish']);
+  const result = runNode(join(ROOT, 'evaluators', 'save-and-publish.mjs'), baseEnv, '{}', ['--publish']);
   const report = readFileSync(join(run, 'report.md'), 'utf8');
   const csv = readFileSync(join(run, 'session', 'runs.csv'), 'utf8');
   const summary = readFileSync(join(run, 'session', 'summary.md'), 'utf8');
@@ -222,9 +222,9 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
 
 // 6. report teardown: save already ran (marker present) -> no-op
 {
-  const r = spawnSync('node', [join(ROOT, 'evaluators', 'report.mjs'), '--teardown'], { cwd: ROOT, env: baseEnv, encoding: 'utf8' });
+  const r = spawnSync('node', [join(ROOT, 'evaluators', 'save-and-publish.mjs'), '--teardown'], { cwd: ROOT, env: baseEnv, encoding: 'utf8' });
   rmSync(join(run, 'session', '.save-done'));
-  spawnSync(process.execPath, [join(ROOT, 'evaluators', 'report.mjs'), '--teardown'], { env: baseEnv });
+  spawnSync(process.execPath, [join(ROOT, 'evaluators', 'save-and-publish.mjs'), '--teardown'], { env: baseEnv });
   const saved = readFileSync(join(run, 'report.md'), 'utf8');
   check('save retry preserves the reported trajectory and notes', /^subagents: 3$/m.test(saved)
     && saved.split('Automated run (Curiocity S-CC-06').length === 2);
@@ -246,7 +246,7 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
   writeFileSync(partial.checkpointsPath, JSON.stringify(native));
   const calls = join(run2, 'helper-input.log');
   const env2 = { ...baseEnv, FAKE_STDIN_LOG: calls, BENCH_RUN_DIR: run2, CURIOCITY_CTRL_DIR:partial.ctrlDir, CURIOCITY_WORKSPACE:emptyBench };
-  const r = spawnSync('node', [join(ROOT, 'evaluators', 'report.mjs'), '--teardown'], { cwd: ROOT, env: env2, encoding: 'utf8' });
+  const r = spawnSync('node', [join(ROOT, 'evaluators', 'save-and-publish.mjs'), '--teardown'], { cwd: ROOT, env: env2, encoding: 'utf8' });
   // nothing was saved (no agent-report.md / tokens.md): report still written, but NO marker
   check('report teardown runs save+report when save never ran (partial save: no marker)', r.status === 0 && !existsSync(join(run2, 'session', '.save-done')) && /Save incomplete/.test(readFileSync(join(run2, 'report.md'), 'utf8')), r.stdout + r.stderr);
   const evidence = JSON.parse(readFileSync(join(run2, 'session', 'controller-state.json')));
@@ -255,7 +255,7 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
     && /^questions_total:[ \t]*$/m.test(incomplete) && /^method_steps:[ \t]*$/m.test(incomplete));
   check('teardown makes no model calls', !existsSync(calls));
   // The evaluator also saves partial evidence without calling a model.
-  const failedHelper = spawnSync(process.execPath, [join(ROOT,'evaluators','report.mjs')], {
+  const failedHelper = spawnSync(process.execPath, [join(ROOT,'evaluators', 'save-and-publish.mjs')], {
     env: env2,
     input: JSON.stringify(partial), encoding: 'utf8',
   });
@@ -266,11 +266,11 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
   rmSync(partial.checkpointsPath);
   rmSync(join(partial.ctrlDir, 'saleor.json'), {force:true});
   rmSync(join(run2, 'session', '.report-done'));
-  const launch = spawnSync(process.execPath, [join(ROOT,'evaluators','report.mjs'), '--teardown'], {env:env2});
+  const launch = spawnSync(process.execPath, [join(ROOT,'evaluators', 'save-and-publish.mjs'), '--teardown'], {env:env2});
   check('missing outcome after setup is infrastructure failure', launch.status === 0 && /^status: infra-fail$/m.test(readFileSync(join(run2,'report.md'),'utf8')));
   const prior = readFileSync(join(run2, 'report.md'), 'utf8');
   rmSync(join(partial.ctrlDir, 'saleor-trial.json'));
-  const early = spawnSync(process.execPath, [join(ROOT,'evaluators','report.mjs'), '--teardown'], {env:env2});
+  const early = spawnSync(process.execPath, [join(ROOT,'evaluators', 'save-and-publish.mjs'), '--teardown'], {env:env2});
   check('setup failed before report initialization leaves history untouched', early.status === 0 && readFileSync(join(run2,'report.md'),'utf8') === prior);
   rmSync(emptyBench, { recursive: true, force: true });
   const report2 = incomplete;
@@ -294,7 +294,7 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
     const fixture = { ...baseEnv, BENCH_RUN_DIR: archive };
     const input = JSON.stringify({ archived: true });
     const afterRun = join(ROOT, 'evaluators', 'after-run.mjs');
-    const reportEvaluator = join(ROOT, 'evaluators', 'report.mjs');
+    const reportEvaluator = join(ROOT, 'evaluators', 'save-and-publish.mjs');
     const blocked = runNode(afterRun, { ...fixture, FAKE_AFTER_RUN: 'blocked: session limit' }, input);
     check('blocked recovery leaves partial after-run edits out of report.md',
       blocked.stdout.includes('"after_run_ok","value":0') && getField(report, 'done_checks_passed') === '6');
@@ -353,6 +353,20 @@ check('real case produced a done state', JSON.parse(readFileSync(join(context.ct
   } finally {
     rmSync(archive, { recursive: true, force: true });
   }
+}
+
+// Every script a case config names must exist. A rename that misses one reference would
+// otherwise fail only in a live Curiocity run.
+for (const configPath of ['config.json', join('judge', 'cases', 'judge', 'config.json')]) {
+  const dir = dirname(join(ROOT, configPath));
+  const config = JSON.parse(readFileSync(join(ROOT, configPath), 'utf8'));
+  const scripts = [
+    ...[config.setup, config.teardown].flat().filter(Boolean).map(entry => String(entry).split(/\s+/)[0]),
+    config.checkpoint?.args?.[0],
+    ...(config.evaluators ?? []).filter(entry => entry.use === 'external').map(entry => entry.args?.[0]),
+  ].filter(Boolean);
+  check(`${configPath} names ${scripts.length} scripts`, scripts.length > 0);
+  for (const script of scripts) check(`${configPath}: ${script} exists`, existsSync(join(dir, script)));
 }
 
 rmSync(run, { recursive: true, force: true });

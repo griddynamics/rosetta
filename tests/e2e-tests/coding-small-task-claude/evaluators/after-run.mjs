@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// After report.mjs records a completed run, apply checks/auto/after-run.md to its artifacts.
+// After save-and-publish.mjs records a completed run, apply checks/auto/after-run.md to its artifacts.
 import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import * as bs from '../lib/bench-source.mjs';
