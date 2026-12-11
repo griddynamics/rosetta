@@ -195,7 +195,7 @@ Per pipeline:
 | `repo-plan` | `sonnet`, effort high | `gpt-6.1-terra`, effort high |
 | `repo-implement` | `sonnet`, effort medium | `gpt-6.1-terra`, effort medium |
 | `validate-prompts` | `opus`, effort high | `gpt-6.2-sol`, effort high |
-| `validate-test-cases` | `sonnet` (script default) | `gpt-6.1-terra` (script default, `CODEX_EFFORT=high`) |
+| `validate-test-cases` | `sonnet`, effort high (script default, `CLAUDE_EFFORT=high`) | `gpt-6.1-terra`, effort high (script default, `CODEX_EFFORT=high`) |
 
 ### Codex permission profiles
 
