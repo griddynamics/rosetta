@@ -98,7 +98,7 @@ Done when: every in-scope requirement has schema-complete draft and explicit use
 
 </draft>
 
-<validate phase="6" priority="must" subagent="reviewer" role="Quality reviewer checking correctness, conflicts, and gaps" subagent_required_model="gpt-6.1-terra, gpt-6-luna-high" must-be-subagent>
+<validate phase="6" priority="must" subagent="reviewer" role="Quality reviewer checking correctness, conflicts, and gaps" subagent_required_model="gpt-6.1-terra-medium, gpt-6-luna-high" must-be-subagent>
 
 Artifact: Validation Report (rubric results, conflict checks, gap checks, risks).
 Done when: checklist passes and unresolved issues are either fixed or explicitly deferred.

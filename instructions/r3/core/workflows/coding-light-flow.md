@@ -35,7 +35,7 @@ Executor or named subagent type of each phase by request size: `subagent_type`, 
 
 <subagent_types>
 <subagent_type name="architect" model_tier="Strategist" subagent_required_model="claude-opus-5-5-high, gpt-6.2-sol-high, gemini-4-argon-high" />
-<subagent_type name="engineer" model_tier="Tactician" subagent_required_model="claude-sonnet-5-5-medium, gpt-6.1-terra-medium, gpt-6-luna-xhigh, gemini-3.8-flash-high, grok-4.7-medium" />
+<subagent_type name="engineer" model_tier="Tactician" subagent_required_model="claude-sonnet-5-5-medium, gpt-6-luna-xhigh, gpt-6.1-terra-medium, gemini-3.8-flash-high, grok-4.7-medium" />
 <subagent_type name="reviewer" model_tier="Implementer" subagent_required_model="gemini-3.8-flash-medium, gpt-6-luna-high, claude-haiku-5-5-high, composer-2.5" />
 <subagent_type name="validator" model_tier="Implementer" subagent_required_model="gemini-3.8-flash-medium, gpt-6-luna-high, claude-haiku-5-5-high, composer-2.5" />
 </subagent_types>

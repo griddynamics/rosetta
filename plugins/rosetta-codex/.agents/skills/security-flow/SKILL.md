@@ -97,7 +97,7 @@ Run task-adaptive security review through mandatory canonical subagents. End wit
 - Control: no evidence loss; material high+ gets second signal or remains unverified.
 </normalize_and_triage>
 
-<independent_review phase="7" applies="ALL" subagent="reviewer" role="Independent security evidence and coverage reviewer" subagent_required_model="gpt-6.1-terra, gpt-6-luna-high" must-be-subagent>
+<independent_review phase="7" applies="ALL" subagent="reviewer" role="Independent security evidence and coverage reviewer" subagent_required_model="gpt-6.1-terra-medium, gpt-6-luna-high" must-be-subagent>
 - Purpose: Independently challenges coverage, evidence, safety, certainty, and prioritization. Determines whether reporting may proceed or producing work requires correction and rereview.
 - Input: approved plan; threat model; evidence; findings.
 - Output: independent acceptance or correction decision.

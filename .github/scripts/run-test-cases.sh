@@ -36,8 +36,8 @@ else
   CLI_CMD="${VALIDATE_CLI_CMD:-codex}"
   # The tier counterpart of the claude default above. The ladder is the one
   # instructions/r3/core/agents/*.md already pairs: opus<->gpt-6.2-sol,
-  # sonnet<->gpt-6-luna (effort one step higher), haiku<->gpt-6-luna.
-  MODEL="${MODEL:-gpt-6-luna}"
+  # sonnet<->gpt-6.1-terra (same effort), haiku<->gpt-6-luna.
+  MODEL="${MODEL:-gpt-6.1-terra}"
 fi
 CODEX_EFFORT="${CODEX_EFFORT:-high}"
 BASE_SHA="${BASE_SHA:-HEAD^}"

@@ -81,7 +81,7 @@ Compose any of these (not limited) into plan phases/steps to build any execution
 
 </build_plan>
 
-<review_plan phase="3" if="MEDIUM, LARGE" subagent="reviewer" role="Plan reviewer of AI automated tasks" subagent_required_model="gpt-6.1-terra, gpt-6-luna-high, gemini-3.8-flash-high, claude-sonnet-5-5, grok-4.7" must-be-subagent>
+<review_plan phase="3" if="MEDIUM, LARGE" subagent="reviewer" role="Plan reviewer of AI automated tasks" subagent_required_model="gpt-6.1-terra-medium, gpt-6-luna-high, gemini-3.8-flash-high, claude-sonnet-5-5-medium, grok-4.7" must-be-subagent>
 
 1. Review: completeness, sequencing, dependency correctness, prompt clarity, etc.
 2. Subagent to query by full path to plan.json. Orchestrator to upsert fixes.

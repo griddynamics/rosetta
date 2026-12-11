@@ -53,4 +53,5 @@ Validation: Every recommendation traces to a specific contract or intent element
 </reviewer>
 """
 model = "gpt-6.1-terra"
+model_reasoning_effort = "medium"
 sandbox_mode = "workspace-write"

@@ -106,7 +106,7 @@ Validation: Output files exist under `docs/<feature>/`; every claim traces to co
 
 </summarize>
 
-<review phase="8" applies="ALL" subagent="reviewer" role="Analysis quality reviewer" subagent_required_model="gpt-6.1-terra, gpt-6-luna-high" must-be-subagent>
+<review phase="8" applies="ALL" subagent="reviewer" role="Analysis quality reviewer" subagent_required_model="gpt-6.1-terra-medium, gpt-6-luna-high" must-be-subagent>
 
 1. Inspect outputs for groundedness (every claim linked), accuracy, coverage of scope, absence of generated/suggested code, assumption/unknown documentation, and Mermaid diagram legibility in light and dark themes.
 2. Input: analysis artifacts + scope + context. Output: review findings and recommendations.
