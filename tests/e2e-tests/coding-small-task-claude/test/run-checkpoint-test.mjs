@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { SB } from '../lib/bench-source.mjs';
 import { makeTrialPaths } from '../lib/shell.mjs';
 import { getField } from '../lib/report.mjs';
-import { parseUsageScreen } from '../lib/usage-screen.mjs';
+import { parseUsageScreen } from '../lib/report.mjs';
 import { readContextEndPct } from '../on-completion.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));

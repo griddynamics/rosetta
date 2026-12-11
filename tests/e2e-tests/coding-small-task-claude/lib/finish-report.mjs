@@ -7,7 +7,6 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSy
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { parsePluginList, parseSessionPlugins } from './isolation.mjs';
-import { parseUsageScreen } from './usage-screen.mjs';
 import * as bs from './bench-source.mjs';
 import * as R from './report.mjs';
 import { joinLines, taskById } from './load-task.mjs';
@@ -166,7 +165,7 @@ function isoNowMin(d = new Date()) {
 }
 
 function normalizedUsage(u) {
-  if (typeof u?.raw === 'string') return parseUsageScreen(u.raw);
+  if (typeof u?.raw === 'string') return R.parseUsageScreen(u.raw);
   if (!u || (!Object.keys(u.modelUsage || {}).length && !u.total_cost_usd)) return null;
   return u;
 }

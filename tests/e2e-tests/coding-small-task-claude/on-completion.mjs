@@ -7,7 +7,6 @@ import * as bs from './lib/bench-source.mjs';
 import * as H from './lib/claude-helper.mjs';
 import * as R from './lib/report.mjs';
 import { baseEnv, trialPaths } from './lib/shell.mjs';
-import { parseUsageScreen } from './lib/usage-screen.mjs';
 import { currentTask, hiddenCheckText, hiddenTable, joinLines, questionRows } from './lib/load-task.mjs';
 
 const MAX_CASE_FOLLOWUPS = 3;
@@ -248,7 +247,7 @@ function operatorCheckRound(v, followupsSoFar, env, state) {
 
 function captureUsage(label, input, state, paths) {
   const { RUN } = paths;
-  const parsed = parseUsageScreen(input.usageScreen);
+  const parsed = R.parseUsageScreen(input.usageScreen);
   state['usage' + label] = parsed;
   state['agentPureMs' + label] = input.agentPureMs;
   writeFileSync(join(RUN, 'session', 'usage-' + label.toLowerCase() + '.json'), JSON.stringify(parsed, null, 1));
