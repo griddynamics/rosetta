@@ -11,7 +11,69 @@ import { baseEnv, makeTrialPaths, pinnedClaudeBinDir, REPOS, runScript } from '.
 import { CLAUDE_CODE_VERSION, isolationProblems } from './lib/isolation.mjs';
 import { currentTask, joinLines } from './lib/load-task.mjs';
 import { fillPreflight } from './lib/report.mjs';
-import { preflightModelEffortOk, preflightFullAccessOk, preflightSandboxOff, readEffortLevel, REQUIRED_EFFORT } from './lib/preflight.mjs';
+
+// --- Preflight: the dedicated Claude profile and the Curiocity launch arguments, for the report ---
+
+/** The cell's pinned effort: S-CC-06 is Sonnet 5.5 at Medium effort. */
+const REQUIRED_EFFORT = 'medium';
+
+/** `effortLevel` as written in the method config dir's settings.json, or `null` when the
+ *  file or the field cannot be read. */
+function effectiveEffort(settings) {
+  return settings.env?.CLAUDE_CODE_EFFORT_LEVEL ?? settings.effortLevel ?? null;
+}
+
+function readEffortLevel(claudeConfigDir) {
+  try {
+    const settings = JSON.parse(readFileSync(join(claudeConfigDir, 'settings.json'), 'utf8'));
+    return effectiveEffort(settings);
+  } catch {
+    return null;
+  }
+}
+
+/** `/model` + effort, read from the method config dir's settings.json (the same file the
+ *  real session reads at launch) instead of asking the session. True only when `model` is set
+ *  and not "auto" AND `effortLevel` is exactly "medium" (the cell's effort; "high", "auto" or
+ *  a missing value all fail). */
+export function preflightModelEffortOk(claudeConfigDir) {
+  try {
+    const settings = JSON.parse(readFileSync(join(claudeConfigDir, 'settings.json'), 'utf8'));
+    const model = settings.model;
+    return Boolean(model) && model !== 'auto' && effectiveEffort(settings) === REQUIRED_EFFORT;
+  } catch {
+    return false;
+  }
+}
+
+/** Full-access mode, read from the agent's own launch profile (curiocity.json's
+ *  `codingagents["claude-code"].args`) instead of asking the session: true when
+ *  `--dangerously-skip-permissions` is one of the launch args. `curiocityDir` is the folder
+ *  holding `curiocity.json` (setup.mjs's own directory in production). */
+export function preflightFullAccessOk(curiocityDir) {
+  try {
+    const curiocityJson = JSON.parse(readFileSync(join(curiocityDir, 'curiocity.json'), 'utf8'));
+    const args = (curiocityJson.codingagents && curiocityJson.codingagents['claude-code'] && curiocityJson.codingagents['claude-code'].args) || [];
+    return args.includes('--dangerously-skip-permissions');
+  } catch {
+    return false;
+  }
+}
+
+/** `/sandbox`, read from settings.json's `sandbox.enabled` instead of asking the session.
+ *  Returns `null` (unknown, not "on") when the field itself could not be read, so a caller
+ *  never reports a false "off". */
+export function preflightSandboxOff(claudeConfigDir) {
+  try {
+    const settings = JSON.parse(readFileSync(join(claudeConfigDir, 'settings.json'), 'utf8'));
+    if (!settings.sandbox || typeof settings.sandbox.enabled !== 'boolean') return null;
+    return settings.sandbox.enabled === false;
+  } catch {
+    return null;
+  }
+}
+
+// --- Trial setup ---
 
 export function verifyBaseline(workspace) {
   for (const repo of REPOS) {
