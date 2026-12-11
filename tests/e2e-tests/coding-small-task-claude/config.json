@@ -24,7 +24,7 @@
   "checkpoint": {
     "command": "node",
     "args": [
-      "checkpoint.mjs"
+      "on-completion.mjs"
     ],
     "timeoutSec": 28800,
     "captureUsage": true,
@@ -38,7 +38,7 @@
     "setup.mjs"
   ],
   "teardown": [
-    "evaluators/report.mjs --teardown",
+    "evaluators/save-and-publish.mjs --teardown",
     "setup.mjs --stop"
   ],
   "evaluators": [
@@ -46,7 +46,7 @@
       "use": "external",
       "command": "node",
       "args": [
-        "evaluators/report.mjs"
+        "evaluators/save-and-publish.mjs"
       ],
       "timeoutSec": 1500
     },
@@ -70,7 +70,7 @@
       "use": "external",
       "command": "node",
       "args": [
-        "evaluators/report.mjs",
+        "evaluators/save-and-publish.mjs",
         "--publish"
       ],
       "timeoutSec": 600

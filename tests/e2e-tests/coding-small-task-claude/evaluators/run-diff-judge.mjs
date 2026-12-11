@@ -5,15 +5,14 @@ import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as bs from '../lib/bench-source.mjs';
+import * as bs from '../lib/shell.mjs';
 import * as J from '../lib/judge.mjs';
 import { taskById } from '../lib/load-task.mjs';
 import * as H from '../lib/claude-helper.mjs';
 import * as R from '../lib/report.mjs';
-import { verificationSchema, summarizeStructuredVerification } from '../lib/verification.mjs';
 import { baseEnv, REPOS } from '../lib/shell.mjs';
 import { reportContext } from '../lib/finish-report.mjs';
-import { scoreDigest } from '../judge/checkpoint.mjs';
+import { scoreDigest } from '../judge/on-completion.mjs';
 
 // Bind the score file to the validator completion recorded by this nested attempt.
 function judgeValidatorGate(jsonPath, method, attempt, evidencePath) {
@@ -106,14 +105,14 @@ async function main() {
     try {
       const target = J.prepVerificationFolder(dir, runId, RUN);
       const prompt = J.step03Prompt(dir, runId, RUN, TASK);
-      const { result, structuredOutput, raw } = H.session(prompt, [], [target, RUN], env, { effort: 'high', timeoutMs: 2 * 3600_000, schema: verificationSchema() });
+      const { result, structuredOutput, raw } = H.session(prompt, [], [target, RUN], env, { effort: 'high', timeoutMs: 2 * 3600_000, schema: J.verificationSchema() });
       // Keep the raw reply (the helper runs with --no-session-persistence, so it is otherwise
       // lost): a failed parse can then be reproduced and re-parsed without another LLM call.
       mkdirSync(join(RUN, 'session'), { recursive: true });
       writeFileSync(replyPath, result);
       writeFileSync(join(RUN, 'session', 'step03-verification-response.json'), JSON.stringify(raw, null, 2) + '\n');
       writeFileSync(structuredPath, JSON.stringify(structuredOutput ?? null, null, 2) + '\n');
-      const validation = summarizeStructuredVerification(structuredOutput, J.verificationChecklist(TASK));
+      const validation = J.summarizeStructuredVerification(structuredOutput, J.verificationChecklist(TASK));
       verified = validation.value;
       if (verified) R.setFields(REPORT, { verified_in_code: verified });
       const outcome = validation.errors.length

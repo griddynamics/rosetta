@@ -6,11 +6,10 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { acquireRun, checkPorts, prepareServices, releaseRun, stopServices, verifyBaseline } from './setup.mjs';
-import { CASE_DIR } from './lib/bench-source.mjs';
+import { CASE_DIR, makeTrialPaths, REPOS } from './lib/shell.mjs';
 import { afterRunComplete, reportContext } from './lib/finish-report.mjs';
-import { publishReport } from './evaluators/report.mjs';
+import { publishReport } from './evaluators/save-and-publish.mjs';
 import { getField } from './lib/report.mjs';
-import { makeTrialPaths, REPOS } from './lib/shell.mjs';
 
 function savedRun(dir) {
   const run = realpathSync(dir);

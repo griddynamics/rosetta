@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { REPOS } from './lib/shell.mjs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
-import * as bs from './lib/bench-source.mjs';
+import * as bs from './lib/shell.mjs';
 import { currentTask, extraTable, hiddenTable, joinLines } from './lib/load-task.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

@@ -1,9 +1,19 @@
-// Inputs shared by the Saleor setup hook, completion checkpoint and report writers.
+// Paths, repositories and trial environment shared by the setup hook, the completion hook and the report writers.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
-import { CASE_DIR, SB, PLUGIN_DIR } from './bench-source.mjs';
+
+// Paths into the case and into the published Saleor benchmark folder.
+export const CASE_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
+export const REPO = resolve(CASE_DIR, '../../..');
+export const SB = join(REPO, 'rosetta-benchmarks', 'saleor');
+export const PLUGIN_COMMIT = '6215332c67c8dfe95ec24ddf16279c249e664dcf';
+export const PLUGIN_DIR = join(CASE_DIR, '..', '.runtime', 'saleor-rosetta-6215332c');
+export const BENCHMARKS_MD = join(SB, '..', 'BENCHMARKS.md');
+export const AUTO = join(SB, 'checks', 'auto');
+export const EXECUTE = join(SB, 'checks', 'execute', 'small-task-execute.md');
 
 export const REPOS = ['saleor', 'saleor-dashboard', 'react-storefront'];
 const ENV_DIR = join(homedir(), 'saleor-benchmark/envs/rosetta');

@@ -12,7 +12,7 @@
   "checkpoint": {
     "command": "node",
     "args": [
-      "../../checkpoint.mjs"
+      "../../on-completion.mjs"
     ],
     "maxWaitSec": 7500,
     "stopMessagePattern": "\\[JUDGE_STAGE_COMPLETE\\]\\s*$|\\b(?:wait(?:ing)? for|until I (?:get|receive))[^\\n?!]{0,80}[\"\u201c]Approved, continue\\.[\"\u201d]"

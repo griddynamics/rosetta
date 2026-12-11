@@ -644,7 +644,7 @@ For an isolated run, set `BENCH_RUN_DIR` to an empty directory and pass a matchi
 - The operator runs `checks/execute/small-task-execute.md` with Playwright MCP `@playwright/mcp@0.0.76` to exercise TC-001 through the dashboard and storefront and TC-002 through GraphQL. Each round retains its verdict and evidence. The checkpoint sends up to three operator-requested repairs and then requests the agent report and three repository diffs in the same session.
 - The T1 and T2 readings come from the agent's cumulative `/usage` screen. The report retains the screen's rounding, Curiocity's agent time and the status line's `context_end_pct`. A missing measurement stays empty. T2 has the same wall-clock timestamp as T1 when the protocol sent no corrective follow-up. Helper costs are reported separately in section 8.
 - The isolation check (method step 3) and the artifact save (method step 10) run from `scripts/isolation-check.sh` and `scripts/save-artifacts.sh` in the case folder. Each file lists its changes against the method's block: the isolation check loads the session plugin with `--plugin-dir`, and the save takes `T1` and the transcript path from the environment. The code does not read the method file.
-- The external evaluators save the artifacts, finish the report and run the after-run checks. The isolated judge then validates and scores the saved diffs, and a single final `report.mjs --publish` writes the summary and CSV with the judge fields. Teardown can save partial evidence on timeout.
+- The external evaluators save the artifacts, finish the report and run the after-run checks. The isolated judge then validates and scores the saved diffs, and a single final `evaluators/save-and-publish.mjs --publish` writes the summary and CSV with the judge fields. Teardown can save partial evidence on timeout.
 
 ### Resume evaluation from a saved S-CC-06 run
 
@@ -792,7 +792,7 @@ For the assistant's understanding only; the judge prompt SCORE-DIFFS.md already 
 
 #### Automated sequence (Curiocity)
 
-For S-CC-06, the external judge evaluator runs before the final `report.mjs --publish`. It automates steps 1–3, 5–6, 8 and 10 of the sequence above for the current run.
+For S-CC-06, the external judge evaluator runs before the final `evaluators/save-and-publish.mjs --publish`. It automates steps 1–3, 5–6, 8 and 10 of the sequence above for the current run.
 Unchanged: SCORE-DIFFS.md, the self-challenge prompt and `score-diffs.py` (steps 4, 7,
 9 themselves — the judge's own rating, fix and validation — are still done by the judge session; only the operator's and assistant's parts around them are
 automated).

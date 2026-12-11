@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Offline tests for lib/preflight.mjs (L4) and lib/report.mjs's fillPreflight() (L1).
+// Offline tests for the preflight checks in setup.mjs (L4) and lib/report.mjs's fillPreflight() (L1).
 // Every fixture here is a throwaway temp file; this never reads/writes the real
 // ~/saleor-benchmark/envs/rosetta/claude/settings.json or the tracked curiocity.json (a
 // temp copy of curiocity.json's own shape is used instead, so a drift there can never make
@@ -9,11 +9,10 @@
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SB } from '../lib/bench-source.mjs';
-import { preflightModelEffortOk, preflightFullAccessOk, preflightSandboxOff } from '../lib/preflight.mjs';
+import { SB, baseEnv, makeTrialPaths, trialPaths } from '../lib/shell.mjs';
+import { preflightModelEffortOk, preflightFullAccessOk, preflightSandboxOff } from '../setup.mjs';
 import { fillPreflight } from '../lib/report.mjs';
 import { acquireRun, initializeReport, prepareServices } from '../setup.mjs';
-import { baseEnv, makeTrialPaths, trialPaths } from '../lib/shell.mjs';
 
 
 let failures = 0;

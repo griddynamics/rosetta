@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as R from '../lib/report.mjs';
-import { SB } from '../lib/bench-source.mjs';
+import { SB } from '../lib/shell.mjs';
 import { HELPER_MODEL } from '../lib/claude-helper.mjs';
 import { readSavedScore } from '../lib/judge.mjs';
 import {
