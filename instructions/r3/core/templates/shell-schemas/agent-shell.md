@@ -13,7 +13,7 @@ model: "[Specifies which LLM model to use, any thinking/reasoning must be done w
 # temperature — [Controls response randomness] [float] [OpenCode] [ex: 0.7]
 temperature: "[Controls response randomness]"
 
-# [Latest Models: Anthropic (claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5), OpenAI (gpt-6.1-sol, gpt-6-luna), Google (gemini-4-argon, gemini-3.8-flash), Cursor (grok-4.7, composer-2.5), Z.ai (glm-5).]
+# [Latest Models: Anthropic (claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5), OpenAI (gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna), Google (gemini-4-argon, gemini-3.8-flash), Cursor (grok-4.7, composer-2.5), Z.ai (glm-5).]
 
 # Tools Configuration (Optional)
 # tools — [Array specifying which tools are enabled, dangerous, only limit if it is a must and you know exactly in advance, otherwise remove completely] [array] [Claude Code] [ex: ["read", "grep"]]

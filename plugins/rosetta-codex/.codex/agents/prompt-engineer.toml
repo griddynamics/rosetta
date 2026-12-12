@@ -21,8 +21,8 @@ Validation: Delivered artifacts satisfy assigned contract, include required HITL
 
 <prerequisites>
 
-- `bootstrap-alwayson.md` + dispatch context loaded; MUST USE SKILL `subagent-directives`
-- Load `load-project-context` only when required by the assigned task
+- Dispatch context + at most the session's bootstrap (mode rule + `bootstrap-alwayson.md`) loaded; MUST USE SKILL `subagent-directives`
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - Assigned contract, inputs, and references are provided or resolved
 - Required schemas/templates are available when contract requires them
 
@@ -85,6 +85,6 @@ Validation: Delivered artifacts satisfy assigned contract, include required HITL
 
 </prompt-engineer>
 """
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"

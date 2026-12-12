@@ -2,7 +2,7 @@
 name: planner
 description: "Plan execution: turn approved intent/specs into a sequenced plan scaled to size. Full subagent."
 mode: subagent
-model: gpt-6-luna-xhigh, claude-sonnet-5-5-xhigh, grok-4.7-high, gemini-3.8-flash-high
+model: gpt-6-luna-xhigh, gpt-6.1-terra-xhigh, claude-sonnet-5-5-xhigh, grok-4.7-high, gemini-3.8-flash-high
 effort: xhigh
 color: orange
 readonly: false
@@ -30,7 +30,7 @@ Validation: Outputs contain sequenced plan, risk controls, and measurable accept
 
 <prerequisites>
 
-- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - Request intent, scope, and constraints available
 - Relevant project context loaded
 

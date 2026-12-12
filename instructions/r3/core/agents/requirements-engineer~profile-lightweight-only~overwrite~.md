@@ -2,7 +2,7 @@
 name: requirements-engineer
 description: "Author, refine, and finalize requirements and specifications with traceability. Full subagent."
 mode: subagent
-model: gpt-6-luna-xhigh, claude-sonnet-5-5-xhigh, grok-4.7-high, gemini-3.8-flash-high
+model: gpt-6-luna-xhigh, gpt-6.1-terra-xhigh, claude-sonnet-5-5-xhigh, grok-4.7-high, gemini-3.8-flash-high
 effort: xhigh
 color: pink
 readonly: false
@@ -29,7 +29,7 @@ Validation: Requirements are atomic and testable, traceability is explicit, and 
 
 <prerequisites>
 
-- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - Discovery phase complete with context and affected requirement areas identified
 - Scope, constraints, and existing requirements provided by orchestrator
 

@@ -1,0 +1,132 @@
+---
+name: optimize-harness
+description: Optimize and prove cost, speed and compliance of Rosetta instructions (workflows, skills, bootstrap, agents) on real coding-agent runs; measure, trace, change surgically, prove.
+disable-model-invocation: false
+---
+
+# Optimize harness
+
+Goal: lower cost and wall time with same or better output quality; every change proven by run evidence, every non-compliance explained.
+
+## Principles
+
+1. Define first, run second. Write method, controls, metrics, expectations and acceptance BEFORE any run or edit.
+2. Prove, do not claim. A change is an improvement only when within-series runs show it. Theory, approval, or one run is not proof.
+3. Think negatives on every change: escape hatches, false positives, side effects, was it needed. Ask "what does the model now have permission to skip?"
+4. Fix the cause, not the symptom. Trace each effect to its cause class before editing: our instruction · runtime prompt/tooling · model latency · inherent to task.
+5. Withdraw wrong claims explicitly in the analysis files. Label facts vs hypotheses.
+6. Consult the advisor before each instruction edit, before committing to an explanation, and before the final report.
+7. NEVER invent or guess. Every claim, number and verdict MUST be grounded in data that supports it (tool output refs, logs, files); if the data does not show it, say "not determined" and name what is missing.
+
+## Editing rules
+
+1. Keep the requester's meaning and strength. "Not good" is not "never". No added conditions, examples or qualifiers unless shown and approved.
+2. Place a line where its reader acts on it. Orchestrator rules go in the orchestrator's process, never inside a prompt template the orchestrator copies to subagents.
+3. Surgical: change or append only what is needed. Restore original wording before writing new wording. Never replace a block with a pointer; content lost that way is lost behavior.
+4. Before applying, show exact before and after. After applying, audit every removed line vs main: `git diff main -- instructions ':!*README.md' | grep '^-[^-]'`.
+5. No em-dashes in instruction text; plain separators (`;` `:` `→`).
+6. Track origin per change in a ledger: requirement and who raised it · implementing lines · text beyond the requirement · run evidence · reverted. Never mix these columns.
+7. Status vocabulary is behavior. Adding states like deferred/partial gives the model an exit; prefer "skipped only by a workflow condition".
+8. Keep READMEs in sync with every runtime change (facts only).
+9. Regenerate plugins only when no run is active; runs install from `plugins/`.
+
+## Method (write to `<eval>/METHOD.md`)
+
+- Objective: cost ≤ 0.8 × baseline median, wall ≤ baseline median, quality no regression, every changed line followed or explained.
+- Run settings: before any run, read the target's documented model and effort settings (docs, quickstart, workflow file), present them to the user as defaults with their source, and confirm. Commands in this skill are templates, never settings.
+- Controls: same repo state (reset clean copy per run), same CLI version, prompt, sandbox, root model; plugin build verified on disk AND in the rollout (bootstrap marker, plugin path); runs per arm sized from the measured same-build spread, never judged at n=2; interleave variants; never swap plugin during a run.
+- Runs per arm: same-build spread on saleor is about ±9% for cost and about ±25% for wall time. Detecting a 20% effect needs about 4 runs per arm for cost, and many more for wall time.
+- Environment drift kills comparisons: compare only within one series. Record skills catalog size, hook trust mode, CLI version per run.
+- Final gate: a large real workspace (multi-repo, thousands of files) after small-repo runs pass; small repos hide gains.
+- Prices: per model, per 1M tokens for input (uncached), cache read, cache write and output; source and date; third-party unless verified. A class without a recorded price makes the dollar figure partial; label it. Dollars come from these prices and transcript tokens (Metrics: Cost).
+
+## Pre-registration (before each series)
+
+For every changed line: expected observable and where it shows in the logs. Judge each line, not totals.
+Write each observable as a probe in `<eval>/probes.json` (`id`, `pattern`, optional `regex`, `tool`, `role`, `area`, `kind`, `min`, `max`, `before` or `after`, `order_scope`; `max: 0` alone = must not occur; shape `TranscriptProbe` in `help transcript --topic schemas`).
+
+## Metrics (from session transcripts; `npx -y rosettify@latest transcript`, or the local build: `node src/rosettify/dist/bin/rosettify.js transcript ...`)
+
+- Calls: `transcript <extract|dig|lookup> <agent> <path> ...`; agent `claude` · `codex` · `copilot` · `cursor`; path = the session's main transcript file. Codex: path = the root rollout of the copied run (first record `session_meta` with no `parent_thread_id`; `source` is not `subagent`; a child rollout given as path is refused naming its parent thread id; a resumed thread with several rollouts of one thread id: pass the earliest, continuation files carry `history_base` in their first record), plus `--codex-root <copied rollouts folder>`. Needs rosettify 3.4.0 or later.
+- MUST keep each `transcript` call's output at or under 28,000 characters: a longer output is moved by the harness to a file and you see only a 2 KB preview, so the data is lost. The tool is built to stay under it and never drops content, it pages: extract names the call for each page in `cut` (long lists continue with `--offset`), dig continues with `next` (plus `--part <next_part>` when one entry is too big), lookup with `--offset <next_offset>`; ALWAYS run the calls they name. NEVER redirect, pipe, slice or save output to get around the size; NEVER set `--budget-bytes` above 28000.
+- MUST start with `npx -y rosettify@latest transcript --help` and follow its `first_call` recipe, in order: (1) `transcript extract <agent> <path> --sections stats,facets,warnings --top-n 200` (all threads; the `thread` facet lists every alias; `warnings` name what the format does not record) · (2) `transcript extract <agent> <path> --sections stats,facets --area main --top-n 200` (main thread only; main versus all-thread splits come from 1 and 2) · (3) `transcript extract <agent> <path> --sections diagnostics --top-n 5` (all threads: phases, maxima with their thread, `event_refs`, `spawn_rows`; `--area <alias>` for one thread) · (4) `transcript extract <agent> <path> --sections threads` (thread rows; run each `cut` page call) · (5) `transcript lookup <agent> <path> . --regex --role <role> --max-matches 300` (every ref of one kind: `prompt`, `interrupt`, `failed_call`, `skill_load`, `spawn_call`; refs past the snippet room come in `more_refs`) · (6) `transcript dig <agent> <path> <alias>:<pos>-<pos>` (continue from `next`).
+- Refs read `<alias>:<position>`; position = file line, except Codex (record ordinal) and Copilot VS Code (request index): use the `file_line` of dig entries and lookup matches. Codex `--role prompt` = the user's messages (UserMessage items, mid-turn ones too); a Codex turn starts at `task_started`.
+- Token shares: `stats.token_split` (all-thread total, main and subagents totals and shares, largest thread, top 3 subagents) and `diagnostics.phases` (one row per main-thread prompt, `phase` 0 = before the first prompt: its own calls plus every subagent spawned in it, share of the all-thread total); total = input + cache_read + cache_write + output.
+- Probes recipe: write `<eval>/probes.json` (rules: `transcript --help --topic probes`), then `transcript lookup <agent> <path> --probes <eval>/probes.json` (rows: verdict, count, first_ref, last_ref; `probe_summary` totals); `transcript dig` the refs. Matching (lookup and probes): a regex is JavaScript, case-sensitive; a leading `(?i)`, `(?s)` or `(?m)` sets the flag. With `--tool`, a call role (`wait`, `sleep`, `status`, `ask_user`, `plan`) or an event role (`failed_call`, `rejected_call`, `skill_load`, `spawn_call`), the query matches only the call input and result. `lookup --max-matches 0` returns the total only.
+- Regex candidates (`aggregates.candidates`, `stats.candidates`, facet `method` value `regex-heuristic`) are guesses from a regex sweep of tool inputs and outputs; they are never part of the exact file, web or tool counts; report them as heuristic.
+- A field named in a `not_recorded` warning, `stats.not_recorded` or `diagnostics.not_recorded` = not recorded (say "not recorded"); any other absent field was cut or paged (follow `cut`); present 0 = recorded zero. Never report a not-recorded metric as 0. Where only some tools record failures, `diagnostics.failures_recorded_for` gives the tool kinds, their calls and how many failed.
+- File reads and writes: lead with `stats.file_scopes.native` (native tool events); `format`, `patch` and `shell` scopes are separate (`shell` = file operands of read verbs, `>`, tee and `sed -i`; per verb in `shell.by_source`, appends listed there only); the mixed `stats.all_methods` totals are never a native count. Writes by any method (native, format, patch, shell `>`, heredoc, tee, `sed -i`): `lookup <agent> <path> <path regex> --regex --role file_write` (matches the written paths). Interpreter writes (python `open().write`) are NOT detected: not in `file_write`, `stats.file_scopes` or `rewritten_files`.
+- Totals: `stats` (calls, failures, files, skills, subagents, tokens, wall and active time); `facets` (counts per tool, model, thread, skill, rule, failed tool, intervention kind).
+- Cost (dollars, computed here; the tool gives tokens only): per thread, for each `threads[].tokens[]` item: `input` (uncached) × input price + `cache_read` × cache-read price + `cache_write` × cache-write price + `output` × output price, with the prices of that item's `model` from METHOD.md. `reasoning` is inside `output`; never add it. `threads[].advisor_tokens` (advisor sub-calls, not in `tokens`): priced the same way, reported as its own line. Subtree dollars = sum over the thread and its descendants (`parent` links; Claude nested subagents link without `--include-subagent-meta`); `subtree.tokens` has no model split, use it only as a token checksum. Copilot CLI: session dollars from `session.tokens` (sum of shutdown segments), not added to thread dollars. A class or model not recorded makes the figure partial; label it. Report per agent.
+- Turns, wall time per agent and phase: `threads[].model_calls` (one per model response; the unit counted as "turns" in Diagnosis), `turns`, `span_s`, `time` (`model_s`, `tool_s`, `wait_subagents_s`, `wait_user_s`, `unexplained_s`, `active_s`; subagent rows: `wait_parent_s`, waiting for the parent's follow-up, in place of `wait_user_s`); `stats.wait_user_s` covers the main thread only. Gaps > 60 s: `--sections gaps` (`--gap-seconds`); latency vs thinking: `next_reasoning_tokens` or `next_thinking_ms` of the entry after the gap.
+- Polling: `diagnostics.polling` (count, `timeouts_ms`, `timed_out` per thread), `stats.polling_calls`.
+- Context: `diagnostics.spawn_rows` (`--sections diagnostics --area <parent alias> --top-n 1`; `mode` = fork mode, `prompt_words`, `first_call` input, cache_read, cache_write and context, `rereads`, `parent_tokens_before`); `threads[].first_call`, `peak_context`, `cache_read_share`; `diagnostics.context_jumps` (`increase`, `cause_ref`) and `cache_drops` (first turn of a different model is uncached).
+- Reads: tool-output volume per agent split instruction vs project: `threads[].output_chars.by_class`, `diagnostics.output_by_class`; default table `generic-agent-instructions` classes agent instruction files and the rest `project`; pass `--path-classes` to mark the run's instruction install paths `instruction: true` (a given list replaces the default table; repeat its items and the `**` → `project` catch-all). a call is classed by its explicit path field, a skill load by its skill, else the path tokens of its command; `mixed` = paths of several classes, `none` = the call had no file path, `opaque` = base64 or binary output counted apart. If all output lands in `none`, the split is not available; say so. Also `cross_thread_reads` (native reads), `spawn_rows[].rereads`. The all-method file list mixes shell-heuristic reads; count from `stats.file_scopes` by scope; output chars are the volume measure.
+- Messages mid-task, rework (follow-ups after review), failed calls, spawn timing between dependent phases: `threads[].msgs_sent` and `msgs_received`; `diagnostics.interventions`, `event_refs` (first and last ref per kind); all refs of a kind: `lookup <agent> <path> . --regex --role <kind>` (`interrupt`, `rejected_call`, `mid_turn_message`, `failed_call`, `skill_load`, `spawn_call`); rework: `rewritten_files`, `repeated_calls`, follow-up calls (`tool` facet; refs via `lookup "<text>" --tool <name>`); failed calls: `threads[].failed_calls`, `failure_signatures`, `failure_runs`; spawn timing: `threads[].spawn_ref`, `start`, `end`.
+- Compliance signals: `diagnostics.instructions` (instruction loads and duplicates per thread), `aggregates.session.skills_loaded`, `stats.ledger_items`, `ledger_completed`, `ledger_open_at_end` with `diagnostics.ledger` (per thread: todo timeline, `items_at_end`, `completed_at_end`, `updates`, `last_ref`), `diagnostics.no_hook_context` and `threads[].hook_context` (no hook-injected context recorded for the thread; `false` does not prove non-delivery, as SubagentStart output can be recorded in the parent: check delivery with a probe for the harness bootstrap marker per thread, `area` = the thread alias), `diagnostics.outcome` (final file states).
+- Quality: blind review by an independent subagent: 15 sampled claims checked against source, coverage of domain areas, navigation tasks, honesty of unknowns, size limits. Mask run identities.
+
+## Diagnosis (OODA, cost first)
+
+1. Observe dollars, not tokens: cost per phase (Metrics: Cost). Phase = one direct child subtree of the main thread (thread rows with `parent` main), labelled from its spawn (`aggregates.session.spawns[]` `args` or `type`, else `threads[].role`); sum the rows that the workflow under test defines as one phase. Main's own dollars per phase segment from `spawn_rows[].parent_tokens_before` (`--area main`): the first row = before the first spawn (own row); segment i = row i+1 − row i; tail = main's `tokens` − last row; a segment belongs to the phase of the spawn that opens it; when phases overlap (parallel spawns), report those main dollars as their own orchestration row instead. Lead every comparison with this table. Cached first-turn size and similar token trivia are noise; do not report them.
+2. Orient on the dominant phase, the largest by dollars (init-workspace-flow: documentation = 55-85% of cost, the top-tier architect). Decompose its threads: read$ (`input`) · write$ (`output`) · replay$ (`cache_read`) · cache-write$ (`cache_write`) · `model_calls` · source/instruction chars (`output_chars.by_class`) · rewrites (`rewritten_files`) · nested spawns (rows whose `parent` is the thread) · `time`; per turn: `extract --sections turns --area <alias>`.
+3. Find what varies. Seen: read$ and write$ roughly fixed; replay$ scales with turns. Classify tool calls per turn (turn rows `calls` and `calls_per_model_call`; entries via `dig <alias>:<pos>-<pos>`, refs via `lookup "<text>"` with `--tool`, `--role`, `--area`): messages with parent, waits/listing, separate source reads (unbatched), writes, instruction reads. Withdrawn: "turns follow messages". Turns did not follow messages: one run sent 0 messages and still took 22 turns. What sets turn count is unknown.
+4. Decide one change per hypothesis with its expected per-phase effect; consult the advisor; show before/after.
+5. Act, then measure the same tables again. Label what the logs cannot show (encrypted messages) as hypotheses.
+
+## Workspace preparation and final checks
+
+- The user may provide a prepared workspace: clean it up IN that location (agent instructions, prior Rosetta outputs, READMEs), then copy from it for every run. Do not create backups or other noise there.
+- Composite workspace (several repos, no root git): say so in the prompt ("It is a composite workspace") and add `--skip-git-repo-check`.
+- Small repos hide gains; the large workspace is the final gate after small runs pass.
+- Ultimate check: a second runtime (Claude Code, `claude -p --model <model> --effort <effort> --permission-mode bypassPermissions --plugin-dir <local plugin> --settings '{"enabledPlugins":{"rosetta@rosetta":false}}'`) onboarding both the small and the large workspace; confirm from its transcript which plugin loaded. Disable the Claude Code advisor per run with `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` (never edit `~/.claude`). Run from a frozen plugin snapshot (`cp -R` to the eval folder, pass that as `--plugin-dir`); a regen during a run swaps workflow files mid-run.
+- Subagent bootstrap: from `rosettify-plugins` 3.5.7 the Claude, Codex and Copilot marketplace plugins register `SubagentStart` (Copilot: `subagentStart`) with the session entries: each subagent gets 1 copy, a Codex default-forked child 2 (history + hook). Cursor and Antigravity register none. Older builds give subagents no bootstrap: compare only within one build. Facts: `docs/hooks/subagent-bootstrap.md`.
+
+## Run-series scripts
+
+- Use unique local variable names inside helper functions (`local D=...`); a function that assigns a global like `A` silently replaces the plugin path and leaves the profile empty.
+- Check the build string after every install; abort the series on failure.
+- Interleave variants; one series per environment; record start/end and copy rollouts per run.
+
+## Codex runtime facts (verified on CLI 0.174.0)
+
+- Plugin test install: copy `plugins/rosetta-codex/{.agents,.codex/agents,.codex/hooks.json}` into the user profile (`~/.agents`, `~/.codex`). Workspace must sit under the home folder for the plugin-path hook.
+- Headless: `codex exec --dangerously-bypass-hook-trust [--skip-git-repo-check] -m <model> -c model_reasoning_effort=<effort> -C <vetted clone> -s workspace-write --json -o last.md '<prompt>' < /dev/null`. Use only on vetted temp copies with no `.codex/`.
+- Rollouts: `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, one per agent; copy all (filter by cwd and `originator: codex_exec`) BEFORE any resume.
+- Inter-agent messages (spawn/send/followup `message`) are encrypted server-side in V2. `-c features.multi_agent_v2.non_code_mode_only=false` makes them plaintext `input_text` (spawns then run inside the code-mode `exec` tool; the transcript tool counts those spawns and waits) but changes agent behaviour (seen: one run had 0 architect messages, another spawned no subagents). The plaintext messages were fully usable for diagnosis.
+- `spawn_agent` `fork_turns` defaults to `all`. `SessionStart` hooks do not fire for subagent threads; `SubagentStart` does. Builds before 3.5.7 register no `SubagentStart` hook, so their subagents without parent history get NO bootstrap: they re-orient by reading many instruction files, may load orchestrator-only skills, and cost more. From 3.5.7, `fork_turns=none` children get 1 copy from the hook and default-forked children 2 (history + hook). A project-local `.codex/hooks.json` needs BOTH `--trust` (project trust: writes `[projects."<path>"]` to `~/.codex/config.toml`; back up and restore) AND `--dangerously-bypass-hook-trust` (hooks are trusted per hash; `--trust` alone fires none). The Claude Code permission classifier may deny the bypass flag: ask the user for an allow rule, never work around it. Inline `-c hooks.SubagentStart=[...]` does not fire.
+- Predefined roles fix model and effort; workflow model lists cannot override them.
+- The root tends to poll `wait_agent` every 10-20 s regardless of the runtime's own "prefer minutes" guidance.
+- `codex exec` exposes no todo tool; ledger rules must work in-context.
+
+## Process
+
+1. Load context: `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`; read the instruction files involved in full.
+2. Write METHOD.md, ledger, pre-registration.
+3. Baseline: current `main` plugin, runs per arm sized from the measured spread (never n=2), same series as the candidate.
+4. Candidate runs; extract metrics (Metrics); read every agent trace (files read, actions, messages, gaps).
+5. Per changed line: expected → observed → verdict (followed · not followed · not exercised · unverifiable) with log pointer. Observed: `transcript lookup <agent> <path> --probes <eval>/probes.json` per run (rows: verdict, count, first_ref, last_ref); `dig` the refs to set the verdict; probe `not_recorded` → unverifiable.
+6. Per inefficiency: cause class + evidence; negative-side review; then decide a change with expected effect and risk.
+7. Isolate a suspected cause with a variant that differs by one change; interleave with the base.
+8. Report: decided · verified from logs · hypotheses · proposals not applied · untested areas · environment state (installed plugin, leftover copies). Prices are third-party unless verified.
+9. Commit with plugin regeneration and pre-commit passing; PR from `.github/PULL_REQUEST_TEMPLATE.md` as draft with the evidence tables.
+
+## Pitfalls seen
+
+- Turning a requirement into a broader rule ("pass known facts in prompt") that drives the opposite behavior (full-history forks).
+- Replacing a detailed recipe with "USE SKILL x" and losing the guidance the skill does not carry.
+- Removing a fallback (built-in cheap subagent when no predefined roles exist).
+- Escape hatch via conditions: "only when", "else", "heavy", "verbose", "deferred", "partial".
+- Attributing an effect to the last edit without checking the same behavior in the baseline.
+- Comparing runs across environment drift; single samples; totals instead of per-line evidence.
+- Asking the user what the logs or a quick search can answer (prices, file locations).
+- Reporting token trivia instead of cost per phase; optimizing phases that cost cents while the dominant phase is untouched.
+- Guessing causes from totals instead of decomposing the dominant agent turn by turn.
+- Removing a mandate ("MUST use subagents") or a must-assign line without proof it was needed; it can turn off cheap delegation that saves top-tier reads.
+- Sorting changes by who typed the words instead of by whose requirement they serve.
+
+If you learned something new which is reusable, there are process efficiency improvements, you can prevent future failures, update `## Lessons learned` below for self-improvement.
+
+## Lessons learned (self-improvement, keep updating, first line is template, keep template, follow "<instructions>", high confidence only):
+
+- **<key action item, less then 7 words>** <concise/terse: what happened, why, root cause, reasoning, less then 25 words>.

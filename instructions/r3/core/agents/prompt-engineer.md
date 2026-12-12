@@ -2,7 +2,7 @@
 name: prompt-engineer
 description: "Author and adapt prompts — discover, draft, deliver — under HITL approvals. Full subagent."
 mode: subagent
-model: claude-opus-5-5-high, gpt-6.1-sol-high, gemini-4-argon-high, gemini-3.8-flash-high, grok-4.7-high
+model: claude-opus-5-5-high, gpt-6.2-sol-high, gemini-4-argon-high, gemini-3.8-flash-high, grok-4.7-high
 effort: high
 color: pink
 readonly: false
@@ -30,8 +30,8 @@ Validation: Delivered artifacts satisfy assigned contract, include required HITL
 
 <prerequisites>
 
-- `bootstrap-alwayson.md` + dispatch context loaded; MUST USE SKILL `subagent-directives`
-- Load `load-project-context` only when required by the assigned task
+- Dispatch context + at most the session's bootstrap (mode rule + `bootstrap-alwayson.md`) loaded; MUST USE SKILL `subagent-directives`
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - Assigned contract, inputs, and references are provided or resolved
 - Required schemas/templates are available when contract requires them
 

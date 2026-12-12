@@ -299,18 +299,18 @@ variant × IDE target) pair.
      ticketId="315" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-11-05"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-07"
      depends="FR-SET-0001, DATA-CFG-0007, FR-GEN-0011, FR-CLI-0012"
      implementation="Implemented">
   <title>Per-set bootstrap flag and hook list</title>
   <statement>Each set shall declare a bootstrap flag and a hook list, and that declaration shall be the
   sole determinant of which hook modules the set REQUESTS: no plugin of that set shall carry a hook
-  entry its list does not name, and a set whose flag is unset shall request no session-start
-  bootstrap block anywhere. Which of the requested modules a given target actually binds, and
+  entry its list does not name, and a set whose flag is unset shall request no bootstrap block,
+  session-start or subagent-start, anywhere. Which of the requested modules a given target actually binds, and
   whether a bootstrap block is emitted for it at all, is determined by that target's hook
   configuration templates, and the module list used for bundle shipping is asserted against those
   templates (FR-GEN-0011). A
-  set's footprint is therefore NOT uniform across its targets: `claude` receives a bootstrap block
+  set's footprint is therefore NOT uniform across its targets: `claude` receives bootstrap blocks
   while `cursor`, whose templates carry no bootstrap placeholder, does not. A set that declares an empty hook list with its bootstrap flag unset shall
   produce neither a `hooks/` folder nor a `hooks.json`. Suppression by the effective
   deterministic-hooks value (FR-CLI-0012) shall not by itself remove the file: where a target's
@@ -326,12 +326,12 @@ variant × IDE target) pair.
   it does not carry — masked today because every target receives every bundle.</rationale>
   <evidence>src/rosettify-plugins/src/plugin-processors/plugin-sync-bundles.ts pluginSyncBundles (copies bundles by bundleSource, which defaults to the target identity, so every target receives every bundle today); src/rosettify-plugins/src/types.ts PluginSpec.bundleSource (the identity-keyed bundle selector the declared list replaces)</evidence>
   <acceptance>
-    <criteria id="FR-SET-0070.AC1" ears="event" when="a set declares the bootstrap flag set and the full hook module list" system="the generator" shall="render, for every target whose templates bind those modules, a hook configuration carrying that target's session-start bootstrap block where its template provides one, and an entry for each bound module"/>
+    <criteria id="FR-SET-0070.AC1" ears="event" when="a set declares the bootstrap flag set and the full hook module list" system="the generator" shall="render, for every target whose templates bind those modules, a hook configuration carrying that target's session-start and subagent-start bootstrap blocks where its template provides them, and an entry for each bound module"/>
     <criteria id="FR-SET-0070.AC2" ears="event" when="a set declares the bootstrap flag unset and an empty hook list" system="the generator" shall="write neither a `hooks/` folder nor a `hooks.json` in any of that set's target outputs"/>
     <criteria id="FR-SET-0070.AC3" ears="event" when="a set declares the bootstrap flag unset and an empty hook list, as set `qe` does in `assets/plugins.split.json`" system="the generator" shall="write neither a `hooks/` folder nor a `hooks.json` in any output folder of that set"/>
     <criteria id="FR-SET-0070.AC7" ears="event" when="a set declaring hooks is built for a target whose layout contributes no bootstrap block, with the effective deterministic-hooks value false" system="the generator" shall="emit a valid but entry-less `hooks.json`, keeping any IDE manifest reference to it resolvable"/>
     <criteria id="FR-SET-0070.AC4" ears="ubiquitous" system="the generator" shall="emit no hook entry that the building set's declared list does not name"/>
-    <criteria id="FR-SET-0070.AC5" ears="state" while="the effective deterministic-hooks value is false" system="the generator" shall="emit no entry from any set's declared hook list, leaving only the session-start bootstrap block where the flag is set"/>
+    <criteria id="FR-SET-0070.AC5" ears="state" while="the effective deterministic-hooks value is false" system="the generator" shall="emit no entry from any set's declared hook list, leaving only the bootstrap blocks where the flag is set"/>
     <criteria id="FR-SET-0070.AC6" ears="ubiquitous" system="the generator" shall="present one set's declared module list identically to every IDE target of that set, each target's layout then binding the subset it supports"/>
   </acceptance>
   <implementationNotes>Implemented against the corrected text: PluginSpec.hookModules and bootstrap
@@ -344,6 +344,6 @@ variant × IDE target) pair.
   hook list with bootstrap unset - verified on a real --release r3 build of the split catalog (assets/plugins.split.json): workflows, qe, search and modernization ship
   zero hooks.json and zero hooks/ directories across all seven IDE targets, while rosetta and core ship
   theirs. The current catalog declares no hook-less set. At the default deterministic-hooks=false (FR-CLI-0012) no entry from any declared list is
-  emitted, which AC5 requires.</implementationNotes>
+  emitted, which AC5 requires. The set's bootstrap flag reaches the spec as PluginSpec.bootstrap (assigned from the set descriptor in src/rosettify-plugins/src/spec/targets.ts); emitsHooksJson (src/rosettify-plugins/src/plugin-processors/plugin-copy.ts) keeps hooks.json when the hook list is non-empty or the flag is set; the assemblers publish both bootstrap payloads, which the Claude, Codex and Copilot plugin-form templates render as their session-start and subagent-start blocks. Tests: src/rosettify-plugins/tests/hook-schema/claude-codex.schema.test.ts and copilot.schema.test.ts, src/rosettify-plugins/tests/e2e/bootstrap-session-start.e2e.test.ts; verify: scripts/verify/ac_hooks_content.py check I.</implementationNotes>
   <notes>Four targets — Cursor, Cursor-standalone, Copilot-standalone and Antigravity — emit a valid but ENTRY-LESS `hooks.json` when the effective deterministic-hooks value (FR-CLI-0012) suppresses the hooks its set declares. The cause is in each one's template: the two Cursor templates and the Antigravity template carry no bootstrap placeholder at all, and the Copilot standalone-form template carries a literal empty session-start array. This predates #315: the pre-change golden tree shipped the same 12 files (`core-cursor{,-light}` and `core-cursor-standalone{,-light}` at 37 bytes, `core-copilot-standalone*` at 60, `core-antigravity{,-light}` at 68), and the current tree ships the equivalent set, the byte counts differing only because the assembler emits compact JSON where the template carried whitespace. Suppressing the file is DEFERRED: an IDE manifest references it — Cursor's `plugin.json` declares `"hooks": "./hooks/hooks.json"` — so removing it requires per-IDE verification that a dangling manifest reference does not break plugin load, which cannot be tested here. The narrower guarantee that a set declaring no hooks with `bootstrap: false` ships neither a `hooks/` folder nor a `hooks.json` is unaffected and verified. AC1 and AC2 were restated on 2026-09-03: they named per-set hook subsets — `core` with two modules, `workflows` with four — that no declared set has ever carried. The split catalog (`assets/plugins.split.json`) declares exactly two configurations, the full module list with the bootstrap flag set (`rosetta`, `core`) or the empty list with it unset (`workflows`, `qe`, `search`, `modernization`); the current `plugins.json` declares only the first. The criteria state the rule over those two rather than an untested partial list. AC3 is kept as the named `qe` instance of the rule AC2 states generally. Status moved Approved to Draft for that restatement, and awaits re-approval.</notes>
 </req>

@@ -156,4 +156,27 @@ describe("dispatch", () => {
     expect(typeof enriched.help!.name).toBe("string");
     expect(typeof enriched.help!.brief).toBe("string");
   });
+
+  it("FR-ARCH-0012: a schema-validation usage error carries the command's help (MCP path)", async () => {
+    const { transcriptToolDef } = await import("../../../src/commands/transcript/index.js");
+    const result = await dispatch(transcriptToolDef, { subcommand: "summary" });
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain("subcommand");
+    expect(result.include_help).toBe(true);
+    expect(result.help).toMatchObject({ name: "transcript" });
+  });
+
+  it("FR-ARCH-0012: a validation error for a missing required field carries help for plan", async () => {
+    const { planToolDef } = await import("../../../src/commands/plan/index.js");
+    const result = await dispatch(planToolDef, { subcommand: 42 });
+    expect(result.ok).toBe(false);
+    expect(result.include_help).toBe(true);
+    expect(result.help).toMatchObject({ name: "plan" });
+  });
+
+  it("an envelope without include_help gets no help field", async () => {
+    const result = await dispatch(makeTool(async () => err("nope")), {});
+    expect(result.ok).toBe(false);
+    expect(result.help).toBeUndefined();
+  });
 });

@@ -104,6 +104,7 @@ describe('core-antigravity — generated output shape (FR-VAR-0080, FR-STRUCT-00
       release: 'r1',
       deterministic_hooks: RELEASE.deterministicHooks,
       bootstrap_hooks: '',
+      subagent_bootstrap_hooks: '',
     });
     for (const processor of coreAntigravity.pluginProcessors) {
       frame = processor(frame);

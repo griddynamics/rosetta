@@ -43,7 +43,7 @@ Each registered subcommand SHALL declare its input and output as named types alo
 
 `notes` SHALL be a string array of behavioral notes contributed by the command; commands declare their notes alongside their help content.
 
-If the subcommand does not match a registered command, the help delegate SHALL treat it as if no subcommand was provided (return top-level help per FR-HELP-0001). The help delegate SHALL never return include_help=true.</statement>
+If the subcommand does not match a registered command, the help delegate SHALL treat it as if no subcommand was provided (return top-level help per FR-HELP-0001). The help delegate SHALL never return include_help=true. A command MAY serve its output-shape schemas as a separate help topic (for example `help <command> --topic schemas`) when its help would otherwise exceed what an AI consumer reads in one tool call; the default help SHALL then name the topic.</statement>
   <rationale>A flat schema dictionary lets a single help response surface multiple model schemas (one per subcommand, plus shared shapes) without imposing an input/output partition that does not match how callers think about subcommands. Composing schemas from per-subcommand declarations prevents drift between code and help. Keying by the exact exported type name makes each schema self-identifying and locatable in code; the SRP+DRY mandate keeps one definition per distinct shape so identical-purpose shapes are never duplicated under divergent keys. Naming applies recursively so a caller can resolve every field of every returned shape — array elements and nested objects included — without guessing at anonymous shapes.</rationale>
   <source>User</source>
   <ticketId>CTORNDGAIN-1333</ticketId>

@@ -44,6 +44,18 @@ describe('antigravity hooks.json.tmpl — registration schema (antigravity.md:60
     }
   });
 
+  // T8 — FR-VAR-0070 AC6: no subagent key at any posture.
+  it('carries no subagent key at any posture (FR-VAR-0070)', () => {
+    for (const deterministic_hooks of [true, false]) {
+      const doc = renderTemplate({ deterministic_hooks, destination: 'core-antigravity' }) as Record<
+        string,
+        Record<string, unknown>
+      >;
+      const wrapper = doc[Object.keys(doc)[0]];
+      expect(Object.keys(wrapper).some((k) => k.toLowerCase() === 'subagentstart')).toBe(false);
+    }
+  });
+
   it('PreToolUse groups carry a "matcher" and a nested "hooks" array — the WRAPPED tool-event shape', () => {
     const doc = renderTemplate({ deterministic_hooks: true, destination: 'core-antigravity' }) as Record<
       string,

@@ -7,7 +7,7 @@
 > You must receive prior approval from your manager and company to use Rosetta.
 
 > [!WARNING]
-> Use **Sonnet 5.5 medium**, **GPT-6-luna-high**, **gemini-3.8-flash-high** or newer models. Avoid Auto model selection.
+> Use **Sonnet 5.5 medium**, **GPT-6.1-terra-medium**, **GPT-6-luna-high**, **gemini-3.8-flash-high** or newer models. Avoid Auto model selection.
 
 > [!NOTE]
 > There will be conflict if you have similar plugins installed: JUXT, Superpowers, GSD, AI-DevKit. Use the ones you have the most experience with.
@@ -639,16 +639,15 @@ To tell the agent where dead code or existing specs live:
 Initialize this repository using the respective Rosetta workflow, dead code is in <path>, existing specs are in <path>
 ```
 
-The agent runs an eight-phase workflow (see [Usage Guide — Init Workspace](USAGE_GUIDE.md#workflows) for details):
+The agent runs a seven-phase workflow (see [Usage Guide — Init Workspace](USAGE_GUIDE.md#workflows) for details):
 
 1. **Context** — detect workspace mode and build file inventory
 2. **Shells** — generate IDE/agent shell files from KB schemas
 3. **Discovery** — produce TECHSTACK.md, CODEMAP.md, DEPENDENCIES.md
-4. **Rules** (optional) — configure local agent rules
-5. **Patterns** — extract recurring coding and architectural patterns
-6. **Documentation** — create CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md
-7. **Questions** — clarifying questions about gaps and assumptions
-8. **Verification** — completeness check and catch-up for missed artifacts
+4. **Code graph**: choose a code navigation backend (built-in CODEMAP.md, LSPs, Graphify, or GitNexus)
+5. **Documentation** — create CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md
+6. **Questions** — clarifying questions about gaps and assumptions
+7. **Verification** — completeness check and catch-up for missed artifacts
 
 > [!NOTE]
 > **Composite workspaces:** init each repository separately, then init at the workspace level with "This is composite workspace" appended.

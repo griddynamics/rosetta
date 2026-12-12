@@ -1,9 +1,12 @@
 // PARITY-1 — JSON string escaping for additionalContext payload
+// FR-HOOK-0005, FR-HOOK-0010 — the hook event name is a required argument, never a default.
+
+import type { BootstrapHookEvent } from '../spec/hook-events.js';
 
 /**
  * Escape a string for embedding as a JSON string value.
  * This is the innermost escaping layer: used to build the `additionalContext` value
- * inside the {"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"<HERE>"}} object.
+ * inside the {"hookSpecificOutput":{"hookEventName":"<event>","additionalContext":"<HERE>"}} object.
  *
  * Standard JSON string escaping:
  *   \ → \\
@@ -39,12 +42,13 @@ export function jsonStringEscape(s: string): string {
 
 /**
  * Build the compact JSON payload object for a hook entry.
- * Format: {"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"<body>"}}
+ * Format: {"hookSpecificOutput":{"hookEventName":"<event>","additionalContext":"<body>"}}
  * Uses compact JSON (no spaces beyond the escaped content).
+ * hookEventName is the caller-supplied event name (FR-HOOK-0005, FR-HOOK-0010).
  */
-export function buildHookPayloadJson(additionalContext: string): string {
+export function buildHookPayloadJson(additionalContext: string, hookEventName: BootstrapHookEvent): string {
   const escaped = jsonStringEscape(additionalContext);
-  return `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"${escaped}"}}`;
+  return `{"hookSpecificOutput":{"hookEventName":"${hookEventName}","additionalContext":"${escaped}"}}`;
 }
 
 /**
@@ -61,8 +65,9 @@ export function buildCursorHookPayloadJson(body: string): string {
  * Build the compact JSON payload object for a Copilot hook entry.
  * Copilot needs the SAME additionalContext at BOTH top-level (honored by Copilot CLI) AND
  * nested in hookSpecificOutput (honored by VS Code) — see docs/hooks/copilot.md, Bug 2.
+ * hookEventName is the caller-supplied event name, nested only (FR-HOOK-0005, FR-HOOK-0010).
  */
-export function buildCopilotHookPayloadJson(additionalContext: string): string {
+export function buildCopilotHookPayloadJson(additionalContext: string, hookEventName: BootstrapHookEvent): string {
   const escaped = jsonStringEscape(additionalContext);
-  return `{"additionalContext":"${escaped}","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"${escaped}"}}`;
+  return `{"additionalContext":"${escaped}","hookSpecificOutput":{"hookEventName":"${hookEventName}","additionalContext":"${escaped}"}}`;
 }

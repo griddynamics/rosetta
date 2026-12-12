@@ -162,3 +162,5 @@ If you learned something new which is reusable, there are process efficiency imp
 - **`ac_links.sh` skips `relative_url` fragments.** `{{ '/docs/x/#frag' | relative_url }}` deep links in `index.md` and `_includes/` need a manual anchor check.
 - **Diff subagent prose for invented claims.** A fix agent moving two roadmap lines added "each runs as a tracked, resumable plan", a claim review had flagged. Read every subagent diff.
 - **README "Skills" and "Top Workflows" intros mirror to `introduction.md`.** Commit `f9dd32b8` changed both README intro lines; the web copy lagged. Diff those two sections' leading prose every run.
+- **Scheduled runs stop at the HITL gate.** Unattended run: do steps 0-2, report the was-became plan, apply nothing. Gate 3 needs a live, explicit yes.
+- **Grep each commit's added root lines in the mirror.** Take `+` lines of `git show <c> -- <root>`, strip markup, `grep -F` a 60-char key in the web file. Misses are leads; check drift direction.

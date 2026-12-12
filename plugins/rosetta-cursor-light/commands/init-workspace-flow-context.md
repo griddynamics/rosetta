@@ -14,7 +14,7 @@ Determines workspace state before any changes occur. Without accurate mode detec
 </description_and_purpose>
 
 <workflow_context>
-- Phase 1 of 9 in init-workspace-flow
+- Phase 1 of 7 in init-workspace-flow
 - Input: filesystem, LLM context (bootstrap markers)
 - Output: state.mode, state.plugin_active, state.composite, state.existing_files
 - Prerequisite: state file created by workflow orchestrator (empty template)
@@ -50,11 +50,13 @@ Initialization must behave differently for fresh, existing, or plugin workspaces
 3. Any found → mode = upgrade; none → mode = install
 4. Scan for multiple sub-repositories with independent documentation roots → set composite flag, treat git repos as modules, requires use of `large-workspace-handling` skill
 5. Build file inventory: path and status for each file per `bootstrap_rosetta_files`
-6. Generate or update repository root `gain.json` — follow the `gain_json_generation` section below
+6. Generate or update repository root `gain.json` (composite: also one in each repository root) — follow the `gain_json_generation` section below
 7. Return: mode (install|upgrade|plugin), plugin_active, composite, existing_files list, gain_json_status (created|updated|skipped|pending_user_input)
 </detection_process>
 
 <gain_json_generation>
+
+If `No HITL` or `fully autonomous` requested: ask nothing, directly or via orchestrator; fill `gain.json` from evidence only, leave the rest as placeholders, log assumptions as gaps in state.
 
 1. Auto-detect fields from workspace. Non-obvious: `versions.rosetta` — read from Rosetta plugin path in current LLM context; `versions` is for GAIN suite tools only, not the project
 2. Ask user for anything unresolved in a single batch. All fields optional. Prioritize critical fields first. Leave placeholders for skipped fields
@@ -126,7 +128,7 @@ Initialization must behave differently for fresh, existing, or plugin workspaces
 
 Then:
 1. Write detection results to `agents/init-workspace-flow-state.md` per output contract
-2. Log gaps identified for Phase 8
+2. Log gaps identified for Phase 6
 </detect>
 
 <report_mode step="1.3">

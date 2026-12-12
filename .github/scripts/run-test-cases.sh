@@ -35,10 +35,11 @@ if [[ "$ROSETTA_AGENT" == "claude" ]]; then
 else
   CLI_CMD="${VALIDATE_CLI_CMD:-codex}"
   # The tier counterpart of the claude default above. The ladder is the one
-  # instructions/r3/core/agents/*.md already pairs: opus<->gpt-6.1-sol,
-  # sonnet<->gpt-6-luna (effort one step higher), haiku<->gpt-6-luna.
-  MODEL="${MODEL:-gpt-6-luna}"
+  # instructions/r3/core/agents/*.md already pairs: opus<->gpt-6.2-sol,
+  # sonnet<->gpt-6.1-terra (same effort), haiku<->gpt-6-luna.
+  MODEL="${MODEL:-gpt-6.1-terra}"
 fi
+CLAUDE_EFFORT="${CLAUDE_EFFORT:-high}"
 CODEX_EFFORT="${CODEX_EFFORT:-high}"
 BASE_SHA="${BASE_SHA:-HEAD^}"
 TEST_LIB="${TEST_LIB:-$REPO_ROOT/test-library}"
@@ -65,7 +66,7 @@ agent_prompt() {
   local workdir="$1" preamble="$2" prompt="$3" log="$4"
 
   if [[ "$ROSETTA_AGENT" == "claude" ]]; then
-    (cd "$workdir" && $CLI_CMD --model "$MODEL" --append-system-prompt "$preamble" \
+    (cd "$workdir" && $CLI_CMD --model "$MODEL" --effort "$CLAUDE_EFFORT" --append-system-prompt "$preamble" \
         --allowedTools "Read(./**) Write(./**) Edit(./**)" -p "$prompt" 2>&1) > "$log" || true
     return 0
   fi
@@ -88,7 +89,7 @@ agent_validate() {
   local workdir="$1" prompt_file="$2"
 
   if [[ "$ROSETTA_AGENT" == "claude" ]]; then
-    (cd "$workdir" && $CLI_CMD --model "$MODEL" --agent test-case-result-validator \
+    (cd "$workdir" && $CLI_CMD --model "$MODEL" --effort "$CLAUDE_EFFORT" --agent test-case-result-validator \
         --allowedTools "Read(./**)" -p < "$prompt_file" 2>&1) || true
     return 0
   fi

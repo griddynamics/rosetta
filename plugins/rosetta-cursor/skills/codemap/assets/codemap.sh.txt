@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-# codemap.sh — Generate CODEMAP.md for every git repo under a workspace root.
+# codemap.sh — Generate raw codemap for every git repo under a workspace root.
 #
 # Usage:
 #   ./codemap.sh [WORKSPACE_ROOT] [MAX_DEPTH]
@@ -8,14 +8,15 @@
 #   WORKSPACE_ROOT  Directory to scan (default: current directory)
 #   MAX_DEPTH       How many directory levels to recurse (default: 4)
 #
-# Output:  CODEMAP.md in WORKSPACE_ROOT
+# Output:  agents/TEMP/codemap-raw.md in WORKSPACE_ROOT (input for docs/CODEMAP.md)
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
 WORKSPACE="${1:-.}"
 WORKSPACE="$(cd "$WORKSPACE" && pwd)"
 MAX_DEPTH="${2:-4}"
-OUTFILE="$WORKSPACE/CODEMAP.md"
+OUTFILE="$WORKSPACE/agents/TEMP/codemap-raw.md"
+mkdir -p "$(dirname "$OUTFILE")"
 
 # ── Recognised extensions (source, assets, docs) ────────────────────────────
 # Add or remove extensions to match your stack.
@@ -42,7 +43,7 @@ matches_extensions() {
   # Return 0 if filename matches a tracked extension or exact name
   local file="$1"
   local base
-  base="$(basename "$file")"
+  base="${file##*/}"
   local ext="${base##*.}"
 
   # Exact-name match (extensionless special files)
@@ -155,15 +156,8 @@ process_directory() {
     children_dirs="$(echo "$tracked_files" | grep "^${rel_dir}/" | sed "s|^${rel_dir}/||" | grep '/' | cut -d'/' -f1 | sort -u || true)"
   fi
 
-  # Filter children files to recognised extensions
-  local filtered_files=""
-  while IFS= read -r f; do
-    [[ -z "$f" ]] && continue
-    if matches_extensions "$f"; then
-      filtered_files+="$f"$'\n'
-    fi
-  done <<< "$children_files"
-  filtered_files="$(echo "$filtered_files" | sed '/^$/d')"
+  # Children are already filtered to recognised extensions (tracked list is pre-filtered)
+  local filtered_files="$children_files"
 
   # Count recursive files under this directory for the header
   local recursive_count=0
@@ -221,7 +215,7 @@ process_directory() {
     else
       child_rel="$rel_dir/$d"
     fi
-    process_directory "$repo_root" "$child_rel" $((depth + 1)) "$ws_rel_repo" "$tracked_files"
+    process_directory "$repo_root" "$child_rel" $((depth + 1)) "$ws_rel_repo" "$all_sub_files"
   done <<< "$children_dirs"
 }
 
@@ -231,7 +225,7 @@ echo "Scanning workspace: $WORKSPACE (depth: $MAX_DEPTH)"
 
 # Write header
 cat > "$OUTFILE" << 'EOF'
-# CODEMAP
+# CODEMAP raw: input for docs/CODEMAP.md
 
 > Auto-generated source map. Do not edit manually.
 > Regenerate with `./codemap.sh`

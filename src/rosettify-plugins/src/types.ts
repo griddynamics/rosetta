@@ -172,7 +172,7 @@ export interface PluginSpec {
    * Empty ⇒ pluginSyncBundles copies nothing and creates no hook folder.
    */
   hookModules: string[];
-  /** Whether this set registers the session-start bootstrap payload (DATA-CFG-0007). */
+  /** Whether this set registers the session-start and subagent-start bootstrap payloads (DATA-CFG-0007). */
   bootstrap: boolean;
   /** Set-driven manifest name/description, before variant suffixing (DATA-CFG-0007). */
   manifest: { name: string; description: string };

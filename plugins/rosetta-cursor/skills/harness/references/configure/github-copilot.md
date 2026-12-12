@@ -160,7 +160,7 @@ applyTo: "src/api/**/*.ts"
 - `Claude Opus 5.5` - Anthropic Claude 5.5 Opus (most capable, with extended reasoning)
 - `Claude Sonnet 5.5` - Anthropic Claude 5.5 Sonnet with thinking
 - `Claude Haiku 5.5` - Anthropic Claude 5.5 Haiku with thinking
-- `GPT-6.1 Sol` - OpenAI GPT 6.1 Sol (architect)
+- `GPT-6.2 Sol` - OpenAI GPT 6.2 Sol (architect)
 - `GPT-6 Luna` - OpenAI GPT 6 Luna with high reasoning efforts
 - `Gemini 4 Argon` - Google Gemini 4 Argon
 - `Gemini 3.8 Flash` - Google Gemini 3.8 Flash
@@ -181,7 +181,7 @@ applyTo: "src/api/**/*.ts"
 ---
 description: Expert code reviewer for quality, security, and maintainability
 tools: ["read", "search"]
-model: ["Claude Sonnet 5.5", "GPT-6 Luna"]
+model: ["Claude Sonnet 5.5", "GPT-6.1 Terra", "GPT-6 Luna"]
 handoffs:
   - label: "Send to Implementation"
     agent: implementer
