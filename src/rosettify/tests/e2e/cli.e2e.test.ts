@@ -8,7 +8,7 @@ import { spawn, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { fileURLToPath } from "url";
+import { fileURLToPath, pathToFileURL } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../../");
@@ -634,6 +634,66 @@ describe("CLI — error cases", () => {
     expect(r.status).toBe(0);
     // Success: r.json IS the result payload directly (no envelope)
     expect((r.json as any).ok).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Output flushing (FR-CLI-0004) and frontend isolation (NFR-PERF-0001)
+// ---------------------------------------------------------------------------
+
+describe("CLI — output and startup", () => {
+  // Regression: stdout.write() followed at once by process.exit() cut a piped payload at the
+  // 64 KiB pipe buffer, so agents reading through a pipe got truncated, unparseable JSON.
+  it("delivers a payload larger than 64 KiB through a pipe in full (FR-CLI-0004)", async () => {
+    const file = planFile();
+    const prompt = "p".repeat(900);
+    const phases = Array.from({ length: 10 }, (_, i) => ({
+      id: `ph${i}`,
+      name: `Phase ${i}`,
+      steps: Array.from({ length: 10 }, (_, j) => ({ id: `ph${i}-s${j}`, name: `Step ${j}`, prompt })),
+    }));
+    // The plan travels as one argv entry. Linux caps a single argument at 128 KiB
+    // (MAX_ARG_STRLEN, E2BIG), so keep it under that while the output still exceeds the
+    // 64 KiB pipe buffer.
+    const data = JSON.stringify({ name: "big", phases });
+    expect(Buffer.byteLength(data)).toBeLessThan(120 * 1024);
+    const created = run(["plan", "create", file, data]);
+    expect(created.status, created.stderr).toBe(0);
+
+    const r = await runAsync(["plan", "query", file]);
+    expect(r.status).toBe(0);
+    expect(Buffer.byteLength(r.stdout)).toBeGreaterThan(80 * 1024);
+    const plan = r.json as { phases: { steps: unknown[] }[] };
+    expect(plan.phases).toHaveLength(10);
+    expect(plan.phases.every((phase) => phase.steps.length === 10)).toBe(true);
+  });
+
+  it("a CLI invocation loads no MCP SDK module (NFR-PERF-0001)", () => {
+    const loadLog = path.join(tmpDir, "loaded.txt");
+    const hook = path.join(tmpDir, "record-loads.mjs");
+    fs.writeFileSync(
+      hook,
+      [
+        'import { registerHooks } from "node:module";',
+        'import { appendFileSync } from "node:fs";',
+        "registerHooks({",
+        "  resolve(specifier, context, next) {",
+        "    const result = next(specifier, context);",
+        '    appendFileSync(process.env.LOAD_LOG, result.url + "\\n");',
+        "    return result;",
+        "  },",
+        "});",
+      ].join("\n"),
+    );
+    const result = spawnSync(NODE, ["--import", pathToFileURL(hook).href, BIN, "help", "plan"], {
+      env: { ...process.env, LOAD_LOG: loadLog },
+      encoding: "utf8",
+      timeout: 15000,
+    });
+    expect(result.status, result.stderr).toBe(0);
+    const loaded = fs.readFileSync(loadLog, "utf8").split("\n").filter(Boolean);
+    expect(loaded.some((url) => url.endsWith("/frontends/cli.js"))).toBe(true);
+    expect(loaded.filter((url) => url.includes("@modelcontextprotocol") || url.endsWith("/frontends/mcp.js"))).toEqual([]);
   });
 });
 
