@@ -705,13 +705,15 @@ jobs:
           [[ -z "${ANTHROPIC_AUTH_TOKEN:-}" && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]
       # `check` mode: run the case's setup hook by hand, as Curiocity would, to start the Saleor
       # stack and the isolation check without a model call. Teardown is the next step.
+      # The control folder name must start with `curiocity-ctrl-`: it becomes the compose project
+      # `saleor-curiocity-ctrl-...`, the only project name bench.sh dispose-trial accepts.
       - name: Set up the Saleor stack and check isolation
         id: readiness
         if: inputs.benchmark_mode == 'check'
         env:
           BENCH_RUN_DIR: ${{ runner.temp }}/scc06-check-run
           CURIOCITY_WORKSPACE: ${{ runner.temp }}/scc06-check-ws
-          CURIOCITY_CTRL_DIR: ${{ runner.temp }}/scc06-check-ctrl
+          CURIOCITY_CTRL_DIR: ${{ runner.temp }}/curiocity-ctrl-scc06-check
         run: |
           mkdir "$CURIOCITY_WORKSPACE" "$CURIOCITY_CTRL_DIR"
           unzip -q "$CASE_DIR/src.zip" -d "$CURIOCITY_WORKSPACE"
@@ -726,7 +728,7 @@ jobs:
         env:
           BENCH_RUN_DIR: ${{ runner.temp }}/scc06-check-run
           CURIOCITY_WORKSPACE: ${{ runner.temp }}/scc06-check-ws
-          CURIOCITY_CTRL_DIR: ${{ runner.temp }}/scc06-check-ctrl
+          CURIOCITY_CTRL_DIR: ${{ runner.temp }}/curiocity-ctrl-scc06-check
         run: node "$CASE_DIR/setup.mjs" --stop
       - name: Run S-CC-06 once
         id: trial
