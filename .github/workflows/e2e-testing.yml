@@ -680,6 +680,9 @@ jobs:
           for config in (profile / '.claude.json', Path.home() / '.claude.json'):
               state = json.loads(config.read_text()) if config.exists() else {}
               state['hasCompletedOnboarding'] = True
+              # The agent starts with --dangerously-skip-permissions. Without this flag Claude waits
+              # for a person to accept "Bypass Permissions mode" and the trial freezes on that screen.
+              state['bypassPermissionsModeAccepted'] = True
               if key:
                   state['customApiKeyResponses'] = {'approved': [key[-20:]], 'rejected': []}
               config.write_text(json.dumps(state) + '\n')
