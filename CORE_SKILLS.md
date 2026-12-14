@@ -206,7 +206,7 @@ For a small, clear task the useful pair is `hitl` plus `tech-specs`: a short spe
 
 ## Next
 
-See which workflow fits other kinds of work, with a diagram of the steps and the skills each one names: [Workflow cheat sheet →](WORKFLOWS.md).
+See which workflow fits other kinds of work, with a command for each and a link to its steps: [Workflow cheat sheet →](WORKFLOWS.md).
 
 ## Sources
 `instructions/r3/core/skills/<name>/SKILL.md` for the twelve skills; `instructions/r3/core/workflows/<flow>.md` and their phase files for where each skill takes part (searched for each skill name on 2026-12-08). Real runs on 2026-12-08: `rosetta@rosetta` 3.1.34, Sonnet 5.5, `claude -p`, a nine-line sample HTTP service and two small pricing programs.
