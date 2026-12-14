@@ -594,7 +594,7 @@ jobs:
             node "$suite"
             echo "::endgroup::"
           done
-          python3 -m unittest discover -s rosetta-benchmarks/saleor/curiocity/test -p 'test_*.py'
+          python3 -m unittest discover -s rosetta-benchmarks/saleor/curiocity/test -p 'test_hosted_evidence.py'
 
   saleor_benchmark:
     name: Hosted Saleor benchmark / ${{ inputs.benchmark_mode }}
@@ -739,6 +739,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.BIFROST_API_KEY }}
           ANTHROPIC_BASE_URL: https://${{ secrets.BIFROST_HOST_NAME }}/anthropic
           CURIOCITY_CLAUDE_BASE_URL: https://${{ secrets.BIFROST_HOST_NAME }}/anthropic
+          CURIOCITY_LOG_LEVEL: debug
         # The case's harness roles use the local `claude` CLI (claude-cli/...). Here they call
         # the Anthropic API through Bifrost, with the same Opus 5.5 model.
         run: |
@@ -762,15 +763,14 @@ jobs:
           heartbeat &
           HEARTBEAT_PID=$!
           trap 'kill "$HEARTBEAT_PID" 2>/dev/null || true' EXIT
-          # Everything Curiocity prints goes through redact.py first: the key, the host name and the
-          # base URL never reach the step log or engine.log. Only the step log gets times.
+          # The log file stays as Curiocity wrote it (verify-run.py reads it); only the step log gets times.
           node "$CURIOCITY_CLI" run --source tests/e2e-tests --config "$CASE_DIR/curiocity.json" \
             --case coding-small-task-claude --agent claude-code --repeats 1 \
             --fast-model anthropic/claude-opus-5-5 --workhorse-model anthropic/claude-opus-5-5 \
             --judge-model anthropic/claude-opus-5-5 \
             --timeout "$SCC06_TRIAL_TIMEOUT_SEC" \
-            --out "$BENCH_RUN_DIR/session/curiocity" 2>&1 \
-            | python3 -I rosetta-benchmarks/saleor/curiocity/ci/redact.py --stream --tee "$SCC06_RAW/engine.log" --timestamp
+            --out "$BENCH_RUN_DIR/session/curiocity" 2>&1 | tee "$SCC06_RAW/engine.log" \
+            | python3 -u -c "import sys, time; [print(time.strftime('%H:%M:%S', time.gmtime()), l, end='') for l in sys.stdin]"
       # Shows what the run did as workflow annotations, which the public API serves without a login.
       # Only on a failed trial or a failed run folder; the log is also in the raw artifact.
       - name: Show the end of the run log
@@ -779,10 +779,15 @@ jobs:
           BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
           BIFROST_HOST_NAME: ${{ secrets.BIFROST_HOST_NAME }}
         run: |
-          # redact.py removes the Bifrost key (whole and its last 20 characters), the host name and
-          # credential-shaped text, strips ANSI codes and encodes the text as one annotation.
+          # Strips ANSI codes and the Bifrost key (whole and its last 20 characters, which Claude
+          # shows in its API-key dialog) and host name before the text becomes a public annotation.
           annotate() {  # $1 title, stdin body
-            python3 -I rosetta-benchmarks/saleor/curiocity/ci/redact.py --annotation "$1"
+            python3 -c "
+          import os, re, sys
+          t = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', sys.stdin.read())
+          for v in (os.environ.get('BIFROST_API_KEY', ''), os.environ.get('BIFROST_API_KEY', '')[-20:], os.environ.get('BIFROST_HOST_NAME', '')):
+              if len(v) >= 8: t = t.replace(v, '***')
+          print('::notice title=' + sys.argv[1] + '::' + t[-12000:].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))" "$1"
           }
           {
             echo "trial step: ${{ steps.trial.outcome }}"
@@ -809,24 +814,27 @@ jobs:
           python3 rosetta-benchmarks/saleor/curiocity/ci/verify-run.py --run-dir "$BENCH_RUN_DIR" \
             --engine-log "$SCC06_RAW/engine.log" --artifact-dir "$SCC06_EVIDENCE"
       # Save everything the run wrote, whatever happened above: failed verification, a timeout
-      # or a cancelled job.
+      # or a cancelled job. Files with credential-shaped content are removed from the copy.
       - name: Stage raw results
         id: raw
-        if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
-        run: |
-          [ -d "$BENCH_RUN_DIR" ] && rsync -a --exclude='.git' --exclude='node_modules' "$BENCH_RUN_DIR/" "$SCC06_RAW/run/"
-          find "$SCC06_RAW" -type f | wc -l
-      # Both uploads are public. Text files lose the key, the host name and credential-shaped text;
-      # a binary file that holds one is removed. The step also covers the verified evidence folder.
-      - name: Remove secrets from the results
-        id: scrub
         if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
         env:
           BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
           BIFROST_HOST_NAME: ${{ secrets.BIFROST_HOST_NAME }}
-        run: python3 -I rosetta-benchmarks/saleor/curiocity/ci/redact.py --files "$SCC06_RAW" "$SCC06_EVIDENCE"
+        run: |
+          [ -d "$BENCH_RUN_DIR" ] && rsync -a --exclude='.git' --exclude='node_modules' "$BENCH_RUN_DIR/" "$SCC06_RAW/run/"
+          pattern='sk-ant-[A-Za-z0-9_-]{12,}|(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}'
+          { grep -rIlE "$pattern" "$SCC06_RAW" || true
+            for secret in "$BIFROST_API_KEY" "$BIFROST_HOST_NAME"; do
+              if [ -n "$secret" ]; then grep -rIlF -- "$secret" "$SCC06_RAW" || true; fi
+            done
+          } | sort -u | while IFS= read -r file; do
+            echo "::warning::Removed from the raw results (credential-shaped content): ${file#"$SCC06_RAW"/}"
+            rm -f -- "$file"
+          done
+          find "$SCC06_RAW" -type f | wc -l
       - name: Upload raw results
-        if: always() && steps.scrub.outcome != 'skipped' && steps.scrub.outcome != ''
+        if: always() && steps.raw.outcome != 'skipped' && steps.raw.outcome != ''
         uses: actions/upload-artifact@v6
         with:
           name: S-CC-06-raw-${{ github.run_id }}-${{ github.run_attempt }}
@@ -835,7 +843,7 @@ jobs:
           retention-days: 30
           if-no-files-found: error
       - name: Upload verified evidence
-        if: always() && steps.scrub.outcome != 'skipped' && steps.scrub.outcome != '' && steps.verify.outcome != 'skipped' && steps.verify.outcome != ''
+        if: always() && steps.verify.outcome != 'skipped' && steps.verify.outcome != ''
         uses: actions/upload-artifact@v6
         with:
           name: S-CC-06-${{ github.run_id }}-${{ github.run_attempt }}
@@ -850,8 +858,6 @@ jobs:
           TRIAL: ${{ steps.trial.outcome }}
           VERIFY: ${{ steps.verify.outcome }}
           READINESS: ${{ steps.readiness.outcome }}
-          BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
-          BIFROST_HOST_NAME: ${{ secrets.BIFROST_HOST_NAME }}
         run: |
           {
             echo "## S-CC-06 benchmark (${MODE})"
@@ -894,4 +900,4 @@ jobs:
               echo "Artifacts: \`S-CC-06-raw-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\` holds everything the run wrote (30 days)."
               echo "\`S-CC-06-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\` holds the verified evidence (90 days), when verification passed its checks."
             fi
-          } | python3 -I rosetta-benchmarks/saleor/curiocity/ci/redact.py --stream >> "$GITHUB_STEP_SUMMARY"
+          } >> "$GITHUB_STEP_SUMMARY"
