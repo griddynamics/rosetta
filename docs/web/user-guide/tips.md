@@ -68,6 +68,8 @@ Then start the new session with the same command you began with:
 
 **How do I turn off the approval gates for one task?** Include the literal phrase `fully autonomous` or `no HITL` in your request. That's the only accepted opt-out (ambiguous phrasing won't disable it, by design). Use it sparingly — those gates catch ambiguous intent and risky actions.
 
+**What is the Rosetta report at the end of a task, and how do I turn it off?** It shows what Rosetta contributed in the current request (earlier requests in the session get one summary line), each item with evidence, and one row per finding, plus a `0 findings` row for each step that found nothing. The "Caught without harness?" column is the agent's estimate, not a measurement. It is on by default. To turn it off for your repo, add the line `Rosetta contribution report: off` to the repo-root `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`. To turn it off for one session, ask the agent in chat. To see it mid-session, ask "What was Rosetta's impact in this session?"
+
 ## Fixing problems
 
 ### The agent isn't using Rosetta

@@ -96,6 +96,7 @@ Reusable units of work the AI loads on demand. If your tasks are small to medium
 1. [`hitl`](instructions/r3/core/skills/hitl/README.md): Makes the AI work together with you. Approval gates at specs, implementation, and closing, with review in small batches. A clear affirmative counts.
 2. [`questioning`](instructions/r3/core/skills/questioning/README.md): A few high-impact questions before work starts, each one decision, with why it matters and a recommended answer. Anything researchable it answers itself.
 3. [`self-organization`](instructions/r3/core/skills/self-organization/README.md): Keeps work organized as it grows: splits oversized tasks and files, clears stale content, flags when a session should restart. Announces before it reorganizes.
+4. [`contribution-report`](instructions/r3/core/skills/contribution-report/README.md): Shows what Rosetta contributed at the end of each run where a Rosetta workflow, subagent, task skill, or a guardrail that changed an action did work: items in five categories: found and acted on, prevented, decisions shaped, artifacts that would not exist otherwise, and context and rules applied, each with evidence, plus one row per finding and an estimate of what the agent would have caught without the harness. On by default, the agent runs it for you. To turn it off, add the line `Rosetta contribution report: off` to your repo-root `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`.
 
 **Stay safe**
 

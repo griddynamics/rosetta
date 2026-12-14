@@ -53,3 +53,4 @@
 - orchestration
 - subagent-directives
 - checklist
+- contribution-report
