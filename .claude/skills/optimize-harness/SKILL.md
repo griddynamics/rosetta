@@ -81,7 +81,7 @@ Write each observable as a probe in `<eval>/probes.json` (`id`, `pattern`, optio
 2. Orient on the dominant phase, the largest by dollars (init-workspace-flow: documentation = 55-85% of cost, the top-tier architect). Decompose its threads: read$ (`input`) · write$ (`output`) · replay$ (`cache_read`) · cache-write$ (`cache_write`) · `model_calls` · source/instruction chars (`output_chars.by_class`) · rewrites (`rewritten_files`) · nested spawns (rows whose `parent` is the thread) · `time`; per turn: `extract --sections turns --area <alias>`.
 3. Find what varies. Seen: read$ and write$ roughly fixed; replay$ scales with turns. Classify tool calls per turn (turn rows `calls` and `calls_per_model_call`; entries via `dig <alias>:<pos>-<pos>`, refs via `lookup "<text>"` with `--tool`, `--role`, `--area`): messages with parent, waits/listing, separate source reads (unbatched), writes, instruction reads. Withdrawn: "turns follow messages". Turns did not follow messages: one run sent 0 messages and still took 22 turns. What sets turn count is unknown.
 4. On a ceiling (results stop improving): use an ideation subagent that comes up with hypotheses: Opus 5.5 xhigh, always fresh; give it the options tested and the hypotheses verified.
-5. Decide one change per hypothesis with its expected per-phase effect; consult the advisor; show before/after.
+5. Decide one change per hypothesis with its expected per-phase effect; consult the advisor; show before/after. Combine changes for disjoint areas (different phases, agents or observables, each with its own pre-registered probe) into one snapshot and one run series; never spend a full run series on a single line when other disjoint changes are ready.
 6. Act, then measure the same tables again. Label what the logs cannot show (encrypted messages) as hypotheses.
 
 ## Workspace preparation and final checks
@@ -120,7 +120,7 @@ Write each observable as a probe in `<eval>/probes.json` (`id`, `pattern`, optio
 4. Candidate runs; extract metrics (Metrics); read every agent trace (files read, actions, messages, gaps).
 5. Per changed line: expected → observed → verdict (followed · not followed · not exercised · unverifiable) with log pointer. Observed: `transcript lookup <agent> <path> --probes <eval>/probes.json` per run (rows: verdict, count, first_ref, last_ref); `dig` the refs to set the verdict; probe `not_recorded` → unverifiable.
 6. Per inefficiency: cause class + evidence; negative-side review; then decide a change with expected effect and risk.
-7. Isolate a suspected cause with a variant that differs by one change; interleave with the base.
+7. Isolate a suspected cause with a variant that differs by one change only when changes overlap (same area or same observable); interleave with the base.
 8. Report: decided · verified from logs · hypotheses · proposals not applied · untested areas · environment state (installed plugin, leftover copies). Prices are third-party unless verified.
 9. Commit with plugin regeneration and pre-commit passing; PR from `.github/PULL_REQUEST_TEMPLATE.md` as draft with the evidence tables.
 
@@ -132,7 +132,7 @@ Write each observable as a probe in `<eval>/probes.json` (`id`, `pattern`, optio
 - Escape hatch via conditions: "only when", "else", "heavy", "verbose", "deferred", "partial".
 - Attributing an effect to the last edit without checking the same behavior in the baseline.
 - Attributing time or cost before checking run validity and what the runtime itself states (its limits, errors, quotas).
-- Shipping several edits in one snapshot: when a measure regresses, no edit can be blamed or kept.
+- Shipping several edits that touch the same area or observable in one snapshot: when a measure regresses, no edit can be blamed or kept. Edits on disjoint areas, each with its own probe, belong together.
 - Fixing a defect class that occurs in every run: first find what differs between the good and bad runs (the discriminator) and fix that.
 - Forbidding a route without naming the next step and its exit condition: the agent stops early instead (state the allowed route and when it is done).
 - A rule placed once at the top of a section: agents act on the bullet next to the item they produce; place the rule there, in the form the agents already follow.
