@@ -1,0 +1,42 @@
+name: Close stale pull requests
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Report inactive pull requests
+        uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          days-before-issue-stale: -1
+          days-before-issue-close: -1
+          remove-issue-stale-when-updated: false
+          days-before-pr-stale: 30
+          days-before-pr-close: 14
+          only-pr-labels: needs-author-response
+          exempt-pr-labels: security,pinned,help wanted,good first issue
+          exempt-all-pr-assignees: true
+          stale-pr-label: stale
+          stale-pr-message: >-
+            Thanks for the contribution! This PR has had no activity for 30 days.
+            If you're still working on it, just leave a comment or push an update;
+            otherwise we'll close it in 14 days to keep the queue current.
+          close-pr-message: >-
+            Closing for now due to inactivity. This is not a judgment on the work.
+            Feel free to reopen, or open a new PR rebased on `main`, and we'll pick
+            the review back up.
+          remove-pr-stale-when-updated: true
+          delete-branch: false
+          debug-only: false
+          operations-per-run: 1000

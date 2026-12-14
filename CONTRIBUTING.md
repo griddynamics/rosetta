@@ -34,6 +34,14 @@ That's it. Small PRs get reviewed faster and merged sooner.
 
 For the full sequence — setup, development, testing, validation, and PR submission — see [Overall Development Flow](DEVELOPER_GUIDE.md#overall-development-flow).
 
+## Inactive Pull Requests
+
+Maintainers mark a pull request with `needs-author-response` only when progress is waiting on its author. Assigned pull requests and pull requests labeled `security`, `pinned`, `help wanted`, or `good first issue` are exempt from the inactivity policy.
+
+After 30 days without activity, the automation warns the author and marks the pull request `stale`. If there is still no activity for 14 more days, it closes the pull request without deleting its branch. Any new comment or pushed commit counts as activity; the next daily run removes the stale label and restarts the timer.
+
+Closing for inactivity is not a judgment on the contribution. The author may reopen the pull request or open a new one rebased on `main` to resume review.
+
 ## Prompt Changes
 
 Prompt changes have outsized impact and need extra care. A prompt change modifies how AI agents behave across every project that uses Rosetta.
