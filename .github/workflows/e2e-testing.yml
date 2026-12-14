@@ -558,8 +558,11 @@ jobs:
             echo "::error::The benchmark runs one cell only: Claude Code + small task + Rosetta Flow (Sonnet 5.5, medium)."
             exit 1
           fi
+      # TEMPORARY while the benchmark is tested: always take the code from
+      # benchmark_automation_execution, whichever ref the workflow was dispatched from.
       - uses: actions/checkout@v5
         with:
+          ref: benchmark_automation_execution
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
@@ -604,8 +607,11 @@ jobs:
       SCC06_TRIAL_TIMEOUT_SEC: '14400'
     steps:
       # Full history: build-case.mjs --stage runs `git archive` on the pinned Rosetta commit.
+      # TEMPORARY while the benchmark is tested: always take the code from
+      # benchmark_automation_execution, whichever ref the workflow was dispatched from.
       - uses: actions/checkout@v5
         with:
+          ref: benchmark_automation_execution
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v5
