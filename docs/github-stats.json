@@ -1,14 +1,14 @@
 {
   "repo": "griddynamics/rosetta",
   "url": "https://github.com/griddynamics/rosetta",
-  "generated_at": "2026-12-07T13:14:34Z",
+  "generated_at": "2026-12-14T14:08:38Z",
   "totals": {
     "stars": 385,
-    "forks": 90,
+    "forks": 89,
     "watchers": 4,
-    "open_issues": 86,
+    "open_issues": 84,
     "contributors": 34,
-    "size_kb": 129081
+    "size_kb": 131829
   },
   "critical_notes": [
     "You cannot summarize any `unique` metrics. Not average, not sum, not median, etc. Those can only be compared. You can use MAX. `Unique` means data was deduplicated on server side.",
@@ -781,6 +781,41 @@
         "timestamp": "2026-12-06T00:00:00Z",
         "count": 934,
         "uniques": 39
+      },
+      {
+        "timestamp": "2026-12-07T00:00:00Z",
+        "count": 128,
+        "uniques": 61
+      },
+      {
+        "timestamp": "2026-12-08T00:00:00Z",
+        "count": 140,
+        "uniques": 49
+      },
+      {
+        "timestamp": "2026-12-09T00:00:00Z",
+        "count": 454,
+        "uniques": 58
+      },
+      {
+        "timestamp": "2026-12-10T00:00:00Z",
+        "count": 370,
+        "uniques": 63
+      },
+      {
+        "timestamp": "2026-12-11T00:00:00Z",
+        "count": 427,
+        "uniques": 72
+      },
+      {
+        "timestamp": "2026-12-12T00:00:00Z",
+        "count": 196,
+        "uniques": 26
+      },
+      {
+        "timestamp": "2026-12-13T00:00:00Z",
+        "count": 84,
+        "uniques": 35
       }
     ],
     "views_daily": [
@@ -1548,6 +1583,41 @@
         "timestamp": "2026-12-06T00:00:00Z",
         "count": 11,
         "uniques": 9
+      },
+      {
+        "timestamp": "2026-12-07T00:00:00Z",
+        "count": 132,
+        "uniques": 49
+      },
+      {
+        "timestamp": "2026-12-08T00:00:00Z",
+        "count": 79,
+        "uniques": 40
+      },
+      {
+        "timestamp": "2026-12-09T00:00:00Z",
+        "count": 98,
+        "uniques": 40
+      },
+      {
+        "timestamp": "2026-12-10T00:00:00Z",
+        "count": 112,
+        "uniques": 37
+      },
+      {
+        "timestamp": "2026-12-11T00:00:00Z",
+        "count": 161,
+        "uniques": 36
+      },
+      {
+        "timestamp": "2026-12-12T00:00:00Z",
+        "count": 24,
+        "uniques": 15
+      },
+      {
+        "timestamp": "2026-12-13T00:00:00Z",
+        "count": 25,
+        "uniques": 10
       }
     ]
   },
@@ -2851,6 +2921,71 @@
           "uniques": 15
         }
       ]
+    },
+    {
+      "snapshot_date": "2026-12-14",
+      "paths": [
+        {
+          "path": "/griddynamics/rosetta",
+          "title": "Overview",
+          "count": 333,
+          "uniques": 196
+        },
+        {
+          "path": "/griddynamics/rosetta/pulls",
+          "title": "/pulls",
+          "count": 85,
+          "uniques": 24
+        },
+        {
+          "path": "/griddynamics/rosetta/issues",
+          "title": "/issues",
+          "count": 61,
+          "uniques": 17
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/QUICKSTART.md",
+          "title": "/blob/main/QUICKSTART.md",
+          "count": 41,
+          "uniques": 26
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/user-guide/README.md",
+          "title": "/blob/main/user-guide/README.md",
+          "count": 38,
+          "uniques": 23
+        },
+        {
+          "path": "/griddynamics/rosetta/tree/main",
+          "title": "/tree/main",
+          "count": 27,
+          "uniques": 21
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/INSTALLATION.md",
+          "title": "/blob/main/INSTALLATION.md",
+          "count": 24,
+          "uniques": 12
+        },
+        {
+          "path": "/griddynamics/rosetta/pull/527/changes",
+          "title": "/pull/527/changes",
+          "count": 24,
+          "uniques": 2
+        },
+        {
+          "path": "/griddynamics/rosetta/blob/main/PLUGINS.md",
+          "title": "/blob/main/PLUGINS.md",
+          "count": 22,
+          "uniques": 13
+        },
+        {
+          "path": "/griddynamics/rosetta/discussions",
+          "title": "/discussions",
+          "count": 20,
+          "uniques": 7
+        }
+      ]
     }
   ],
   "referrers_snapshots": [
@@ -3953,6 +4088,61 @@
           "uniques": 2
         }
       ]
+    },
+    {
+      "snapshot_date": "2026-12-14",
+      "referrers": [
+        {
+          "referrer": "Google",
+          "count": 98,
+          "uniques": 67
+        },
+        {
+          "referrer": "github.com",
+          "count": 62,
+          "uniques": 41
+        },
+        {
+          "referrer": "teams.public.onecdn.static.microsoft",
+          "count": 27,
+          "uniques": 15
+        },
+        {
+          "referrer": "griddynamics.com",
+          "count": 10,
+          "uniques": 7
+        },
+        {
+          "referrer": "griddynamics.github.io",
+          "count": 8,
+          "uniques": 6
+        },
+        {
+          "referrer": "syscobt.atlassian.net",
+          "count": 6,
+          "uniques": 4
+        },
+        {
+          "referrer": "griddynamics.atlassian.net",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "referrer": "Bing",
+          "count": 5,
+          "uniques": 4
+        },
+        {
+          "referrer": "linkedin.com",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "medium.com",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
     }
   ],
   "release_downloads_weekly": [
@@ -4186,58 +4376,67 @@
         "v3.1.31"
       ],
       "downloads_this_week": 151
+    },
+    {
+      "snapshot_date": "2026-12-14",
+      "window": {
+        "from": "2026-12-07",
+        "to": "2026-12-14"
+      },
+      "releases": [],
+      "downloads_this_week": 0
     }
   ],
   "companies": [
     {
       "value": "Grid Dynamics",
       "count": 25,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "@griddynamics",
       "count": 5,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "GridDynamics",
       "count": 2,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "@aleph-beta",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "@Ethara-Ai",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "@hanzoai",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "@ImpactInc",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "@juxt",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "@paketmutfak",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "@premian-labs, @poweredbyanons, @premia-frontend, @premia-gov",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "@sureflapltd",
@@ -4247,57 +4446,57 @@
     {
       "value": "@weby-homelab",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "@xtdb",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "@zavcod",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "_y_a_v_a_",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Adamage Software Solutions",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Apple",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Central South University",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Cinnamon Agency",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Cloud Posse",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Codecademy",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Earth branch of @mytonwallet-org",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "ETEC Jacinto Ferreira de Sá",
@@ -4307,87 +4506,92 @@
     {
       "value": "ex @griddynamics",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Fivenynes",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
+    },
+    {
+      "value": "Google",
+      "count": 1,
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Grid Dynamics Holding Inc",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Grid Dynamics Holding Inc.",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Grid Dynamics Inc.",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Grid Dynamics International, Inc.",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Grid Dynamics, Inc",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "griddynamics",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "HBSIS / Ambev",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Moscow State University",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Nagarro",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Noid",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "palgogo.com",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Personal",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Provectus/Selectica",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "PwC",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "School of Electrical Engineering, University of Belgrade",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "SkyDeck AI Inc.",
@@ -4397,149 +4601,149 @@
     {
       "value": "SLB",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Sparker",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Splunk",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Tx10",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     }
   ],
   "locations": [
     {
       "value": "Belgrade, Serbia",
       "count": 4,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "India",
-      "count": 4,
-      "last_seen": "2026-12-07"
+      "count": 3,
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Kyiv, Ukraine",
       "count": 3,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "San Francisco",
       "count": 3,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Ukraine",
       "count": 3,
-      "last_seen": "2026-12-07"
-    },
-    {
-      "value": "Argentina",
-      "count": 2,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Kraków",
       "count": 2,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "London",
       "count": 2,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "London, United Kingdom",
       "count": 2,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Moldova",
       "count": 2,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Poland",
       "count": 2,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Saint-Petersburg",
       "count": 2,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "San Ramon, CA",
       "count": 2,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Serbia",
       "count": 2,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Ukraine, Kyiv",
       "count": 2,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Warsaw",
       "count": 2,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": ".hack//MetaVerse",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Alameda, CA",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Alpharetta, GA",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Amsterdam",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
+    },
+    {
+      "value": "Argentina",
+      "count": 1,
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Armenia",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Bengaluru, India",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Bhilwara, Raj.",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Bochum",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Buenos Aires",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Chile",
@@ -4549,92 +4753,92 @@
     {
       "value": "China",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Chisinau",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Chisinau MD",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Dallas, TX",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Earth",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Earth, Solar System, Orion Arm, Milky Way, Local Group, Laniakea Supercluster, The Universe",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Essex, UK",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Gdańsk",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Gdańsk, Poland",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Hawaii, USA",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "HCM",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Houston",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Hyderabad",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "idk what timezon i live in lol",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Indonesia",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "japan",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Kazakhstan",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Kharkiv, Ukraine",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Kharkov",
@@ -4644,92 +4848,92 @@
     {
       "value": "Kingston, Jamaica",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Kirkland",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Kirkland, WA",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Krakow, Poland",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Kyiv",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Leiden, NL",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Leon",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Lviv",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Lviv, Ukraine",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Maringá, PR - Brasil",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "McAllen, Texas",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "me |at| demn |dot| dev",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Mexico",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Morag",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "New York, NY",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Noida",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Odessa, Ukraine",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Oregon",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Ourinhos-SP",
@@ -4739,37 +4943,37 @@
     {
       "value": "Poland, Krakow",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Poland, Wroclaw",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Portugal",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Remote, Worldwide",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Rome, Italy",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "San Francisco Bay Area",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "San Francisco, CA, US",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Seattle, WA, USA",
@@ -4779,32 +4983,32 @@
     {
       "value": "Sri Lanka",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "srilanka",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Sunnyvale, CA",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Switzerland",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Sydney, Australia",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Turkey",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "UK",
@@ -4814,12 +5018,12 @@
     {
       "value": "Ukraine, Kharkov",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "United Kingdom",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "United States",
@@ -4834,17 +5038,17 @@
     {
       "value": "Valencia, Spain",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Victoria, BC",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Wrocław, Poland",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     },
     {
       "value": "Yerevan, Armenia",
@@ -4854,7 +5058,7 @@
     {
       "value": "🌍",
       "count": 1,
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-14"
     }
   ],
   "weekly_snapshots": [
@@ -5057,6 +5261,16 @@
       "views_14d": 1512,
       "unique_visitors_14d": 386,
       "release_downloads_this_week": 151
+    },
+    {
+      "snapshot_date": "2026-12-14",
+      "stars": 385,
+      "forks": 89,
+      "clones_14d": 4398,
+      "unique_cloners_14d": 711,
+      "views_14d": 1463,
+      "unique_visitors_14d": 347,
+      "release_downloads_this_week": 0
     }
   ]
 }

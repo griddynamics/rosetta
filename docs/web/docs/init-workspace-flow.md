@@ -208,6 +208,7 @@ sequenceDiagram
 **Agent actions:**
 - Analyze workspace tech stack, structure, dependencies, and file count; a dependency counts only where a module declares it, not a version property, a `dependencyManagement`-only entry or a build plugin's own dependency; test-only scope is recorded
 - Create registry-style top-level docs for composite workspaces: top-level TECHSTACK and DEPENDENCIES link and summarise the per-repository docs instead of copying every version row, with no shared or only-in-one-repository lists, and fact-check each version or dependency claim they still make against every named repository's module manifests; the registry discoverer runs in the same parallel batch as the per-repository discoverers
+- Each discovery document (TECHSTACK, CODEMAP, DEPENDENCIES) self-defines its purpose, content type and style in its first lines
 - Set `state.file_count` for later large-workspace handling
 - Record per-file status in state
 
@@ -290,7 +291,7 @@ sequenceDiagram
 **Agent actions:**
 - Confirm Phases 1 through 6 are complete
 - Run the verification checklist, with independent checks batched per group of checkpoints; the orchestrator asks for every checkpoint 1-23 by number, and its own checks are extra; it passes facts (mode, skipped phases), never a verdict for any checkpoint
-- Run catch-up for failed checkpoints
+- Run catch-up for failed checkpoints: one fresh engineer fixes them and the reviewer re-verifies; remaining failures go back to the same engineer until the re-verify passes or reports only hard blockers, which are recorded in the state file; subagents of earlier phases are never resumed for it
 - Revalidate `docs/ASSUMPTIONS.md`
 - Suggest next steps
 - Mark `agents/init-workspace-flow-state.md` as COMPLETE

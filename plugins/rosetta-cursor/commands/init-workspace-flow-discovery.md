@@ -80,14 +80,17 @@ Act as a senior workspace cartographer — fast, factual technical inventory. Wi
 # DEPENDENCIES.md
 
 - MUST create, use, and maintain flat list of direct project dependencies (project, package, version)
+- MUST self-define purpose, content type, style in its first lines
 
 # TECHSTACK.md
 
 - MUST create, use, and maintain project stack and key stack decisions
+- MUST self-define purpose, content type, style in its first lines
 
 # CODEMAP.md
 
 - MUST create, use, and maintain list folders and files within the code base
+- MUST self-define purpose, content type, style in its first lines
 - Contains 3-4 levels deep folder structure
 - Markdown headers = workspace-relative path + recursive children count + <10 words description
 - Lists only immediate children files and only with file names
