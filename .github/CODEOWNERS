@@ -1,14 +1,14 @@
 # Global ownership
-* @isolomatov-gd
+* @isolomatov-gd @omaiesh
 
 # Docs site
 docs/web/** @omaiesh
 
 # Granular code ownership
-/instructions/ @dkravchuk-sketch
-/docs/ @dkravchuk-sketch
-/plans/ @dkravchuk-sketch
-/*.md @dkravchuk-sketch
+/instructions/ @dkravchuk-sketch @omaiesh
+/docs/ @dkravchuk-sketch @omaiesh
+/plans/ @dkravchuk-sketch @omaiesh
+/*.md @dkravchuk-sketch @omaiesh
 
 .github/ @omaiesh
 /tools @omaiesh
