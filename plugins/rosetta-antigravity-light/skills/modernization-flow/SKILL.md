@@ -100,6 +100,7 @@ Create/update `agents/modernization-flow-state.md` briefly after each phase usin
 **Last Updated**: [Date and Time]
 **Current Status**: [Phase Number or COMPLETE]
 **Project**: [Project/Feature Name]
+**Intent**: [goal, scope, constraints, acceptance; 1-3 lines]
 
 ## Phase Completion Status
 

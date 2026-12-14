@@ -38,7 +38,7 @@ baseSchema: docs/schemas/workflow.md
 2. MUST USE SKILL `load-project-context` (required: all), `orchestration` (all except trivial), `hitl` (all, unless `No HITL` or `Fully Autonomous`).
 3. MUST ALWAYS use todo tasks ledger, ASAP. Phases are sequential. Independent tasks can run in parallel.
 4. MUST just-in-time load/execute/update each phase's: instructions, definitions, skills, state file; do not load/act IN ADVANCE.
-5. Workflow state MUST be saved to `agents/TEMP/<FEATURE>/[the_workflow_name]-flow-state.md` file.
+5. Workflow state MUST be saved to `agents/TEMP/<FEATURE>/[the_workflow_name]-flow-state.md` file. It MUST hold an intent brief first (goal, scope, constraints, acceptance; a few lines), then checklist-style data (`- [ ]`/`- [x]` per phase and step, with artifact paths, decisions, open questions).
 
 </prerequisites>
 

@@ -22,7 +22,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 2. MUST ALWAYS use todo tasks ledger, ASAP; if task tooling is not available, post the ledger in context once, then post only its updates. Load phases only when needed, not in advance, once dependencies resolved: read a phase file only when that phase starts. Independent tasks can run in parallel. Phases 3 → 5 → 7 are dependent: start each only after the previous phase subagent reported complete.
 3. MUST FOLLOW THIS WORKFLOW EXACTLY AND FULLY.
 4. MUST use subagents as this is a large workflow.
-5. Each phase updates `agents/init-workspace-flow-state.md`. Optional phases marked as skipped. Keep state file very brief.
+5. Each phase updates `agents/init-workspace-flow-state.md`. Optional phases marked as skipped. Keep state file very brief. It MUST hold an intent brief first (goal, scope, constraints, acceptance; a few lines), then checklist-style data (`- [ ]`/`- [x]` per phase and step, with artifact paths, decisions, open questions).
 6. No rush, Take your time, Be thorough, ACCURACY > SPEED
 7. Dual-mode: every phase reads `state.mode` → check-exists → identify-gaps → create/update → preserve-human-content → report-changes.
 8. Composite workspace: documentation phases to create top-level index referencing sub-repository docs.

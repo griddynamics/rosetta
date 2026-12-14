@@ -30,7 +30,7 @@ Match to cognitive demand. Match to current tool.
 <orchestration severity="CRITICAL">
 
 1. MUST USE SKILL `orchestration` with team management, which is the core mechanism of this workflow.
-2. Workflow state MUST be saved to `agents/TEMP/<FEATURE>/adhoc-flow-state.md` file.
+2. Workflow state MUST be saved to `agents/TEMP/<FEATURE>/adhoc-flow-state.md` file. It MUST hold an intent brief first (goal, scope, constraints, acceptance; a few lines), then checklist-style data (`- [ ]`/`- [x]` per phase and step, with artifact paths, decisions, open questions).
 
 </orchestration>
 

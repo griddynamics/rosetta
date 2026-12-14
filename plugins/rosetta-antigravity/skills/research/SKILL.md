@@ -33,7 +33,7 @@ Research rules:
 - Ask questions when new information or condition appears
 - Follow tree-of-thoughts pattern and analyze at least 3 options
 - Always create self-validation task at the end to re-review all conclusions
-- Create and keep updated after each task `research-state.md` in FEATURE TEMP folder
+- Create and keep updated after each task `research-state.md` in FEATURE TEMP folder: intent brief first, then a `- [ ]`/`- [x]` checklist of tasks
 - Save results in `docs/<feature>-research.md`
 - MUST prioritize ACCURACY over SPEED
 - MUST handle assumptions and unknowns with HITL

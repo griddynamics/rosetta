@@ -19,7 +19,7 @@ Prevents premature drafting by enforcing HITL gates where every `<req>` unit rec
 2. USE SKILL `load-project-context`, `hitl`
 3. MUST ALWAYS use todo tasks ledger, ASAP. Phases are sequential. Independent tasks can run in parallel.
 4. No rush, take your time, MUST FOLLOW WORKFLOW ENTIRELY, no skipping
-5. Every phase MUST update `requirements-authoring-flow-state.md` in FEATURE TEMP with: phase name, status, artifact produced, and open questions.
+5. Every phase MUST update `requirements-authoring-flow-state.md` in FEATURE TEMP: intent brief first (goal, scope, constraints, acceptance), then one checklist row per phase (`- [ ]`/`- [x]`: phase name, status, artifact produced, open questions).
 6. Orchestrator and subagents MUST USE SKILL `requirements-authoring`.
 7. If task is to reverse engineer orchestrator MUST USE SKILL `reverse-engineering`.
 8. Keep requirement identifiers in code comments only, must not be user facing.
