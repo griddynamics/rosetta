@@ -10,6 +10,7 @@ import { buildVfs } from './vfs/build-vfs.js';
 import { validateCustomizationRoots } from './vfs/customizations.js';
 import { findOrphanOverwrites } from './vfs/effective-sources.js';
 import { createPluginFrame } from './frames.js';
+import { withSourceReadCache } from './file-processors/file-read.js';
 import { getRelease, listReleases } from './spec/releases.js';
 import { loadProfile } from './spec/profiles.js';
 import type { ProfileDescriptor } from './spec/profiles.js';
@@ -302,77 +303,82 @@ export async function generate(options: GenerateOptions): Promise<number> {
   const allErrors: GenError[] = [];
   let anyError = false;
 
-  for (const build of planned) {
-    // Template context. Every key a template may reference is plumbed here EXPLICITLY: rendering
-    // is strict, so an unplumbed `{{var}}` throws instead of silently rendering empty and
-    // producing malformed JSON.
-    const baseTemplateContext: Record<string, unknown> = {
-      release: releaseName,
-      deterministic_hooks: release.deterministicHooks,
-      bootstrap_hooks: '',
-    };
+  // One source-read cache per generate() call: each source file is read from disk once per run
+  // (NFR-0013), never shared with another call. fileRead stays the only content ingress (FR-ARCH-0033).
+  withSourceReadCache(() => {
+    for (const build of planned) {
+      // Template context. Every key a template may reference is plumbed here EXPLICITLY: rendering
+      // is strict, so an unplumbed `{{var}}` throws instead of silently rendering empty and
+      // producing malformed JSON.
+      const baseTemplateContext: Record<string, unknown> = {
+        release: releaseName,
+        deterministic_hooks: release.deterministicHooks,
+        bootstrap_hooks: '',
+      };
 
-    for (const spec of build.specs) {
-      logger.info({ target: spec.destination, set: spec.set, ide: spec.name }, 'Processing target');
-      if (!build.published) {
-        logger.info({ target: spec.destination }, 'Not published (--publish): writes suppressed');
-      }
-
-      // destination: the spec's output folder name. Only the Copilot plugin-form template
-      // references it (its 14 fixed install-location probes), but strict rendering only throws
-      // on a MISSING variable, never an extra one, so plumbing it uniformly for every spec has no
-      // cost and avoids a per-target-field-nobody-else-reads pattern (OQ-2).
-      const frame = createPluginFrame(spec, build.vfs, {
-        ...baseTemplateContext,
-        destination: spec.destination,
-      });
-      let currentFrame: PluginProcessingFrame = frame;
-
-      try {
-        for (const processor of spec.pluginProcessors) {
-          // FR-ARCH-0050: per-PluginProcessor debug logging — frame metadata, no content
-          logger.debug({
-            target: spec.destination,
-            processor: processor.name || '(anonymous)',
-            framesBefore: currentFrame.frames.length,
-            errorsBefore: currentFrame.errors.length,
-          }, 'FR-ARCH-0050: plugin-processor start');
-          currentFrame = processor(currentFrame);
-          logger.debug({
-            target: spec.destination,
-            processor: processor.name || '(anonymous)',
-            framesAfter: currentFrame.frames.length,
-            errorsAfter: currentFrame.errors.length,
-          }, 'FR-ARCH-0050: plugin-processor done');
+      for (const spec of build.specs) {
+        logger.info({ target: spec.destination, set: spec.set, ide: spec.name }, 'Processing target');
+        if (!build.published) {
+          logger.info({ target: spec.destination }, 'Not published (--publish): writes suppressed');
         }
-      } catch (err) {
-        const errMsg = (err as Error).message ?? String(err);
-        // Attribution uses `destination`, not `name`: six sets share each IDE identity, so naming
-        // the IDE alone would not say which of the six failed.
-        allErrors.push({
-          target: spec.destination,
-          message: `Processor error: ${errMsg}`,
-          kind: 'hard',
+
+        // destination: the spec's output folder name. Only the Copilot plugin-form template
+        // references it (its 14 fixed install-location probes), but strict rendering only throws
+        // on a MISSING variable, never an extra one, so plumbing it uniformly for every spec has no
+        // cost and avoids a per-target-field-nobody-else-reads pattern (OQ-2).
+        const frame = createPluginFrame(spec, build.vfs, {
+          ...baseTemplateContext,
+          destination: spec.destination,
         });
-        anyError = true;
-        logger.error({ target: spec.destination, error: errMsg }, 'Target processing failed');
-        continue;
-      }
+        let currentFrame: PluginProcessingFrame = frame;
 
-      if (currentFrame.errors.length > 0) {
-        for (const e of currentFrame.errors) {
-          allErrors.push(e);
-          process.stderr.write(`[${e.kind}] ${e.target}${e.file ? ':' + e.file : ''}: ${e.message}\n`);
-          anyError = true; // NFR-0004/QF-2: soft errors also set exit ≠ 0
+        try {
+          for (const processor of spec.pluginProcessors) {
+            // FR-ARCH-0050: per-PluginProcessor debug logging — frame metadata, no content
+            logger.debug({
+              target: spec.destination,
+              processor: processor.name || '(anonymous)',
+              framesBefore: currentFrame.frames.length,
+              errorsBefore: currentFrame.errors.length,
+            }, 'FR-ARCH-0050: plugin-processor start');
+            currentFrame = processor(currentFrame);
+            logger.debug({
+              target: spec.destination,
+              processor: processor.name || '(anonymous)',
+              framesAfter: currentFrame.frames.length,
+              errorsAfter: currentFrame.errors.length,
+            }, 'FR-ARCH-0050: plugin-processor done');
+          }
+        } catch (err) {
+          const errMsg = (err as Error).message ?? String(err);
+          // Attribution uses `destination`, not `name`: six sets share each IDE identity, so naming
+          // the IDE alone would not say which of the six failed.
+          allErrors.push({
+            target: spec.destination,
+            message: `Processor error: ${errMsg}`,
+            kind: 'hard',
+          });
+          anyError = true;
+          logger.error({ target: spec.destination, error: errMsg }, 'Target processing failed');
+          continue;
         }
-      }
 
-      logger.info(
-        { target: spec.destination, frames: currentFrame.frames.length },
-        'Target complete',
-      );
+        if (currentFrame.errors.length > 0) {
+          for (const e of currentFrame.errors) {
+            allErrors.push(e);
+            process.stderr.write(`[${e.kind}] ${e.target}${e.file ? ':' + e.file : ''}: ${e.message}\n`);
+            anyError = true; // NFR-0004/QF-2: soft errors also set exit ≠ 0
+          }
+        }
+
+        logger.info(
+          { target: spec.destination, frames: currentFrame.frames.length },
+          'Target complete',
+        );
+      }
     }
-  }
+
+  });
 
   return anyError ? 1 : 0;
 }

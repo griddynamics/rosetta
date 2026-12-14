@@ -256,3 +256,24 @@ ISO/IEC 25010 buckets. Metrics and conditions stated.
   <implementation>NotStarted</implementation>
   <implementationNotes></implementationNotes>
 </req>
+
+<req id="NFR-0013" type="NFR" level="System" ticketId="" classification="technical">
+  <title>Single source read per generation run</title>
+  <statement>Within one generation run, the generator shall read each source file's content from disk at most once. A cached read shall never be served to a different run: a separate `generate()` call in the same process reads the disk again. Callers shall never receive a shared mutable byte buffer, and a failed read shall not be remembered.</statement>
+  <rationale>Efficiency: a full r3 run read 643 source files 8,074 times (98 MB). The saving must not change output (NFR-0002) or the single-ingress rule (FR-ARCH-0033).</rationale>
+  <source>User</source>
+  <priority>Should</priority>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-02</changed>
+  <verification>Test</verification>
+  <acceptance>
+    <criteria>Given: one generation run When: the same source origin is read repeatedly Then: the disk is read once per origin and the content is equal on every read.</criteria>
+    <criteria>Given: two `generate()` calls in one process with a source file edited between them When: the second completes Then: its output reflects the edit.</criteria>
+    <criteria>Given: a binary source read twice in one run When: the first caller mutates its buffer Then: the second read is unchanged.</criteria>
+    <criteria>Given: a source read that fails When: the file is created and read again in the same run Then: the read succeeds.</criteria>
+  </acceptance>
+  <implementation>Implemented</implementation>
+  <implementationNotes>Implemented: `withSourceReadCache` in file-processors/file-read.ts scopes the cache; generate() wraps its run phase in it. Verified by tests/unit/file-processors/file-read-cache.test.ts and tests/unit/generate-read-cache.test.ts.</implementationNotes>
+  <depends>FR-ARCH-0033, FR-ARCH-0040, NFR-0002</depends>
+</req>
