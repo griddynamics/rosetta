@@ -14,7 +14,7 @@
 
 **How to read the diagrams.** Each box is a phase, in order, from left to right. Look at the orange boxes first: they show where you are asked.
 
-- A solid orange box is a gate. The agent stops until you act, and the label says what it waits for: `you approve`, `you answer` or `you run tests and report`.
+- A solid orange box is a gate. The agent stops until you act, and the label says what it waits for: `You approve`, `You answer questions` or `You run the tests and report back`.
 - A dashed orange box is a conditional gate. It stops only if the condition in its label is true.
 - `skills:` are the skills the phase names. `also:` are the ones it recommends. `(if ...)` and `only:` mark conditions.
 - A dotted arrow is a repeat or an optional branch.
@@ -32,16 +32,16 @@ A repository is new to Rosetta, or you upgrade it. Run once, then start a new se
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. prerequisites</b>"]
-  P1["<b>1. context</b><br/>asks you which IDEs you use and for the gain.json fields<br/>skills: large-workspace-handling (if composite workspace)"]
-  P2["<b>2. shells</b><br/>engineer<br/><i>only: not when running as a plugin</i><br/>skills: harness, load-project-context<br/>asks you to confirm the IDE selection<br/>asks you to confirm the verification results"]
-  P3["<b>3. discovery</b><br/>discoverer<br/>skills: codemap"]
-  P4["<b>4. rules</b><br/>built-in<br/><i>DISABLED</i>"]
-  P5["<b>5. patterns</b><br/>engineer<br/><i>only: if you directly ask for it (skipped by default)</i><br/>skills: reverse-engineering, large-workspace-handling (if 100+ source files)"]
-  P6["<b>6. code-graph</b><br/>engineer<br/>you answer"]
-  P7["<b>7. documentation</b><br/>architect<br/>skills: reverse-engineering, large-workspace-handling (if 100+ source files)"]
-  P8["<b>8. questions</b><br/>you answer<br/>skills: questioning, large-workspace-handling (if 100+ source files)"]
-  P9["<b>9. verification</b><br/>reviewer"]
+  P0["<b>0. Prerequisites</b>"]
+  P1["<b>1. Gather context</b><br/>Asks which IDEs you use and for your project details<br/>skills: large-workspace-handling (if the workspace has several projects)"]
+  P2["<b>2. Create the IDE entry files</b><br/><i>Skipped when running as a plugin</i><br/>skills: harness, load-project-context<br/>Asks you to confirm the IDE choice and the check results"]
+  P3["<b>3. Explore the project</b><br/>skills: codemap"]
+  P4["<b>4. Set up rules</b><br/><i>Disabled</i>"]
+  P5["<b>5. Find code patterns</b><br/><i>Skipped unless you ask for it</i><br/>skills: reverse-engineering, large-workspace-handling (if 100+ source files)"]
+  P6["<b>6. Offer code search tools</b><br/>You choose which tool to install, if any"]
+  P7["<b>7. Write documentation</b><br/>skills: reverse-engineering, large-workspace-handling (if 100+ source files)"]
+  P8["<b>8. Ask open questions</b><br/>You answer questions<br/>skills: questioning, large-workspace-handling (if 100+ source files)"]
+  P9["<b>9. Check the results</b>"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -70,13 +70,13 @@ You need the workspace layout, reference source code, business and technical con
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. prerequisites</b><br/>skills: load-project-context, hitl"]
-  P1["<b>1. choose_workspace_layout</b><br/>you answer: pick a layout option, asked again until you pick<br/>skills: large-workspace-handling (if you pick option 2 or 3)"]
-  P2["<b>2. reference_source_code</b><br/><i>only: single repo workspace (option 1)</i><br/>asks you if there is reference code to add"]
-  P3["<b>3. business_context</b><br/>interviews you<br/>skills: hitl"]
-  P4["<b>4. technical_context</b><br/>interviews you<br/>skills: hitl"]
-  P5["<b>5. modernization</b><br/><i>only: modernization goal</i><br/>interviews you<br/>skills: hitl"]
-  P6["<b>6. configure_ecosystem</b>"]
+  P0["<b>0. Prerequisites</b><br/>skills: load-project-context, hitl"]
+  P1["<b>1. Choose workspace layout</b><br/>You answer, asked again until you pick<br/>skills: large-workspace-handling (if you pick option 2 or 3)"]
+  P2["<b>2. Add reference code</b><br/><i>Only for a single repo workspace</i><br/>Asks if there is reference code to add"]
+  P3["<b>3. Business context</b><br/>Interviews you<br/>skills: hitl"]
+  P4["<b>4. Technical context</b><br/>Interviews you<br/>skills: hitl"]
+  P5["<b>5. Modernization context</b><br/><i>Only if the goal is modernization</i><br/>Interviews you<br/>skills: hitl"]
+  P6["<b>6. Show recommended tools</b>"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -103,15 +103,15 @@ The request is clear. One gate before code. Features, fixes, refactors, unit tes
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. prerequisites</b><br/>skills: load-project-context, orchestration (if not small), hitl (unless No HITL or Fully Autonomous), requirements-use (if requirements)"]
-  P1["<b>1. solution_design</b><br/>architect<br/>skills: reasoning, tech-specs, planning, requirements-use (if requirements)<br/>also: questioning, codemap"]
-  P2["<b>2. review_plan</b><br/>reviewer<br/><i>only: medium,large</i>"]
-  P3["<b>3. user_review_design</b><br/>you approve"]
-  P4["<b>4. implementation</b><br/>engineer<br/>skills: coding<br/>also: debugging, sensitive-data, testing, dangerous-actions"]
-  P5["<b>5. review_code</b><br/>reviewer<br/>skills: coding<br/>also: reasoning, debugging, sensitive-data, testing, dangerous-actions<br/>also runs the code locally to check it works"]
-  P6["<b>6. tests</b><br/>engineer<br/>skills: testing, coding<br/>also: debugging, sensitive-data, dangerous-actions"]
-  P7["<b>7. review_tests</b><br/>reviewer<br/><i>only: medium,large</i><br/>skills: testing, coding<br/>also: debugging, sensitive-data, dangerous-actions"]
-  P8["<b>8. final_validation</b><br/>validator<br/><i>only: medium,large</i><br/>also: coding, debugging, sensitive-data, testing, dangerous-actions"]
+  P0["<b>0. Prerequisites</b><br/>skills: load-project-context, orchestration (if the task is not small), hitl (unless you turned approvals off), requirements-use (if there are requirements)"]
+  P1["<b>1. Design the solution</b><br/>skills: reasoning, tech-specs, planning, requirements-use (if there are requirements)<br/>also: questioning, codemap"]
+  P2["<b>2. Review the plan</b><br/><i>Only if the task is medium or larger</i>"]
+  P3["<b>3. Approve before coding</b><br/>You approve the design, specs and plan"]
+  P4["<b>4. Write the code</b><br/>skills: coding<br/>also: debugging, sensitive-data, testing, dangerous-actions"]
+  P5["<b>5. Review the code</b><br/>Also runs the code locally<br/>skills: coding<br/>also: reasoning, debugging, sensitive-data, testing, dangerous-actions"]
+  P6["<b>6. Write and run tests</b><br/>skills: testing, coding<br/>also: debugging, sensitive-data, dangerous-actions"]
+  P7["<b>7. Review the tests</b><br/><i>Only if the task is medium or larger</i><br/>skills: testing, coding<br/>also: debugging, sensitive-data, dangerous-actions"]
+  P8["<b>8. Final check</b><br/><i>Only if the task is medium or larger</i><br/>also: coding, debugging, sensitive-data, testing, dangerous-actions"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -165,20 +165,20 @@ The change is large, risky or unclear. Three gates. Same kinds of work.
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. prerequisites</b><br/>skills: load-project-context, orchestration (if not small), hitl (unless No HITL or Fully Autonomous), requirements-use (if requirements)"]
-  P1["<b>1. discovery</b><br/>discoverer<br/><i>only: if request is non-specific, unclear, ambiguous, or has gaps</i><br/>skills: load-project-context, requirements-use (if requirements)<br/>also: codemap"]
-  P2["<b>2. design</b><br/>architect<br/>skills: reasoning<br/>also: questioning"]
-  P3["<b>3. user_review_design</b><br/>you approve<br/><i>small: combined with phase 6</i>"]
-  P4["<b>4. tech_plan</b><br/>architect<br/>skills: tech-specs, planning, reasoning (if medium or large), requirements-use (if requirements)<br/>also: questioning"]
-  P5["<b>5. review_plan</b><br/>reviewer<br/><i>only: medium,large</i>"]
-  P6["<b>6. user_review_plan</b><br/>you approve"]
-  P7["<b>7. implementation</b><br/>engineer<br/>skills: coding<br/>also: debugging, sensitive-data, testing, dangerous-actions"]
-  P8["<b>8. review_code</b><br/>reviewer<br/>skills: coding<br/>also: reasoning, debugging, sensitive-data, testing, dangerous-actions<br/>small: also runs the code locally to check it works"]
-  P9["<b>9. impl_validation</b><br/>validator<br/><i>only: medium,large</i><br/>also: reverse-engineering, debugging, sensitive-data, testing, dangerous-actions"]
-  P10["<b>10. user_review_impl</b><br/>you approve<br/><i>small: combined with phase 13</i>"]
-  P11["<b>11. tests</b><br/>engineer<br/>skills: testing, coding<br/>also: debugging, sensitive-data, dangerous-actions"]
-  P12["<b>12. review_tests</b><br/>reviewer<br/><i>only: medium,large</i><br/>skills: testing, coding<br/>also: debugging, sensitive-data, dangerous-actions"]
-  P13["<b>13. final_validation</b><br/>validator<br/><i>only: medium,large</i><br/>also: coding, debugging, sensitive-data, testing, dangerous-actions"]
+  P0["<b>0. Prerequisites</b><br/>skills: load-project-context, orchestration (if the task is not small), hitl (unless you turned approvals off), requirements-use (if there are requirements)"]
+  P1["<b>1. Explore the project</b><br/><i>Only if the request is vague, unclear or has gaps</i><br/>skills: load-project-context, requirements-use (if there are requirements)<br/>also: codemap"]
+  P2["<b>2. Design the solution</b><br/>skills: reasoning<br/>also: questioning"]
+  P3["<b>3. Approve the design</b><br/>You approve the design and specs<br/><i>For small tasks, done together with step 6</i>"]
+  P4["<b>4. Write the plan</b><br/>skills: tech-specs, planning, reasoning (if the task is medium or larger), requirements-use (if there are requirements)<br/>also: questioning"]
+  P5["<b>5. Check the plan</b><br/><i>Only if the task is medium or larger</i>"]
+  P6["<b>6. Approve the plan</b><br/>You approve the plan"]
+  P7["<b>7. Write the code</b><br/>skills: coding<br/>also: debugging, sensitive-data, testing, dangerous-actions"]
+  P8["<b>8. Review the code</b><br/><i>For small tasks, also runs the code locally</i><br/>skills: coding<br/>also: reasoning, debugging, sensitive-data, testing, dangerous-actions"]
+  P9["<b>9. Test the whole change</b><br/><i>Only if the task is medium or larger</i><br/>also: reverse-engineering, debugging, sensitive-data, testing, dangerous-actions"]
+  P10["<b>10. Approve the code</b><br/>You approve the code<br/><i>For small tasks, done together with step 13</i>"]
+  P11["<b>11. Write and run tests</b><br/>skills: testing, coding<br/>also: debugging, sensitive-data, dangerous-actions"]
+  P12["<b>12. Review the tests</b><br/><i>Only if the task is medium or larger</i><br/>skills: testing, coding<br/>also: debugging, sensitive-data, dangerous-actions"]
+  P13["<b>13. Final check</b><br/><i>Only if the task is medium or larger</i><br/>also: coding, debugging, sensitive-data, testing, dangerous-actions"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -228,15 +228,15 @@ Converting, upgrading or re-architecting code: for example C++ to Java, monolith
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. Prerequisites</b><br/>skills: load-project-context, orchestration, hitl"]
-  P1["<b>1. Existing Library Analysis for Reusing in Target State</b>"]
-  P2["<b>2. Old Code Analysis, Generating Original Specs</b>"]
-  P3["<b>3. Pre-Modernization Test Coverage (OPTIONAL)</b><br/>you approve, only if: you opt in to this phase"]
-  P4["<b>4. Class Group Analysis</b>"]
-  P5["<b>5. Cross-Project Analysis</b>"]
-  P6["<b>6. Implementation Mapping, Generating Target Specs</b>"]
-  P7["<b>7. Final Review</b><br/>asks you for clarifications"]
-  P8["<b>8. Implementation</b><br/>you approve<br/>runs: coding-flow"]
+  P0["<b>0. Get ready</b><br/>skills: load-project-context, orchestration, hitl"]
+  P1["<b>1. Find libraries to reuse</b>"]
+  P2["<b>2. Analyze old code into specs</b>"]
+  P3["<b>3. Add tests first (optional)</b><br/>You approve, only if you explicitly agree to run this phase"]
+  P4["<b>4. Group related classes</b>"]
+  P5["<b>5. Compare across projects</b>"]
+  P6["<b>6. Write target specs</b>"]
+  P7["<b>7. Final review</b><br/>It asks you for clarifications"]
+  P8["<b>8. Build the new code</b><br/>You approve the target specs<br/>Then runs coding-flow"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -270,11 +270,11 @@ Onboarding an external private library so the AI can use it without source acces
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. Prerequisites</b><br/>skills: load-project-context, orchestration, hitl"]
-  P1["<b>1. Discovery</b><br/>you answer, only if: the request has no project path"]
-  P2["<b>2. Analysis</b>"]
-  P3["<b>3. Publishing</b>"]
-  P4["<b>4. Verification</b>"]
+  P0["<b>0. Get ready</b><br/>skills: load-project-context, orchestration, hitl"]
+  P1["<b>1. Find the project</b><br/>You answer questions, only if the request has no project path"]
+  P2["<b>2. Package and study the library</b>"]
+  P3["<b>3. Publish the documents</b>"]
+  P4["<b>4. Check it worked</b>"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -302,11 +302,11 @@ Everything else: lightweight documentation, build, track, synchronize.
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>1. prerequisites</b><br/>skills: load-project-context, orchestration, hitl"]
-  P1["<b>2. build_plan</b><br/>skills: reasoning (if needed or large)"]
-  P2["<b>3. review_plan</b><br/>reviewer<br/>you approve, only if: medium, large"]
-  P3["<b>4. execute_plan</b>"]
-  P4["<b>5. review_and_summarize</b>"]
+  P0["<b>1. Get ready</b><br/>skills: load-project-context, orchestration, hitl"]
+  P1["<b>2. Build the plan</b><br/>skills: reasoning (if needed or the task is large)"]
+  P2["<b>3. Review the plan</b><br/>You approve the plan, only if the task is medium or large"]
+  P3["<b>4. Carry out the plan</b>"]
+  P4["<b>5. Review and summarize</b>"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -338,17 +338,17 @@ You want a codebase reverse-engineered into grounded architecture documents, wit
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. prerequisites</b><br/>skills: load-project-context, orchestration, hitl, large-workspace-handling (if large), requirements-authoring (if requirements reverse-engineering requested)"]
-  P1["<b>1. context_load</b><br/>discoverer<br/>also: load-project-context"]
-  P2["<b>2. scope_and_classify</b><br/>discoverer<br/>skills: reasoning"]
-  P3["<b>3. clarify_unknowns</b><br/>you answer<br/>skills: questioning"]
-  P4["<b>4. requirements_branch</b><br/>architect<br/>you approve each unit, only if: you requested requirements reverse-engineering (skipped otherwise)<br/>skills: reverse-engineering, requirements-authoring, large-workspace-handling"]
-  P5["<b>5. analyze_small</b><br/>architect<br/><i>only: small</i><br/>skills: reverse-engineering"]
-  P6["<b>6. analyze_large_parallel</b><br/>architect<br/><i>only: large</i><br/>skills: large-workspace-handling, reverse-engineering"]
-  P7["<b>7. summarize</b><br/>architect<br/><i>only: large</i><br/>skills: reverse-engineering"]
-  P8["<b>8. review</b><br/>reviewer<br/>also: reasoning"]
-  P9["<b>9. user_review</b><br/>you approve"]
-  P10["<b>10. finalize</b><br/>architect"]
+  P0["<b>0. Get ready</b><br/>skills: load-project-context, orchestration, hitl, large-workspace-handling (if the codebase is large), requirements-authoring (if you asked for requirements)"]
+  P1["<b>1. Load project context</b><br/>also: load-project-context"]
+  P2["<b>2. Scope and size the work</b><br/>skills: reasoning"]
+  P3["<b>3. Answer open questions</b><br/>You answer questions<br/>skills: questioning"]
+  P4["<b>4. Capture requirements</b><br/>You approve each requirement, only if you asked for requirements<br/>skills: reverse-engineering, requirements-authoring, large-workspace-handling"]
+  P5["<b>5. Analyze a small codebase</b><br/><i>Only for small codebases</i><br/>skills: reverse-engineering"]
+  P6["<b>6. Analyze a large codebase in parallel</b><br/><i>Only for large codebases</i><br/>skills: large-workspace-handling, reverse-engineering"]
+  P7["<b>7. Summarize the findings</b><br/><i>Only for large codebases</i><br/>skills: reverse-engineering"]
+  P8["<b>8. Check the results</b><br/>also: reasoning"]
+  P9["<b>9. Approve the results</b><br/>You approve the results"]
+  P10["<b>10. Finish the documents</b>"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -385,15 +385,15 @@ You are drafting, reviewing and validating requirements and specifications.
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. prerequisites</b><br/>skills: load-project-context, hitl, requirements-authoring, reverse-engineering (if reverse engineering)"]
-  P1["<b>1. discovery</b><br/>discoverer<br/>skills: requirements-authoring<br/>also: reverse-engineering"]
-  P2["<b>2. research</b><br/>requirements-engineer<br/><i>skipped when: local context is complete</i><br/>skills: requirements-authoring"]
-  P3["<b>3. intent_capture</b><br/>requirements-engineer<br/>you approve<br/>skills: requirements-authoring"]
-  P4["<b>4. outline</b><br/>requirements-engineer<br/>you approve<br/>skills: requirements-authoring"]
-  P5["<b>5. draft</b><br/>requirements-engineer<br/>you approve each batch of drafts, after a walk-through<br/>skills: requirements-authoring"]
-  P6["<b>6. validate</b><br/>reviewer<br/>you review the findings as a walk-through<br/>skills: requirements-authoring<br/>also: reverse-engineering"]
-  P7["<b>7. user_review</b><br/>you approve, story by story"]
-  P8["<b>8. finalization</b><br/>requirements-engineer<br/>skills: requirements-authoring"]
+  P0["<b>0. Get ready</b><br/>skills: load-project-context, hitl, requirements-authoring, reverse-engineering (if you reverse engineer existing code)"]
+  P1["<b>1. Find what exists</b><br/>skills: requirements-authoring<br/>also: reverse-engineering"]
+  P2["<b>2. Research the topic</b><br/><i>Skipped when local context is complete</i><br/>skills: requirements-authoring"]
+  P3["<b>3. Capture your intent</b><br/>You approve the intent<br/>skills: requirements-authoring"]
+  P4["<b>4. Outline the requirements</b><br/>You approve the outline<br/>skills: requirements-authoring"]
+  P5["<b>5. Draft the requirements</b><br/>You approve each batch of drafts<br/>skills: requirements-authoring"]
+  P6["<b>6. Check the drafts</b><br/>You review the findings in a walkthrough<br/>skills: requirements-authoring<br/>also: reverse-engineering"]
+  P7["<b>7. Approve the stories</b><br/>You approve, story by story"]
+  P8["<b>8. Finish the requirements</b><br/>skills: requirements-authoring"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -426,16 +426,16 @@ You need deep research on the project with grounded references and parallel expl
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. prerequisites</b><br/>skills: load-project-context, orchestration, hitl"]
-  P1["<b>1. context_load</b><br/>researcher"]
-  P2["<b>2. prompt_craft</b><br/>researcher<br/>you approve the research prompt<br/>skills: reasoning"]
-  P3["<b>3. execute_research</b><br/>researcher<br/>skills: research"]
-  P4["<b>4. finalize</b><br/>researcher"]
+  P0["<b>0. Prerequisites</b><br/>skills: load-project-context, orchestration, hitl"]
+  P1["<b>1. Load context</b>"]
+  P2["<b>2. Write research prompt</b><br/>You approve the research prompt<br/>skills: reasoning"]
+  P3["<b>3. Run the research</b><br/>skills: research"]
+  P4["<b>4. Wrap up</b>"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
   P3 --> P4
-  P4 -. goal set, not yet met .-> P3
+  P4 -. goal set and not met .-> P3
   classDef gate fill:#3a2d1a,stroke:#FF9F1C,color:#fff;
   class P2 gate;
 ```
@@ -461,13 +461,13 @@ Generating test cases from requirements (issue tracker or wiki) and exporting th
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. project_config_loading</b><br/>discoverer<br/>skills: sensitive-data<br/>also: questioning"]
-  P1["<b>1. data_collection</b><br/>discoverer<br/>skills: data-collection"]
-  P2["<b>2. gap_and_contradiction_analysis</b><br/>architect<br/>skills: qa-knowledge"]
-  P3["<b>3. question_generation</b><br/>architect<br/>you answer in questions.md<br/>also: questioning"]
-  P4["<b>4. requirements_document_generation</b><br/>architect<br/>you approve the requirements summary<br/>skills: qa-knowledge"]
-  P5["<b>5. test_case_generation</b><br/>engineer<br/>you approve test-scenarios.md<br/>skills: qa-knowledge<br/>also: coding (if it writes outside plans/testgen-KEY/)"]
-  P6["<b>6. test_case_export</b><br/>engineer<br/>you give the TMS target and approve the export<br/>skills: qa-knowledge<br/>also: coding (if it writes outside plans/testgen-KEY/), hitl"]
+  P0["<b>0. Load project settings</b><br/>skills: sensitive-data<br/>also: questioning"]
+  P1["<b>1. Collect sources</b><br/>skills: data-collection"]
+  P2["<b>2. Find gaps and conflicts</b><br/>skills: qa-knowledge"]
+  P3["<b>3. Get answers to open questions</b><br/>You answer questions<br/>also: questioning"]
+  P4["<b>4. Write requirements</b><br/>You approve the requirements summary<br/>skills: qa-knowledge"]
+  P5["<b>5. Write test cases</b><br/>You approve the test scenarios<br/>skills: qa-knowledge<br/>also: coding (if it writes outside the test plan folder)"]
+  P6["<b>6. Export test cases</b><br/>You approve the export and name the target<br/>skills: qa-knowledge<br/>also: coding (if it writes outside the test plan folder), hitl"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -497,14 +497,14 @@ Turning test cases into automated backend API tests.
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. project_config_loading</b><br/>discoverer<br/>you answer, only if: project config does not exist<br/>skills: qa-structure, sensitive-data<br/>also: questioning"]
-  P1["<b>1. data_collection</b><br/>discoverer<br/>skills: data-collection, qa-knowledge, reverse-engineering, qa-structure"]
-  P2["<b>2. api_spec_analysis</b><br/>discoverer<br/>skills: qa-knowledge, reverse-engineering, sensitive-data, qa-structure"]
-  P3["<b>3. gap_and_requirements_clarification</b><br/>architect<br/>you answer<br/>skills: qa-knowledge, qa-structure<br/>also: questioning"]
-  P4["<b>4. test_case_specification</b><br/>architect<br/>you approve<br/>skills: qa-knowledge, sensitive-data, qa-structure<br/>also: hitl"]
-  P5["<b>5. test_implementation</b><br/>engineer<br/>you run tests and report<br/>skills: qa-knowledge, qa-structure<br/>also: testing, coding"]
-  P6["<b>6. execution_and_report_analysis</b><br/>engineer<br/>you provide the test report, only if: not already in agents/user-instructions/<br/>skills: qa-knowledge, sensitive-data, qa-structure"]
-  P7["<b>7. test_corrections</b><br/>engineer<br/>you approve<br/>skills: qa-knowledge, qa-structure<br/>also: coding, debugging, hitl"]
+  P0["<b>0. Load project settings</b><br/>You answer questions, only if the project has no config yet<br/>skills: qa-structure, sensitive-data<br/>also: questioning"]
+  P1["<b>1. Collect sources</b><br/>skills: data-collection, qa-knowledge, reverse-engineering, qa-structure"]
+  P2["<b>2. Analyze the API spec</b><br/>skills: qa-knowledge, reverse-engineering, sensitive-data, qa-structure"]
+  P3["<b>3. Clarify gaps</b><br/>You answer questions<br/>skills: qa-knowledge, qa-structure<br/>also: questioning"]
+  P4["<b>4. Specify test cases</b><br/>You approve the test specs<br/>skills: qa-knowledge, sensitive-data, qa-structure<br/>also: hitl"]
+  P5["<b>5. Write the tests</b><br/>You run the tests and report back<br/>skills: qa-knowledge, qa-structure<br/>also: testing, coding"]
+  P6["<b>6. Review test results</b><br/>You give the test report, only if it is not already provided<br/>skills: qa-knowledge, sensitive-data, qa-structure"]
+  P7["<b>7. Fix the tests</b><br/>You approve the fixes<br/>skills: qa-knowledge, qa-structure<br/>also: coding, debugging, hitl"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -536,14 +536,14 @@ Integration and end-to-end UI test automation, page objects.
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>1. data_collection</b><br/>discoverer<br/>skills: data-collection, sensitive-data, qa-structure, qa-knowledge"]
-  P1["<b>2. requirements_clarification</b><br/>architect<br/>you answer<br/>skills: qa-knowledge, qa-structure<br/>also: questioning"]
-  P2["<b>3. code_analysis</b><br/>discoverer<br/>skills: qa-knowledge, reverse-engineering, sensitive-data, qa-structure"]
-  P3["<b>4. selector_identification</b><br/>engineer<br/>you provide page source, only if: frontend code is unavailable or selectors are not found<br/>skills: qa-knowledge, qa-structure, sensitive-data<br/>also: testing"]
-  P4["<b>5. selector_implementation</b><br/>engineer<br/>skills: qa-knowledge, qa-structure<br/>also: testing, coding"]
-  P5["<b>6. test_implementation</b><br/>engineer<br/>you run tests and report<br/>skills: qa-knowledge, qa-structure<br/>also: testing, coding"]
-  P6["<b>7. test_report_analysis</b><br/>engineer<br/>you provide the test report, only if: not already in agents/user-instructions/<br/>skills: qa-knowledge, sensitive-data, qa-structure"]
-  P7["<b>8. test_corrections</b><br/>engineer<br/>you approve<br/>skills: qa-knowledge, qa-structure<br/>also: debugging, coding, hitl"]
+  P0["<b>1. Collect sources</b><br/>skills: data-collection, sensitive-data, qa-structure, qa-knowledge"]
+  P1["<b>2. Clarify requirements</b><br/>You answer questions<br/>skills: qa-knowledge, qa-structure<br/>also: questioning"]
+  P2["<b>3. Analyze the code</b><br/>skills: qa-knowledge, reverse-engineering, sensitive-data, qa-structure"]
+  P3["<b>4. Find page elements</b><br/>You give the page source, only if frontend code is missing or the page elements cannot be located<br/>skills: qa-knowledge, qa-structure, sensitive-data<br/>also: testing"]
+  P4["<b>5. Update the page objects</b><br/>skills: qa-knowledge, qa-structure<br/>also: testing, coding"]
+  P5["<b>6. Write the tests</b><br/>You run the tests and report back<br/>skills: qa-knowledge, qa-structure<br/>also: testing, coding"]
+  P6["<b>7. Review test results</b><br/>You give the test report, only if it is not already provided<br/>skills: qa-knowledge, sensitive-data, qa-structure"]
+  P7["<b>8. Fix the tests</b><br/>You approve the fixes<br/>skills: qa-knowledge, qa-structure<br/>also: debugging, coding, hitl"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -552,7 +552,7 @@ flowchart LR
   P5 --> P6
   P6 --> P7
   P7 -. tests still fail .-> P6
-  P5 -. selector or page-object method missing .-> P4
+  P5 -. a page element or page method is missing .-> P4
   classDef gate fill:#3a2d1a,stroke:#FF9F1C,color:#fff;
   classDef gateIf fill:#3a2d1a,stroke:#FF9F1C,color:#fff,stroke-dasharray:4 3;
   class P1,P5,P7 gate;
@@ -578,11 +578,11 @@ Router to the three above; kept for backward compatibility.
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  R["aqa-flow<br/>router"]
-  G["you decide, only if: request is unclear (pick the flow) or mixed (pick the order of sequential runs)"]
-  T0["ui-aqa-flow"]
-  T1["api-aqa-flow"]
-  T2["testgen-flow"]
+  R["<b>aqa-flow</b><br/>Sends you to the right test flow"]
+  G["<b>Unclear or mixed request</b><br/>You pick the flow, or the order of runs, only if the request is unclear or mixed"]
+  T0["<b>ui-aqa-flow</b><br/>UI test automation"]
+  T1["<b>api-aqa-flow</b><br/>API test automation"]
+  T2["<b>testgen-flow</b><br/>Test case generation"]
   R --> T0
   R --> T1
   R --> T2
@@ -613,15 +613,15 @@ An authorized, evidence-preserving security review and remediation-task preparat
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. prerequisites</b><br/>skills: load-project-context, hitl, orchestration (if medium and above)"]
-  P1["<b>1. readiness</b><br/>executor<br/>you approve, only if: the filename-only secret gate finds DEV/QA candidate files<br/>skills: subagent-directives, security, sensitive-data"]
-  P2["<b>2. authorize</b><br/>engineer<br/>you approve<br/>skills: subagent-directives, security, risk-assessment"]
-  P3["<b>3. deterministic_gates</b><br/>executor<br/><i>only: development/change/pr/pipeline</i><br/>skills: subagent-directives, security"]
-  P4["<b>4. model_and_select</b><br/>architect<br/>skills: subagent-directives, security"]
-  P5["<b>5. inspect_and_test</b><br/>engineer<br/>skills: subagent-directives, security, sensitive-data, dangerous-actions (if active testing), risk-assessment (if active testing)"]
-  P6["<b>6. normalize_and_triage</b><br/>executor, engineer<br/>skills: subagent-directives, security"]
-  P7["<b>7. independent_review</b><br/>reviewer<br/>skills: subagent-directives, security"]
-  P8["<b>8. report_and_package</b><br/>engineer<br/>you approve the proposed task INDEX<br/>skills: subagent-directives, security, sensitive-data"]
+  P0["<b>0. Load context</b><br/>skills: load-project-context, hitl, orchestration (if the task is medium or larger)"]
+  P1["<b>1. Check readiness</b><br/>You approve, only if the file name check flags possible secret files in DEV or QA environments<br/>Anything above QA stops the review<br/>skills: subagent-directives, security, sensitive-data"]
+  P2["<b>2. Get authorization</b><br/>You approve the scope and limits of the review<br/>skills: subagent-directives, security, risk-assessment"]
+  P3["<b>3. Run automated checks</b><br/><i>Only for development, change, PR or pipeline reviews</i><br/>skills: subagent-directives, security"]
+  P4["<b>4. Map threats and plan coverage</b><br/>skills: subagent-directives, security"]
+  P5["<b>5. Inspect and test</b><br/>skills: subagent-directives, security, sensitive-data, dangerous-actions (if active testing), risk-assessment (if active testing)"]
+  P6["<b>6. Sort the findings</b><br/>skills: subagent-directives, security"]
+  P7["<b>7. Independent review</b><br/>skills: subagent-directives, security"]
+  P8["<b>8. Report and prepare fix tasks</b><br/>You approve the fix task list<br/>skills: subagent-directives, security, sensitive-data"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -655,14 +655,14 @@ Writing or adapting AI-agent prompts: skills, agents, workflows, rules.
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. prerequisites</b><br/>skills: load-project-context, orchestration, hitl, coding-agents-prompt-authoring"]
-  P1["<b>1. discover</b><br/>discoverer<br/>you answer, only if: discovered context conflicts with your intent or critical references are missing"]
-  P2["<b>2. extract_intake</b><br/>prompt-engineer<br/>you approve the Prompt Brief"]
-  P3["<b>3. blueprint</b><br/>prompt-engineer<br/>you approve, only if: architecture or tradeoffs are ambiguous"]
-  P4["<b>4. for_each_prompt_loop</b><br/>prompt-engineer<br/>draft, one file at a time<br/>you decide, only if: loop stalls, conflicts appear, or intent becomes unclear"]
-  P5["<b>5. for_each_prompt_loop</b><br/>prompt-engineer<br/>hardening and edit, per prompt<br/>you decide, only if: loop stalls, conflicts appear, or intent becomes unclear"]
-  P6["<b>6. simulate</b><br/>prompt-engineer<br/>you decide, only if: simulation exposes major behavioral risk"]
-  P7["<b>7. validate</b><br/>prompt-engineer<br/>you approve before persistence (small tasks may stay in-memory)"]
+  P0["<b>0. Load context</b><br/>skills: load-project-context, orchestration, hitl, coding-agents-prompt-authoring"]
+  P1["<b>1. Gather references</b><br/>You answer questions, only if context conflicts with your intent or key references are missing"]
+  P2["<b>2. Capture your intent</b><br/>You approve the brief of what you want"]
+  P3["<b>3. Design the structure</b><br/>You approve, only if the design or tradeoffs are unclear"]
+  P4["<b>4. Draft each prompt</b><br/>One file at a time<br/>You decide, only if work stalls, conflicts appear or intent is unclear"]
+  P5["<b>5. Review and tighten each prompt</b><br/>You decide, only if work stalls, conflicts appear or intent is unclear"]
+  P6["<b>6. Walk through example runs</b><br/>You decide, only if the walk-through shows a major risk"]
+  P7["<b>7. Final check</b><br/>You approve before saving, small tasks may stay in the chat"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
@@ -695,11 +695,11 @@ The question at the end of phase 3 (is a deeper drill-down needed?) is a check-i
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
-  P0["<b>0. prerequisites</b><br/>skills: load-project-context"]
-  P1["<b>1. list_capabilities</b><br/>discoverer"]
-  P2["<b>2. match_and_acquire</b><br/>discoverer"]
-  P3["<b>3. guide</b><br/>discoverer<br/>skills: natural-writing<br/>also: reasoning"]
-  P4["<b>4. handoff</b><br/>orchestrator<br/><i>only: optional, when you move from help to action</i>"]
+  P0["<b>0. Load context</b><br/>skills: load-project-context"]
+  P1["<b>1. List what exists</b>"]
+  P2["<b>2. Match your question</b>"]
+  P3["<b>3. Explain and guide</b><br/>skills: natural-writing<br/>also: reasoning"]
+  P4["<b>4. Hand over to a workflow</b><br/><i>Optional, when you move from help to action</i>"]
   P0 --> P1
   P1 --> P2
   P2 --> P3
