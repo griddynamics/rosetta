@@ -91,6 +91,8 @@ flowchart LR
 {% endraw %}
 
 > Bigger tasks add independent reviewer and validator subagents and more gates; small tasks collapse the gates and skip the heavy checks. The agent won't move past an amber gate without a clear go-ahead from you.
+>
+> In every scenario, unless the report is turned off, the agent shows a Rosetta report at the end of the run: what Rosetta contributed, with evidence, and what each step found. To turn it off, see [Common questions](/rosetta/user-guide/tips/#common-questions).
 
 ---
 

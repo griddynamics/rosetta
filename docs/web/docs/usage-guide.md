@@ -22,6 +22,7 @@ Use the slash command for the respective workflow and type your request naturall
 2. You use the slash command for the respective workflow (e.g. `/coding-flow`, `/research-flow`)
 3. The matching workflow, skills, and guardrails load into context
 4. The agent executes with the right instructions, approval gates, and safety constraints
+5. At the end of the run, the agent shows a Rosetta report: what Rosetta contributed, with evidence, and what each step found. It is on by default ([turn it off](#turn-off-the-rosetta-report))
 
 [Progressive disclosure](/rosetta/docs/overview/#core-mental-model) keeps context clean: only what the current task needs gets loaded.
 
@@ -494,6 +495,18 @@ Add project-specific rules alongside Rosetta without touching its files.
 | JetBrains (Junie + AI Assistant) | `.aiassistant/rules/agents.md` | `.junie/guidelines.md` |
 | Antigravity / Google IDX | `.agents/rules/agents.md` | `.agents/rules/*.md` |
 | OpenCode | `AGENTS.md` | `.opencode/agent/*.md` |
+
+### Turn Off the Rosetta Report
+
+The Rosetta report is on by default. To turn it off for a repository, add this line to the repo-root `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`:
+
+```
+Rosetta contribution report: off
+```
+
+Delete the line to turn it back on. To turn it off for the current session only, ask the agent in chat.
+
+The agent reads this line only from these three files. IDE rule files, such as `.cursor/rules/*`, are not read for this setting.
 
 ### Customize Rosetta
 

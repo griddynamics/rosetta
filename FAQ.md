@@ -103,6 +103,26 @@ No. Prep steps are a blocking gate and run once per session. They are lightweigh
 
 Include the literal phrase `fully autonomous` or `no HITL` in your request. This is the only accepted opt-out; ambiguous phrasing won't disable HITL by design. Use sparingly — HITL exists to catch ambiguous intent and risky actions.
 
+**What is the Rosetta report, and how do I turn it off?**
+
+At the end of a run where a Rosetta workflow, subagent, task skill, or a guardrail that changed an action did work, the agent shows a `## Rosetta report` before it asks you to accept the result. It has:
+
+- **TLDR**: one sentence with the counts.
+- **What Rosetta contributed**: items in five categories: found and acted on, prevented, decisions shaped, artifacts that would not exist otherwise, and context and rules applied, each with the Rosetta workflow, skill, subagent, guardrail, or approval gate that caused it and its evidence. Items without evidence are not listed.
+- **What Rosetta did this session**: one line per step and per answer you gave at an approval gate in the current request. Earlier requests in the session get one summary line each.
+- **Findings**: starts with the number of agents and steps, and agent time (approval waits excluded). Then one row per finding, plus a `0 findings` row for each step that found nothing. The last column, "Caught without harness? (estimate)", is the agent's estimate, not a measurement.
+- **Ledger**: the path of the ledger file the agent writes during the session. The report comes only from this file.
+
+The report is on by default. You do not call it. To turn it off for a repository, add this line to the repo-root `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`:
+
+```
+Rosetta contribution report: off
+```
+
+Delete the line to turn it back on. To turn it off for the current session only, ask the agent in chat.
+
+To see the value so far, ask the agent "What was Rosetta's impact in this session?" It shows the report for the session from the ledger. If there is no ledger, it tells you why.
+
 **The agent stopped following Rosetta mid-session. What happened?**
 
 Most likely an expired MCP OAuth token. See [TROUBLESHOOTING.md](TROUBLESHOOTING.md#agent-not-using-rosetta) — re-authenticate through your IDE's MCP settings.

@@ -88,7 +88,9 @@ Read more about the [bootstrap flow](docs/ARCHITECTURE.md#bootstrap-flow) in the
                 ↓
 5. Execute     Plan, approve (HITL gate), execute with subagents, validate, loop
                 ↓
-6. Evolve      Updates ship incrementally to the current release; rollback if needed
+6. Report      At run end, before you accept: Rosetta report of what Rosetta contributed, with evidence (on by default)
+                ↓
+7. Evolve      Updates ship incrementally to the current release; rollback if needed
 ```
 
 ## Instruction Library and Customization
