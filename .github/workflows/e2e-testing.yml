@@ -739,17 +739,34 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.BIFROST_API_KEY }}
           ANTHROPIC_BASE_URL: https://${{ secrets.BIFROST_HOST_NAME }}/anthropic
           CURIOCITY_CLAUDE_BASE_URL: https://${{ secrets.BIFROST_HOST_NAME }}/anthropic
+          CURIOCITY_LOG_LEVEL: debug
         # The case's harness roles use the local `claude` CLI (claude-cli/...). Here they call
         # the Anthropic API through Bifrost, with the same Opus 5.5 model.
         run: |
           # Without pipefail the step takes the exit code of `tee` and hides a failed run.
           set -o pipefail
+          # Every 2 minutes: elapsed time, log size, files written in the last 3 minutes, containers
+          # and agent processes. Started here, stopped by pid when the step ends.
+          heartbeat() {
+            local began=$SECONDS
+            while sleep "${HEARTBEAT_SEC:-120}"; do
+              echo "[heartbeat $(date -u +%T)] elapsed $(( (SECONDS - began) / 60 )) min, engine.log $(wc -l < "$SCC06_RAW/engine.log" 2>/dev/null || echo 0) lines, claude processes $(pgrep -f 'claude' | wc -l)"
+              echo "[heartbeat] files written in the last 3 min:"
+              find "$BENCH_RUN_DIR" -type f -mmin -3 -not -path '*/.git/*' 2>/dev/null | head -8 | sed 's/^/[heartbeat]   /' || true
+              docker ps --format '[heartbeat] container {{.Names}} {{.Status}}' 2>/dev/null | head -12 || true
+            done
+          }
+          heartbeat &
+          HEARTBEAT_PID=$!
+          trap 'kill "$HEARTBEAT_PID" 2>/dev/null || true' EXIT
+          # The log file stays as Curiocity wrote it (verify-run.py reads it); only the step log gets times.
           node "$CURIOCITY_CLI" run --source tests/e2e-tests --config "$CASE_DIR/curiocity.json" \
             --case coding-small-task-claude --agent claude-code --repeats 1 \
             --fast-model anthropic/claude-opus-5-5 --workhorse-model anthropic/claude-opus-5-5 \
             --judge-model anthropic/claude-opus-5-5 \
             --timeout "$SCC06_TRIAL_TIMEOUT_SEC" \
-            --out "$BENCH_RUN_DIR/session/curiocity" 2>&1 | tee "$SCC06_RAW/engine.log"
+            --out "$BENCH_RUN_DIR/session/curiocity" 2>&1 | tee "$SCC06_RAW/engine.log" \
+            | python3 -u -c "import sys, time; [print(time.strftime('%H:%M:%S', time.gmtime()), l, end='') for l in sys.stdin]"
       # Shows what the run did as workflow annotations, which the public API serves without a login.
       # Only on a failed trial or a failed run folder; the log is also in the raw artifact.
       - name: Show the end of the run log
