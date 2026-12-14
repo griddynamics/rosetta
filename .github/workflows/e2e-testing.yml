@@ -750,6 +750,25 @@ jobs:
             --judge-model anthropic/claude-opus-5-5 \
             --timeout "$SCC06_TRIAL_TIMEOUT_SEC" \
             --out "$BENCH_RUN_DIR/session/curiocity" 2>&1 | tee "$SCC06_RAW/engine.log"
+      # Shows what the run did as workflow annotations, which the public API serves without a login.
+      # Only on a failed trial or a failed run folder; the log is also in the raw artifact.
+      - name: Show the end of the run log
+        if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
+        run: |
+          annotate() {  # $1 title, stdin body
+            python3 -c "import sys; t=sys.stdin.read()[-12000:]; print('::notice title=' + sys.argv[1] + '::' + t.replace('%','%25').replace('\r','%0D').replace('\n','%0A'))" "$1"
+          }
+          {
+            echo "trial step: ${{ steps.trial.outcome }}"
+            echo "--- run folder ---"
+            find "$BENCH_RUN_DIR/session" -maxdepth 3 2>/dev/null | head -60
+            echo "--- trial.json ---"
+            find "$BENCH_RUN_DIR/session/curiocity" -name trial.json -path '*trials*' 2>/dev/null | head -3 | while read -r f; do
+              echo "$f"; python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print({k: d.get(k) for k in ('status','error','failure','reason','exitCode','durationSec','turns') if k in d})" "$f" 2>&1
+            done
+          } 2>&1 | annotate "Run folder"
+          { grep -inE 'error|fail|timed out|timeout|refus|denied|unauthor|invalid|not found' "$SCC06_RAW/engine.log" | tail -40
+            echo "--- last 60 lines ---"; tail -n 60 "$SCC06_RAW/engine.log"; } 2>&1 | annotate "engine.log"
       - name: Verify the run and stage its evidence
         id: verify
         if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
