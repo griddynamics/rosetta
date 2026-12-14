@@ -132,6 +132,9 @@ Write each observable as a probe in `<eval>/probes.json` (`id`, `pattern`, optio
 - Attributing an effect to the last edit without checking the same behavior in the baseline.
 - Attributing time or cost before checking run validity and what the runtime itself states (its limits, errors, quotas).
 - Shipping several edits in one snapshot: when a measure regresses, no edit can be blamed or kept.
+- Fixing a defect class that occurs in every run: first find what differs between the good and bad runs (the discriminator) and fix that.
+- Forbidding a route without naming the next step and its exit condition: the agent stops early instead (state the allowed route and when it is done).
+- A rule placed once at the top of a section: agents act on the bullet next to the item they produce; place the rule there, in the form the agents already follow.
 - Explaining a quality gap by reading volume: check whether each task's evidence lines reached the agent's tool output; volume does not show what was selected.
 - Assuming instruction content rules win: a runtime's own system prompt (writing style, link placement) can override them; measure each content rule per runtime on the consumer task set.
 - Running the full `scripts/pre_commit.py` while the local plugin generator is ahead of the published one: its plugin-sync step rewrites `plugins/` with the published generator; run the checks with `--only`.
