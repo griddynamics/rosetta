@@ -167,6 +167,8 @@ sequenceDiagram
 **Required user input:** repository access and the existing session mode. No extra approval gate here.
 
 **Agent actions:**
+
+- Post the todo ledger first
 - Read `agents/init-workspace-flow-state.md`
 - Run workspace mode detection
 - Set `state.mode`, `state.plugin_active`, `state.composite`, and `state.existing_files`
@@ -204,8 +206,8 @@ sequenceDiagram
 **Required user input:** repository access. Composite workspaces may need you to confirm which repositories belong in the registry view.
 
 **Agent actions:**
-- Analyze workspace tech stack, structure, dependencies, and file count
-- Create registry-style top-level docs for composite workspaces
+- Analyze workspace tech stack, structure, dependencies, and file count; a dependency counts only where a module declares it, not a version property, a `dependencyManagement`-only entry or a build plugin's own dependency; test-only scope is recorded
+- Create registry-style top-level docs for composite workspaces: top-level TECHSTACK and DEPENDENCIES link and summarise the per-repository docs instead of copying every version row, with no shared or only-in-one-repository lists, and fact-check each version or dependency claim they still make against every named repository's module manifests; the registry discoverer runs in the same parallel batch as the per-repository discoverers
 - Set `state.file_count` for later large-workspace handling
 - Record per-file status in state
 
@@ -228,6 +230,7 @@ sequenceDiagram
 - Warn that a third-party tool gets access to your code and that you should review its license and policy with your manager
 - Give short install steps for your coding agent and languages; tools must be on the `PATH`
 - Record the selection and any follow-up in state
+- With `No HITL` or `fully autonomous`, the phase still runs: no questions, default selection, run in parallel with Phase 5
 
 **Produced artifacts:** your selection, updated state; if you choose a non-default backend, a note in `docs/CONTEXT.md` telling agents to use the `codemap` skill with it
 
@@ -244,6 +247,11 @@ sequenceDiagram
 **Agent actions:**
 - Read discovery outputs, source code, mode, composite flag, and file count
 - Create or update the core workspace docs
+- Composite workspaces: per-repository architects and the top-level registry architect run in one parallel batch; the registry links sub-repo docs by their fixed paths, as markdown links with relative paths
+- Every architect, the top-level registry one included, delegates reading to reader subagents; ARCHITECTURE names every top-level module and package by its exact name
+- The orchestrator splits the runtime's concurrent-subagent cap, minus one free slot, across the parallel architects as their reader budgets
+- Architects give reader subagents scopes of similar weight (by topic count, not only file count; no leftover catch-all bucket) and spawn them as blocking (foreground) calls and wait for every report before writing; a subagent that returns without its phase outputs is resumed or re-spawned, never treated as complete
+- After its checks, the architect writes all documents and `gain.json` in one response
 - Preserve human-added content in upgrade mode
 - Record gaps and per-file status in state
 
@@ -281,7 +289,7 @@ sequenceDiagram
 
 **Agent actions:**
 - Confirm Phases 1 through 6 are complete
-- Run the verification checklist
+- Run the verification checklist, with independent checks batched per group of checkpoints; the orchestrator asks for every checkpoint 1-23 by number, and its own checks are extra; it passes facts (mode, skipped phases), never a verdict for any checkpoint
 - Run catch-up for failed checkpoints
 - Revalidate `docs/ASSUMPTIONS.md`
 - Suggest next steps

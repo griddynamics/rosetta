@@ -18,7 +18,7 @@ Agents without workspace documentation re-discover facts, repeat mistakes, and m
 - Input: TECHSTACK, CODEMAP, DEPENDENCIES, source code, state.file_count, state.mode, state.composite
 - Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, TODO.md, AGENT MEMORY.md, README.md, gain.json updates
 - Prerequisite: Phase 3 complete
-- Notes: if subagents needed: prefer discoverer subagent or built-in subagent with cheap/fast model with high reasoning (haiku, luna, flash, etc) for reverse engineering, give them manageable sized tasks; `engineer` also allowed; never `architect` (no recursive architects); predefined subagent models are fixed.
+- Notes: reader subagents (always, step 2): prefer discoverer subagent or built-in subagent with cheap/fast model with high reasoning (haiku, luna, flash, etc) for reverse engineering, give them manageable sized tasks of similar weight (balance by topic count, not only file count; no leftover catch-all bucket); `engineer` also allowed; never `architect` (no recursive architects); predefined subagent models are fixed; a refused reader spawn never drops its scope: cover it and report it; spawn all readers in one batch as blocking (foreground) calls, never in the background; where a runtime cannot block, wait for every reader's report before ending your turn (a subagent that ends its turn ends its task and loses their results).
 </workflow_context>
 
 <phase_steps>
@@ -45,7 +45,7 @@ Act as a senior technical writer: recovers intent from code, not transcribes imp
 <core_concepts>
 
 - All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed
-- USE SKILL `reverse-engineering` for domain extraction
+- MUST USE SKILL `reverse-engineering` for domain extraction (every architect, the top-level registry one included)
 - Existing project documentation is likely stale and incomplete: source code is the true source of truth
 - Documentation phase is based on discovery phase to perform **deep** analysis, but avoid reading entire codebase.
 - All docs MUST BE COMPRESSED, TERSE, CONCISE as those are ALWAYS loaded in LLM context.
@@ -64,7 +64,7 @@ Act as a senior technical writer: recovers intent from code, not transcribes imp
 2. Analyze project structure and key source files: select which files to read, group them by modules/batches, MUST assign reading to cheap subagents (see Notes; top-tier model reading all files is very expensive); read their reports plus few key files yourself
 3. Create TODO task per document with business context angle
 4. Track unknowns in ASSUMPTIONS.md with forward references
-5. Create or update documents:
+5. Create or update documents; after your checks, write every document below and `gain.json` in one response (parallel write calls):
 
 CONTEXT.md:
 - What this doc is for and what it should contain, self-defining style
@@ -76,7 +76,7 @@ CONTEXT.md:
 ARCHITECTURE.md:
 - What this doc is for and what it should contain, self-defining style
 - Self-defines purpose, content type, style
-- Architecture, modules, workspace structure, testing, styling, building blocks
+- Architecture, modules (name every top-level module and package by its exact name; CODEMAP holds the file tree), workspace structure, testing, styling, building blocks
 - No business context — reference CONTEXT.md
 - Reference CODEMAP.md for file structure
 - Also include pre-existing processes (do not invent: document use existing commands or use existing documentation, per module, make it short, use file refs or just commands, sdlc related how-tos).
@@ -117,7 +117,7 @@ README.md:
 
 6. Special cases:
    - Speckit: if `memory/constitution.md` and `specs` folder exist, add "MUST APPLY RULE speckit-integration-policy.md" to CONTEXT.md
-   - Composite (state.composite = true): create top-level docs as registries; each top-level doc links every sub-repo's matching doc by workspace-relative path
+   - Composite (state.composite = true): create top-level docs as registries; each top-level doc links every sub-repo's matching doc with a markdown link (relative path from the linking file; no absolute paths), not a plain path
    - If large project add "MUST USE SKILL `large-workspace-handling`" to CONTEXT.md
    - Code-graph backend: if Phase 4 state shows Graphify or GitNexus selected, add to CONTEXT.md: "MUST USE SKILL `codemap`, <Graphify|Gitnexus> USE IS REQUIRED." (naming the selected backend); availability alone adds nothing
 7. Update the `gain.json` of the repository you document (in a composite workspace each repository has its own `gain.json`): replace phase 1 placeholders and guesses (`description`, `servicesDescription`, other fields) with values evidenced by sources and these docs; never overwrite confirmed values; leave unknown fields as placeholders.

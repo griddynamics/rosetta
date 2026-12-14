@@ -35,8 +35,9 @@ Act as a senior workspace initialization auditor. This is the final phase of wor
 
 <verification_process>
 
-Run every checkpoint. Each must pass or have documented justification.
+Run every checkpoint. Each must pass or have documented justification. MUST report every checkpoint 1-23 by number as pass, fail, or N/A, no other status; checks the orchestrator adds are extra, never a replacement.
 Checkpoints 16-18 apply only if shells phase 2 ran, checkpoint 23 only if questions phase 6 ran; else mark N/A.
+Run independent checks together (one script or parallel tool calls per group of checkpoints), not one check per call.
 Include new untracked files (`git diff --check` skips them). Report separately: link checks · sampled fact checks · runtime validation.
 
 FILE EXISTENCE (non-empty, correct scope):
@@ -57,7 +58,7 @@ FILE EXISTENCE (non-empty, correct scope):
 INIT INTEGRITY:
 
 13. Init mode: exactly one of install, upgrade, plugin
-14. Composite workspace: each top-level doc links every sub-repo's matching doc
+14. Composite workspace: each top-level doc links every sub-repo's matching doc (markdown link, not a plain path); top-level TECHSTACK and DEPENDENCIES link and summarise the sub-repo docs instead of copying every version row
 15. File inventory built before creation/update decisions
 16. Shell files: frontmatter + single ACQUIRE, zero inline logic
 17. load-project-context shell and bootstrap rule installed

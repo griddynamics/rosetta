@@ -54,7 +54,7 @@ Act as a senior workspace cartographer — fast, factual technical inventory. Wi
    - Use `git ls-files --cached --others --exclude-standard` in each repository or fallback to find/ls/etc with filters
    - AVOID manually listing folder-by-folder, either hardcoded script it, or just list entire workspace with both filters to exclude noise folders and include only source code files, then you build map from context
    - Raw output → `agents/TEMP/codemap-raw.md`; then analyze and compress it into `docs/CODEMAP.md`; `wc -l` ≤200 (hard limit) → above: compress further (summarize deeper levels, keep what is where, so that AI sessions after still find it useful), recount
-6. List direct dependencies (project, package, version) → fact-check each version against its manifest (`pom.xml`, `package.json`, etc.) → write DEPENDENCIES
+6. List direct dependencies (project, package, version) → fact-check each version against its manifest (`pom.xml`, `package.json`, etc.): a dependency counts only where a module declares it (`<dependency>` under the module's `<dependencies>`, `dependencies` in `package.json`); a version property, a `dependencyManagement`-only entry or a build plugin's own dependency is not a dependency; record a test-only scope → write DEPENDENCIES
 7. Preserve human-added sections in existing files
 8. Update (or create only if missing) `.gitignore` in git root folder by adding lines according to `bootstrap_rosetta_files` (roster in SKILL `load-project-context`)
    Minimal set must be present:
@@ -103,12 +103,12 @@ Act as a senior workspace cartographer — fast, factual technical inventory. Wi
 
 <references>
 
-USE SKILL `codemap` to generate the project codemap and incorporate it into the discovery notes.
+MUST USE SKILL `codemap` to generate the project codemap and incorporate it into the discovery notes.
 
 </references>
 
 Finally:
-- If state.composite: create registry-style top-level docs referencing sub-repo versions
+- If state.composite: create registry-style top-level docs: TECHSTACK and DEPENDENCIES link to and summarise each sub-repo's doc (stack summary, per-repo links) instead of copying every version row (reference, not duplicate); no shared or only-in-one-repository lists; fact-check each version or dependency claim the top-level docs still make against the module manifests of every repository it names
 </execute_discovery>
 
 <update_state step="3.3">
@@ -125,6 +125,7 @@ Finally:
 - CODEMAP exists with shell-output-style tree, ≤200 lines
 - DEPENDENCIES exists
 - If composite: registry-style top-level docs reference sub-repos; each sub-repo has its own set of docs
+- `.gitignore` and `.prettierignore` in each git root carry the Rosetta lines
 </validation_checklist>
 
 </init_workspace_flow_discovery>
