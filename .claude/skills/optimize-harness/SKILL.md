@@ -35,6 +35,7 @@ Goal: lower cost and wall time with same or better output quality; every change 
 10. Instruction text is workspace-neutral: no counts, names, topics or examples fitted to the eval workspace; write the rule that produces them on any workspace and runtime.
 11. Every demand added to a top-tier agent is paid in top-tier output and is copied into its children's prompts; add one only with run evidence that it buys required output.
 12. A model-family condition ("For OpenAI / Codex models only: ..." or "For Claude / Anthropic models only: ...") is allowed, since models know what they are; use one ONLY after run evidence shows the same statement conflicts across the two model families FOR SURE (replicated in each family, beyond the grader spread; a single-run gain is a hypothesis).
+13. Wording strength follows MoSCoW. Classify each rule: Must · Should · Could · Won't. FIRST write a new or not-followed rule the authoritative way (MUST, ALWAYS, NEVER, IF <x> THEN MUST, WHEN <x> MUST, SHOUTING, **EMPHASIS**), unless evidence warrants softer wording. THEN, once runs show it is followed, reduce it step by step to normal prompting, and keep the softest wording that runs still show followed.
 
 ## Method (write to `<eval>/METHOD.md`)
 
