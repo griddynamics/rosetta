@@ -6,7 +6,7 @@
 
 **How workflows get used.**
 
-- **By you.** `/rosetta:<name>-flow <request>`, for example `/rosetta:init-workspace-flow`. A name that ends in `-flow` is a workflow.
+- **By you.** You type the workflow name as a command, in the form shown in the [README](README.md#the-idea-in-three-words). A name that ends in `-flow` is a workflow. Workflows cover all the work and cost more, so use them for large tasks.
 - **Through the router.** `/rosetta:rosetta <request>` sorts your request and picks the matching workflow.
 - **With your approvals.** The workflow runs its phases in order and stops at the gates. You reply with an explicit approval sentence. "ok" is never approval.
 

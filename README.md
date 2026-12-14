@@ -35,12 +35,20 @@ Rosetta gives your agent a **route**, **tools** and **gates**.
 - **Tools.** Skills: a phase picks one up when it needs it, for example to write a spec. You can also call a skill yourself.
 - **Gates.** Points where you decide. The agent stops until you reply with an explicit approval sentence; "ok" is never approval.
 
-**Two ways to start.** Type a command with the `/rosetta:` prefix.
+**Two ways to start.** Name a workflow or a skill as a command, then write your request.
 
-- **A flow:** `/rosetta:<name>-flow <request>`. Our combination of skills in ordered phases. You approve along the way.
-- **A skill:** `/rosetta:<skill> <request>`, for example `/rosetta:testing`. You choose the skills and their order. The result is yours.
+- **A workflow:** ordered phases for a whole job, with your approval along the way. It covers all the work, so it costs more. Use it for large tasks: a whole feature, or several related ones.
+- **A skill:** one piece of know-how. You choose the skills and their order, and the result is yours. Use skills for small or medium tasks, or when you need only specific steps.
 
-A name that ends in `-flow` is a workflow. A name without it is a skill. If you are not sure which flow fits, `/rosetta:rosetta <request>` sorts a request into one of fifteen request types and picks the matching workflow.
+How to type the command depends on the tool:
+
+| Tool | Form |
+|---|---|
+| Claude Code | `/rosetta:<name> <request>` |
+| Codex | `$<name> <request>` |
+| Other tools | Type `/` and pick the name from the list the tool shows, then write your request |
+
+The examples in these pages use the Claude Code form. A name that ends in `-flow` is a workflow. A name without it is a skill. If you are not sure which workflow fits, `/rosetta:rosetta <request>` sorts a request into one of fifteen request types and picks the matching workflow.
 
 The size of the task picks the route: a small, clear change takes the light route with one approval gate before code; a large or unclear one takes the full route with three gates. A real run of each, step by step, is in the **[Workflow cheat sheet](WORKFLOWS.md#change-code)**.
 
