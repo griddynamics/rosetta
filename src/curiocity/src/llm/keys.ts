@@ -81,10 +81,10 @@ function validateBaseUrl(value: string, sourceName: string, provider: string): s
   try {
     parsed = new URL(value);
   } catch {
-    throw new ConfigError(`${sourceName} for provider "${provider}" must be a valid http(s) URL, got "${value}".`);
+    throw new ConfigError(`${sourceName} for provider "${provider}" must be a valid http(s) URL.`);
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new ConfigError(`${sourceName} for provider "${provider}" must use http:// or https://, got "${value}".`);
+    throw new ConfigError(`${sourceName} for provider "${provider}" must use http:// or https://.`);
   }
   return value;
 }
