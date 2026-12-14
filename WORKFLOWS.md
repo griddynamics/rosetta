@@ -12,7 +12,7 @@
 
 **Not sure which workflow?** Ask which skills or workflows fit your task: `I need to do XYZ. Advise which skills or workflows I should use to work more efficiently.`
 
-**How to read the diagrams.** Each box is a phase, in order. Look at the orange boxes first: they show where you are asked.
+**How to read the diagrams.** Each box is a phase, in order, from left to right. Look at the orange boxes first: they show where you are asked.
 
 - A solid orange box is a gate. The agent stops until you act, and the label says what it waits for: `you approve`, `you answer` or `you run tests and report`.
 - A dashed orange box is a conditional gate. It stops only if the condition in its label is true.
@@ -30,7 +30,8 @@ A repository is new to Rosetta, or you upgrade it. Run once, then start a new se
 ```
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. prerequisites</b>"]
   P1["<b>1. context</b><br/>asks you which IDEs you use and for the gain.json fields<br/>skills: large-workspace-handling (if composite workspace)"]
   P2["<b>2. shells</b><br/>engineer<br/><i>only: not when running as a plugin</i><br/>skills: harness, load-project-context<br/>asks you to confirm the IDE selection<br/>asks you to confirm the verification results"]
@@ -67,7 +68,8 @@ You need the workspace layout, reference source code, business and technical con
 <summary>Phases and skills</summary>
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. prerequisites</b><br/>skills: load-project-context, hitl"]
   P1["<b>1. choose_workspace_layout</b><br/>you answer: pick a layout option, asked again until you pick<br/>skills: large-workspace-handling (if you pick option 2 or 3)"]
   P2["<b>2. reference_source_code</b><br/><i>only: single repo workspace (option 1)</i><br/>asks you if there is reference code to add"]
@@ -99,7 +101,8 @@ The request is clear. One gate before code. Features, fixes, refactors, unit tes
 ```
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. prerequisites</b><br/>skills: load-project-context, orchestration (if not small), hitl (unless No HITL or Fully Autonomous), requirements-use (if requirements)"]
   P1["<b>1. solution_design</b><br/>architect<br/>skills: reasoning, tech-specs, planning, requirements-use (if requirements)<br/>also: questioning, codemap"]
   P2["<b>2. review_plan</b><br/>reviewer<br/><i>only: medium,large</i>"]
@@ -160,7 +163,8 @@ The change is large, risky or unclear. Three gates. Same kinds of work.
 ```
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. prerequisites</b><br/>skills: load-project-context, orchestration (if not small), hitl (unless No HITL or Fully Autonomous), requirements-use (if requirements)"]
   P1["<b>1. discovery</b><br/>discoverer<br/><i>only: if request is non-specific, unclear, ambiguous, or has gaps</i><br/>skills: load-project-context, requirements-use (if requirements)<br/>also: codemap"]
   P2["<b>2. design</b><br/>architect<br/>skills: reasoning<br/>also: questioning"]
@@ -222,7 +226,8 @@ Converting, upgrading or re-architecting code: for example C++ to Java, monolith
 <summary>Phases and skills</summary>
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. Prerequisites</b><br/>skills: load-project-context, orchestration, hitl"]
   P1["<b>1. Existing Library Analysis for Reusing in Target State</b>"]
   P2["<b>2. Old Code Analysis, Generating Original Specs</b>"]
@@ -263,7 +268,8 @@ Onboarding an external private library so the AI can use it without source acces
 <summary>Phases and skills</summary>
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. Prerequisites</b><br/>skills: load-project-context, orchestration, hitl"]
   P1["<b>1. Discovery</b><br/>you answer, only if: the request has no project path"]
   P2["<b>2. Analysis</b>"]
@@ -294,7 +300,8 @@ Everything else: lightweight documentation, build, track, synchronize.
 <summary>Phases and skills</summary>
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>1. prerequisites</b><br/>skills: load-project-context, orchestration, hitl"]
   P1["<b>2. build_plan</b><br/>skills: reasoning (if needed or large)"]
   P2["<b>3. review_plan</b><br/>reviewer<br/>you approve, only if: medium, large"]
@@ -329,7 +336,8 @@ You want a codebase reverse-engineered into grounded architecture documents, wit
 <summary>Phases and skills</summary>
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. prerequisites</b><br/>skills: load-project-context, orchestration, hitl, large-workspace-handling (if large), requirements-authoring (if requirements reverse-engineering requested)"]
   P1["<b>1. context_load</b><br/>discoverer<br/>also: load-project-context"]
   P2["<b>2. scope_and_classify</b><br/>discoverer<br/>skills: reasoning"]
@@ -375,7 +383,8 @@ You are drafting, reviewing and validating requirements and specifications.
 <summary>Phases and skills</summary>
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. prerequisites</b><br/>skills: load-project-context, hitl, requirements-authoring, reverse-engineering (if reverse engineering)"]
   P1["<b>1. discovery</b><br/>discoverer<br/>skills: requirements-authoring<br/>also: reverse-engineering"]
   P2["<b>2. research</b><br/>requirements-engineer<br/><i>skipped when: local context is complete</i><br/>skills: requirements-authoring"]
@@ -415,7 +424,8 @@ You need deep research on the project with grounded references and parallel expl
 <summary>Phases and skills</summary>
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. prerequisites</b><br/>skills: load-project-context, orchestration, hitl"]
   P1["<b>1. context_load</b><br/>researcher"]
   P2["<b>2. prompt_craft</b><br/>researcher<br/>you approve the research prompt<br/>skills: reasoning"]
@@ -449,7 +459,8 @@ Generating test cases from requirements (issue tracker or wiki) and exporting th
 <summary>Phases and skills</summary>
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. project_config_loading</b><br/>discoverer<br/>skills: sensitive-data<br/>also: questioning"]
   P1["<b>1. data_collection</b><br/>discoverer<br/>skills: data-collection"]
   P2["<b>2. gap_and_contradiction_analysis</b><br/>architect<br/>skills: qa-knowledge"]
@@ -484,7 +495,8 @@ Turning test cases into automated backend API tests.
 <summary>Phases and skills</summary>
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. project_config_loading</b><br/>discoverer<br/>you answer, only if: project config does not exist<br/>skills: qa-structure, sensitive-data<br/>also: questioning"]
   P1["<b>1. data_collection</b><br/>discoverer<br/>skills: data-collection, qa-knowledge, reverse-engineering, qa-structure"]
   P2["<b>2. api_spec_analysis</b><br/>discoverer<br/>skills: qa-knowledge, reverse-engineering, sensitive-data, qa-structure"]
@@ -522,7 +534,8 @@ Integration and end-to-end UI test automation, page objects.
 <summary>Phases and skills</summary>
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>1. data_collection</b><br/>discoverer<br/>skills: data-collection, sensitive-data, qa-structure, qa-knowledge"]
   P1["<b>2. requirements_clarification</b><br/>architect<br/>you answer<br/>skills: qa-knowledge, qa-structure<br/>also: questioning"]
   P2["<b>3. code_analysis</b><br/>discoverer<br/>skills: qa-knowledge, reverse-engineering, sensitive-data, qa-structure"]
@@ -563,6 +576,7 @@ Router to the three above; kept for backward compatibility.
 <summary>Phases and skills</summary>
 
 ```mermaid
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart LR
   R["aqa-flow<br/>router"]
   G["you decide, only if: request is unclear (pick the flow) or mixed (pick the order of sequential runs)"]
@@ -597,7 +611,8 @@ An authorized, evidence-preserving security review and remediation-task preparat
 <summary>Phases and skills</summary>
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. prerequisites</b><br/>skills: load-project-context, hitl, orchestration (if medium and above)"]
   P1["<b>1. readiness</b><br/>executor<br/>you approve, only if: the filename-only secret gate finds DEV/QA candidate files<br/>skills: subagent-directives, security, sensitive-data"]
   P2["<b>2. authorize</b><br/>engineer<br/>you approve<br/>skills: subagent-directives, security, risk-assessment"]
@@ -638,7 +653,8 @@ Writing or adapting AI-agent prompts: skills, agents, workflows, rules.
 <summary>Phases and skills</summary>
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. prerequisites</b><br/>skills: load-project-context, orchestration, hitl, coding-agents-prompt-authoring"]
   P1["<b>1. discover</b><br/>discoverer<br/>you answer, only if: discovered context conflicts with your intent or critical references are missing"]
   P2["<b>2. extract_intake</b><br/>prompt-engineer<br/>you approve the Prompt Brief"]
@@ -677,7 +693,8 @@ You want to know what Rosetta can do.
 The question at the end of phase 3 (is a deeper drill-down needed?) is a check-in, not a gate.
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"useMaxWidth": false}}}%%
+flowchart LR
   P0["<b>0. prerequisites</b><br/>skills: load-project-context"]
   P1["<b>1. list_capabilities</b><br/>discoverer"]
   P2["<b>2. match_and_acquire</b><br/>discoverer"]
