@@ -5,10 +5,10 @@
 docs/web/** @omaiesh
 
 # Granular code ownership
-/instructions/ @dkravchuk-sketch @omaiesh
-/docs/ @dkravchuk-sketch @omaiesh
-/plans/ @dkravchuk-sketch @omaiesh
-/*.md @dkravchuk-sketch @omaiesh
+/instructions/ @omaiesh
+/docs/ @omaiesh
+/plans/ @omaiesh
+/*.md @omaiesh
 
 .github/ @omaiesh
 /tools @omaiesh
