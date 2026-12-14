@@ -67,10 +67,10 @@ Add detail after the command when you have it:
 Run this in the context of your repository, so the agent can see your code. In the new chat session, ask:
 
 ```text
-I need to do XYZ. Advise which skills or workflows I should use to work more efficiently.
+I need to do XYZ. Advise which Rosetta skills or workflows I should use to work more efficiently.
 ```
 
-Replace `XYZ` with your task, for example `I need to add a password reset feature to my web app`. This is a plain request. Nothing starts: the agent only advises.
+Mention Rosetta in the request, as in the line above. Replace `XYZ` with your task, for example `I need to add a password reset feature to my web app`. This is a plain request. Nothing starts: the agent only advises.
 
 **Good:** the agent returns a list of the skills or workflows that fit your task best. Read it. If it fits, say that you agree with this plan, for example `I agree with this plan`, and continue the work on your task.
 

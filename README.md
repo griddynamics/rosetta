@@ -57,7 +57,7 @@ Start a new session afterwards. Other IDEs (Cursor, Copilot, Codex, Antigravity)
 
 **2. Initialize once per repository.** Run `/rosetta:init-workspace-flow`, answer its questions, then start a new chat session.
 
-**3. Pick skills or workflows.** In the new session, ask `I need to do XYZ. Advise which skills or workflows I should use to work more efficiently.` with your task in place of `XYZ`. The agent should name Rosetta workflows and skills for it.
+**3. Pick skills or workflows.** In the new session, ask `I need to do XYZ. Advise which Rosetta skills or workflows I should use to work more efficiently.` with your task in place of `XYZ`. The agent should name Rosetta workflows and skills for it.
 
 **4. Do a task.** Small and clear: `/rosetta:coding-light-flow <what to change>`. Large, risky or unclear: `/rosetta:coding-flow <what to build>`.
 

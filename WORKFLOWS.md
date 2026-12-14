@@ -10,7 +10,7 @@
 - **Through the router.** `/rosetta:rosetta <request>` sorts your request and picks the matching workflow.
 - **With your approvals.** The workflow runs its phases in order and stops at the gates. You reply with an explicit approval sentence. "ok" is never approval.
 
-**Not sure which workflow?** Ask which skills or workflows fit your task: `I need to do XYZ. Advise which skills or workflows I should use to work more efficiently.`
+**Not sure which workflow?** Ask which skills or workflows fit your task: `I need to do XYZ. Advise which Rosetta skills or workflows I should use to work more efficiently.`
 
 ## Set up
 
