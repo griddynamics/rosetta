@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Verify the hosted S-CC-06 attempt and stage its evidence for upload."""
+"""Verify the hosted S-CC-06 attempt and stage its evidence for upload.
+
+The run folder is the `BENCH_RUN_DIR` the trial wrote to. Curiocity output, the judge score and
+the published summary and CSV all live under its `session/` folder."""
 import argparse
 import csv
 import hashlib
@@ -13,8 +16,9 @@ from uuid import UUID
 
 SALEOR = Path(__file__).resolve().parents[2]
 FOLDER = "small-storage-conditions/claude-code/rosetta-flow"
-CASE = "S-CC-06-rosetta-flow"
-METRICS = ("save_complete", "report_ok", "after_run_ok", "collect_results_ok", "judge_ran", "judge_published")
+CASE = "coding-small-task-claude"
+METRICS = ("save_complete", "report_ok", "after_run_ok", "judge_ran", "finalize_ok", "collect_results_ok",
+           "judge_published", "evaluation_complete")
 SCORES = ("total", "bonus", "blockers", "majors", "minors", "strengths")
 CREDENTIAL = re.compile(rb"sk-ant-[\w-]{12,}|(?:gh[pousr]_|github_pat_)[a-zA-Z0-9_]{20,}")
 
@@ -46,7 +50,10 @@ def stage(source, destination):
     destination.write_bytes(data)
 
 
-def verify(engine, artifact, run, judge, csv_path, summary_path):
+def verify(engine, artifact, run):
+    csv_path = run / "session/runs.csv"
+    summary_path = run / "session/summary.md"
+    judge = one((run / "session/judge-scores").glob("*"), "judge attempt folder")
     trial_path = one(engine.glob("run-*/trials/*/*/*/trial.json"), "outer trial")
     require(trial_path.parts[-5:] == ("trials", CASE, "claude-code", "1", "trial.json"), "Unexpected trial path")
     trial = read_json(trial_path)
@@ -112,26 +119,30 @@ def verify(engine, artifact, run, judge, csv_path, summary_path):
     stage(summary_path, artifact / "reports/summary.md")
     stage(score_path, artifact / "judge" / score_path.name)
     stage(state_path, artifact / "judge/controller-state.json")
-    nested = one((SALEOR / "curiocity/judge-session").glob("run-*/trials/judge/claude-code/1/trial.json"), "nested trial")
+    nested = one((run / "session/judge-session").glob("run-*/trials/judge/claude-code/1/trial.json"), "nested trial")
     require(read_json(nested)["controller"]["status"] == "done", "Nested controller incomplete")
     stage(nested, artifact / "judge/trial.json")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("engine-out", "engine-log", "artifact-dir"):
+    parser.add_argument("--run-dir", type=Path, default=os.environ.get("BENCH_RUN_DIR") and Path(os.environ["BENCH_RUN_DIR"]),
+                        help="the trial's BENCH_RUN_DIR (default: the BENCH_RUN_DIR environment variable)")
+    parser.add_argument("--engine-out", type=Path, help="Curiocity output (default: <run-dir>/session/curiocity)")
+    for name in ("engine-log", "artifact-dir"):
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
+    if not args.run_dir:
+        parser.error("--run-dir or BENCH_RUN_DIR is required")
+    engine_out = args.engine_out or args.run_dir / "session/curiocity"
     args.artifact_dir.mkdir(exist_ok=False)
     metadata = {k: os.environ.get(k) for k in ("GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT")}
     try:
         if args.engine_log.is_file():
             stage(args.engine_log, args.artifact_dir / "engine.log")
-        verify(args.engine_out, args.artifact_dir, SALEOR / "runs" / FOLDER,
-               Path(os.environ["BENCH_JUDGE_JSON_DIR"]), Path(os.environ["BENCH_COLLECT_RESULTS_CSV"]),
-               Path(os.environ["BENCH_COLLECT_RESULTS_OUT"]))
+        verify(engine_out, args.artifact_dir, args.run_dir)
         metadata["verified"] = True
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
         metadata.update(verified=False, error=str(error))
         print(f"Verification failed: {error}", file=sys.stderr)
     (args.artifact_dir / "verification.json").write_text(json.dumps(metadata, indent=2) + "\n")

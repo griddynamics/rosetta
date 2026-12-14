@@ -15,6 +15,19 @@ name: E2E Testing (Curiocity)
 # and choosing `codex` runs the vanilla cases and reports the rosetta case as skipped.
 # Making it symmetric means authoring a codex-provisioned rosetta case, not editing this
 # workflow.
+#
+# `suite = saleor-benchmark` runs the Saleor benchmark instead (jobs saleor_check and
+# saleor_benchmark below). It is the Curiocity case tests/e2e-tests/coding-small-task-claude
+# (S-CC-06) and runs on this repository's own src/curiocity engine. The `bench_*` checkboxes
+# pick what runs. Only Claude Code + small task + Rosetta Flow (Sonnet 5.5, medium effort,
+# one trial) works; every other checkbox is a placeholder and fails the run with a message.
+# benchmark_mode=check starts the Saleor stack and checks isolation without a model call.
+# benchmark_mode=execute runs one paid trial and needs the SCC06_CLAUDE_OAUTH_TOKEN secret.
+# The agent, agent_model, agent_effort, fast/workhorse/judge model, trials, timeout_sec,
+# concurrency and keep_workspaces inputs belong to the other suites; the benchmark ignores them.
+# Results: artifact S-CC-06-raw-<run id>-<attempt> always holds everything the run wrote
+# (it is uploaded even when verification fails, the job times out or it is cancelled);
+# artifact S-CC-06-<run id>-<attempt> holds the verified evidence.
 
 on:
   workflow_dispatch:
@@ -36,12 +49,60 @@ on:
           - rosetta
           - saleor-benchmark
         default: all
-      benchmark_rosetta_flow:
-        description: 'Saleor only: Rosetta Flow, small task, Claude Code, Sonnet 5.5 Medium, one trial'
+      bench_agent_claude_code:
+        description: 'Benchmark agent: Claude Code (Sonnet 5.5, medium effort)'
         type: boolean
         default: true
+      bench_agent_codex:
+        description: 'Benchmark agent: Codex (NOT WORKING YET)'
+        type: boolean
+        default: false
+      bench_agent_copilot:
+        description: 'Benchmark agent: Copilot CLI (NOT WORKING YET)'
+        type: boolean
+        default: false
+      bench_task_small:
+        description: 'Benchmark task: small, product storage conditions'
+        type: boolean
+        default: true
+      bench_task_large:
+        description: 'Benchmark task: large, age restriction (NOT WORKING YET)'
+        type: boolean
+        default: false
+      bench_method_rosetta_flow:
+        description: 'Benchmark method: Rosetta Flow'
+        type: boolean
+        default: true
+      bench_method_baseline:
+        description: 'Benchmark method: Baseline (NOT WORKING YET)'
+        type: boolean
+        default: false
+      bench_method_rosetta_skills:
+        description: 'Benchmark method: Rosetta Skills (NOT WORKING YET)'
+        type: boolean
+        default: false
+      bench_method_rosetta_light:
+        description: 'Benchmark method: Rosetta Light (NOT WORKING YET)'
+        type: boolean
+        default: false
+      bench_method_spec_kit:
+        description: 'Benchmark method: Spec Kit (NOT WORKING YET)'
+        type: boolean
+        default: false
+      bench_method_superpowers:
+        description: 'Benchmark method: Superpowers (NOT WORKING YET)'
+        type: boolean
+        default: false
+      bench_method_grill_with_docs:
+        description: 'Benchmark method: Grill with docs (NOT WORKING YET)'
+        type: boolean
+        default: false
+      bench_method_aws_ai_dlc:
+        description: 'Benchmark method: AWS AI-DLC (NOT WORKING YET)'
+        type: boolean
+        default: false
       benchmark_mode:
-        description: 'Saleor only: check runner readiness without model calls, or execute one paid trial'
+        description: 'Saleor benchmark: check runner readiness without model calls, or execute one paid trial'
         type: choice
         required: true
         default: check
@@ -445,24 +506,56 @@ jobs:
 
   saleor_check:
     if: inputs.suite == 'saleor-benchmark'
+    name: Benchmark selection and offline checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
-    defaults:
-      run:
-        shell: bash
-        working-directory: rosetta-benchmarks/saleor/curiocity
-    name: Offline benchmark checks
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    env:
+      CASE_DIR: tests/e2e-tests/coding-small-task-claude
     steps:
+      # Only one cell is implemented: Claude Code, small task, Rosetta Flow, Sonnet 5.5 at
+      # medium effort (pinned by the case's config.json). Every other checkbox is a
+      # placeholder and must fail loudly instead of silently running something else.
       - name: Validate benchmark selection
-        working-directory: .
         env:
-          ROSETTA_FLOW: ${{ inputs.benchmark_rosetta_flow }}
-          AGENT: ${{ inputs.agent }}
+          AGENT_CLAUDE_CODE: ${{ inputs.bench_agent_claude_code }}
+          AGENT_CODEX: ${{ inputs.bench_agent_codex }}
+          AGENT_COPILOT: ${{ inputs.bench_agent_copilot }}
+          TASK_SMALL: ${{ inputs.bench_task_small }}
+          TASK_LARGE: ${{ inputs.bench_task_large }}
+          METHOD_ROSETTA_FLOW: ${{ inputs.bench_method_rosetta_flow }}
+          METHOD_BASELINE: ${{ inputs.bench_method_baseline }}
+          METHOD_ROSETTA_SKILLS: ${{ inputs.bench_method_rosetta_skills }}
+          METHOD_ROSETTA_LIGHT: ${{ inputs.bench_method_rosetta_light }}
+          METHOD_SPEC_KIT: ${{ inputs.bench_method_spec_kit }}
+          METHOD_SUPERPOWERS: ${{ inputs.bench_method_superpowers }}
+          METHOD_GRILL_WITH_DOCS: ${{ inputs.bench_method_grill_with_docs }}
+          METHOD_AWS_AI_DLC: ${{ inputs.bench_method_aws_ai_dlc }}
         run: |
-          if [[ "$ROSETTA_FLOW" != true || "$AGENT" != claude-code ]]; then
-            echo "::error::Select Rosetta Flow and agent=claude-code for the Saleor benchmark."
+          problems=()
+          for item in \
+            "AGENT_CODEX:agent Codex" "AGENT_COPILOT:agent Copilot CLI" "TASK_LARGE:task large" \
+            "METHOD_BASELINE:method Baseline" "METHOD_ROSETTA_SKILLS:method Rosetta Skills" \
+            "METHOD_ROSETTA_LIGHT:method Rosetta Light" "METHOD_SPEC_KIT:method Spec Kit" \
+            "METHOD_SUPERPOWERS:method Superpowers" "METHOD_GRILL_WITH_DOCS:method Grill with docs" \
+            "METHOD_AWS_AI_DLC:method AWS AI-DLC"; do
+            name=${item%%:*}
+            if [ "${!name}" = true ]; then
+              problems+=("${item#*:} is not implemented yet")
+            fi
+          done
+          for item in "AGENT_CLAUDE_CODE:agent Claude Code" "TASK_SMALL:task small" "METHOD_ROSETTA_FLOW:method Rosetta Flow"; do
+            name=${item%%:*}
+            if [ "${!name}" != true ]; then
+              problems+=("${item#*:} must be selected")
+            fi
+          done
+          if [ "${#problems[@]}" -gt 0 ]; then
+            for problem in "${problems[@]}"; do
+              echo "::error::$problem"
+            done
+            echo "::error::The benchmark runs one cell only: Claude Code + small task + Rosetta Flow (Sonnet 5.5, medium)."
             exit 1
           fi
       - uses: actions/checkout@v5
@@ -472,78 +565,88 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      # The case runs on this branch's Curiocity engine (checked in under src/curiocity).
+      - name: Build Curiocity
+        working-directory: src/curiocity
+        run: |
+          npm ci
+          npm run build
       - name: Check the case and method
         run: |
-          node build-case.mjs --check
-          node setup.mjs --plan > "$RUNNER_TEMP/scc06-plan.json"
+          node "$CASE_DIR/build-case.mjs" --check
+          node "$CASE_DIR/setup.mjs" --plan > "$RUNNER_TEMP/scc06-plan.json"
           jq -e '.run_id == "S-CC-06" and .model == "claude-sonnet-5-5" and .start_tag == "rosetta-v1"' \
             "$RUNNER_TEMP/scc06-plan.json"
-          jq -e '.agents == ["claude-code"] and .repeats == 1' cases/S-CC-06-rosetta-flow/config.json
-          jq -e '.codingagents["claude-code"].args | index("--model") as $i |
-            $i != null and .[$i + 1] == "claude-sonnet-5-5"' curiocity.json
+          jq -e '.agents == ["claude-code"] and .repeats == 1
+            and .agentModels["claude-code"] == "claude-sonnet-5-5"
+            and .agentEfforts["claude-code"] == "medium"' "$CASE_DIR/config.json"
       - name: Run offline suites
         run: |
-          for suite in test/run-*.mjs; do
+          for suite in "$CASE_DIR"/test/run-*.mjs; do
+            echo "::group::$suite"
             node "$suite"
+            echo "::endgroup::"
           done
-          python3 -m unittest discover -s test -p 'test_hosted_evidence.py'
+          python3 -m unittest discover -s rosetta-benchmarks/saleor/curiocity/test -p 'test_hosted_evidence.py'
 
   saleor_benchmark:
-    name: Hosted Saleor setup / ${{ inputs.benchmark_mode }}
+    name: Hosted Saleor benchmark / ${{ inputs.benchmark_mode }}
     needs: saleor_check
+    runs-on: ubuntu-24.04
+    # GitHub-hosted jobs stop at 360 minutes. A full trial is expected within 5 hours.
+    timeout-minutes: 360
     permissions:
       contents: read
-    defaults:
-      run:
-        shell: bash
-        working-directory: rosetta-benchmarks/saleor/curiocity
-    runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    env:
+      CASE_DIR: tests/e2e-tests/coding-small-task-claude
+      # Per-trial agent cap in seconds, below the job limit so the steps that save the
+      # evidence below still get their time. The case's own value is 48 hours.
+      SCC06_TRIAL_TIMEOUT_SEC: '14400'
     steps:
+      # Full history: build-case.mjs --stage runs `git archive` on the pinned Rosetta commit.
       - uses: actions/checkout@v5
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
           package-manager-cache: false
-      # The checked-in 0.2.7 engine does not support this case's controller and
-      # claude-cli provider. Pin the compatible engine, including CI OAuth support.
-      - name: Checkout the benchmark Curiocity engine
-        uses: actions/checkout@v5
-        with:
-          ref: 0c8a7a7d0372cf4e06ecdc9f5af87c18538f5a4d
-          path: .scc06-engine
-          persist-credentials: false
       - name: Check runner prerequisites
         run: |
           [[ "$RUNNER_OS" == Linux && "$RUNNER_ENVIRONMENT" == github-hosted ]]
           [[ "$(node -v)" == v24.* ]]
           docker info --format '{{.OSType}}' | grep -qx linux
           docker compose version
-          command -v google-chrome
+          command -v google-chrome zip unzip jq python3
           command -v corepack >/dev/null || npm install --global corepack@0.34.5
           corepack enable
-      - name: Build the benchmark engine
+      - name: Build Curiocity
+        working-directory: src/curiocity
         run: |
-          engine="$GITHUB_WORKSPACE/.scc06-engine/src/curiocity"
-          (cd "$engine" && npm ci && npm run build)
-          echo "CURIOCITY_CLI=$engine/dist/cli.js" >> "$GITHUB_ENV"
-      - name: Install pinned Claude Code and isolate results
+          npm ci
+          npm run build
+          echo "CURIOCITY_CLI=$PWD/dist/cli.js" >> "$GITHUB_ENV"
+      - name: Install pinned Claude Code and prepare result folders
         run: |
+          version=$(sed -n "s/^export const CLAUDE_CODE_VERSION = '\(.*\)';/\1/p" "$CASE_DIR/lib/isolation.mjs")
+          [[ -n "$version" ]]
           env_dir="$HOME/saleor-benchmark/envs/rosetta"
-          mkdir -p "$env_dir/claude" "$HOME/saleor-judge" "$HOME/.claude"
-          npm install --prefix "$env_dir/cli" --no-audit --no-fund @anthropic-ai/claude-code@2.1.305
-          "$env_dir/cli/node_modules/.bin/claude" --version | grep -Fx '2.1.305 (Claude Code)'
+          mkdir -p "$env_dir/claude" "$HOME/.claude"
+          npm install --prefix "$env_dir/cli" --no-audit --no-fund "@anthropic-ai/claude-code@$version"
+          "$env_dir/cli/node_modules/.bin/claude" --version | grep -Fx "$version (Claude Code)"
           echo "$env_dir/cli/node_modules/.bin" >> "$GITHUB_PATH"
-          results=$(mktemp -d "$RUNNER_TEMP/scc06-results.XXXXXX")
-          mkdir "$results/judge"
+          # BENCH_RUN_DIR must be new or empty. The raw folder is uploaded even when the run fails.
           {
-            echo "BENCH_JUDGE_JSON_DIR=$results/judge"
-            echo "BENCH_COLLECT_RESULTS_OUT=$results/summary.md"
-            echo "BENCH_COLLECT_RESULTS_CSV=$results/runs.csv"
+            echo "BENCH_RUN_DIR=$RUNNER_TEMP/scc06-run"
+            echo "SCC06_RAW=$RUNNER_TEMP/scc06-raw"
+            echo "SCC06_EVIDENCE=$RUNNER_TEMP/scc06-evidence"
           } >> "$GITHUB_ENV"
-      - name: Configure Claude profiles and install Rosetta
+          mkdir "$RUNNER_TEMP/scc06-raw"
+      # Settings come from the Rosetta Flow method file, as for a manual run. The plugin itself
+      # is not installed: build-case.mjs --stage extracts the pinned commit and the case loads
+      # it as a session plugin.
+      - name: Configure the Claude profile
         run: |
           export CLAUDE_CONFIG_DIR="$HOME/saleor-benchmark/envs/rosetta/claude"
           python3 - "$GITHUB_WORKSPACE/rosetta-benchmarks/saleor/methods/rosetta-flow.md" "$CLAUDE_CONFIG_DIR" <<'PY'
@@ -555,24 +658,22 @@ jobs:
               raise SystemExit('Claude settings block missing from method')
           json.loads(match[1])
           (profile / 'settings.json').write_text(match[1] + '\n')
-          for config, workspace in [(profile / '.claude.json', Path.home() / 'saleor-benchmark'),
-                                    (Path.home() / '.claude.json', Path.home() / 'saleor-judge')]:
+          # Folder trust is accepted by setup.mjs per workspace. The judge uses the default profile.
+          for config in (profile / '.claude.json', Path.home() / '.claude.json'):
               state = json.loads(config.read_text()) if config.exists() else {}
               state['hasCompletedOnboarding'] = True
-              state.setdefault('projects', {}).setdefault(str(workspace.resolve()), {})['hasTrustDialogAccepted'] = True
               config.write_text(json.dumps(state) + '\n')
           PY
-          git clone -q --branch v3.1.17 https://github.com/griddynamics/rosetta "$HOME/saleor-benchmark/envs/rosetta/src"
-          git -C "$HOME/saleor-benchmark/envs/rosetta/src" checkout -q 6215332c
-          claude plugin marketplace add "$HOME/saleor-benchmark/envs/rosetta/src"
-          claude plugin install rosetta@rosetta
-          claude plugin list --json | jq -e '[.[] | select(.id == "rosetta@rosetta" and .enabled and .version == "3.1.17")] | length == 1' >/dev/null
-      - name: Validate both Curiocity cases
+      - name: Stage and validate the case
         run: |
-          node "$CURIOCITY_CLI" validate --config curiocity.json --source cases
-          (cd judge && node "$CURIOCITY_CLI" validate --config judge.json --source cases)
-          node "$CURIOCITY_CLI" run --config curiocity.json --source cases \
-            --case S-CC-06-rosetta-flow --agent claude-code --repeats 1 --dry-run
+          node "$CASE_DIR/build-case.mjs" --stage
+          node "$CURIOCITY_CLI" validate --source tests/e2e-tests --config "$CASE_DIR/curiocity.json" | tee "$RUNNER_TEMP/scc06-validate.log"
+          if grep -E '^ +- coding-small-task-claude:' "$RUNNER_TEMP/scc06-validate.log"; then
+            echo "::error::coding-small-task-claude was skipped by validate"
+            exit 1
+          fi
+          node "$CURIOCITY_CLI" run --source tests/e2e-tests --config "$CASE_DIR/curiocity.json" \
+            --case coding-small-task-claude --agent claude-code --repeats 1 --dry-run
       - name: Check Claude authentication without sending a prompt
         if: inputs.benchmark_mode == 'execute'
         env:
@@ -583,33 +684,132 @@ jobs:
           [[ -z "${ANTHROPIC_API_KEY:-}" && -z "${ANTHROPIC_AUTH_TOKEN:-}" ]]
           env -u CLAUDE_CONFIG_DIR claude auth status --json | jq -e '.loggedIn == true' >/dev/null
           CLAUDE_CONFIG_DIR="$HOME/saleor-benchmark/envs/rosetta/claude" claude auth status --json | jq -e '.loggedIn == true' >/dev/null
+      # `check` mode: run the case's setup hook by hand, as Curiocity would, to start the Saleor
+      # stack and the isolation check without a model call. Teardown is the next step.
       - name: Set up the Saleor stack and check isolation
+        id: readiness
+        if: inputs.benchmark_mode == 'check'
+        env:
+          BENCH_RUN_DIR: ${{ runner.temp }}/scc06-check-run
+          CURIOCITY_WORKSPACE: ${{ runner.temp }}/scc06-check-ws
+          CURIOCITY_CTRL_DIR: ${{ runner.temp }}/scc06-check-ctrl
         run: |
-          node setup.mjs > "$RUNNER_TEMP/scc06-setup.log" 2>&1 || {
+          mkdir "$CURIOCITY_WORKSPACE" "$CURIOCITY_CTRL_DIR"
+          unzip -q "$CASE_DIR/src.zip" -d "$CURIOCITY_WORKSPACE"
+          node "$CASE_DIR/setup.mjs" > "$RUNNER_TEMP/scc06-setup.log" 2>&1 || {
             cat "$RUNNER_TEMP/scc06-setup.log"
             exit 1
           }
-          tail -n 1 "$RUNNER_TEMP/scc06-setup.log" | grep -E '^setup OK:'
+          tail -n 1 "$RUNNER_TEMP/scc06-setup.log"
+          grep -E '^S-CC-06 workspace ready' "$RUNNER_TEMP/scc06-setup.log"
+      - name: Stop the Saleor stack (check mode)
+        if: always() && steps.readiness.outcome != 'skipped'
+        env:
+          BENCH_RUN_DIR: ${{ runner.temp }}/scc06-check-run
+          CURIOCITY_WORKSPACE: ${{ runner.temp }}/scc06-check-ws
+          CURIOCITY_CTRL_DIR: ${{ runner.temp }}/scc06-check-ctrl
+        run: node "$CASE_DIR/setup.mjs" --stop
       - name: Run S-CC-06 once
         id: trial
         if: inputs.benchmark_mode == 'execute'
+        # Ends the step before the job limit, so the steps below that save results still run.
+        timeout-minutes: 330
         env:
           CURIOCITY_CLAUDE_CI_OAUTH: '1'
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.SCC06_CLAUDE_OAUTH_TOKEN }}
         run: |
-          node "$CURIOCITY_CLI" run --config curiocity.json --source cases \
-            --case S-CC-06-rosetta-flow --agent claude-code --repeats 1 \
-            --out "$RUNNER_TEMP/scc06-engine" > "$RUNNER_TEMP/scc06-engine.log" 2>&1
-      - name: Verify the current trial and stage its evidence
+          node "$CURIOCITY_CLI" run --source tests/e2e-tests --config "$CASE_DIR/curiocity.json" \
+            --case coding-small-task-claude --agent claude-code --repeats 1 \
+            --timeout "$SCC06_TRIAL_TIMEOUT_SEC" \
+            --out "$BENCH_RUN_DIR/session/curiocity" 2>&1 | tee "$SCC06_RAW/engine.log"
+      - name: Verify the run and stage its evidence
         id: verify
-        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
+        if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
         run: |
-          python3 ci/verify-run.py --engine-out "$RUNNER_TEMP/scc06-engine" \
-            --engine-log "$RUNNER_TEMP/scc06-engine.log" --artifact-dir "$RUNNER_TEMP/scc06-evidence"
-      - name: Upload current trial evidence
-        if: ${{ !cancelled() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure') }}
+          python3 rosetta-benchmarks/saleor/curiocity/ci/verify-run.py --run-dir "$BENCH_RUN_DIR" \
+            --engine-log "$SCC06_RAW/engine.log" --artifact-dir "$SCC06_EVIDENCE"
+      # Save everything the run wrote, whatever happened above: failed verification, a timeout
+      # or a cancelled job. Files with credential-shaped content are removed from the copy.
+      - name: Stage raw results
+        id: raw
+        if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.SCC06_CLAUDE_OAUTH_TOKEN }}
+        run: |
+          [ -d "$BENCH_RUN_DIR" ] && rsync -a --exclude='.git' --exclude='node_modules' "$BENCH_RUN_DIR/" "$SCC06_RAW/run/"
+          pattern='sk-ant-[A-Za-z0-9_-]{12,}|(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}'
+          { grep -rIlE "$pattern" "$SCC06_RAW" || true
+            if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then grep -rIlF "$CLAUDE_CODE_OAUTH_TOKEN" "$SCC06_RAW" || true; fi
+          } | sort -u | while IFS= read -r file; do
+            echo "::warning::Removed from the raw results (credential-shaped content): ${file#"$SCC06_RAW"/}"
+            rm -f -- "$file"
+          done
+          find "$SCC06_RAW" -type f | wc -l
+      - name: Upload raw results
+        if: always() && steps.raw.outcome != 'skipped' && steps.raw.outcome != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: S-CC-06-raw-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/scc06-raw/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: error
+      - name: Upload verified evidence
+        if: always() && steps.verify.outcome != 'skipped' && steps.verify.outcome != ''
         uses: actions/upload-artifact@v6
         with:
           name: S-CC-06-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/scc06-evidence/
+          include-hidden-files: true
+          retention-days: 90
           if-no-files-found: error
+      - name: Write step summary
+        if: always()
+        env:
+          MODE: ${{ inputs.benchmark_mode }}
+          TRIAL: ${{ steps.trial.outcome }}
+          VERIFY: ${{ steps.verify.outcome }}
+          READINESS: ${{ steps.readiness.outcome }}
+        run: |
+          {
+            echo "## S-CC-06 benchmark (${MODE})"
+            echo ""
+            echo "Claude Code, small task, Rosetta Flow, Sonnet 5.5 at medium effort, one trial."
+            echo ""
+            echo "| Step | Outcome |"
+            echo "|---|---|"
+            if [ "$MODE" = check ]; then
+              echo "| Saleor stack and isolation check | ${READINESS:-not run} |"
+            else
+              echo "| Trial | ${TRIAL:-not run} |"
+              echo "| Verification | ${VERIFY:-not run} |"
+            fi
+            echo ""
+            if [ -f "$BENCH_RUN_DIR/report.md" ]; then
+              echo "### Run report (front matter)"
+              echo ""
+              echo '```yaml'
+              awk 'NR==1 && /^---$/ {inside=1; next} inside && /^---$/ {exit} inside' "$BENCH_RUN_DIR/report.md"
+              echo '```'
+              echo ""
+            fi
+            if [ -f "$BENCH_RUN_DIR/session/summary.md" ]; then
+              echo "### Published summary"
+              echo ""
+              cat "$BENCH_RUN_DIR/session/summary.md"
+              echo ""
+            fi
+            if [ -f "$SCC06_EVIDENCE/verification.json" ]; then
+              echo "### Verification"
+              echo ""
+              echo '```json'
+              cat "$SCC06_EVIDENCE/verification.json"
+              echo ""
+              echo '```'
+              echo ""
+            fi
+            if [ "$MODE" = execute ]; then
+              echo "Artifacts: \`S-CC-06-raw-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\` holds everything the run wrote (30 days)."
+              echo "\`S-CC-06-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\` holds the verified evidence (90 days), when verification passed its checks."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

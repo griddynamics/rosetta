@@ -27,16 +27,15 @@ class HostedEvidence(unittest.TestCase):
         self.addCleanup(override.stop)
         (root / "scripts").mkdir()
         shutil.copyfile(collector_path, root / "scripts/collect-results.py")
-        self.run_dir = root / "runs" / evidence.FOLDER
-        self.judge = root / "judge"
-        self.engine = root / "engine"
+        self.run_dir = root / "run"
+        self.judge = self.run_dir / "session/judge-scores/attempt"
+        self.engine = self.run_dir / "session/curiocity"
         self.artifact = root / "artifact"
-        self.csv = root / "runs.csv"
-        self.summary = root / "summary.md"
+        self.csv = self.run_dir / "session/runs.csv"
+        self.summary = self.run_dir / "session/summary.md"
         self.trial = self.engine / "run-now/trials" / evidence.CASE / "claude-code/1/trial.json"
         self.trial.parent.mkdir(parents=True)
-        self.judge.mkdir()
-        (self.run_dir / "session").mkdir(parents=True)
+        self.judge.mkdir(parents=True)
         session = str(uuid4())
         self.trial.write_text(json.dumps(dict(case=evidence.CASE, agent="claude-code", repeat=1, status="passed",
             controller={"status": "done"}, evaluators=[{"metrics": [{"name": m, "value": 100} for m in evidence.METRICS]}])))
@@ -52,7 +51,7 @@ class HostedEvidence(unittest.TestCase):
         score.write_text(json.dumps({"runs": {"rosetta-flow": {"totals": dict.fromkeys(evidence.SCORES, 0), "objections": []}}}))
         (self.judge / ".judge-controller-state.json").write_text(json.dumps({"attempt": str(uuid4()), "endStatus": "done",
             "validation": {"id": "proof", "completedAt": 1, "scoreDigest": hashlib.sha256(score.read_bytes()).hexdigest()}}))
-        nested = root / "curiocity/judge-session/run-now/trials/judge/claude-code/1/trial.json"
+        nested = self.run_dir / "session/judge-session/run-now/trials/judge/claude-code/1/trial.json"
         nested.parent.mkdir(parents=True)
         nested.write_text('{"controller":{"status":"done"}}')
 
@@ -64,7 +63,7 @@ class HostedEvidence(unittest.TestCase):
         timeline = ["prompt", "T1", "hidden-check", "T2", "post-prompt"]
         (self.run_dir / "report.md").write_text("---\n" + "".join(f"{k}: {v}\n" for k, v in fields.items()) +
             "---\n" + "".join(f"| {i} | 12:00 | {kind} | fixture |\n" for i, kind in enumerate(timeline)))
-        row, = collector["load"]()[0]
+        row, = collector["load"](report=self.run_dir / "report.md")[0]
         with self.csv.open("w", newline="") as stream:
             writer = csv.DictWriter(stream, row.keys())
             writer.writeheader()
@@ -72,7 +71,7 @@ class HostedEvidence(unittest.TestCase):
         self.summary.write_text("\n".join(collector["per_run_table"]([row])))
 
     def verify(self):
-        evidence.verify(self.engine, self.artifact, self.run_dir, self.judge, self.csv, self.summary)
+        evidence.verify(self.engine, self.artifact, self.run_dir)
 
     def test_completed_zero_score(self):
         self.verify()
@@ -86,7 +85,9 @@ class HostedEvidence(unittest.TestCase):
 
     def test_missing_judge(self):
         trial = json.loads(self.trial.read_text())
-        trial["evaluators"][0]["metrics"][-1]["value"] = 0
+        for metric in trial["evaluators"][0]["metrics"]:
+            if metric["name"] == "judge_published":
+                metric["value"] = 0
         self.trial.write_text(json.dumps(trial))
         with self.assertRaisesRegex(ValueError, "judge_published"):
             self.verify()
@@ -96,6 +97,20 @@ class HostedEvidence(unittest.TestCase):
         self.summary.write_text("previous attempt")
         with self.assertRaisesRegex(ValueError, "summary"):
             self.verify()
+
+    def test_two_judge_attempts(self):
+        (self.judge.parent / "second").mkdir()
+        with self.assertRaisesRegex(ValueError, "judge attempt folder"):
+            self.verify()
+
+    def test_main_uses_run_dir_defaults(self):
+        argv = ["verify-run.py", "--run-dir", str(self.run_dir), "--engine-log", str(self.run_dir / "engine.log"),
+                "--artifact-dir", str(self.artifact)]
+        (self.run_dir / "engine.log").write_text("log")
+        with patch("sys.argv", argv):
+            self.assertEqual(evidence.main(), 0)
+        self.assertTrue((self.artifact / "verification.json").is_file())
+        self.assertTrue((self.artifact / "engine.log").is_file())
 
     def test_credentials_and_links(self):
         file = self.run_dir / "tokens.md"
