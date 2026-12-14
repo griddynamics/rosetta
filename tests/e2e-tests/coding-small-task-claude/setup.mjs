@@ -248,7 +248,12 @@ async function main() {
     } finally { releaseRun(paths.RUN, ctrlDir); }
     return;
   }
-  if (process.env.ANTHROPIC_API_KEY) throw new Error('S-CC-06 requires a Claude CLI login; unset ANTHROPIC_API_KEY');
+  // Local runs use the Claude CLI login. Hosted runs set CURIOCITY_CLAUDE_BASE_URL and authenticate with a gateway key.
+  if (process.env.CURIOCITY_CLAUDE_BASE_URL) {
+    if (!process.env.ANTHROPIC_API_KEY) throw new Error('CURIOCITY_CLAUDE_BASE_URL is set but ANTHROPIC_API_KEY is not');
+  } else if (process.env.ANTHROPIC_API_KEY) {
+    throw new Error('S-CC-06 requires a Claude CLI login; unset ANTHROPIC_API_KEY, or set CURIOCITY_CLAUDE_BASE_URL to use a gateway key');
+  }
   if (!process.version.startsWith('v24.')) throw new Error('use Node 24 for S-CC-06');
   const inside = relative(paths.BENCH_DIR, paths.RUN);
   if (!inside || (inside !== '..' && !inside.startsWith('..' + sep))) throw new Error('the report directory must be outside the agent workspace');

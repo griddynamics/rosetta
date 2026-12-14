@@ -16,6 +16,12 @@ const ciEnv = H.helperEnv({ ...oauthFixture, CURIOCITY_CLAUDE_CI_OAUTH: '1' });
 assert.equal(ciEnv.CLAUDE_CODE_OAUTH_TOKEN, 'test-token');
 assert.equal(ciEnv.CLAUDE_CODE_OTHER, undefined);
 assert.equal(ciEnv.ANTHROPIC_API_KEY, undefined);
+// Hosted runs through a gateway keep the key and point the helper at the gateway.
+const gatewayEnv = H.helperEnv({ ANTHROPIC_API_KEY: 'gateway-key', ANTHROPIC_AUTH_TOKEN: 'remove', ANTHROPIC_BASE_URL: 'https://ambient.example', CURIOCITY_CLAUDE_BASE_URL: 'https://gateway.example/anthropic' });
+assert.equal(gatewayEnv.ANTHROPIC_API_KEY, 'gateway-key');
+assert.equal(gatewayEnv.ANTHROPIC_BASE_URL, 'https://gateway.example/anthropic');
+assert.equal(gatewayEnv.ANTHROPIC_AUTH_TOKEN, undefined);
+assert.equal(H.helperEnv({ ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: 'https://ambient.example' }).ANTHROPIC_API_KEY, undefined);
 // Explicit migration of an archived Markdown reply's Checklist section. Other tables
 // cannot change the denominator. Unknown statuses stay errors, never guessed as passes.
 function legacyChecklistVerification(reply, expected) {

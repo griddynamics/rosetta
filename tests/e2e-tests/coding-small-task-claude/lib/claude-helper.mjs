@@ -5,16 +5,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const HELPER_MODEL = 'claude-opus-5-5';
-/** Use the operator's login and clear the agent session's Claude environment. */
+/** Use the operator's login and clear the agent session's Claude environment.
+ *  With CURIOCITY_CLAUDE_BASE_URL set (hosted runs through a gateway) the helper keeps
+ *  ANTHROPIC_API_KEY and calls the gateway instead of using a CLI login. */
 export function helperEnv(baseEnv) {
   const env = { ...baseEnv };
   delete env.CLAUDE_CONFIG_DIR;
   delete env.CLAUDECODE;
-  // S6 fix round item 4: same isolation rule as the engine's `claude-cli` provider
-  // (architecture.md §12) — an API key in the helper's env would switch it to API billing
-  // instead of the operator's own CLI login.
-  delete env.ANTHROPIC_API_KEY;
   delete env.ANTHROPIC_AUTH_TOKEN;
+  if (env.CURIOCITY_CLAUDE_BASE_URL) {
+    env.ANTHROPIC_BASE_URL = env.CURIOCITY_CLAUDE_BASE_URL;
+  } else {
+    // S6 fix round item 4: same isolation rule as the engine's `claude-cli` provider
+    // (architecture.md §12) — an API key in the helper's env would switch it to API billing
+    // instead of the operator's own CLI login.
+    delete env.ANTHROPIC_API_KEY;
+  }
   for (const k of Object.keys(env)) {
     if (k === 'CLAUDE_CODE_OAUTH_TOKEN' && env.CURIOCITY_CLAUDE_CI_OAUTH === '1') continue;
     if (k.startsWith('CLAUDE_CODE')) delete env[k];

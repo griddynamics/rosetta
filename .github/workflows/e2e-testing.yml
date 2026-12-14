@@ -22,7 +22,10 @@ name: E2E Testing (Curiocity)
 # pick what runs. Only Claude Code + small task + Rosetta Flow (Sonnet 5.5, medium effort,
 # one trial) works; every other checkbox is a placeholder and fails the run with a message.
 # benchmark_mode=check starts the Saleor stack and checks isolation without a model call.
-# benchmark_mode=execute runs one paid trial and needs the SCC06_CLAUDE_OAUTH_TOKEN secret.
+# benchmark_mode=execute runs one paid trial. Claude traffic goes through Bifrost with the
+# BIFROST_API_KEY and BIFROST_HOST_NAME secrets, as in the other suites. Curiocity removes
+# ANTHROPIC_BASE_URL from the agent, so the benchmark job also sets CURIOCITY_CLAUDE_BASE_URL,
+# which Curiocity passes to the agent as ANTHROPIC_BASE_URL.
 # The agent, agent_model, agent_effort, fast/workhorse/judge model, trials, timeout_sec,
 # concurrency and keep_workspaces inputs belong to the other suites; the benchmark ignores them.
 # Results: artifact S-CC-06-raw-<run id>-<attempt> always holds everything the run wrote
@@ -238,8 +241,9 @@ jobs:
           # Bifrost -- and deliberately so. Curiocity forks its curions with a deny-list
           # that strips every `OPENAI_*` / `ANTHROPIC_*` var except the two exact key
           # names (AGENT_API_KEY_ALLOWLIST in src/curiocity/src/orchestrator/env.ts), so
-          # a base-URL override cannot reach the agent PTY from here. Routing the agent
-          # under test through Bifrost is a Curiocity change, not a workflow change.
+          # a base-URL override cannot reach the agent PTY from here. Curiocity can now pass
+          # a gateway address to a claude-code agent (CURIOCITY_CLAUDE_BASE_URL); only the
+          # saleor-benchmark jobs below set it.
           # (The same is already true of ANTHROPIC_BASE_URL above.)
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
@@ -653,10 +657,13 @@ jobs:
       # is not installed: build-case.mjs --stage extracts the pinned commit and the case loads
       # it as a session plugin.
       - name: Configure the Claude profile
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.BIFROST_API_KEY }}
+          MODE: ${{ inputs.benchmark_mode }}
         run: |
           export CLAUDE_CONFIG_DIR="$HOME/saleor-benchmark/envs/rosetta/claude"
           python3 - "$GITHUB_WORKSPACE/rosetta-benchmarks/saleor/methods/rosetta-flow.md" "$CLAUDE_CONFIG_DIR" <<'PY'
-          import json, re, sys
+          import json, os, re, sys
           from pathlib import Path
           method, profile = map(Path, sys.argv[1:])
           match = re.search(r'''cat > "\$CLAUDE_CONFIG_DIR/settings.json" <<'JSON'\n(.*?)\nJSON''', method.read_text(), re.S)
@@ -665,9 +672,16 @@ jobs:
           json.loads(match[1])
           (profile / 'settings.json').write_text(match[1] + '\n')
           # Folder trust is accepted by setup.mjs per workspace. The judge uses the default profile.
+          # Claude asks "Do you want to use this API key?" (default: No) for a key from the
+          # environment. Approving the last 20 characters of the key in both profiles skips it.
+          key = os.environ.get('ANTHROPIC_API_KEY', '')
+          if not key and os.environ['MODE'] == 'execute':
+              raise SystemExit('Set the BIFROST_API_KEY Actions secret')
           for config in (profile / '.claude.json', Path.home() / '.claude.json'):
               state = json.loads(config.read_text()) if config.exists() else {}
               state['hasCompletedOnboarding'] = True
+              if key:
+                  state['customApiKeyResponses'] = {'approved': [key[-20:]], 'rejected': []}
               config.write_text(json.dumps(state) + '\n')
           PY
       - name: Stage and validate the case
@@ -680,16 +694,15 @@ jobs:
           fi
           node "$CURIOCITY_CLI" run --source tests/e2e-tests --config "$CASE_DIR/curiocity.json" \
             --case coding-small-task-claude --agent claude-code --repeats 1 --dry-run
-      - name: Check Claude authentication without sending a prompt
+      - name: Check the Bifrost settings without sending a prompt
         if: inputs.benchmark_mode == 'execute'
         env:
-          CURIOCITY_CLAUDE_CI_OAUTH: '1'
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.SCC06_CLAUDE_OAUTH_TOKEN }}
+          BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
+          BIFROST_HOST_NAME: ${{ secrets.BIFROST_HOST_NAME }}
         run: |
-          : "${CLAUDE_CODE_OAUTH_TOKEN:?Set the SCC06_CLAUDE_OAUTH_TOKEN Actions secret}"
-          [[ -z "${ANTHROPIC_API_KEY:-}" && -z "${ANTHROPIC_AUTH_TOKEN:-}" ]]
-          env -u CLAUDE_CONFIG_DIR claude auth status --json | jq -e '.loggedIn == true' >/dev/null
-          CLAUDE_CONFIG_DIR="$HOME/saleor-benchmark/envs/rosetta/claude" claude auth status --json | jq -e '.loggedIn == true' >/dev/null
+          : "${BIFROST_API_KEY:?Set the BIFROST_API_KEY Actions secret}"
+          : "${BIFROST_HOST_NAME:?Set the BIFROST_HOST_NAME Actions secret}"
+          [[ -z "${ANTHROPIC_AUTH_TOKEN:-}" && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]
       # `check` mode: run the case's setup hook by hand, as Curiocity would, to start the Saleor
       # stack and the isolation check without a model call. Teardown is the next step.
       - name: Set up the Saleor stack and check isolation
@@ -721,11 +734,16 @@ jobs:
         # Ends the step before the job limit, so the steps below that save results still run.
         timeout-minutes: 330
         env:
-          CURIOCITY_CLAUDE_CI_OAUTH: '1'
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.SCC06_CLAUDE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.BIFROST_API_KEY }}
+          ANTHROPIC_BASE_URL: https://${{ secrets.BIFROST_HOST_NAME }}/anthropic
+          CURIOCITY_CLAUDE_BASE_URL: https://${{ secrets.BIFROST_HOST_NAME }}/anthropic
+        # The case's harness roles use the local `claude` CLI (claude-cli/...). Here they call
+        # the Anthropic API through Bifrost, with the same Opus 5.5 model.
         run: |
           node "$CURIOCITY_CLI" run --source tests/e2e-tests --config "$CASE_DIR/curiocity.json" \
             --case coding-small-task-claude --agent claude-code --repeats 1 \
+            --fast-model anthropic/claude-opus-5-5 --workhorse-model anthropic/claude-opus-5-5 \
+            --judge-model anthropic/claude-opus-5-5 \
             --timeout "$SCC06_TRIAL_TIMEOUT_SEC" \
             --out "$BENCH_RUN_DIR/session/curiocity" 2>&1 | tee "$SCC06_RAW/engine.log"
       - name: Verify the run and stage its evidence
@@ -740,12 +758,15 @@ jobs:
         id: raw
         if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.SCC06_CLAUDE_OAUTH_TOKEN }}
+          BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
+          BIFROST_HOST_NAME: ${{ secrets.BIFROST_HOST_NAME }}
         run: |
           [ -d "$BENCH_RUN_DIR" ] && rsync -a --exclude='.git' --exclude='node_modules' "$BENCH_RUN_DIR/" "$SCC06_RAW/run/"
           pattern='sk-ant-[A-Za-z0-9_-]{12,}|(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}'
           { grep -rIlE "$pattern" "$SCC06_RAW" || true
-            if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then grep -rIlF "$CLAUDE_CODE_OAUTH_TOKEN" "$SCC06_RAW" || true; fi
+            for secret in "$BIFROST_API_KEY" "$BIFROST_HOST_NAME"; do
+              if [ -n "$secret" ]; then grep -rIlF -- "$secret" "$SCC06_RAW" || true; fi
+            done
           } | sort -u | while IFS= read -r file; do
             echo "::warning::Removed from the raw results (credential-shaped content): ${file#"$SCC06_RAW"/}"
             rm -f -- "$file"

@@ -160,6 +160,10 @@ async function main() {
     writeFileSync(join(nestedCase, 'prompt.md'), message);
     const profile = JSON.parse(readFileSync(join(template, 'judge.json'), 'utf8'));
     profile.out = judgeSessionDir;
+    // Through a gateway the harness roles call the Anthropic API directly instead of the local `claude` CLI.
+    if (env.CURIOCITY_CLAUDE_BASE_URL) {
+      for (const [role, model] of Object.entries(profile.models ?? {})) profile.models[role] = model.replace(/^claude-cli\//, 'anthropic/');
+    }
     writeFileSync(join(judgeCaseDir, 'judge.json'), JSON.stringify(profile));
     // Include only the three clean baseline repos and the judge rubric's task
     // sheet. The trial receives its own unpacked copy and native workspace snapshot.
