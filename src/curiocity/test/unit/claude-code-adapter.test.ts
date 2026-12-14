@@ -800,6 +800,19 @@ describe('Claude completion checkpoint evidence', () => {
     expect(JSON.parse(plan.files[0]!.content).statusLine.command).toBe("cat > '/tmp/example'\\''path/statusline.json'");
   });
 
+  it('forwards a gateway base URL to the agent only when CURIOCITY_CLAUDE_BASE_URL is set', () => {
+    const profile = agentProfileSchema.parse(CLAUDE_CODE_DEFAULT_PROFILE);
+    try {
+      vi.stubEnv('ANTHROPIC_BASE_URL', 'https://ambient.example/anthropic');
+      vi.stubEnv('CURIOCITY_CLAUDE_BASE_URL', '');
+      expect(adapter.buildLaunch(ctx({ profile })).env?.ANTHROPIC_BASE_URL).toBeUndefined();
+      vi.stubEnv('CURIOCITY_CLAUDE_BASE_URL', 'https://gateway.example/anthropic');
+      expect(adapter.buildLaunch(ctx({ profile })).env?.ANTHROPIC_BASE_URL).toBe('https://gateway.example/anthropic');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('uses hosted CLI OAuth only when explicitly opted in with the normal profile', () => {
     const profile = agentProfileSchema.parse(CLAUDE_CODE_DEFAULT_PROFILE);
     try {

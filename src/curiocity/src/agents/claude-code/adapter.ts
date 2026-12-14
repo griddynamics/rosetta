@@ -227,6 +227,9 @@ export class ClaudeCodeAdapter implements AgentAdapter {
     if (base.CURIOCITY_CLAUDE_CI_OAUTH === '1' && base.CLAUDE_CODE_OAUTH_TOKEN) {
       env.CLAUDE_CODE_OAUTH_TOKEN = base.CLAUDE_CODE_OAUTH_TOKEN;
     }
+    // Gateway routing (for example Bifrost in CI). The child env scrub removes ANTHROPIC_BASE_URL, so the
+    // address travels under a Curiocity-owned name and reaches the agent only when it is set.
+    if (base.CURIOCITY_CLAUDE_BASE_URL) env.ANTHROPIC_BASE_URL = base.CURIOCITY_CLAUDE_BASE_URL;
     return {
       args: [...ctx.profile.args.map((a) => applyTemplate(a, vars)), ...modelArgs, ...effortArgs],
       // Read the LIVE process env (not the ctx): stripping CLAUDECODE/CLAUDE_CODE* here
