@@ -753,6 +753,10 @@ jobs:
               echo "[heartbeat $(date -u +%T)] elapsed $(( (SECONDS - began) / 60 )) min, engine.log $(wc -l < "$SCC06_RAW/engine.log" 2>/dev/null || echo 0) lines, claude processes $(pgrep -f 'claude' | wc -l)"
               echo "[heartbeat] files written in the last 3 min:"
               find "$BENCH_RUN_DIR" -type f -mmin -3 -not -path '*/.git/*' 2>/dev/null | head -8 | sed 's/^/[heartbeat]   /' || true
+              echo "[heartbeat] agent transcripts (size, age):"
+              find "$HOME/saleor-benchmark/envs/rosetta/claude/projects" -name '*.jsonl' 2>/dev/null | head -4 | while read -r f; do
+                echo "[heartbeat]   $(wc -c < "$f") bytes, modified $(( ($(date +%s) - $(stat -c %Y "$f")) / 60 )) min ago, $(basename "$f")"
+              done || true
               docker ps --format '[heartbeat] container {{.Names}} {{.Status}}' 2>/dev/null | head -12 || true
             done
           }
@@ -771,9 +775,19 @@ jobs:
       # Only on a failed trial or a failed run folder; the log is also in the raw artifact.
       - name: Show the end of the run log
         if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
+        env:
+          BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
+          BIFROST_HOST_NAME: ${{ secrets.BIFROST_HOST_NAME }}
         run: |
+          # Strips ANSI codes and the Bifrost key (whole and its last 20 characters, which Claude
+          # shows in its API-key dialog) and host name before the text becomes a public annotation.
           annotate() {  # $1 title, stdin body
-            python3 -c "import sys; t=sys.stdin.read()[-12000:]; print('::notice title=' + sys.argv[1] + '::' + t.replace('%','%25').replace('\r','%0D').replace('\n','%0A'))" "$1"
+            python3 -c "
+          import os, re, sys
+          t = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', sys.stdin.read())
+          for v in (os.environ.get('BIFROST_API_KEY', ''), os.environ.get('BIFROST_API_KEY', '')[-20:], os.environ.get('BIFROST_HOST_NAME', '')):
+              if len(v) >= 8: t = t.replace(v, '***')
+          print('::notice title=' + sys.argv[1] + '::' + t[-12000:].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))" "$1"
           }
           {
             echo "trial step: ${{ steps.trial.outcome }}"
@@ -786,6 +800,13 @@ jobs:
           } 2>&1 | annotate "Run folder"
           { grep -inE 'error|fail|timed out|timeout|refus|denied|unauthor|invalid|not found' "$SCC06_RAW/engine.log" | tail -40
             echo "--- last 60 lines ---"; tail -n 60 "$SCC06_RAW/engine.log"; } 2>&1 | annotate "engine.log"
+          # What the agent's terminal showed (Curiocity writes screen.log when a trial ends).
+          trial_dir=$(find "$BENCH_RUN_DIR/session/curiocity" -type d -path '*trials/*/*/*' -name 1 2>/dev/null | head -1)
+          if [ -n "$trial_dir" ]; then
+            { echo "files: $(ls -1 "$trial_dir" | tr '\n' ' ')"
+              echo "--- trial.json ---"; head -c 3000 "$trial_dir/trial.json" 2>&1
+              echo; echo "--- screen.log, last 80 lines ---"; tail -n 80 "$trial_dir/screen.log" 2>&1; } | annotate "Agent screen"
+          fi
       - name: Verify the run and stage its evidence
         id: verify
         if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
