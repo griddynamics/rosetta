@@ -742,6 +742,8 @@ jobs:
         # The case's harness roles use the local `claude` CLI (claude-cli/...). Here they call
         # the Anthropic API through Bifrost, with the same Opus 5.5 model.
         run: |
+          # Without pipefail the step takes the exit code of `tee` and hides a failed run.
+          set -o pipefail
           node "$CURIOCITY_CLI" run --source tests/e2e-tests --config "$CASE_DIR/curiocity.json" \
             --case coding-small-task-claude --agent claude-code --repeats 1 \
             --fast-model anthropic/claude-opus-5-5 --workhorse-model anthropic/claude-opus-5-5 \
