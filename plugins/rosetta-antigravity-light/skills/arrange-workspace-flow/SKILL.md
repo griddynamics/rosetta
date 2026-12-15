@@ -48,7 +48,7 @@ Guide user through workspace arrangement: layout, reference code, business/techn
 </technical_context>
 
 <modernization phase="5" applies="modernization goal">
-1. Interview user to gather modernization facts into `CONTEXT.md`/`ARCHITECTURE.md`.
+1. Interview user to gather modernization facts into `CONTEXT.md`/`ARCHITECTURE.md`/`MIGRATION.md`.
 2. Project goal ≠ modernization → skip, record skip reason, proceed to phase 6.
 3. APPLY SKILL FILE `phases/arrange-workspace-flow-modernization.md`
 4. Update `arrange-state.md`.
