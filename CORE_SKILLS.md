@@ -14,165 +14,151 @@ A **skill** is a piece of know-how for one kind of work. You call it yourself, i
 
 ## The twelve at a glance
 
-| Skill | What it gives you | Details |
+| Skill | What you see in a run | Details |
 |---|---|---|
-| `discovery` | What is already there | [README](instructions/r3/core/skills/discovery/README.md) |
-| `design` | What to build | [README](instructions/r3/core/skills/design/README.md) |
-| `reasoning` | Think harder on a hard choice | [README](instructions/r3/core/skills/reasoning/README.md) |
-| `questioning` | Ask before guessing | [README](instructions/r3/core/skills/questioning/README.md) |
-| `tech-specs` | What the result must satisfy | [README](instructions/r3/core/skills/tech-specs/README.md) |
-| `planning` | A plan the agent can follow | [README](instructions/r3/core/skills/planning/README.md) |
-| `hitl` | You stay in control | [README](instructions/r3/core/skills/hitl/README.md) |
-| `orchestration` | Who does the work | [README](instructions/r3/core/skills/orchestration/README.md) |
-| `coding` | Write the change, only the change | [README](instructions/r3/core/skills/coding/README.md) |
-| `debugging` | Root cause before fix | [README](instructions/r3/core/skills/debugging/README.md) |
-| `testing` | Tests you can trust | [README](instructions/r3/core/skills/testing/README.md) |
-| `security` | Review with evidence | [README](instructions/r3/core/skills/security/README.md) |
+| `discovery` | Facts and a verdict on earlier attempts | [README](instructions/r3/core/skills/discovery/README.md) |
+| `design` | A decision with its premises | [README](instructions/r3/core/skills/design/README.md) |
+| `reasoning` | An answer with a confidence number | [README](instructions/r3/core/skills/reasoning/README.md) |
+| `questioning` | Questions with recommended answers | [README](instructions/r3/core/skills/questioning/README.md) |
+| `tech-specs` | A spec with a TLDR and contracts | [README](instructions/r3/core/skills/tech-specs/README.md) |
+| `planning` | Plan files with a checklist | [README](instructions/r3/core/skills/planning/README.md) |
+| `hitl` | A stop before any change | [README](instructions/r3/core/skills/hitl/README.md) |
+| `orchestration` | The task sized before work starts | [README](instructions/r3/core/skills/orchestration/README.md) |
+| `coding` | A fix with a test | [README](instructions/r3/core/skills/coding/README.md) |
+| `debugging` | A root cause with evidence | [README](instructions/r3/core/skills/debugging/README.md) |
+| `testing` | Tests that mock only external calls | [README](instructions/r3/core/skills/testing/README.md) |
+| `security` | A stop at the secret-scan gate | [README](instructions/r3/core/skills/security/README.md) |
 
 ## Understand and decide
 
-### `discovery`: what is already there
+### `discovery`: Find out what already exists
 
-**What it is.** Finds out what exists before anything changes: affected areas, current behavior, earlier attempts, dependencies.
+**Example from a real run.** Request: `What exists in this repo for rate limiting? Has it been tried before? Read only, change nothing.` The run found no rate limiting in the code today. It also found that an in-memory per-IP limiter had been added and then reverted because its memory grew without bound, showed the removed code, and noticed the limiter was never called from `app.py`. Findings carry file and commit references, and flaws it only read from the code are marked as inferred and not tested. The reader gets a clear statement of what is settled and what is still open.
 
-**You get** facts with their sources, what is still unknown, and whether that is enough to go on. It decides nothing.
+> **Is that enough to act on?** Not yet. The prior-attempt facts are solid.
 
-**Example.** What discovery reported about a small sample HTTP service before any change:
+Without the skill the same request found the same revert and the same missing wiring, but the answer had no list of unknowns, no statement of whether the findings were enough to act on, and no confidence level.
 
-> `app.py` has one file and one handler. `do_GET` returns `200 ok`. The server listens on port 8080 and uses `HTTPServer`, which runs one request at a time. There are no tests, no dependencies, no git repository and no project docs.
+**More:** [README](instructions/r3/core/skills/discovery/README.md)
 
-### `design`: what to build
+### `design`: Decide the architecture, defend the rejections
 
-**What it is.** Chooses the approach: the alternatives, the tradeoffs, one committed decision and the reason. For risky areas it brings in a playbook (payments, multi-tenancy, migration cutover, and others).
+**Example from a real run.** Request: `Choose how to add per-IP rate limiting to app.py. Decide, no code.` The run committed to an in-process token bucket with a cap on tracked IPs, and wrote no code. It listed each premise with how it was established, and it gave a table of rejected alternatives, including reviving the old limiter and using Redis, with a reason for each. It ended with three open decisions for the user, each with a default. The reader can see what the choice rests on and when to revisit it.
 
-**You get** a decision, and what was rejected and why.
+> More than one replica, or a proxy appearing. The limit would then be per-replica or would key on the proxy's IP.
 
-*Real run (A is a fixed-window counter, C a sliding-window log, D a proxy or Redis):*
+Without the skill the same request also committed to a choice (a fixed-window counter) and gave reasons, but it had no table of premises, no open decisions with defaults, and no list of what would invalidate the choice. Alternatives such as a library, Redis and a proxy were mentioned in a sentence each, without a separate reason for each rejection.
 
-> I recommend an in-process token bucket per client IP, with the standard library only [...]. I rejected A because of the 2x boundary burst. I rejected C because its extra accuracy costs memory for no clear gain. I rejected D because it is out of scope for a toy service. I'd revisit D if you run several instances.
+**More:** [README](instructions/r3/core/skills/design/README.md)
 
-### `reasoning`: think harder on a hard choice
+### `reasoning`: Think it through, state confidence
 
-**What it is.** Works a hard choice through in eight steps and ends with an answer, a confidence number and caveats. If the confidence is below 0.8 it goes around again. It is not for simple, low-risk work.
+**Example from a real run.** Request: `Should the rate limit counters live in memory or in Redis? Give the answer.` The run answered "Redis" with a confidence of 0.8 and tied the answer to the earlier revert of the in-memory limiter. It listed three rejected options with a reason for each and named what it had not checked. It closed with the one fact that would change its answer, so the reader knows what to confirm.
 
-**You get** a reasoned answer that says how sure it is and what would change it.
+> I did not check how you deploy. If it's a single instance, the in-memory branch with eviction is the simpler choice.
 
-*Real run (the skill was loaded):*
+Without the skill the same request gave a conditional answer ("Redis, if you run more than one app instance [...] In memory is fine only for a single instance"). It had no confidence figure and no list of rejected options with reasons, although it also cited the revert and raised the fail open or closed question.
 
-> Confidence in the design is 0.8. It would drop if Q2 or Q4 show a proxy or multi-instance setup.
+**More:** [README](instructions/r3/core/skills/reasoning/README.md)
 
-### `questioning`: ask before guessing
+### `questioning`: Clarify gaps before work starts
 
-**What it is.** Asks a few targeted questions when an unknown blocks safe progress. Scope comes first, each question has a recommended answer and an alternative, and the agent stops while a critical blocker remains.
+**Example from a real run.** Request: `Add rate limiting to the app. Do not write code yet.` The run read the code and the git history, wrote no code, and came back with five numbered questions, highest impact first. The questions came with a recommended answer, and several also had alternatives and a stated reason they matter. It ended by saying it would tell back what it understood after the answers and stop until a plan is approved. It also flagged that `.env` is committed to git and asked whether to handle that as a separate task.
 
-**You get** questions you can answer in one line each.
+> Why it matters: the key decides who gets blocked. Behind a proxy or load balancer, the socket IP is the proxy's IP. One client could then block everyone.
 
-*Real run (the skill was loaded):*
+Without the skill the same request produced a seven point design and three short questions with no alternatives, offered to implement once the defaults were accepted, and did not mention the committed `.env`.
 
-> Reply with the number and your choice. "Defaults ok" accepts all my recommendations.
->
-> 4. **Deployment.** Does one process run the service?
->    - Recommended: yes, so in-memory state is enough.
->    - If you run several instances, each one limits on its own, and the real limit is the number of instances times the setting.
+**More:** [README](instructions/r3/core/skills/questioning/README.md)
 
 ## Specify and plan
 
-### `tech-specs`: what the result must satisfy
+### `tech-specs`: Testable specs for the target state
 
-**What it is.** Turns the decision into a spec you can test: contracts, interfaces, data model. The spec is sized to the task: a message of up to 100 lines for a small task, 100-200 for medium, 200-500 for large.
+**Example from a real run.** Request: `Write testable specs for per-IP rate limiting: 5 requests per minute, then 429 with Retry-After. No code.` The run read the git history and the app code, then wrote the spec in the reply with no files and no code. It opened with a short TLDR, then gave scope, limits, the design with interface signatures, the API contract, 19 numbered test cases, security notes and a list of files affected. Open points are listed as assumptions for the owner to confirm, so they are visible before any code is written.
 
-**You get** a target state where every line can be checked.
+> Each client IP gets ≤5 accepted requests in any rolling 60s window.
+> Request 6 within the window → `429`, `Retry-After: <int s>`, no handler execution.
 
-*Real run (specs shown at the first gate):*
+Without the skill the spec was also testable, with requirements R1 to R10 and given, when, then checks, but it had no TLDR, no interface signatures and no list of files affected.
 
-> If no token is available, the server returns `429` with `Retry-After: <whole seconds, minimum 1>`, `Content-Length` and a short text body. The request does not reach the normal handler.
+**More:** [README](instructions/r3/core/skills/tech-specs/README.md)
 
-### `planning`: a plan the agent can follow
+### `planning`: Session plans a coding agent can run
 
-**What it is.** Builds a plan for the work: intent, acceptance criteria, a final checklist, the order of dependencies, and approval gates. It says what to do, not how, and points to the specs instead of copying them. For a small or trivial request the skill does nothing.
+**Example from a real run.** Request: `Plan the work to add per-IP rate limiting (5 requests per minute, 429 with Retry-After). No code.` The run read the git history and the app code, then saved a plan file and a status file under `plans/rate-limit/` and wrote no code. It judged that the work fits one session, so it made one plan file. The plan has requirements, work items, done-when criteria, a checklist and two short-lived subagents, a reviewer and a validator. It also records a trap from the earlier limiter, which was reverted because memory grew without bound, and requires a test that proves a cap and eviction.
 
-**You get** a plan you can read in a few minutes before any code exists.
+> I wrote the plan to `plans/rate-limit/rate-limit-PLAN.md` and a status file to `plans/rate-limit/HANDOFF.md`. It's one session, so there is one plan file and no split.
 
-*Real run (plan shown at the first gate):*
+Without the skill the plan was a design list and six steps in the chat reply with no files saved, and no done-when criteria, checklist or subagents. Both runs found the same defects in the earlier limiter, so there is no visible difference in how they read the history.
 
-> 1. **Implementation** (`engineer` subagent, `coding` skill). Add a `RateLimiter` class to `app.py` [...]
-> 2. **Code review** (`reviewer` subagent) [...]
-> 4. **Tests** (`engineer` subagent, `testing` skill, stdlib `unittest`, with a fake clock so there are no sleeps).
+**More:** [README](instructions/r3/core/skills/planning/README.md)
 
 ## Control and delegate
 
-### `hitl`: you stay in control
+### `hitl`: Questions and approval before action
 
-**What it is.** Human in the loop: it is how approval works. It is loaded at session start. For a small task there is one gate after the specs, a medium task adds phase gates, a large one adds major decisions.
+**Example from a real run.** Request: `Add a /health endpoint to app.py.` The AI read `app.py` and the git history and changed nothing. It asked six questions, one decision each, with a recommended answer for every question (response body, other paths, check depth, HEAD support, tests, scope). It also noticed that an earlier in-memory rate limiter had been reverted for unbounded memory growth, and said it would not add anything stateful. You decide the details before any code exists, and the AI starts only after a clear approval.
 
-**You get** a stop before anything is built. An approval is an exact sentence, for example "Yes, I reviewed the design" or "Approve, the plan and specs were reviewed". "ok" and questions are never approval. Say exactly `fully autonomous` or `No HITL` to skip the gates; the safety checks (sensitive data, dangerous actions, risk assessment) stay on.
+> I will start implementing only after you reply with an explicit approval such as `Yes, I approve the plan`.
 
-*Real run (the first answer approved only the design):*
+Without the skill, the same request ended with `app.py` edited at once and no questions asked.
 
-> Your reply counts as approval of the design only. It does not cover the plan and specs, so I'm holding the gate. [...]
-> To start Phase 7, type one of these exact sentences:
-> - "Yes, I reviewed the plan."
-> - "Approve, the plan and specs were reviewed."
-> [...] I will wait for the sentence before I change any code.
+**More:** [README](instructions/r3/core/skills/hitl/README.md)
 
-### `orchestration`: who does the work
+### `orchestration`: Sizes work, delegates, reviews with fresh eyes
 
-**What it is.** Sizes the task and decides who works on it. Small, under 200 lines in one area: the main agent, with subagents only for review. Medium, under 2000 lines and up to 3 areas: subagents where the context is separate. Large: the agent delegates and manages the team, briefing each subagent. Using several agents pays off on large tasks, not on small ones.
+**Example from a real run.** Request: `Add per-IP rate limiting to app.py. Say whether you will delegate any of it and why. Do not write code.` The AI changed no files. It sized the work as small (an 8 line file, one area, under 200 lines expected) and kept the implementation for itself, with a reason. It planned to hand only the final review to one reviewer subagent. It also read the git history and wrote the earlier revert (unbounded memory growth) into the plan as a constraint, with eviction and a cap on tracked IPs. You get a delegation decision with reasons, and a plan that includes an independent review, before any code is written.
 
-**You get** the right amount of help for the size of the work.
+> A subagent would need the whole context in its prompt and would cost more than the work itself.
 
-*Real run, small task (an `engineer` subagent wrote the code, a `reviewer` checked it, a test engineer wrote the tests):*
+Without the skill, the AI also chose not to delegate and also found the revert. Its plan states no size and has no independent review step.
 
-> A separate reviewer read the code and found no correctness bugs. It could not execute anything, so the review was static only.
+**More:** [README](instructions/r3/core/skills/orchestration/README.md)
 
 ## Build and verify
 
-### `coding`: write the change, only the change
+### `coding`: Small, in-scope changes, validated
 
-**What it is.** Writes the change: features, fixes, refactors, including pipelines and infrastructure code. It does only what was requested, with no extra features or side refactors, and keeps the change small. The bar: all tests pass and the code compiles, with no warnings or errors, unless you ask to skip.
+**Example from a real run.** Request: `Fix add_tax in pricing.py so it returns the price with tax added.` The AI searched the repo for uses of `add_tax`, read `cart.py` and the existing tests, and changed `price * rate` to `price * (1 + rate)`. It added a test, `test_add_tax`, that checks `add_tax(100, 0.2) == 120`. It could not run pytest, because the shell blocked the call pending approval, and it said so and gave you the command to run. It also stated its assumption that `rate` is a fraction, since it could not confirm the format from `cart.py`. You get the fix, a test for it, and a plain statement of what was not verified.
 
-**You get** a change that stays inside the request.
+> I fixed `add_tax` in `pricing.py`, but I couldn't run the tests. The shell blocked every `pytest` call pending approval, and this session can't grant it.
 
-*Real run (the skill was loaded in this run):*
+Without the skill, the same one-line fix was made after reading only `pricing.py`, with no test added. That run also said it had not run any tests and also flagged the fraction versus percentage question.
 
-> The file grew from 10 to 78 lines, against my estimate of 25-40 lines added. Most of the extra is `load_config`, the 429 branch and docstrings. I left it as is. Do you want it trimmed?
+**More:** [README](instructions/r3/core/skills/coding/README.md)
 
-### `debugging`: root cause before fix
+### `debugging`: Root cause first, then the fix
 
-**What it is.** Investigates an error, a failing test or unexpected behavior. For each issue it gives the root cause with evidence, a specific fix, how to test it and how to prevent it. A fix that only hides the symptom counts as a failure.
+**Example from a real run.** Request: `Cart totals come out too low. Find out why and fix it.` The run read the cart and pricing code and the git history, and found that `add_tax` returned the tax amount alone. It added a regression test for `add_tax` before it changed the code, then made the one line fix. It could not run pytest because the session needed approval, so it said the tests were not run and asked the user to run them. It also listed an assumption to confirm and a short list of prevention steps.
 
-**You get** a fix you can trace back to its cause.
+> `add_tax(price, rate)` returned `price * rate`. That is the tax amount alone, not price plus tax.
 
-*Real run, a bug fix (the run found the cause itself; the debugging skill was not loaded in that run):*
+Without the skill, the same request got the same one line fix and the same assumption about the rate, but no regression test and no prevention list.
 
-> `add_tax` in `pricing.py` returns only the tax amount, not price plus tax, so checkout totals come out far too low. The fix is one line. [...]
-> **Rejected:** change `cart.py` to compute `subtotal + add_tax(...)`. This leaves a misleadingly named `add_tax` that returns only the tax, and any other caller would stay wrong.
+**More:** [README](instructions/r3/core/skills/debugging/README.md)
 
-### `testing`: tests you can trust
+### `testing`: Isolated tests that mock only externals
 
-**What it is.** Writes tests that are isolated and repeatable, with at least 80% coverage, all passing. Only external calls (HTTP, API, SQL, message queues) are mocked, and each test has a one-second timeout so an accidental real call shows up. Complex scenarios get sequence diagrams.
+**Example from a real run.** Request: `Write unit tests for cart.py.` The run wrote 10 tests. It mocked the HTTP call and used the real `add_tax`, added a 1 second limit on every test, and gave the command to measure coverage. It could not run pytest because the session needed approval, so it said it did not know whether the tests pass and had not measured coverage. It also listed things it noticed in the code and left them alone.
 
-**You get** tests that fail when the code is wrong and nothing else.
+> Only the external HTTP call is mocked: `urlopen` for `fetch_rate`, and `fetch_rate` itself for `total`. [...] `add_tax` is the real function.
 
-*Real run (the skill was loaded in this run):*
+Without the skill, the run wrote 8 tests and mocked network access, but its summary does not mention a per-test time limit or coverage. Both runs pointed out the same questionable `add_tax` formula and the same unused imports, so there is no difference there.
 
-> `test_app.py`: 11 `unittest` tests: limit and window boundaries; `Retry-After` value; IP isolation; expired-entry cleanup; a thread-safety check; config parsing; an in-process HTTP test over real sockets [...]
-> I ran `python3 -B -m unittest -v test_app` and got 11 tests OK in 1.02 s. [...]
-> **Not measured:** test coverage percentage. The stdlib has no tool for it, so the 80% target is unchecked.
+**More:** [README](instructions/r3/core/skills/testing/README.md)
 
 ## Review for security
 
-### `security`: review with evidence
+### `security`: Gated, read-only security review
 
-**What it is.** Runs an authorized security review of software, infrastructure or an interface, and prepares inputs for fixing what it finds. It treats everything it inspects as untrusted data and works only inside the authorized scope. It is the core skill that belongs to one workflow.
+**Example from a real run.** Request: `Review this repo for security problems. Read only, change nothing.` The run stopped at the secret gate. It listed the five tracked files and did not open any of them, because the scanner needed approval that the session could not give. It asked the user to approve the scan, say how to handle hits, and confirm the scope. It produced no review findings in this run. It did say that a tracked `.env` is a security finding in its own right, and it did not read that file.
 
-**Takes part in:** `security-flow`, all eight steps: readiness, authorize, deterministic gates, model and select, inspect and test, normalize and triage, independent review, report and package. For active testing the flow also uses `dangerous-actions` and `risk-assessment`.
+> I've stopped at the secret gate. I haven't read any source files, and nothing was changed.
 
-**You get** findings with the evidence preserved, and inputs for remediation tasks.
+Without the skill, the same request went straight to reading the source files and ended with a list of five findings and a priority order. That run printed only the key names from `.env`, never its values, and it did not ask for approval or scope first.
 
-*Real run, `security-flow` (the run stopped at the first step because the test session did not let the helper run commands):*
-
-> I am not running the gate myself. The workflow requires a subagent, and the gate has to pass before any model reads the file. [...] Even with Bash allowed, the review stops if the environment cannot be shown to be dev or QA. An above-QA or unclear environment is a stop you cannot override.
+**More:** [README](instructions/r3/core/skills/security/README.md)
 
 ## A small task needs two of them
 
@@ -187,4 +173,4 @@ For a small, clear task the useful pair is `hitl` plus `tech-specs`: a short spe
 See which workflow fits other kinds of work, with a command for each and a link to its steps: [Workflow cheat sheet →](WORKFLOWS.md).
 
 ## Sources
-`instructions/r3/core/skills/<name>/SKILL.md` for the twelve skills; Real runs on 2026-12-08: `rosetta@rosetta` 3.1.34, Sonnet 5.5, `claude -p`, a nine-line sample HTTP service and two small pricing programs.
+`instructions/r3/core/skills/<name>/SKILL.md` for the twelve skills. The examples come from one real run per skill on 2026-12-15 (Claude Code 2.1.347, Sonnet 5.5, plugin 3.1.34, a small sample repository), each set against the same request without the plugin.
