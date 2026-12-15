@@ -10,6 +10,7 @@ import type { AnalyzerState, ThreadAnalysis } from "./analysis-types.js";
 import { Analyzer } from "./analyzer.js";
 import { areaFilter } from "./area-filter.js";
 import { Collectors } from "./collect.js";
+import { applyHeapMode } from "./heap-mode.js";
 import { type CopyMark, CopyIndex } from "./copies.js";
 import { processingOrder } from "./order.js";
 
@@ -68,6 +69,7 @@ export function mainThreadOf(s: SessionFiles): string {
 }
 
 export async function runEngine(spec: EngineSpec): Promise<EngineOutcome> {
+  applyHeapMode();
   const { dialect, session, params, warnings } = spec;
   const mainId = mainThreadOf(session);
   const order = processingOrder(session.threads, mainId);

@@ -74,3 +74,8 @@ jobs:
     - name: Run tests with coverage
       working-directory: ./src/rosettify
       run: npm run test:coverage
+
+    # NFR-TRNS-0002 memory bounds (maxRSS ratio, heap growth) on the synthetic fixtures; uses the built dist.
+    - name: Run perf tests
+      working-directory: ./src/rosettify
+      run: npm run test:perf
