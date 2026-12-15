@@ -706,6 +706,24 @@ jobs:
           : "${BIFROST_API_KEY:?Set the BIFROST_API_KEY Actions secret}"
           : "${BIFROST_HOST_NAME:?Set the BIFROST_HOST_NAME Actions secret}"
           [[ -z "${ANTHROPIC_AUTH_TOKEN:-}" && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]
+      # One short prompt through the same path the agent uses (pinned Claude Code, API key, Bifrost
+      # base URL, the case's agent model). Run 49351252301 spent 100 minutes on "Connection dropped
+      # (ECONNRESET)" with no token used; this stops such a run in about a minute. Output goes to the
+      # step log only (GitHub masks the secret values there), never to annotations or artifacts.
+      - name: Send one short prompt through Bifrost
+        if: inputs.benchmark_mode == 'execute'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.BIFROST_API_KEY }}
+          ANTHROPIC_BASE_URL: https://${{ secrets.BIFROST_HOST_NAME }}/anthropic
+        run: |
+          model=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['agentModels']['claude-code'])" "$CASE_DIR/config.json")
+          export CLAUDE_CONFIG_DIR="$HOME/saleor-benchmark/envs/rosetta/claude"
+          cd "$RUNNER_TEMP"
+          rc=0
+          out=$(timeout 120 claude -p "Reply with the single word: ok" --model "$model" --max-turns 1 </dev/null 2>&1) || rc=$?
+          echo "model: $model, exit code: $rc"
+          printf '%s\n' "$out" | head -n 15
+          [[ $rc -eq 0 ]] || { echo "::error::Bifrost did not answer a one-word prompt (exit code $rc). The benchmark was not started."; exit 1; }
       # `check` mode: run the case's setup hook by hand, as Curiocity would, to start the Saleor
       # stack and the isolation check without a model call. Teardown is the next step.
       # The control folder name must start with `curiocity-ctrl-`: it becomes the compose project
