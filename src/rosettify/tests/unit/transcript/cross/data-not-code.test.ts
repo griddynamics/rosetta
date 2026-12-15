@@ -1,7 +1,7 @@
 /** Tables are data, not code: rows added to a cloned table change the result with no code change. FR-TRNS-0031, 0035, 0036, 0052. */
 import { describe, expect, it } from "vitest";
 import { fakeDialect, fakeTable, type FakeRec } from "../../../fixtures/transcript/fake-dialect.js";
-import { diagTable, main, runDiag } from "../engine/diag-a/helpers.js";
+import { diagTable, main, runDiag } from "../engine/diag-usage/helpers.js";
 
 const records = (extra: FakeRec[]): FakeRec[] => [{ type: "prompt", text: "go" }, ...extra];
 

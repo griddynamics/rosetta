@@ -1,8 +1,8 @@
 import type { Metric } from "../../../../../src/commands/transcript/dialects/types.js";
 import type { FakeRec } from "../../../../fixtures/transcript/fake-dialect.js";
-import { diagTable } from "../diag-a/helpers.js";
+import { diagTable } from "../diag-usage/helpers.js";
 
-export { diagTable, main, runDiag } from "../diag-a/helpers.js";
+export { diagTable, main, runDiag } from "../diag-usage/helpers.js";
 
 export const ALL_B: Metric[] = [
   "interrupt", "rejected_call", "mid_turn_message", "permission_denial", "hook_block", "hook_context",

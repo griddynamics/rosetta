@@ -2,7 +2,12 @@
 import { describe, it, expect } from "vitest";
 import { DEFAULT_PATH_CLASSES } from "../../../../../src/commands/transcript/tables/path-classes.js";
 import type { FakeRec } from "../../../../fixtures/transcript/fake-dialect.js";
-import { art, call, prompt, result, runDiag, tableB } from "./helpers.js";
+import { art, call, prompt, result, runDiag, tableB, diagTable } from "./helpers.js";
+import { claudeRunner } from "../../dialects/claude-helpers.js";
+import { Thread, textBlock, toolUse, usage as claudeUsage } from "../../../../fixtures/transcript/claude.js";
+import { overviewOf, prompt as fprompt } from "../extract/helpers.js";
+
+const runClaude = claudeRunner();
 
 const read = (id: string, p: string): FakeRec => ({ type: "call", id, tool: "Read", art: [art("read", p)] });
 const spawn = (id: string, child: string, x: object = {}): FakeRec[] => [
@@ -189,5 +194,42 @@ describe("FR-TRNS-0088 outcome", () => {
   it("AC2: the thread's last assistant text carries its descriptor and ref (S3d lastText)", async () => {
     const r = await runDiag([prompt(), { type: "fact", x: { assistantText: { words: 3, chars: 20, lines: 1, kind: "text" } } }, { type: "fact", x: { assistantText: { words: 9, chars: 60, lines: 2, kind: "text" } } }]);
     expect(r.state.threads[0]!.lastText).toMatchObject({ pos: "3", words: 9 });
+  });
+});
+
+describe("FR-TRNS-0085 parent_tokens_before on spawn rows", () => {
+  const spawn = (id: string, child: string, mc: string): FakeRec[] => [
+    { type: "call", id, tool: "Task", mc, spawnArgs: {}, x: { call: { spawn: { args: {} } } } as never },
+    { type: "result", id, spawn: child },
+  ];
+  const use = (key: string, input: number, model = "m"): FakeRec => ({ type: "usage", key, input, cache_read: input * 10, model, output: 1 });
+  it("holds the parent's cumulative tokens per model up to and including the call that issued the spawn", async () => {
+    const r = await runDiag([
+      { id: "main", records: [fprompt(), ...spawn("s1", "k1", "m1"), use("m1", 10), use("m2", 5, "other"), ...spawn("s2", "k2", "m3"), use("m3", 20), use("m4", 40)] },
+      { id: "k1", parent: "main", records: [fprompt("a")] }, { id: "k2", parent: "main", records: [fprompt("b")] },
+    ]);
+    const rows = r.state.diag!.delegation!.spawnRows;
+    // row 1: the usage of m1 arrives after its spawn call and is included; m2 is later
+    expect(rows[0]!.parentTokensBefore).toEqual([{ model: "m", input: 10, cache_read: 100, output: 1 }]);
+    expect(rows[1]!.parentTokensBefore).toEqual([
+      { model: "m", input: 30, cache_read: 300, output: 2 }, { model: "other", input: 5, cache_read: 50, output: 1 },
+    ]);
+  });
+  it("shapes the row with parent_tokens_before and the spawn call ref; the segment after the last spawn is total minus the last row", async () => {
+    const { ov } = await overviewOf([
+      { id: "main", records: [fprompt(), ...spawn("s1", "k1", "m1"), use("m1", 10), use("m2", 7)] }, { id: "k1", parent: "main", records: [fprompt("a")] },
+    ], { table: diagTable(["tokens", "model_calls"]) });
+    const row = ov.diagnostics.spawn_rows![0]!;
+    expect(row.parent_tokens_before).toEqual([{ model: "m", input: 10, cache_read: 100, output: 1 }]);
+    expect(row.ref).toBe("main:2");
+    expect(ov.threads[0]!.tokens).toEqual([{ model: "m", input: 17, cache_read: 170, output: 2 }]);
+  });
+  it("a Claude parent: both spawns of one model call carry the same value", async () => {
+    const main = new Thread().prompt("go").assistant("m1", [toolUse("a", "Agent", { subagent_type: "x", prompt: "p" }), toolUse("b", "Agent", { subagent_type: "x", prompt: "q" })], claudeUsage(3, 100, 10, 8))
+      .assistant("m2", [textBlock("later")], claudeUsage(1, 500, 0, 2));
+    const r = await runClaude({ main });
+    const rows = r.state.diag!.delegation!.spawnRows;
+    expect(rows).toHaveLength(2);
+    for (const x of rows) expect(x.parentTokensBefore).toEqual([{ model: "claude-test-1", input: 3, cache_read: 100, cache_write: 10, output: 8 }]);
   });
 });

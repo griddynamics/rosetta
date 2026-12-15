@@ -7,6 +7,18 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { readLines, type Line } from "../../../../src/commands/transcript/session/line-reader.js";
 import { syntheticId, SYNTHETIC_ID_PATTERN } from "../../../fixtures/transcript/ids.js";
+import { replay } from "../../../../src/commands/transcript/dialects/copilot-vscode-replay.js";
+import { WarningSink } from "../../../../src/commands/transcript/engine/warnings.js";
+import { readJsonl } from "../../../../src/commands/transcript/session/jsonl.js";
+
+const tmp = (): string => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "rosettify-review-"));
+  cleanups.push(() => fs.rmSync(d, { recursive: true, force: true }));
+  return d;
+};
+const bytes = (r: unknown): number => Buffer.byteLength(JSON.stringify(r));
+const cleanups: Array<() => void> = [];
+afterEach(() => { while (cleanups.length > 0) cleanups.pop()!(); });
 
 let dir: string;
 beforeEach(() => {
@@ -166,5 +178,46 @@ describe("synthetic ids", () => {
     expect(syntheticId(255)).toBe("00000000-0000-4000-8000-0000000000ff");
     expect(SYNTHETIC_ID_PATTERN.test(syntheticId(12345))).toBe(true);
     expect(() => syntheticId(-1)).toThrow(RangeError);
+  });
+});
+
+describe("line cap (FR-TRNS-0037, NFR-TRNS-0002)", () => {
+  const cap = 100;
+  it("readLines yields a line over the cap empty with its byte length, and keeps the line numbers and offsets after it", async () => {
+    const f = path.join(tmp(), "a.jsonl");
+    fs.writeFileSync(f, `{"a":1}\n${"x".repeat(250)}\n{"b":2}\n${"y".repeat(150)}`);
+    const out = [];
+    for await (const l of readLines(f, { maxLineBytes: cap })) out.push(l);
+    expect(out.map((l) => [l.line, l.offset, l.text === "" ? "" : "text", l.oversize, l.complete])).toEqual([
+      [1, 0, "text", undefined, true], [2, 8, "", 250, true], [3, 259, "text", undefined, true], [4, 267, "", 150, false],
+    ]);
+    expect(out[3]!.last).toBe(true);
+  });
+  it("a line exactly at the cap is kept", async () => {
+    const f = path.join(tmp(), "b.jsonl");
+    fs.writeFileSync(f, "z".repeat(cap) + "\n");
+    const out = [];
+    for await (const l of readLines(f, { maxLineBytes: cap })) out.push(l);
+    expect(out[0]!.text).toHaveLength(cap);
+  });
+  it("readJsonl skips an oversize line with a malformed_line warning and goes on", async () => {
+    const f = path.join(tmp(), "c.jsonl");
+    fs.writeFileSync(f, `{"a":1}\n${"x".repeat(250)}\n{"b":2}\n`);
+    const w = new WarningSink();
+    const got = [];
+    for await (const e of readJsonl({ index: 0, path: f, bytes: 0, thread: "t", kind: "main" } as never, w, { maxLineBytes: cap })) got.push(e.record);
+    expect(got).toEqual([{ a: 1 }, { b: 2 }]);
+    const m = w.list();
+    expect(m).toHaveLength(1);
+    expect(m[0]).toMatchObject({ code: "malformed_line", first_ref: "2" });
+    expect(m[0]!.message).toContain("250 bytes");
+  });
+  it("the VS Code replay skips an oversize line as malformed", async () => {
+    const f = path.join(tmp(), "d.jsonl");
+    fs.writeFileSync(f, `${JSON.stringify({ kind: 0, v: { requests: [] } })}\n${"x".repeat(300)}\n`);
+    const w = new WarningSink();
+    const r = await replay(f, w, undefined, cap);
+    expect(r.state).toBeDefined();
+    expect(w.list()[0]).toMatchObject({ code: "malformed_line", first_ref: "2" });
   });
 });

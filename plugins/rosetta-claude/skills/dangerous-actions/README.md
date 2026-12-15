@@ -10,7 +10,7 @@ Without this skill a capable model will run `rm -rf`, `git reset --hard`, force-
 
 ## When to engage
 
-No `<when_to_use_skill>` block exists; engagement is driven entirely by the frontmatter `description` (a CRITICAL/guardrail-form description, not a generic one) plus `rules/bootstrap-alwayson.md` `skill_engagement_rules` (its all-agents skill list was removed 2026-12-04; "even 1% chance → invoke to check" still applies). It applies to every agent type (orchestrator and subagents alike). Trigger condition per the description: action OR its consequence is potentially dangerous/irreversible/destructive, or HIGH RISK — even if it seems safe; "Even a remote chance activate." (Description compressed 2026-07-11: the enterprise/blast-radius/remote-chance rationale sentences were dropped as duplicates of the always-on floor — `bootstrap-alwayson.md` carries "Enterprise shared env … blast radius" and "even 1% chance → invoke to check".)
+No `<when_to_use_skill>` block exists; engagement is driven entirely by the frontmatter `description` (a CRITICAL/guardrail-form description, not a generic one) plus `rules/bootstrap-alwayson.md` `skill_engagement_rules` ("even 1% chance → invoke to check"). It applies to every agent type (orchestrator and subagents alike). Trigger condition per the description: action OR its consequence is potentially dangerous/irreversible/destructive, or HIGH RISK — even if it seems safe; "Even a remote chance activate." (The description carries no enterprise/blast-radius/remote-chance rationale sentences; they would duplicate the always-on floor — `bootstrap-alwayson.md` carries "Enterprise shared env … blast radius" and "even 1% chance → invoke to check".)
 
 ## How it works
 
@@ -20,12 +20,12 @@ Single flat `SKILL.md`, no `assets/` or `references/` subfolders. Root `<dangero
 
 - "action OR its consequence … even if it seems safe" — pushes engagement upstream of certainty; a safe-looking action with a risky downstream effect still requires the skill.
 - "THINK THE OPPOSITE" is the core interrupt: before executing, actively model the failure case instead of only the intended outcome.
-- Step 4 is a plain gate: "MUST REQUIRE EXPLICIT user approval." (the stale "hard-deny tier (see below)" reference was removed 2026-07-11 — tier mechanics live only in the hook implementation, `src/hooks/src/hooks/dangerous-actions/`).
+- Step 4 is a plain gate: "MUST REQUIRE EXPLICIT user approval." (tier mechanics live only in the hook implementation, `src/hooks/src/hooks/dangerous-actions/`).
 
 ## Invariants — do not change
 
 - Frontmatter `name: dangerous-actions` must equal the folder name and match the registration in `docs/definitions/skills.md` (line listing `- dangerous-actions`).
-- `description` must keep the guardrail form: `"CRITICAL. MUST activate when <condition>"` [decided 2026-07-11 — no "Rosetta … MUST skill" prefix; guardrail skills are named directly in alwayson priorities/engagement] — this is the CRITICAL/guardrail form, not the generic verb form, and is what routes engagement since there is no `<when_to_use_skill>` section.
+- `description` must keep the guardrail form: `"CRITICAL. MUST activate when <condition>"` [decided — no "Rosetta … MUST skill" prefix; guardrail skills are named directly in alwayson priorities/engagement] — this is the CRITICAL/guardrail form, not the generic verb form, and is what routes engagement since there is no `<when_to_use_skill>` section.
 - `user-invocable: false` must stay as-is: the skill must remain model-invocable (so it fires proactively) and hidden from the `/` menu (it is background guardrail knowledge, not something a user manually invokes).
 - This skill is named explicitly in `rules/bootstrap-alwayson.md`'s priority line — `"guardrails (sensitive-data/dangerous-actions/risk-assessment)"` Renaming the skill folder/name breaks that reference.
 - XML section names (`<dangerous_actions>`, `<process>`, `<pitfalls>`) are load-bearing terms reused by this README and referenced by the skill schema convention; changing them desynchronizes the skill text from its documentation.

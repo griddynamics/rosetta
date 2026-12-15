@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import { SESSION_ID, Thread, textBlock, thinkingBlock, toolUse, usage } from "../../../fixtures/transcript/claude.js";
 import { claudeRunner, threadOf } from "./claude-helpers.js";
 
+const runC = claudeRunner();
+const bash = (id: string, command: string) => toolUse(id, "Bash", { command });
+
 const run = claudeRunner();
 const sub = (id: string) => new Thread(true, id);
 
@@ -188,5 +191,26 @@ describe("fork agents with shared records", () => {
     const b = threadOf(r, "ab22");
     expect(b.turns[0]?.durationS).toBe(5);
     expect(b.firstPos).toBe("1");
+  });
+});
+
+describe("nested Claude subagents linked from the transcript alone (0126)", () => {
+  it("a subagent's Agent result with no toolUseResult links the child named on its `agentId:` line (0126.AC1)", async () => {
+    const main = new Thread().prompt("go").tick(1)
+      .assistant("m1", [toolUse("t1", "Agent", { prompt: "p", subagent_type: "architect" })], usage(1, 0, 0, 1))
+      .result("t1", "started", { toolUseResult: { agentId: "aa11" } });
+    const arch = new Thread(true, "aa11").plain("architect task").tick(1)
+      .assistant("k1", [toolUse("t2", "Agent", { prompt: "read", subagent_type: "discoverer" })], usage(1, 0, 0, 1))
+      .result("t2", [{ type: "text", text: "report\nagentId: ab22 (use SendMessage with to: 'ab22')" }]);
+    const disc = new Thread(true, "ab22").plain("read").tick(1).assistant("d1", [textBlock("done")], usage(1, 0, 0, 1));
+    const r = await runC({ main, subs: [{ agentId: "aa11", thread: arch }, { agentId: "ab22", thread: disc }] });
+    const nested = r.state.threads.find((t) => t.nativeId === "ab22");
+    expect(nested).toMatchObject({ parent: "aa11", unlinked: false });
+    expect(r.warnings.filter((w) => w.code === "unlinked_thread")).toEqual([]);
+  });
+  it("an `agentId:` line in the result of a call that is no spawn links nothing", async () => {
+    const main = new Thread().prompt("go").tick(1).assistant("m1", [bash("b1", "cat notes")], usage(1, 0, 0, 1)).result("b1", "agentId: ab22");
+    const r = await runC({ main });
+    expect(r.state.threads).toHaveLength(1);
   });
 });

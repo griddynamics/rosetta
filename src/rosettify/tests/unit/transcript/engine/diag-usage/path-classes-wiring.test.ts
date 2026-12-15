@@ -9,6 +9,24 @@ import { transcriptHelpContent } from "../../../../../src/commands/transcript/he
 import { transcriptInputSchema, transcriptSchemasDict } from "../../../../../src/commands/transcript/schemas.js";
 import { dispatch } from "../../../../../src/shared/dispatch.js";
 import type { CommandInput } from "../../../../../src/registry/types.js";
+import { classifier } from "../../../../../src/commands/transcript/engine/diag/output-chars.js";
+import type { ExtractResult } from "../../../../../src/commands/transcript/output-types.js";
+import { Thread, textBlock, toolUse, usage } from "../../../../fixtures/transcript/claude.js";
+import { session } from "../dig-lookup/helpers.js";
+
+const run = async (input: Record<string, unknown>): Promise<{ ok: boolean; result?: ExtractResult; error?: string }> =>
+  (await transcriptToolDef.run({ subcommand: "extract", ...input } as never)) as never;
+function twoThreads() {
+  const main = new Thread().prompt("go").tick(1)
+    .assistant("m1", [toolUse("tm", "Agent", { subagent_type: "reviewer", prompt: "p" })], usage(10, 100, 5, 20)).tick(1)
+    .result("tm", "started", { toolUseResult: { agentId: "aa11" } }).tick(1)
+    .assistant("m2", [toolUse("b1", "Bash", { command: "false" }), toolUse("b2", "Bash", { command: "false" })], usage(5, 50, 0, 10)).tick(1)
+    .results([{ id: "b1", content: "Exit code 1", error: true }, { id: "b2", content: "Exit code 1", error: true }]).tick(1)
+    .assistant("m3", [toolUse("b3", "Bash", { command: "false" })], usage(5, 50, 0, 10)).tick(1)
+    .result("b3", "Exit code 1", {}, true);
+  const kid = new Thread(true, "aa11").plain("task").tick(1).assistant("k1", [textBlock("x")], usage(1, 10, 0, 1)).tick(1);
+  return session({ main, subs: [{ agentId: "aa11", thread: kid }] });
+}
 
 const base = { subcommand: "extract", agent: "claude", path: "/definitely/missing" };
 const GOOD = [{ pattern: "**/skills/**", class: "instruction", instruction: true }, { pattern: "**/*.ts", class: "project" }];
@@ -97,5 +115,41 @@ describe("path_classes: resolved params, schema, help, CLI", () => {
     expect(resolveParams(got!, "extract").path_classes).toEqual(GOOD);
     expect(buildTranscriptInput("extract", { agent: "claude", path: "/x" }, { pathClasses: json })["path_classes"]).toBe(json);
     await expect(program.parseAsync(["node", "rosettify", "transcript", "dig", "claude", "/x", "main", "--path-classes", json])).rejects.toThrow(/unknown option/);
+  });
+});
+
+describe("FR-TRNS-0075 the default table classes every other path as project", () => {
+  it("instruction paths keep their class; any other path is project; a caller list keeps unclassified", () => {
+    const c = classifier(DEFAULT_PATH_CLASSES);
+    expect(c("/w/skills/a/SKILL.md")).toBe("skill");
+    expect(c("/w/src/a.ts")).toBe("project");
+    expect(c("relative.txt")).toBe("project");
+    expect(classifier([{ pattern: "**/*.md", class: "docs" }])("/w/src/a.ts")).toBe("unclassified");
+  });
+});
+
+describe("default agent path classes (0119)", () => {
+  const cls = classifier(DEFAULT_PATH_CLASSES);
+  it("classes agent folders of agent config folders and plugins as agent, a workspace agents/ folder as project (0119.AC2)", () => {
+    expect(cls("/w/.claude/agents/architect.md")).toBe("agent");
+    expect(cls("/w/.codex/agents/reviewer.toml")).toBe("agent");
+    expect(cls("/h/.claude/plugins/cache/r/r/1.0/agents/engineer.md")).toBe("agent");
+    expect(cls("/w/agents/MEMORY.md")).toBe("project");
+    expect(cls("agents/init-workspace-flow-state.md")).toBe("project");
+  });
+});
+
+describe("FR-TRNS-0075 (amended): default path classes", () => {
+  it("without path_classes the shipped table applies and the session names it; a given list replaces it", async () => {
+    const s = twoThreads();
+    const d = (await run({ agent: "claude", path: s.main, sections: "session" })).result!;
+    expect(d.session!.path_classes).toEqual({ table: "default", name: "generic-agent-instructions", count: DEFAULT_PATH_CLASSES.length });
+    const c = (await run({ agent: "claude", path: s.main, sections: "session", path_classes: [{ pattern: "**/*.ts", class: "code" }] })).result!;
+    expect(c.session!.path_classes).toEqual({ table: "caller", count: 1 });
+  });
+  it("the table is data of instruction classes then the catch-all project class, first match wins", () => {
+    expect(DEFAULT_PATH_CLASSES.slice(0, -1).every((x) => x.instruction === true)).toBe(true);
+    expect(DEFAULT_PATH_CLASSES[DEFAULT_PATH_CLASSES.length - 1]).toMatchObject({ pattern: "**", class: "project", instruction: false });
+    expect(DEFAULT_PATH_CLASSES[0]).toMatchObject({ pattern: "**/SKILL.md", class: "skill" });
   });
 });

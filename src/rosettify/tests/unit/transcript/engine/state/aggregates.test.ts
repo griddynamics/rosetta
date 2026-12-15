@@ -1,9 +1,13 @@
 /** Aggregates with capped refs, skills, rules, hooks, spawns. FR-TRNS-0063, 0082, 0083 (engine side). */
 import { describe, it, expect } from "vitest";
-import { ranked } from "../../../../../src/commands/transcript/engine/aggregates.js";
+import { ranked, newBucket } from "../../../../../src/commands/transcript/engine/aggregates.js";
 import type { Artifact } from "../../../../../src/commands/transcript/types.js";
 import type { FakeRec } from "../../../../fixtures/transcript/fake-dialect.js";
 import { runState } from "./helpers.js";
+import { aggregatesOf } from "../../../../../src/commands/transcript/engine/overview-agg.js";
+import { resolveParams } from "../../../../../src/commands/transcript/params.js";
+import { claudeTable } from "../../../../../src/commands/transcript/tables/claude.js";
+
 
 const read = (path: string, method: Artifact["method"] = "native"): Artifact => ({ kind: "file", value: path, op: "read", method });
 const agg = async (records: FakeRec[], topN = 20) => {
@@ -148,5 +152,18 @@ describe("spawns, injected, messages (0063.AC2)", () => {
   it("tool output chars sum from results", async () => {
     const { s, t } = await agg([{ type: "result", outChars: 5 }, { type: "result", outChars: 7 }]);
     expect([s.toolOutputChars, t.toolOutputChars]).toEqual([12, 12]);
+  });
+});
+
+describe("skill names are paged like the other aggregate lists (0063, 0100)", () => {
+  it("a limit keeps that many names from the offset; the rest are counted in omitted_items", () => {
+    const b = newBucket();
+    b.skillsAvailable = { listings: 1, names: new Set(Array.from({ length: 30 }, (_, i) => `s${i}`)) };
+    const params = resolveParams({ subcommand: "extract", agent: "claude", path: "/x", top_n: 5, offset: 10 } as never, "extract");
+    const out = aggregatesOf(b, { alias: (x) => x, table: claudeTable, params, hooksRecorded: true });
+    expect(out.skills_available.names).toEqual(["s10", "s11", "s12", "s13", "s14"]);
+    expect(out.omitted_items?.["skills_available.names"]).toBe(15);
+    const whole = aggregatesOf(b, { alias: (x) => x, table: claudeTable, params: resolveParams({ subcommand: "extract", agent: "claude", path: "/x" } as never, "extract"), hooksRecorded: true });
+    expect(whole.skills_available.names).toHaveLength(30);
   });
 });

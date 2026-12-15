@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { normalizeError, MAX_DISTINCT } from "../../../../../src/commands/transcript/engine/diag/signatures.js";
 import { art, call, prompt, result, runDiag, tableB } from "./helpers.js";
 
+
 describe("0078 repetition", () => {
   it("AC1: one thread calls Read with the same input 4 times -> one item, count 4, 4 refs", async () => {
     const recs = [prompt()];
@@ -140,5 +141,13 @@ describe("0079 failure signatures", () => {
     expect(r.state.diag!.notRecorded).not.toContain("permission_denial");
     const n = await runDiag([prompt()], { table: tableB([]) });
     expect(n.state.diag!.notRecorded).toEqual(expect.arrayContaining(["permission_denial", "hook_block", "interrupt", "hook_context", "fork_mode"]));
+  });
+});
+
+describe("signature path mask (0079)", () => {
+  it("a rooted path runs to whitespace, a colon or a quote: a trailing comma is part of it", () => {
+    expect(normalizeError("isolated in /w/a/b, use it")).toBe("isolated in <path> use it");
+    expect(normalizeError("ls: /tmp/a1: No such file")).toBe("ls: <path>: No such file");
+    expect(normalizeError("open '/x/y.txt' failed")).toBe("open '<path>' failed");
   });
 });

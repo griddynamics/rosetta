@@ -76,7 +76,7 @@ In practice, that changes the user experience in three ways:
 | 2. Reference source code | Single Repo Workspace only | Identify and validate existing `refsrc/` entries; ask for and onboard additional read-only reference code | `refsrc/`, `refsrc/INDEX.md`, `.gitignore` updated, or explicit skip reason |
 | 3. Business context | All | Interview about what's missing in `docs/CONTEXT.md` using starter topics | Confirmed answers → `docs/CONTEXT.md` (≤100 lines); inferences → `docs/ASSUMPTIONS.md` |
 | 4. Technical context | All | Interview about what's missing in `docs/ARCHITECTURE.md` using starter topics | Confirmed answers → `docs/ARCHITECTURE.md` (≤100 lines); inferences → `docs/ASSUMPTIONS.md` |
-| 5. Modernization | Only if the goal is modernization | Interview on modernization topics, capture old-code location | Extended `docs/CONTEXT.md`/`docs/ARCHITECTURE.md`/`docs/PATTERNS/`, or explicit skip reason |
+| 5. Modernization | Only if the goal is modernization | Interview on modernization topics, capture old-code location | Extended `docs/CONTEXT.md`/`docs/ARCHITECTURE.md`, or explicit skip reason |
 | 6. Configure ecosystem | All | Show MCP/CLI/plugin guidance verbatim; guide install only on request | Guidance shown; any install noted in `docs/CONTEXT.md`, never installed by the agent |
 
 ## Workflow Overview
@@ -91,7 +91,7 @@ flowchart TD
     E --> F
     F --> G["4. Technical context<br/>interview about what's missing"]
     G --> H{"Goal is modernization?"}
-    H -- "Yes" --> I["5. Modernization<br/>extend CONTEXT/ARCHITECTURE/PATTERNS"]
+    H -- "Yes" --> I["5. Modernization<br/>extend CONTEXT/ARCHITECTURE"]
     H -- "No" --> J["Phase 5 skipped"]
     I --> K["6. Configure ecosystem<br/>show guidance verbatim"]
     J --> K
@@ -126,7 +126,7 @@ sequenceDiagram
     alt Modernization goal confirmed
         A->>U: Interview on modernization topics + old-codebase location
         U-->>A: Answers
-        A->>F: Extend docs/CONTEXT.md, docs/ARCHITECTURE.md, docs/PATTERNS/
+        A->>F: Extend docs/CONTEXT.md, docs/ARCHITECTURE.md
     else Not modernization
         A->>F: Record skip reason
     end
@@ -181,11 +181,10 @@ Goal: gather missing technical context into `docs/ARCHITECTURE.md` by interviewi
 
 Applies to: projects whose goal is modernization, confirmed by you. Otherwise this phase is skipped with a recorded reason.
 
-- Required user input: confirmation that the goal is modernization, answers on modernization goals/process, target pattern and limits, what stays/changes, deployment approach, test handling, and the old-to-new mapping for patterns in `docs/PATTERNS/INDEX.md`, plus the old codebase's repo URL or path.
-- Agent actions: read existing `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`, and `docs/PATTERNS/INDEX.md`, interview you only on what's not yet documented, append (never replace) modernization facts to `docs/CONTEXT.md` (goals/process) and `docs/ARCHITECTURE.md` (target pattern/limits), record the old-to-new pattern mapping in `docs/PATTERNS/`, and guide cloning the old codebase into `refsrc/<name>`.
-- Produced result: extended `docs/CONTEXT.md`/`docs/ARCHITECTURE.md`, updated `docs/PATTERNS/INDEX.md` and `docs/PATTERNS/CHANGES.md`, old codebase location captured, and a recommendation to run [Init Workspace Flow](/rosetta/docs/init-workspace-flow/) on `refsrc/<name>` in a new chat.
-- Review expectation: confirm the mapping covers every pattern in `docs/PATTERNS/INDEX.md`, not just the obvious ones.
-- What to watch: re-interviewing topics already covered in `docs/CONTEXT.md`/`docs/ARCHITECTURE.md`/`docs/PATTERNS/`.
+- Required user input: confirmation that the goal is modernization, answers on modernization goals/process, target pattern and limits, what stays/changes, deployment approach, and test handling, plus the old codebase's repo URL or path.
+- Agent actions: read existing `docs/CONTEXT.md` and `docs/ARCHITECTURE.md`, interview you only on what's not yet documented, append (never replace) modernization facts to `docs/CONTEXT.md` (goals/process) and `docs/ARCHITECTURE.md` (target pattern/limits), and guide cloning the old codebase into `refsrc/<name>`.
+- Produced result: extended `docs/CONTEXT.md`/`docs/ARCHITECTURE.md`, old codebase location captured, and a recommendation to run [Init Workspace Flow](/rosetta/docs/init-workspace-flow/) on `refsrc/<name>` in a new chat.
+- What to watch: re-interviewing topics already covered in `docs/CONTEXT.md`/`docs/ARCHITECTURE.md`.
 
 ### 6. Configure Ecosystem
 
@@ -202,7 +201,6 @@ Goal: point you at recommended MCPs, CLIs, and plugins without turning it into a
 - Confirm the layout options and the ecosystem guidance were shown to you unabridged, not summarized.
 - Read `docs/CONTEXT.md` and `docs/ARCHITECTURE.md` for the topics you were interviewed on; confirm nothing you already had documented was re-asked.
 - If Phase 2 ran, confirm every `refsrc/*` folder has a `refsrc/INDEX.md` entry and the `.gitignore` exceptions are present.
-- If Phase 5 ran, confirm the old-to-new mapping in `docs/PATTERNS/` covers every entry in `docs/PATTERNS/INDEX.md`.
 - Read `arrange-state.md` and verify the recorded phase outcomes (applied, skipped, or deferred) match what actually happened.
 - Start the new chat session the workflow asks for before beginning normal work.
 
@@ -220,7 +218,6 @@ Goal: point you at recommended MCPs, CLIs, and plugins without turning it into a
 - `docs/CONTEXT.md` — updated with confirmed business context, extended with modernization facts if applicable
 - `docs/ARCHITECTURE.md` — updated with confirmed technical context, extended with modernization facts if applicable
 - `docs/ASSUMPTIONS.md` — unconfirmed inferences from context interviews
-- `docs/PATTERNS/INDEX.md`, `docs/PATTERNS/CHANGES.md`, and pattern files — modernization only
 - A note in `docs/CONTEXT.md` of anything you chose to install from the ecosystem guidance
 
 ## Common Mistakes

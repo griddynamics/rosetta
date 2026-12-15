@@ -1,6 +1,7 @@
 /** WarningSink dedupe. FR-TRNS-0037 (reported once), 0064 (count), 0070 (threads). */
 import { describe, it, expect } from "vitest";
-import { WarningSink } from "../../../../src/commands/transcript/engine/warnings.js";
+import { WarningSink, groupNotRecorded } from "../../../../src/commands/transcript/engine/warnings.js";
+
 
 describe("WarningSink", () => {
   it("FR-TRNS-0037: the same (code, key) appears once", () => {
@@ -32,5 +33,19 @@ describe("WarningSink", () => {
     expect(first[0]!.threads).toEqual(["main", "sa", "sb"]);
     first[0]!.threads!.push("zz");
     expect(w.list()[0]!.threads).toEqual(["main", "sa", "sb"]);
+  });
+});
+
+describe("grouped not_recorded warnings (0120)", () => {
+  it("joins metrics with one reason and the same threads; others stay apart (0120.AC1)", () => {
+    const w = (m: string, reason: string, threads = ["main"]) => ({ code: "not_recorded" as const, message: `${m} is not recorded: ${reason}`, threads });
+    const out = groupNotRecorded([
+      w("hooks", "the format does not record it"), { code: "anomaly" as const, message: "a" }, w("api_errors", "the format does not record it"),
+      w("model", "needs include_sqlite"), w("tokens", "the format does not record it", ["main", "s1"]),
+    ]);
+    expect(out.map((x) => x.message)).toEqual([
+      "hooks, api_errors are not recorded: the format does not record it", "a", "model is not recorded: needs include_sqlite",
+      "tokens is not recorded: the format does not record it",
+    ]);
   });
 });

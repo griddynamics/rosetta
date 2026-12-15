@@ -95,7 +95,7 @@ Arranges an already-initialized workspace: picks a layout for multi-repo work, o
 2. Reference source code — for Single Repo Workspace only, onboard read-only external codebases into `refsrc/` and keep `refsrc/INDEX.md` current
 3. Business context — interview you about what's missing in `docs/CONTEXT.md` using starter topics; confirmed answers go to CONTEXT.md, inferences to ASSUMPTIONS.md
 4. Technical context — interview you about what's missing in `docs/ARCHITECTURE.md` using starter topics; confirmed answers go to ARCHITECTURE.md, inferences to ASSUMPTIONS.md
-5. Modernization — only when the goal is modernization; capture goals and process in `docs/CONTEXT.md`, target pattern in `docs/ARCHITECTURE.md`, and old-to-new mapping in `docs/PATTERNS/`; recommend cloning old code into `refsrc/`
+5. Modernization — only when the goal is modernization; capture goals and process in `docs/CONTEXT.md`, and target pattern in `docs/ARCHITECTURE.md`; recommend cloning old code into `refsrc/`
 6. Configure ecosystem — show MCP/CLI/plugin recommendations verbatim; guide installation only if you decide to
 
 **Expect:** a single-agent sequential flow. The agent loads one phase at a time (JIT), executes it with you, updates `arrange-state.md`, then proceeds. Your responsibility is to pick a layout, answer interview questions about missing context, confirm or decline a modernization goal, and decide whether to guide of how to install any recommended tooling. After completion, the flow demands you start a new chat session and review slash-command examples for your next steps (coding, requirements, modernization).

@@ -4,14 +4,14 @@ import * as path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { claudeDialect, mainFileIn } from "../../../../src/commands/transcript/dialects/claude.js";
 import { createRegistry } from "../../../../src/commands/transcript/dialects/index.js";
-
-const registry = createRegistry([claudeDialect]);
 import { TranscriptError } from "../../../../src/commands/transcript/errors.js";
 import { resolveParams } from "../../../../src/commands/transcript/params.js";
 import { openSession } from "../../../../src/commands/transcript/session/files.js";
 import { metaOf, metaPathOf, persistedKind, readSubagentMetas, toolResultsDir } from "../../../../src/commands/transcript/session/sidecars/claude.js";
 import { WarningSink } from "../../../../src/commands/transcript/engine/warnings.js";
 import { type ClaudeSession, Thread, textBlock, toolUse, usage, writeClaudeSession } from "../../../fixtures/transcript/claude.js";
+
+const registry = createRegistry([claudeDialect]);
 
 const made: ClaudeSession[] = [];
 afterEach(() => made.splice(0).forEach((s) => s.cleanup()));
@@ -170,5 +170,20 @@ describe("claude sidecars", () => {
   });
   it("uses an unknown tool_use only as plain data in a fixture", () => {
     expect(toolUse("t", "Read", { file_path: "/a" })).toMatchObject({ type: "tool_use" });
+  });
+});
+
+describe("claude subagent entries that are not regular files", () => {
+  it("a dangling symlink and a folder named agent-*.jsonl are skipped with a warning, not thrown", async () => {
+    const t = new Thread().prompt("go").tick(1).assistant("m1", [textBlock("hi")], usage(1, 1, 0, 1));
+    const s = writeClaudeSession({ main: t, subs: [{ agentId: "ok1", thread: new Thread(true, "ok1").plain("task").tick(1).assistant("k1", [textBlock("x")], usage(1, 1, 0, 1)) }] });
+    made.push(s);
+    const sub = path.dirname(s.subFile("ok1"));
+    fs.symlinkSync(path.join(sub, "nowhere.jsonl"), path.join(sub, "agent-dangling.jsonl"));
+    fs.mkdirSync(path.join(sub, "agent-folder.jsonl"));
+    const o = await openSession(resolveParams({ subcommand: "extract", agent: "claude", path: s.main } as never, "extract"));
+    if (o instanceof TranscriptError) throw new Error(o.detail);
+    expect(o.discovered.files.map((f) => path.basename(f.path))).toEqual([`${s.sessionId}.jsonl`, "agent-ok1.jsonl"]);
+    expect(o.discovered.warnings).toContainEqual(expect.objectContaining({ code: "anomaly", count: 2, message: expect.stringContaining("not a regular file") }));
   });
 });

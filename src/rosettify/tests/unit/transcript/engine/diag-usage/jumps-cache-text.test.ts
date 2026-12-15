@@ -161,7 +161,7 @@ describe("0059 assistant text (+0088 thread last)", () => {
   });
 });
 
-describe("iteration 5: assistant texts per turn on the thread row", () => {
+describe("assistant texts per turn on the thread row", () => {
   const text = (words: number): FakeRec => ({ type: "fact", x: { assistantText: { words, chars: words * 5, lines: 1, kind: "text" } } });
   it("gives the most in one turn, the mean over turns and the turn count; absent when the format records no text", async () => {
     const { ov } = await overviewOf([{ id: "main", records: [fprompt(), text(1), text(2), text(3), fprompt("b"), text(1)] }], { table: diagTable() });

@@ -80,8 +80,8 @@ describe("dig and lookup on large sessions, NFR-TRNS-0002", () => {
       );
       expect(rs["ok"]).toBe(true);
       expect(rl["ok"]).toBe(true);
-      expect(ratio).toBeLessThanOrEqual(RSS_RATIO_MAX);
-      expect(dLarge).toBeLessThanOrEqual(HEAP_BOUND_MB * MB);
+      expect.soft(ratio).toBeLessThanOrEqual(RSS_RATIO_MAX);
+      expect.soft(dLarge).toBeLessThanOrEqual(HEAP_BOUND_MB * MB);
     });
   }
 });

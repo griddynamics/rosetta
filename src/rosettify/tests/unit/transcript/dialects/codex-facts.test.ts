@@ -1,9 +1,24 @@
 /** Codex facts through the engine: turns, usage, failures, artifacts, names, messages. FR-TRNS-0036, 0037, 0060, 0061, 0063, 0066, 0068, 0070, 0073, 0080, 0082, 0092. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach } from "vitest";
 import { codexDialect } from "../../../../src/commands/transcript/dialects/codex.js";
 import { codexTable } from "../../../../src/commands/transcript/tables/codex.js";
-import { CodexThread, idOf } from "../../../fixtures/transcript/codex.js";
+import { CodexThread, idOf, writeCodexStore } from "../../../fixtures/transcript/codex.js";
 import { codexRunner, factsOfThread, threadOf } from "./codex-helpers.js";
+import type { ThreadAnalysis } from "../../../../src/commands/transcript/engine/analysis-types.js";
+import { transcriptToolDef } from "../../../../src/commands/transcript/index.js";
+import type { DigResult, LookupResult } from "../../../../src/commands/transcript/output-types.js";
+import * as path from "node:path";
+import { usage } from "../../../fixtures/transcript/claude.js";
+
+const cleanups: Array<() => void> = [];
+async function call<T>(input: Record<string, unknown>): Promise<T> {
+  const env = (await transcriptToolDef.run(input as never)) as unknown as { ok: boolean; result: T; error?: string };
+  if (!env.ok) throw new Error(env.error);
+  return env.result;
+}
+const thread = (o: Partial<ThreadAnalysis> & { nativeId: string }): ThreadAnalysis =>
+  ({ alias: o.nativeId, isMain: false, turns: [], tokens: [], ...o }) as ThreadAnalysis;
+afterEach(() => { while (cleanups.length > 0) cleanups.pop()!(); });
 
 const run = codexRunner();
 const A = idOf(1);
@@ -282,5 +297,38 @@ describe("read positions (FR-TRNS-0092.AC5)", () => {
   it("runs facts over a record without a type safely", () => {
     const t = new CodexThread(A).meta().raw("event_msg", { type: "mystery" });
     expect(factsOfThread(t).per.every((p) => p.length > 0)).toBe(true);
+  });
+});
+
+describe("Codex prompts and file lines (FR-TRNS-0066, 0042)", () => {
+  const A = idOf(1);
+  it("every UserMessage item has role prompt (a mid-turn one stays an injected input too); task_started starts the turn", () => {
+    const t = new CodexThread(A).meta().started("a").context("a").user("a", "go").user("a", "also this").complete("a");
+    const roles = factsOfThread(t).per.flat().filter((x) => x.role === "prompt" || x.turn !== undefined).map((x) => [x.role, x.turn ? Object.keys(x.turn)[0] : undefined]);
+    expect(roles).toEqual([["metadata", "start"], ["prompt", undefined], ["prompt", "injected"], ["metadata", "end"]]);
+  });
+
+  it("dig entries and lookup matches name file and line when the position is a record ordinal", async () => {
+    const store = writeCodexStore([{ thread: new CodexThread(A).meta().started("a").context("a").user("a", "find the needle").complete("a") }]);
+    cleanups.push(store.cleanup);
+    const lk = await call<LookupResult>({ subcommand: "lookup", agent: "codex", path: store.paths[0], query: ".", regex: true, role: "prompt" });
+    expect(lk.matches.length).toBe(1);
+    expect(lk.matches[0]!.file_line).toMatch(/\.jsonl:L\d+$/);
+    const d = await call<DigResult>({ subcommand: "dig", agent: "codex", path: store.paths[0], area: lk.matches[0]!.ref });
+    expect(d.entries[0]!.file_line).toBe(lk.matches[0]!.file_line);
+  });
+});
+
+describe("foreign token_usage_record (FR-TRNS-0068)", () => {
+  it("a record whose thread_id is another thread is copied history: not counted as a model call of this thread", async () => {
+    const t = new CodexThread(idOf(1)).meta().started("a").context("a").user("a", "x").reason("a")
+      .tur("a", "r1", new CodexThread(idOf(1)).usage(100, 0, 5))
+      .tur("a", "r2", new CodexThread(idOf(1)).usage(900, 0, 5), { thread_id: idOf(7) })
+      .complete("a");
+    const r = await codexRunner()([{ thread: t }]);
+    const th = threadOf(r, idOf(1));
+    expect(th.modelCalls).toBe(1);
+    expect(th.tokens[0]).toMatchObject({ input: 100, output: 5 });
+    expect(r.state.copiedRecords).toBeGreaterThan(0);
   });
 });

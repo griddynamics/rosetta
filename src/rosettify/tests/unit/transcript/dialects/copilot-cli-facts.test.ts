@@ -7,6 +7,7 @@ import type { ThreadState } from "../../../../src/commands/transcript/dialects/t
 import { CliLog, cid, oracleShapedCli, tmp, type Tmp } from "../../../fixtures/transcript/copilot.js";
 import { factsOf, flat, opened, run, threadOf } from "./copilot-helpers.js";
 
+
 let t: Tmp;
 afterEach(() => t?.cleanup());
 const make = (): Tmp => (t = tmp());
@@ -237,5 +238,22 @@ describe("robustness", () => {
     expect(r.warnings.filter((w) => w.code === "unknown_type")).toHaveLength(1);
     const clean = await run(oracleShapedCli().write(T.dir));
     expect(clean.warnings.filter((w) => w.code === "unknown_type")).toEqual([]);
+  });
+});
+
+describe("Copilot CLI record_type facet counts the records, not the closings it adds", () => {
+  it("assistant.turn_end counts the turn_end records of the file", async () => {
+    const T = tmp();
+    try {
+      const L = new CliLog(cid(3)).start().tick().system().user("a").turnStart("0").tick().msg("m1", { out: 1 }).tick()
+        .user("b").turnStart("1").tick().msg("m2", { out: 1 }).tick().turnEnd("1").tick().user("c").turnStart("2").tick().msg("m3", { out: 1 }).tick().turnEnd("2");
+      const r = (await transcriptToolDef.run({ subcommand: "extract", agent: "copilot", path: L.write(T.dir), sections: "facets", top_n: 60 } as never)) as unknown as
+        { result: { facets: { record_type: Array<{ value: string; count: number }> } } };
+      const n = (v: string): number => r.result.facets.record_type.find((x) => x.value === v)?.count ?? 0;
+      expect(n("assistant.turn_end")).toBe(2);
+      expect(n("assistant.turn_start")).toBe(3);
+    } finally {
+      T.cleanup();
+    }
   });
 });

@@ -3,6 +3,12 @@ import { describe, it, expect } from "vitest";
 import { countedShellOp, shellArtifacts as withVia, shellSourceOf } from "../../../../src/commands/transcript/heuristics/shell.js";
 import type { Artifact } from "../../../../src/commands/transcript/types.js";
 import { withRoles } from "../../../../src/commands/transcript/heuristics/artifacts.js";
+import { sleepsInLoop, shellVerbOf } from "../../../../src/commands/transcript/dialects/claude-content.js";
+import { Thread, toolUse, usage } from "../../../fixtures/transcript/claude.js";
+import { claudeRunner } from "../dialects/claude-helpers.js";
+
+const runC = claudeRunner();
+const bash = (id: string, command: string) => toolUse(id, "Bash", { command });
 
 const S = "shell-heuristic";
 /** The artifacts without their `via` source (its own tests are below). */
@@ -170,5 +176,28 @@ describe("shellArtifacts", () => {
     it("a counted operand wins over another source for the same path and op", () => {
       expect(by("wc -l a.md; cat a.md")).toEqual([["a.md", "read", "cat", true, "cat|head|tail"]]);
     });
+  });
+});
+
+describe("shell poll loops (0116)", () => {
+  it("a loop whose body runs sleep has the verb sleep; AC3 of 0052 still holds (0116.AC1)", () => {
+    expect(shellVerbOf("cd /w; for i in $(seq 1 55); do [ -f a ] && break; sleep 10; done; ls")).toBe("sleep");
+    expect(shellVerbOf("until test -f x; do sleep 5; done")).toBe("sleep");
+    expect(shellVerbOf("while true; do\n  curl -s h && break\n  sleep 2\ndone")).toBe("sleep");
+    expect(shellVerbOf("for f in *.md; do echo \"sleep 5\"; done")).toBe("for");
+    expect(shellVerbOf("f=/tmp/o; sleep 100; tail $f")).toBeUndefined();
+    expect(sleepsInLoop("make; sleep 1")).toBe(false);
+  });
+  it("a sleep call counts as a poll loop on its own; two in a row are one loop (0116.AC2)", async () => {
+    const main = new Thread().prompt("go").tick(1)
+      .assistant("m1", [bash("b1", "cd /w; for i in 1 2 3; do sleep 10; done; ls")], usage(1, 0, 0, 1)).tick(30).result("b1", "x")
+      .assistant("m2", [toolUse("r1", "Read", { file_path: "/w/a" })], usage(1, 0, 0, 1)).result("r1", "x")
+      .assistant("m3", [bash("b2", "sleep 60; ls")], usage(1, 0, 0, 1)).tick(60).result("b2", "x")
+      .assistant("m4", [bash("b3", "sleep 5")], usage(1, 0, 0, 1)).tick(5).result("b3", "x");
+    const r = await runC({ main });
+    const polls = r.state.diag?.repetition?.polling.items ?? [];
+    expect(polls.map((p) => p.count)).toEqual([2, 1]);
+    expect(r.state.stats!.counts.pollingCalls).toBe(3);
+    expect(r.state.diag?.repetition?.polling.byTool).toEqual({ Bash: 3 });
   });
 });

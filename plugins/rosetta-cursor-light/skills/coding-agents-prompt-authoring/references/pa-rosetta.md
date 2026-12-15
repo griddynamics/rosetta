@@ -51,7 +51,6 @@ Rosetta uses the following folders on target repository:
    - `agents/TEMP/` => `TEMP folder`
    - `agents/TEMP/<FEATURE>/` => `FEATURE TEMP folder`
    - `docs/REQUIREMENTS/` => `REQUIREMENTS`
-   - `docs/PATTERNS/` => `PATTERNS`
    - `docs/raw/` => `RAW DOCS`
    - `refsrc/` => `refsrc`
 

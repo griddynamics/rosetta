@@ -1,10 +1,11 @@
 /** render. FR-TRNS-0031.AC1-AC2, 0032.AC5, 0033.AC1-AC2, 0034.AC1-AC4, 0035.AC1-AC3. */
 import { describe, it, expect } from "vitest";
-import {
-  OmissionTally, descriptorOf, excludedPaths, render, truncateString, type RenderCtx,
-} from "../../../../src/commands/transcript/engine/render.js";
+import { OmissionTally, descriptorOf, excludedPaths, render, truncateString, type RenderCtx, normalizePath } from "../../../../src/commands/transcript/engine/render.js";
 import { emptyTable } from "../../../../src/commands/transcript/dialects/types.js";
 import type { Level } from "../../../../src/commands/transcript/dialects/types.js";
+import { claudeTable } from "../../../../src/commands/transcript/tables/claude.js";
+import { usage } from "../../../fixtures/transcript/claude.js";
+
 
 const word = (i: number): string => `w${String(i).padStart(3, "0")}`;
 const text = (n: number, sep = " "): string => Array.from({ length: n }, (_, i) => word(i)).join(sep);
@@ -228,5 +229,26 @@ describe("render edge cases", () => {
     t.add("b", "p");
     t.add("a", "p");
     expect(t.list()).toEqual([{ type: "a", path: "p", count: 2 }, { type: "b", path: "p", count: 1 }]);
+  });
+});
+
+describe("dig noise and exclude_add path syntax", () => {
+  it("the claude truncated list drops the envelope noise keys and keeps content and usage tokens", () => {
+    const t = claudeTable.exclude.truncated;
+    for (const k of ["sessionId", "version", "userType", "message.stop_sequence", "message.usage.service_tier", "message.content[].caller"]) expect(t).toContain(k);
+    expect(t.length).toBeGreaterThanOrEqual(40);
+    for (const k of ["message.content", "message.usage", "message.model", "toolUseResult", "cwd"]) expect(t).not.toContain(k);
+  });
+  it("normalizePath reads `record.` prefix, a leading dot and an index in the help syntax", () => {
+    expect(normalizePath("record.x")).toBe("x");
+    expect(normalizePath(".a.b[3].c")).toBe("a.b[].c");
+    expect(normalizePath("a.b[].c")).toBe("a.b[].c");
+  });
+  it("exclude_add and exclude_remove accept those spellings", () => {
+    const params = { large_words: 100, large_chars: 1000, truncate_words: 100, exclude_add: ["record.x", "a[0].b"], exclude_remove: ["record.sessionId"] };
+    const set = excludedPaths({ level: "truncated", table: claudeTable, params });
+    expect(set.has("x")).toBe(true);
+    expect(set.has("a[].b")).toBe(true);
+    expect(set.has("sessionId")).toBe(false);
   });
 });

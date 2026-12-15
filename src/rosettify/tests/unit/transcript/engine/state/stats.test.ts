@@ -6,6 +6,13 @@ import { WarningSink } from "../../../../../src/commands/transcript/engine/warni
 import { fakeDialect, fakeTable, type FakeRec } from "../../../../fixtures/transcript/fake-dialect.js";
 import { aliasOf, runState } from "./helpers.js";
 import { expandNotRecorded } from "../../../../fixtures/transcript/warnings.js";
+import { shapeStats } from "../../../../../src/commands/transcript/engine/overview-stats.js";
+import { claudeTable } from "../../../../../src/commands/transcript/tables/claude.js";
+
+const counts = {
+  threads: 1, turns: 1, prompts: 1, injected: 0, modelCalls: 0, toolCalls: 3, emptyInputCalls: 0, failedCalls: 0, failedTurns: 0, fileReads: 4, fileWrites: 1,
+  fileEdits: 0, fileDeletes: 0, distinctFiles: 3, webRequests: 0, mcpCalls: 0, skillsLoaded: 0, hookRuns: 0, subagents: 0, tokens: {},
+};
 
 const calls = (tool: string, n: number, extra: Partial<FakeRec> = {}): FakeRec[] =>
   Array.from({ length: n }, (): FakeRec => ({ type: "call", tool, kind: "other", ...extra }));
@@ -165,5 +172,15 @@ describe("0070 capabilities decide omit versus zero", () => {
   it("the engine itself does not emit not_recorded warnings (the row builder decides which metrics it omits)", async () => {
     const r = await runState([{ id: "main", records: [{ type: "meta" }] }], { dialect: fakeDialect(fakeTable()) });
     expect(r.warnings.some((w) => w.code === "not_recorded")).toBe(false);
+  });
+});
+
+describe("stats: native counts first, all-method totals apart (0074, 0102)", () => {
+  it("the mixed file totals sit under all_methods, after file_scopes", () => {
+    const out = shapeStats({ counts: { ...counts, fileScopes: { native: { reads: 1 } } as never }, facets: {} } as never, claudeTable);
+    expect(out).not.toHaveProperty("file_reads");
+    expect(out.all_methods).toEqual({ file_reads: 4, file_writes: 1, file_edits: 0, file_deletes: 0, distinct_files: 3 });
+    const keys = Object.keys(out);
+    expect(keys.indexOf("file_scopes")).toBeLessThan(keys.indexOf("all_methods"));
   });
 });

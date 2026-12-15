@@ -1,6 +1,15 @@
 /** Help text names only forms that work; field notes define the path classes mixed and opaque. FR-TRNS-0003. */
 import { describe, expect, it } from "vitest";
-import { transcriptHelpContent } from "../../../../src/commands/transcript/help-content.js";
+import { transcriptHelpContent, PATH_CLASSES_TOPIC } from "../../../../src/commands/transcript/help-content.js";
+import { dispatch } from "../../../../src/shared/dispatch.js";
+import { helpToolDef } from "../../../../src/commands/help/index.js";
+import { transcriptToolDef } from "../../../../src/commands/transcript/index.js";
+import { DEFAULT_PATH_CLASSES } from "../../../../src/commands/transcript/tables/path-classes.js";
+import type { ExtractResult } from "../../../../src/commands/transcript/output-types.js";
+import { usage } from "../../../fixtures/transcript/claude.js";
+
+const run = async (input: Record<string, unknown>): Promise<{ ok: boolean; result?: ExtractResult; error?: string }> =>
+  (await transcriptToolDef.run({ subcommand: "extract", ...input } as never)) as never;
 
 describe("transcript help text", () => {
   it("the schemas topic is named by the forms `help transcript --topic schemas` and `transcript --help --topic schemas`", () => {
@@ -47,5 +56,36 @@ describe("transcript help text", () => {
     expect(r).toContain("--regex --role <role> --max-matches 300");
     const n = transcriptHelpContent.field_notes.join("\n");
     for (const k of ["token_split", "phases", "file_line", "regex-heuristic", "context_window_limit"]) expect(n).toContain(k);
+  });
+});
+
+describe("FR-HELP-0002 (amended): help topic schemas", () => {
+  it("the default help has no schemas, is small and names the topic; the topic serves the schemas", async () => {
+    const d = (await helpToolDef.run({ subcommand: "transcript" })).result as Record<string, unknown>;
+    expect(d["schemas"]).toBeUndefined();
+    expect(JSON.stringify(d).length).toBeLessThan(15_000);
+    expect(JSON.stringify(d["topics"])).toContain("--topic schemas");
+    const t = (await helpToolDef.run({ subcommand: "transcript", topic: "schemas" })).result as Record<string, unknown>;
+    expect(t).toMatchObject({ name: "transcript", topic: "schemas" });
+    expect(Object.keys(t["schemas"] as object)).toContain("ExtractResult");
+  });
+  it("an unknown topic is an error naming the valid ones", async () => {
+    const r = await helpToolDef.run({ subcommand: "transcript", topic: "nope" });
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain("valid: schemas");
+  });
+  it("a usage error with help attached stays small", async () => {
+    // a usage error that still attaches help (an invalid level); invalid_probe no longer does (FR-TRNS-0124)
+    const r = (await dispatch(transcriptToolDef, { subcommand: "dig", agent: "claude", path: "/x", area: "main", level: "summary" })) as { ok: boolean; help?: unknown };
+    expect(r.ok).toBe(false);
+    expect(JSON.stringify(r.help).length).toBeLessThan(15_000);
+    expect(JSON.stringify(r.help)).not.toContain("TranscriptExtractInput");
+  });
+  it("the help gives units, the first-call recipe with thread paging and the default path class table", () => {
+    const h = transcriptHelpContent;
+    expect(h.field_notes.join(" ")).toMatch(/context_jumps\.increase are in tokens/);
+    expect(h.field_notes.join(" ")).toMatch(/no_hook_context[^"]*no hook-injected context/);
+    expect(h.first_call.join(" ")).toMatch(/--sections stats,facets,warnings[\s\S]*--area main[\s\S]*diagnostics[\s\S]*--sections threads/);
+    expect(PATH_CLASSES_TOPIC.default_path_classes.items).toEqual(DEFAULT_PATH_CLASSES);
   });
 });

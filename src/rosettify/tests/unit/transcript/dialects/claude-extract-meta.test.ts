@@ -4,6 +4,10 @@ import { transcriptToolDef } from "../../../../src/commands/transcript/index.js"
 import type { ExtractResult } from "../../../../src/commands/transcript/output-types.js";
 import { type ClaudeSession, SESSION_ID, Thread, textBlock, toolUse, usage, writeClaudeSession } from "../../../fixtures/transcript/claude.js";
 import { expandNotRecorded } from "../../../fixtures/transcript/warnings.js";
+import * as path from "node:path";
+import { buildSessions } from "../../../e2e/transcript-sessions.js";
+import { claudeTable } from "../../../../src/commands/transcript/tables/claude.js";
+
 
 const open: ClaudeSession[] = [];
 afterEach(() => open.splice(0).forEach((s) => s.cleanup()));
@@ -40,5 +44,24 @@ describe("subagent meta (FR-TRNS-0022.AC1, FR-TRNS-0023)", () => {
     expect(notRecorded(r, "finished")).toContain("needs include_subagent_meta");
     expect(notRecorded(r, "request_shape")).toContain("needs include_subagent_meta");
     expect(notRecorded(r, "persisted_output")).toContain("needs include_tool_results");
+  });
+});
+
+describe("FR-TRNS-0110 subagent link", () => {
+  it("session.subagent_link is the table's text for each agent, also when the session has no subagent", async () => {
+    const sessions = buildSessions();
+    try {
+      for (const s of sessions) {
+        const env = (await transcriptToolDef.run({ subcommand: "extract", agent: s.agent, path: s.path, sections: ["session"] } as never)) as unknown as { ok: boolean; result: { session: { subagent_link?: string } } };
+        expect(env.ok, s.label).toBe(true);
+        expect(typeof env.result.session.subagent_link, s.label).toBe("string");
+        expect(env.result.session.subagent_link, s.label).not.toBe("");
+      }
+      const claude = sessions.find((x) => x.agent === "claude")!;
+      const env = (await transcriptToolDef.run({ subcommand: "extract", agent: "claude", path: claude.path, sections: ["session"] } as never)) as unknown as { result: { session: { subagent_link?: string } } };
+      expect(env.result.session.subagent_link).toBe(claudeTable.subagentLink);
+    } finally {
+      for (const s of sessions) s.cleanup();
+    }
   });
 });

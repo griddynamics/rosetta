@@ -1,7 +1,9 @@
 /** Claude dialect, record level: what each record becomes. FR-TRNS-0036, 0061, 0066, 0068, 0073, 0080, 0082, 0083. */
 import { describe, expect, it } from "vitest";
 import { Thread, textBlock, thinkingBlock, toolUse, usage } from "../../../fixtures/transcript/claude.js";
-import { factsOfThread } from "./claude-helpers.js";
+import { factsOfThread, claudeRunner } from "./claude-helpers.js";
+
+const runC = claudeRunner();
 
 const all = (t: Thread) => {
   const r = factsOfThread(t);
@@ -275,5 +277,26 @@ describe("attachments and system records", () => {
   it("puts a copy key on subagent records only (0051)", () => {
     expect(all(new Thread(true, "aa11").plain("x")).flat[0]?.copyKey).toBeDefined();
     expect(all(new Thread().prompt("x")).flat[0]?.copyKey).toBeUndefined();
+  });
+});
+
+describe("Claude prompts without origin (0115)", () => {
+  it("a headless slash command (`<command-message>` first, no origin) starts the main thread's turn (0115.AC1)", async () => {
+    const main = new Thread().plain("<command-message>rosetta:flow</command-message>\n<command-name>/rosetta:flow</command-name>\n<command-args>go</command-args>")
+      .tick(1).assistant("m1", [textBlock("ok")], usage(1, 0, 0, 1));
+    const r = await runC({ main });
+    expect(r.state.stats!.counts).toMatchObject({ prompts: 1, turns: 1 });
+  });
+  it("a record with turnOrigin sdk starts a turn even when its text opens with a tag (0115.AC2)", async () => {
+    const main = new Thread().plain("<task>do it</task>", { turnOrigin: "sdk" }).tick(1).assistant("m1", [textBlock("ok")], usage(1, 0, 0, 1));
+    const r = await runC({ main });
+    expect(r.state.stats!.counts).toMatchObject({ prompts: 1, turns: 1 });
+    expect(r.state.threads[0]?.turns[0]).toMatchObject({ origin: "sdk" });
+  });
+  it("a local command (`<command-name>` first) stays an injected input (0115.AC3)", async () => {
+    const main = new Thread().prompt("go").tick(1).plain("<command-name>/model</command-name>\n<command-args>x</command-args>").tick(1)
+      .assistant("m1", [textBlock("ok")], usage(1, 0, 0, 1));
+    const r = await runC({ main });
+    expect(r.state.stats!.counts).toMatchObject({ prompts: 1, turns: 1 });
   });
 });

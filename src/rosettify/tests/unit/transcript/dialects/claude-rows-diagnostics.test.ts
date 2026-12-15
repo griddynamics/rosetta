@@ -1,29 +1,19 @@
-/**
- * Iteration 8 (group D): user records per thread (FR-TRNS-0111), empty-input calls (FR-TRNS-0112), the max-turn ref of assistant
- * texts (FR-TRNS-0059), session cache-read share (FR-TRNS-0089), polling totals (FR-TRNS-0078 d) and the assignment-only shell verb
- * (FR-TRNS-0052), spawn rows linked through the subagent sidecar (FR-TRNS-0085), the codex item layer of output characters and the
- * VS Code session header (FR-TRNS-0113). Synthetic data.
- */
-import * as fs from "node:fs";
-import * as os from "node:os";
+/** Claude thread rows, empty-input calls and sidecar spawn links (FR-TRNS-0111, 0112). Content is invented test data. */
 import * as path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { transcriptToolDef } from "../../../../src/commands/transcript/index.js";
 import type { ExtractResult } from "../../../../src/commands/transcript/output-types.js";
 import { Thread, textBlock, toolUse, usage, writeClaudeSession } from "../../../fixtures/transcript/claude.js";
-import { CodexThread, idOf, writeCodexStore } from "../../../fixtures/transcript/codex.js";
-import { cid, vsLog, vsPaths, vsRequest, writeVsJsonl } from "../../../fixtures/transcript/copilot.js";
 
 const cleanups: Array<() => void> = [];
-afterEach(() => { while (cleanups.length > 0) cleanups.pop()!(); });
-
 async function extract(input: Record<string, unknown>): Promise<ExtractResult> {
   const env = (await transcriptToolDef.run({ subcommand: "extract", ...input } as never)) as unknown as { ok: boolean; result: ExtractResult; error?: string };
   if (!env.ok) throw new Error(env.error);
   return env.result;
 }
+afterEach(() => { while (cleanups.length > 0) cleanups.pop()!(); });
 
-describe("Claude rows and diagnostics (iteration 8, group D)", () => {
+describe("Claude rows and diagnostics (user records, empty-input calls, sidecar spawn link)", () => {
   function session(o: { meta?: boolean } = {}) {
     const main = new Thread().prompt("one").tick(1)
       .assistant("m1", [textBlock("a")], usage(10, 90, 0, 1)).tick(1)
@@ -80,42 +70,5 @@ describe("Claude rows and diagnostics (iteration 8, group D)", () => {
     const off = await extract({ agent: "claude", path: s.main, sections: "diagnostics" });
     expect(off.diagnostics!.spawn_rows![0]!.child).toBeNull();
     expect(off.warnings.find((w) => w.code === "unlinked_thread" && w.message.includes("--include-subagent-meta"))).toMatchObject({ count: 1, first_ref: row.ref });
-  });
-});
-
-describe("codex item layer of output characters (FR-TRNS-0113)", () => {
-  it("counts item output apart from the call layer: stats and thread rows keep the call layer only", async () => {
-    const A = idOf(81);
-    const t = new CodexThread(A).meta().started("a").context("a").user("a", "go")
-      .call("a", "c1", "exec_command", { cmd: "cat /w/skills/x/SKILL.md /w/src/a.ts" }).tick(1)
-      .item("a", { type: "CommandExecution", id: "c1", command: "cat /w/skills/x/SKILL.md /w/src/a.ts", aggregated_output: "abcdef", exit_code: 0, status: "completed", parsed_cmd: [{ type: "read", path: "/w/skills/x/SKILL.md" }] })
-      .output("a", "c1", "abcd").tick(1)
-      .item("a", { type: "McpToolCall", id: "m1", server: "srv", tool: "js", status: "completed", result: { content: [{ type: "text", text: "12345" }, { type: "image", data: "QUJD" }] } })
-      .item("a", { type: "FileChange", id: "f1", status: "completed", changes: { "/w/b.ts": { type: "add" } }, stdout: "ok", stderr: "!" })
-      .complete("a");
-    const store = writeCodexStore([{ thread: t }]);
-    cleanups.push(store.cleanup);
-    const r = await extract({ agent: "codex", path: store.paths[0], sections: "stats,diagnostics" });
-    expect(r.stats!.tool_output_chars).toBe(4);
-    const il = r.diagnostics!.output_item_layer!;
-    expect(il).toMatchObject({ chars: 14, opaque: 4, results: 3 });
-    expect(il.by_tool["CommandExecution"]).toEqual({ mixed: 6 });
-    expect(il.by_tool["FileChange"]).toEqual({ project: 3 });
-    expect(Object.values(il.by_class).reduce((a, n) => a + n, 0)).toBe(14);
-  });
-});
-
-describe("VS Code session header (FR-TRNS-0113)", () => {
-  it("session.header gives version, initialLocation, creationDate, the log by kind with path heads, and canceled requests", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "vs-header-"));
-    cleanups.push(() => fs.rmSync(root, { recursive: true, force: true }));
-    const sid = cid(81);
-    const log = [...vsLog(sid, [vsRequest({ id: "a", ts: 1 })]), { kind: 1, k: ["customTitle"], v: "t" }, { kind: 2, k: ["requests"], v: [vsRequest({ id: "b", ts: 5, canceled: true })] }];
-    const file = writeVsJsonl(vsPaths(root), sid, log);
-    const r = await extract({ agent: "copilot", path: file, sections: "session" });
-    expect(r.session!.header).toEqual({
-      version: 3, initial_location: "panel", creation_date: "2026-01-01T00:00:00.000Z", log_lines: 3, log_kinds: { "0": 1, "1": 1, "2": 1 },
-      log: [{ line: 1, kind: 0 }, { line: 2, kind: 1, path: ["customTitle"] }, { line: 3, kind: 2, path: ["requests"] }], canceled_requests: 1,
-    });
   });
 });

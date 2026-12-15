@@ -5,6 +5,23 @@ import type { ExtractResult } from "../../../../../src/commands/transcript/outpu
 import { SESSION_ID, Thread, textBlock, toolUse, usage, writeClaudeSession, type ClaudeSession } from "../../../../fixtures/transcript/claude.js";
 import { CodexThread, idOf, writeCodexStore, type CodexStore } from "../../../../fixtures/transcript/codex.js";
 import { expandNotRecorded } from "../../../../fixtures/transcript/warnings.js";
+import type { FakeRec } from "../../../../fixtures/transcript/fake-dialect.js";
+import { session } from "../dig-lookup/helpers.js";
+import { overviewOf, prompt as fprompt } from "./helpers.js";
+
+const run = async (input: Record<string, unknown>): Promise<{ ok: boolean; result?: ExtractResult; error?: string }> =>
+  (await transcriptToolDef.run({ subcommand: "extract", ...input } as never)) as never;
+function twoThreads() {
+  const main = new Thread().prompt("go").tick(1)
+    .assistant("m1", [toolUse("tm", "Agent", { subagent_type: "reviewer", prompt: "p" })], usage(10, 100, 5, 20)).tick(1)
+    .result("tm", "started", { toolUseResult: { agentId: "aa11" } }).tick(1)
+    .assistant("m2", [toolUse("b1", "Bash", { command: "false" }), toolUse("b2", "Bash", { command: "false" })], usage(5, 50, 0, 10)).tick(1)
+    .results([{ id: "b1", content: "Exit code 1", error: true }, { id: "b2", content: "Exit code 1", error: true }]).tick(1)
+    .assistant("m3", [toolUse("b3", "Bash", { command: "false" })], usage(5, 50, 0, 10)).tick(1)
+    .result("b3", "Exit code 1", {}, true);
+  const kid = new Thread(true, "aa11").plain("task").tick(1).assistant("k1", [textBlock("x")], usage(1, 10, 0, 1)).tick(1);
+  return session({ main, subs: [{ agentId: "aa11", thread: kid }] });
+}
 
 const cleanups: Array<() => void> = [];
 afterEach(() => { while (cleanups.length > 0) cleanups.pop()!(); });
@@ -123,5 +140,49 @@ describe("0072 and 0064 on the command", () => {
     const r = (await extract({ agent: "claude", path: s.main })).result!;
     expect(r.cut).toEqual([]);
     expect(r.overflowed).toBe(false);
+  });
+});
+
+describe("FR-TRNS-0060 session files", () => {
+  it("lists the first top_n files and gives an omitted count and totals when there are more", async () => {
+    const threads = [
+      { id: "main", records: [fprompt(), { type: "call", id: "sp", tool: "Agent", spawnArgs: {} } as FakeRec, { type: "result", id: "sp", spawn: "kid" } as FakeRec] },
+      { id: "kid", parent: "main", records: [fprompt("q")] },
+    ];
+    const whole = (await overviewOf(threads)).ov.session;
+    expect(whole.files).toHaveLength(2);
+    expect(whole).not.toHaveProperty("files_omitted");
+    const cut = (await overviewOf(threads, { params: { top_n: 1 } })).ov.session;
+    expect(cut.files).toHaveLength(1);
+    expect(cut.files_omitted).toBe(1);
+    expect(cut.files_total).toEqual({ count: 2, bytes: whole.files.reduce((n, f) => n + f.bytes, 0), lines: whole.files.reduce((n, f) => n + f.lines, 0) });
+  });
+});
+
+describe("FR-TRNS-0072 (amended): thread paging", () => {
+  it("an area that names threads limits the thread rows to those threads; no area lists all", async () => {
+    const s = twoThreads();
+    const all = (await run({ agent: "claude", path: s.main, sections: "threads" })).result!;
+    expect(all.threads).toHaveLength(2);
+    const kid = all.threads!.find((t) => t.id === "aa11")!.alias;
+    const paged = (await run({ agent: "claude", path: s.main, sections: "threads", area: `main,${kid}` })).result!;
+    expect(paged.threads!.map((t) => t.alias)).toEqual(["main", kid]);
+    const one = (await run({ agent: "claude", path: s.main, sections: "threads", area: kid })).result!;
+    expect(one.threads!.map((t) => t.alias)).toEqual([kid]);
+  });
+  it("thread rows omit absent fields (no nulls) and carry the hook_context boolean", async () => {
+    const s = twoThreads();
+    const rows = (await run({ agent: "claude", path: s.main, sections: "threads" })).result!.threads!;
+    expect(JSON.stringify(rows)).not.toContain("null");
+    expect(rows[0]).not.toHaveProperty("spawn_ref");
+    expect(rows.every((t) => typeof t.hook_context === "boolean")).toBe(true);
+  });
+  it("sections stats,facets,warnings is accepted and returns those sections only", async () => {
+    const s = twoThreads();
+    const r = await run({ agent: "claude", path: s.main, sections: "stats,facets,warnings" });
+    expect(r.ok).toBe(true);
+    expect(Object.keys(r.result!).sort()).toEqual(["facets", "stats", "warnings"]);
+    const w = await run({ agent: "claude", path: s.main, sections: "warnings" });
+    expect(Object.keys(w.result!)).toEqual(["warnings"]);
   });
 });

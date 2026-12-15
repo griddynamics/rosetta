@@ -1,9 +1,9 @@
 /** Codex store discovery, positions, thread tree and copy handling. FR-TRNS-0015, 0016, 0017, 0042, 0050, 0051. */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach } from "vitest";
 import { codexDialect } from "../../../../src/commands/transcript/dialects/codex.js";
-import { storeRootOf } from "../../../../src/commands/transcript/dialects/codex-store.js";
+import { storeRootOf, FALLBACK_DEPTH } from "../../../../src/commands/transcript/dialects/codex-store.js";
 import { TranscriptError } from "../../../../src/commands/transcript/errors.js";
 import { runEngine } from "../../../../src/commands/transcript/engine/run.js";
 import { WarningSink } from "../../../../src/commands/transcript/engine/warnings.js";
@@ -11,6 +11,10 @@ import { CodexThread, idOf, writeCodexStore } from "../../../fixtures/transcript
 import { resolveParams } from "../../../../src/commands/transcript/params.js";
 import { openSession } from "../../../../src/commands/transcript/session/files.js";
 import { codexRunner, openCodex, threadOf } from "./codex-helpers.js";
+import { usage } from "../../../fixtures/transcript/claude.js";
+
+const cleanups: Array<() => void> = [];
+afterEach(() => { while (cleanups.length > 0) cleanups.pop()!(); });
 
 const run = codexRunner();
 const T1 = "turn-1";
@@ -232,5 +236,41 @@ describe("thread tree and copied history (FR-TRNS-0050, 0051)", () => {
     expect(t.modelCalls).toBe(1);
     expect(t.tokens[0]).toMatchObject({ input: 40, output: 4 });
     expect(r.warnings.some((w) => w.code === "copied_history")).toBe(true);
+  });
+});
+
+describe("codex store scan (FR-TRNS-0015)", () => {
+  const simple = (t: CodexThread): CodexThread =>
+    t.started("t1").context("t1").user("t1", "go").reason("t1").say("t1", "ok").tur("t1", `r-${t.id}`, t.usage(100, 20, 10)).complete("t1");
+  const files = async (p: string, over: Record<string, unknown> = {}): Promise<string[]> => {
+    const o = await openSession(resolveParams({ subcommand: "extract", agent: "codex", path: p, ...over } as never, "extract"));
+    if (o instanceof TranscriptError) throw new Error(o.detail);
+    return o.discovered.files.map((f) => f.path);
+  };
+
+  it("a relative path and a relative codex_root list each rollout once, as the absolute ones do", async () => {
+    const main = simple(new CodexThread(idOf(1)).meta());
+    const child = simple(new CodexThread(idOf(2), { parent: idOf(1), sessionId: idOf(1) }).meta());
+    const store = writeCodexStore([{ thread: main }, { thread: child }]);
+    cleanups.push(store.cleanup);
+    const abs = await files(store.paths[0] as string);
+    const rel = await files(path.relative(process.cwd(), store.paths[0] as string));
+    const relRoot = await files(path.relative(process.cwd(), store.paths[0] as string), { codex_root: path.relative(process.cwd(), store.root) });
+    expect(abs).toHaveLength(2);
+    expect(new Set(rel).size).toBe(2);
+    expect(rel.sort()).toEqual(abs.sort());
+    expect(relRoot.sort()).toEqual(abs.sort());
+  });
+
+  it("outside a .codex store the walk stays near the rollout's folder; codex_root widens it", async () => {
+    const main = simple(new CodexThread(idOf(1)).meta());
+    const store = writeCodexStore([{ thread: main }], { eval: true });
+    cleanups.push(store.cleanup);
+    const deep = path.join(store.root, ...Array.from({ length: FALLBACK_DEPTH + 1 }, (_, i) => `d${i}`));
+    fs.mkdirSync(deep, { recursive: true });
+    const cont = new CodexThread(idOf(1), { firstOrdinal: 50, historyEnd: 50, startSec: 5000 }).meta().started("t2").context("t2").user("t2", "again").tur("t2", "r2", main.usage(5)).complete("t2");
+    fs.writeFileSync(path.join(deep, `rollout-2026-09-04T00-00-00-${idOf(1)}_${idOf(9)}.jsonl`), cont.text());
+    expect(await files(store.paths[0] as string)).toHaveLength(1);
+    expect(await files(store.paths[0] as string, { codex_root: store.root })).toHaveLength(2);
   });
 });

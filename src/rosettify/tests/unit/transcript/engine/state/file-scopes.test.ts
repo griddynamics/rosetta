@@ -11,7 +11,7 @@ import { resolveParams } from "../../../../../src/commands/transcript/params.js"
 import { shellArtifacts } from "../../../../../src/commands/transcript/heuristics/shell.js";
 import type { Artifact } from "../../../../../src/commands/transcript/types.js";
 import type { EntryFacts } from "../../../../../src/commands/transcript/dialects/types.js";
-import { VIA, art, diagTable, prompt, runDiag } from "../diag-b/helpers.js";
+import { VIA, art, diagTable, prompt, runDiag } from "../diag-behavior/helpers.js";
 
 const A = (op: Artifact["op"], value: string, method: Artifact["method"] = "native", n?: number): Artifact =>
   ({ kind: "file", value, op, method, ...(n !== undefined ? { n } : {}), ...(method === "shell-heuristic" && op && VIA[op] ? { via: VIA[op] } : {}) });

@@ -57,10 +57,11 @@ describe("extract on large sessions, NFR-TRNS-0002", () => {
         `heap delta 18 MB ${mb(deltaSmall)} MB, 184 MB ${mb(deltaLarge)} MB (bound ${HEAP_BOUND_MB} MB) | ` +
         `result bytes ${String(rs["resultBytes"])} / ${String(rl["resultBytes"])} | ms ${String(rs["ms"])} / ${String(rl["ms"])}`,
     );
-    expect(rs["ok"]).toBe(true);
-    expect(rl["ok"]).toBe(true);
-    expect(ratio).toBeLessThanOrEqual(RSS_RATIO_MAX);
-    expect(deltaLarge).toBeLessThanOrEqual(HEAP_BOUND_MB * MB);
+    // soft: every assertion is evaluated and reported on each run, also when an earlier one fails
+    expect.soft(rs["ok"]).toBe(true);
+    expect.soft(rl["ok"]).toBe(true);
+    expect.soft(ratio, "maxRSS ratio").toBeLessThanOrEqual(RSS_RATIO_MAX);
+    expect.soft(deltaLarge, "heap delta of the 184 MB run").toBeLessThanOrEqual(HEAP_BOUND_MB * MB);
   });
 
   it("NFR-TRNS-0002.AC1: sampled live heap stays bounded, not proportional to the input bytes", () => {
@@ -75,8 +76,8 @@ describe("extract on large sessions, NFR-TRNS-0002", () => {
       `extract peak live heap over idle: 18 MB ${mb(dSmall)} MB (${String(rs["samples"])} samples), 184 MB ${mb(dLarge)} MB (${String(rl["samples"])} samples) | ` +
         `absolute max ${PEAK_LIVE_ABS_MB} MB, growth max 2 * small + ${PEAK_LIVE_GROWTH_MB} = ${mb(growthMax)} MB`,
     );
-    expect(rl["samples"] as number).toBeGreaterThan(20);
-    expect(dLarge).toBeLessThanOrEqual(PEAK_LIVE_ABS_MB * MB);
-    expect(dLarge).toBeLessThanOrEqual(growthMax);
+    expect.soft(rl["samples"] as number).toBeGreaterThan(20);
+    expect.soft(dLarge, "peak live heap, absolute").toBeLessThanOrEqual(PEAK_LIVE_ABS_MB * MB);
+    expect.soft(dLarge, "peak live heap, growth").toBeLessThanOrEqual(growthMax);
   });
 });

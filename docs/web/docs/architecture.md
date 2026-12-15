@@ -230,7 +230,6 @@ Rosetta initializes and maintains a standard file structure in **target reposito
 - `DEPENDENCIES.md` — dependencies of all modules
 - `CODEMAP.md` — code map of the workspace
 - `REQUIREMENTS/*` — original requirements with `INDEX.md` and `CHANGES.md`
-- `PATTERNS/*` — coding and architectural patterns with `INDEX.md`
 
 **Agent state (`agents/`):**
 - `IMPLEMENTATION.md` — current implementation state (the only changelog)

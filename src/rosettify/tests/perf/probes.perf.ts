@@ -96,7 +96,7 @@ describe("lookup with 200 probes on large sessions, NFR-TRNS-0002", () => {
       expect(all["pages"] as number).toBeGreaterThan(1);
       expect(all["maxPage"] as number).toBeLessThanOrEqual(28_000);
     }
-    expect(ratio).toBeLessThanOrEqual(RSS_RATIO_MAX);
-    expect(dLarge).toBeLessThanOrEqual(HEAP_BOUND_MB * MB);
+    expect.soft(ratio).toBeLessThanOrEqual(RSS_RATIO_MAX);
+    expect.soft(dLarge).toBeLessThanOrEqual(HEAP_BOUND_MB * MB);
   });
 });

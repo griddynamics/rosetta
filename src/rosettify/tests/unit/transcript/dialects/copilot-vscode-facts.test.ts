@@ -3,6 +3,19 @@ import { afterEach, describe, expect, it } from "vitest";
 import { copilotVscodeTable } from "../../../../src/commands/transcript/tables/copilot.js";
 import { cid, tmp, vsLog, vsMd, vsPaths, vsRequest, vsThinking, vsTool, writeVsJsonl, type Tmp, type VsReq } from "../../../fixtures/transcript/copilot.js";
 import { factsOf, flat, opened, run, threadOf } from "./copilot-helpers.js";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { transcriptToolDef } from "../../../../src/commands/transcript/index.js";
+import type { ExtractResult } from "../../../../src/commands/transcript/output-types.js";
+
+const cleanups: Array<() => void> = [];
+afterEach(() => { while (cleanups.length > 0) cleanups.pop()!(); });
+async function extract(input: Record<string, unknown>): Promise<ExtractResult> {
+  const env = (await transcriptToolDef.run({ subcommand: "extract", ...input } as never)) as unknown as { ok: boolean; result: ExtractResult; error?: string };
+  if (!env.ok) throw new Error(env.error);
+  return env.result;
+}
 
 let t: Tmp;
 afterEach(() => t?.cleanup());
@@ -227,5 +240,20 @@ describe("table (0023, 0070, 0076, 0089) and unknown types", () => {
     make();
     const r = await run(write([]));
     expect(r.state.threads).toHaveLength(0);
+  });
+});
+
+describe("VS Code session header (FR-TRNS-0113)", () => {
+  it("session.header gives version, initialLocation, creationDate, the log by kind with path heads, and canceled requests", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "vs-header-"));
+    cleanups.push(() => fs.rmSync(root, { recursive: true, force: true }));
+    const sid = cid(81);
+    const log = [...vsLog(sid, [vsRequest({ id: "a", ts: 1 })]), { kind: 1, k: ["customTitle"], v: "t" }, { kind: 2, k: ["requests"], v: [vsRequest({ id: "b", ts: 5, canceled: true })] }];
+    const file = writeVsJsonl(vsPaths(root), sid, log);
+    const r = await extract({ agent: "copilot", path: file, sections: "session" });
+    expect(r.session!.header).toEqual({
+      version: 3, initial_location: "panel", creation_date: "2026-01-01T00:00:00.000Z", log_lines: 3, log_kinds: { "0": 1, "1": 1, "2": 1 },
+      log: [{ line: 1, kind: 0 }, { line: 2, kind: 1, path: ["customTitle"] }, { line: 3, kind: 2, path: ["requests"] }], canceled_requests: 1,
+    });
   });
 });

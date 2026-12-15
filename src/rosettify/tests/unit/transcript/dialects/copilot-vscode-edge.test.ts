@@ -1,5 +1,5 @@
 /** VS Code facts on partial and odd requests and parts. FR-TRNS-0036, 0042, 0050, 0052, 0066, 0068, 0069, 0073, 0075, 0079, 0082-0084. */
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, afterEach } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -7,6 +7,14 @@ import { replay } from "../../../../src/commands/transcript/dialects/copilot-vsc
 import { WarningSink } from "../../../../src/commands/transcript/engine/warnings.js";
 import { reqInfo, vsFacts, type VsEntry } from "../../../../src/commands/transcript/dialects/copilot-vscode-facts.js";
 import type { EntryFacts, ThreadState } from "../../../../src/commands/transcript/dialects/types.js";
+
+const tmp = (): string => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "rosettify-review-"));
+  cleanups.push(() => fs.rmSync(d, { recursive: true, force: true }));
+  return d;
+};
+const cleanups: Array<() => void> = [];
+afterEach(() => { while (cleanups.length > 0) cleanups.pop()!(); });
 
 type R = Record<string, unknown>;
 const st = (): ThreadState => ({ nativeId: "t", flags: {}, priv: undefined });
@@ -252,5 +260,26 @@ describe("replay of odd mutation logs and snapshots", () => {
     expect((await run(log([[1]], "json"))).r.state).toBeUndefined();
     const withReq = await run(log([{ requests: [{}, {}] }], "json"));
     expect(withReq.r.origins).toHaveLength(2);
+  });
+});
+
+describe("VS Code replay path keys (prototype pollution)", () => {
+  it("skips a mutation whose path names __proto__, constructor or prototype, and counts it as an anomaly", async () => {
+    const f = path.join(tmp(), "s.jsonl");
+    const lines = [
+      { kind: 0, v: { sessionId: "x", version: 3, requests: [] } },
+      { kind: 1, k: ["__proto__", "polluted"], v: "yes" },
+      { kind: 1, k: ["constructor", "prototype", "polluted2"], v: "yes" },
+      { kind: 2, k: ["__proto__", "list"], v: [1] },
+      { kind: 1, k: ["prototype"], v: 1 },
+    ];
+    fs.writeFileSync(f, lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
+    const w = new WarningSink();
+    const r = await replay(f, w);
+    expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+    expect(({} as Record<string, unknown>)["polluted2"]).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(r.state, "prototype")).toBe(false);
+    const a = w.list().find((x) => x.code === "anomaly");
+    expect(a?.count).toBe(4);
   });
 });

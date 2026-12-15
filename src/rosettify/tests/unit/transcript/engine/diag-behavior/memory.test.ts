@@ -9,7 +9,7 @@ import { runEngine } from "../../../../../src/commands/transcript/engine/run.js"
 import { WarningSink } from "../../../../../src/commands/transcript/engine/warnings.js";
 import { FAKE_PARAMS, fakeDialect } from "../../../../fixtures/transcript/fake-dialect.js";
 import type { SessionFiles } from "../../../../../src/commands/transcript/types.js";
-import { diagTable } from "../diag-a/helpers.js";
+import { diagTable } from "../diag-usage/helpers.js";
 
 v8.setFlagsFromString("--expose-gc");
 const gc = vm.runInNewContext("gc") as () => void;
