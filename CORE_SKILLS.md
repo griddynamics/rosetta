@@ -16,12 +16,12 @@ A **skill** is a piece of know-how for one kind of work. You call it yourself, i
 
 - **`discovery`**: Finds out what already exists before anything changes, including whether it was tried before, and says what is still unknown. [README](instructions/r3/core/skills/discovery/README.md)
 - **`design`**: Picks an approach and defends it. It lists the premises, the alternatives it rejected and why, and the decisions left to you. [README](instructions/r3/core/skills/design/README.md)
-- **`reasoning`**: Works through a hard choice and ends with an answer, a confidence number and the options it rejected. [README](instructions/r3/core/skills/reasoning/README.md)
+- **`reasoning`**: Works through a hard choice and ends with an answer, a confidence number and the main caveats, after following the competing answers to their end. [README](instructions/r3/core/skills/reasoning/README.md)
 - **`questioning`**: Asks a few high-impact questions before work starts, each with why it matters and a recommended answer. [README](instructions/r3/core/skills/questioning/README.md)
 
 ## Specify and plan
 
-- **`tech-specs`**: Writes a short, testable spec of the target state with a TLDR, contracts and test cases. It says what to build, not how. [README](instructions/r3/core/skills/tech-specs/README.md)
+- **`tech-specs`**: Writes a short, testable spec of the target state with a TLDR and contracts. It says what to build, not how. [README](instructions/r3/core/skills/tech-specs/README.md)
 - **`planning`**: Writes plan files a coding agent can run, each with what to do, when it is done and a checklist. [README](instructions/r3/core/skills/planning/README.md)
 
 ## Control and delegate
@@ -31,7 +31,7 @@ A **skill** is a piece of know-how for one kind of work. You call it yourself, i
 
 ## Build and verify
 
-- **`coding`**: Makes the change you asked for and nothing else, adds a test, and says plainly what it could not verify. [README](instructions/r3/core/skills/coding/README.md)
+- **`coding`**: Makes the change you asked for and nothing else, and does not call it done until the tests pass. [README](instructions/r3/core/skills/coding/README.md)
 - **`debugging`**: Finds the root cause with evidence before it changes code, then fixes it and lists ways to prevent it. [README](instructions/r3/core/skills/debugging/README.md)
 - **`testing`**: Writes isolated tests that mock only external calls, with a time limit on each test. [README](instructions/r3/core/skills/testing/README.md)
 
