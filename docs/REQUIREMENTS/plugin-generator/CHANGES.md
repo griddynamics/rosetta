@@ -8,6 +8,7 @@
 - Changed statements or criteria to admit `opencode`; `Approved` -> `Draft`, pending approval (`approved_by` cleared), `changed` -> `2026-12-15`: `DATA-CFG-0003` (eighth IDE target), `DATA-CFG-0006` (an `opencode` profile block is invalid), `FR-COPY-0080` (`opencode` skills root `.opencode/skills/`), `FR-COPY-0082` (OpenCode reuses the rewrite), `FR-ARCH-0058` (the `opencode` pipeline composes `pluginReplaceLiterals`).
 - Notes only, status unchanged: `DATA-CFG-0005` (sixth template folder `template-opencode`), `DATA-CFG-0007` (catalog example), `FR-HOOK-0020` (the bundle-directory pre-flight now skips a family whose templates invoke no declared module; before this, `--deterministic-hooks true` failed on the missing `opencode` bundle directory).
 - Live check, OpenCode 2.5.1, mock model server, generated `rosetta-opencode`: project and global install each loaded 10/10 agents and the skills checked; every agent-loop request carried each bootstrap text once; title requests carried none; a subagent child request carried the bootstrap and the agent body; `Rosetta Plugin Path` named the install folder. With both installs present, the bootstrap appeared once and the path named the global folder. Not checked: `/clear`, compaction, Windows, other OpenCode versions.
+- ASSUMPTIONS OC-2 records why no `provider/model` map: with an unconfigured provider the subagent call reports success and sends no request (checked on 2.5.1).
 - TRACE.md unchanged: its goals cover the profile and plugin-set changes, not new IDE targets.
 
 ---
