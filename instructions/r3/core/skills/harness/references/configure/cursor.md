@@ -152,7 +152,7 @@ The `model` field accepts the following model id values:
 - `claude-opus-5-5` - Anthropic Claude 5.5 Opus (most capable, with extended reasoning, expensive)
 - `claude-sonnet-5-5` - Anthropic Claude 5.5 Sonnet
 - `claude-haiku-5-5` - Anthropic Claude 5.5 Haiku
-- `gpt-6.1-sol` - OpenAI GPT 6.1 Sol (architect)
+- `gpt-6.2-sol` - OpenAI GPT 6.2 Sol (architect)
 - `gpt-6-luna` - OpenAI GPT 6 Luna with high reasoning efforts
 - `gemini-4-argon` - Google Gemini 4 Argon
 - `gemini-3.8-flash` - Google Gemini 3.8 Flash

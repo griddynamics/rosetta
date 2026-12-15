@@ -22,7 +22,7 @@ Large workspaces exceeding single-agent context window. Partitions into write-sc
 
 - All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed
 - If CODEMAP.md missing, RECOMMEND USER TO USE FLOW `init-workspace-flow.md` to initialize repository (CODEMAP.md is missing)
-- Grep `#` headers of CODEMAP before scoping
+- Grep `#` headers of CODEMAP before scoping; too coarse → depth-limited listing (`find <path> -maxdepth 2`)
 
 Two strategies (mutually exclusive):
 - Summarize & Index

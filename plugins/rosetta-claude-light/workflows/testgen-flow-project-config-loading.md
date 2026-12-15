@@ -114,6 +114,7 @@ you can provide them here as well.
 **Current Phase**: [0-6 or COMPLETE; if a phase halts, append " (BLOCKED: <reason>)", e.g. "0 (BLOCKED: incomplete config answer)"]
 **Ticket**: [Issue Tracker key, e.g. PROJ-123]
 **Providers**: [resolved Issue Tracker / Wiki / TMS, or N/A per role]
+**Intent**: [goal, scope, constraints, acceptance; 1-3 lines]
 
 ## Phase Completion Status
 

@@ -21,7 +21,7 @@ Validation: Requirements are atomic and testable, traceability is explicit, and 
 
 <prerequisites>
 
-- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - Discovery phase complete with context and affected requirement areas identified
 - Scope, constraints, and existing requirements provided by orchestrator
 
@@ -56,6 +56,6 @@ Validation: Requirements are atomic and testable, traceability is explicit, and 
 
 </requirements-engineer>
 """
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"

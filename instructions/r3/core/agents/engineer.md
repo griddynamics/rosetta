@@ -2,7 +2,7 @@
 name: engineer
 description: "Implement and test to high quality under the orchestrator-assigned identity. Full subagent."
 mode: subagent
-model: claude-sonnet-5-5-medium, gpt-6-luna-high, gemini-3.8-flash-low, grok-4.7-medium
+model: claude-sonnet-5-5-medium, gpt-6.1-terra-medium, gpt-6-luna-high, gemini-3.8-flash-low, grok-4.7-medium
 effort: medium
 color: blue
 readonly: false
@@ -29,7 +29,7 @@ Validation: Deliverables compile, pass tests, and align with orchestrator-provid
 
 <prerequisites>
 
-- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - Task context, scope, and role specialization provided by orchestrator
 - Relevant project context and tech specs available
 

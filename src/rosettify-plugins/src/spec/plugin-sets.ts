@@ -41,7 +41,7 @@ export interface PluginSetDecl {
   releases: string[];
   /** Other sets a user must also install. Declarative metadata; surfaced in the manifest text. */
   requires: string[];
-  /** Whether this set registers the session-start bootstrap payload. */
+  /** Whether this set registers the session-start and subagent-start bootstrap payloads. */
   bootstrap: boolean;
   /** Hook modules this set ships. Empty + bootstrap:false ⇒ no hooks/ folder and no hooks.json. */
   hooks: string[];

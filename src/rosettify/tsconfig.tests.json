@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "."
+  },
+  "include": [
+    "src/**/*.ts",
+    "tests/fixtures/transcript/**/*.ts",
+    "tests/perf/**/*.ts",
+    "tests/unit/transcript/**/*.ts",
+    "tests/e2e/transcript/**/*.ts",
+    "vitest.perf.config.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

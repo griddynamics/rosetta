@@ -47,7 +47,8 @@ IF gitnexus is already **REQUESTED** in current context:
 <core_concepts>
 
 - The codemap is a structural orientation tool — folder/module layout, entry points, recursive file counts, and short per-directory descriptions. It feeds structural awareness into planning and discovery; it does not capture symbol-level or call-graph detail.
-- The output is written to `CODEMAP.md` at the workspace root: markdown headers = workspace-relative path + recursive children count + short (<10 words) description, listing only immediate children file names per directory, 3-4 levels deep.
+- The raw output is written to `agents/TEMP/codemap-raw.md`: markdown headers = workspace-relative path + recursive children count + short (<10 words) description, listing only immediate children file names per directory, 3-4 levels deep.
+- Compress raw into `docs/CODEMAP.md`, ≤200 lines (hard limit): count lines; above → compress further, recount.
 - Noise, caches, build artifacts, binaries, and `.gitignore`-excluded files are excluded (the scripts use `git ls-files`).
 
 </core_concepts>
@@ -60,8 +61,8 @@ IF gitnexus is already **REQUESTED** in current context:
 2. Execute the script:
    - Unix/macOS: `codemap.sh [WORKSPACE_ROOT] [MAX_DEPTH]`
    - Windows: `codemap.ps1 -WorkspaceRoot <path> -MaxDepth <n>`
-   - Defaults: current directory, depth 4. Writes `CODEMAP.md` to workspace root.
-3. Read the generated `CODEMAP.md` and incorporate it into the current task's discovery notes or working context.
+   - Defaults: current directory, depth 4. Writes `agents/TEMP/codemap-raw.md`.
+3. Read the generated raw, compress it into `docs/CODEMAP.md`, and incorporate it into the current task's discovery notes or working context.
 
 </how_to_generate>
 

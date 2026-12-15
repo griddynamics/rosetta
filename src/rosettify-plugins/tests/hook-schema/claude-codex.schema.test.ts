@@ -27,6 +27,7 @@ describe.each([
     const doc = renderTemplate(tmplPath, {
       deterministic_hooks: true,
       bootstrap_hooks: '{"type":"command","command":"echo hi"}',
+      subagent_bootstrap_hooks: '{"type":"command","command":"echo hi"}',
       destination: 'core-' + ide,
     });
     expect(validateClaudeOrCodexDocument(doc)).toEqual([]);
@@ -36,6 +37,7 @@ describe.each([
     const doc = renderTemplate(tmplPath, {
       deterministic_hooks: false,
       bootstrap_hooks: '{"type":"command","command":"echo hi"}',
+      subagent_bootstrap_hooks: '{"type":"command","command":"echo hi"}',
       destination: 'core-' + ide,
     });
     expect(validateClaudeOrCodexDocument(doc)).toEqual([]);
@@ -45,6 +47,7 @@ describe.each([
     const doc = renderTemplate(tmplPath, {
       deterministic_hooks: true,
       bootstrap_hooks: '{"type":"command","command":"echo hi"}',
+      subagent_bootstrap_hooks: '{"type":"command","command":"echo hi"}',
       destination: 'core-' + ide,
     }) as { hooks: Record<string, unknown> };
     expect(Object.keys(doc.hooks)[0]).toBe('SessionStart');
@@ -71,6 +74,7 @@ describe('claude hooks.json.tmpl — SessionStart sources that receive the boots
     const doc = renderTemplate('plugins/template-claude/hooks/hooks.json.tmpl', {
       deterministic_hooks: false,
       bootstrap_hooks: '{"type":"command","command":"echo hi"}',
+      subagent_bootstrap_hooks: '{"type":"command","command":"echo hi"}',
       destination: 'core-claude',
     }) as { hooks: { SessionStart: { matcher?: string; hooks: unknown[] }[] } };
     return doc.hooks.SessionStart.some((group) => group.hooks.length > 0 && matcherAccepts(group.matcher, source));
@@ -82,6 +86,36 @@ describe('claude hooks.json.tmpl — SessionStart sources that receive the boots
 
   it('does not deliver the bootstrap again on source "resume"', () => {
     expect(bootstrapGroupAccepts('resume')).toBe(false);
+  });
+});
+
+// T8 — FR-VAR-0070 AC4-AC6, FR-GEN-0011: one SubagentStart group, matcher "", after SessionStart.
+describe.each([
+  ['claude', 'plugins/template-claude/hooks/hooks.json.tmpl'],
+  ['codex', 'plugins/template-codex/.codex-plugin/hooks.json.tmpl'],
+])('%s hooks.json.tmpl — SubagentStart (FR-VAR-0070, FR-GEN-0011)', (ide, tmplPath) => {
+  const render = (det: boolean) =>
+    renderTemplate(tmplPath, {
+      deterministic_hooks: det,
+      bootstrap_hooks: '{"type":"command","command":"echo hi"}',
+      subagent_bootstrap_hooks: '{"type":"command","command":"echo sub"}',
+      destination: 'core-' + ide,
+    }) as { hooks: Record<string, { matcher?: string; hooks: { command: string }[] }[]> };
+
+  it.each([true, false])('registers one SubagentStart group with matcher "" at deterministic_hooks=%s', (det) => {
+    const doc = render(det);
+    expect(validateClaudeOrCodexDocument(doc)).toEqual([]);
+    const groups = doc.hooks.SubagentStart;
+    expect(groups).toHaveLength(1);
+    expect(groups[0].matcher).toBe('');
+    expect(groups[0].hooks).toHaveLength(1);
+    expect(groups[0].hooks[0].command).toBe('echo sub');
+  });
+
+  it.each([true, false])('SubagentStart comes right after SessionStart at deterministic_hooks=%s', (det) => {
+    const keys = Object.keys(render(det).hooks);
+    expect(keys[0]).toBe('SessionStart');
+    expect(keys[1]).toBe('SubagentStart');
   });
 });
 

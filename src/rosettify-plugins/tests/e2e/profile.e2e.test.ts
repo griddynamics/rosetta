@@ -68,7 +68,7 @@ const TARGETS = [
 // Marker text unique to the profile-scoped body (instructions/r3/core/workflows/
 // coding-flow~profile-lightweight-only~overwrite~.md) — distinguishes it from the base
 // coding-flow.md body without depending on any other part of that document's content.
-const LIGHT_MARKER = 'Lightweight variant: a single architect pass produces discovery, design, specs, and plan';
+const LIGHT_MARKER = 'Lightweight variant: a single design pass produces discovery, design, specs, and plan';
 
 // A phase heading present in the base coding-flow and deliberately absent from the light one: the
 // light workflow merges discovery/design/tech_plan into a single `solution_design` phase and drops

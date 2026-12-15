@@ -125,7 +125,7 @@ architect.md discoverer.md engineer.md executor.md planner.md
 prompt-engineer.md requirements-engineer.md researcher.md reviewer.md validator.md
 (each has a `~profile-lightweight-only~overwrite~.md` twin, hence 20 files)
 
-#### instructions/r3/core/workflows/ — 70 files (71 with the light twin), 17 entry-point flows
+#### instructions/r3/core/workflows/ — 69 files (70 with the light twin), 17 entry-point flows
 
 adhoc-flow.md api-aqa-flow.md aqa-flow.md arrange-workspace-flow.md code-analysis-flow.md
 coding-agents-prompting-flow.md coding-flow.md coding-light-flow.md external-lib-flow.md
@@ -147,7 +147,7 @@ shell-schemas/ (workflow-shell.md agent-shell.md skill-shell.md)
 
 ### instructions/r2/core/ — previous release, backported fixes only (146 tracked files)
 
-In r3 `core`: 43 skills, 70 workflow files, 5 rules, 10 agents (20 files).
+In r3 `core`: 43 skills, 69 workflow files, 5 rules, 10 agents (20 files).
 17 of the workflow files are entry points (frontmatter `tags: ["workflow"]`); 15 of those
 are distinct request types, since `aqa-flow` is a backward-compat router over
 `ui-aqa-flow`/`api-aqa-flow`/`testgen-flow` and `coding-light-flow` is a variant of

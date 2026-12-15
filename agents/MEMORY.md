@@ -87,6 +87,22 @@ When one package pins a just-published sibling package version, gate the depende
 
 ### Complete ALL Prep Steps Before Any Action [ACTIVE]
 Prep Step 2 requires reading both `CONTEXT.md` AND `ARCHITECTURE.md` in full before proceeding. Skipping either leads to wrong execution path (e.g., editing generated files instead of source files).
+- Before the first HITL question, also read `agents/MEMORY.md` headers and the open PR/issue the user names (`gh pr view`): the issue, prior decisions and design intent are often written there. Questions the repo can answer are a prep failure.
+
+### A Loop With An Exit Criterion Runs Until It Is Met Or Its Hard Cap — Context Pressure Means Hand Off, Not Stop [ACTIVE]
+Stopping a test/improve loop below its agreed exit (95%) because of own context use or "scorer noise", then reporting delivery as done, is a failure to meet intent. Rules: never stop below the exit criterion before the hard iteration cap; when context runs low, persist a resume note and continue in a fresh session/subagent; a report leads with "goal NOT met" when it is not met, never with "done and pushed". Also: when a measure is noisy, stabilize it (fixed call protocol, two scorers), do not explain it away.
+
+### Extract Artifacts From All Text, Not Only From Known Command Verbs [ACTIVE]
+Agents read/write/fetch through arbitrary scripts (python -c, node, heredocs, xargs, custom CLIs). Verb-based shell parsing misses most of them. Always add a generic regex sweep over every string field (inputs, script bodies, outputs) for path-like and URL-like tokens, labelled as candidates with their method, alongside exact sources.
+
+### When Agents Break A Usage Rule In Trials, Tighten The Instruction With MUST/ALWAYS/NEVER [ACTIVE]
+Trial agents repeatedly worked around the ~30,000-char harness spill rule (keep calls ≤28,000); the skill and help kept soft wording. A rule that agents break in observed runs must be restated as a hard directive (MUST/NEVER, the exact command form, the consequence) at the place they act, then re-tested.
+
+### Approval Lives In Status Fields Only — Never Write It Into Rationale Or Notes [ACTIVE]
+Requirement units carry `status`/`approved_by`; approval or review-history text in `rationale`/`notes` duplicates them and is change narrative (CHANGES.md is the only change log).
+
+### A Terse Request Names A Capability, Not Its Purpose — Ask Purpose Before Shaping Options [ACTIVE]
+When a request is one line ("add a command to analyze X"), do not derive its purpose, consumer, or shape from a nearby repo artifact (e.g. existing scripts) and build option menus on that guess. First ask what it is for and who consumes it; use discovered artifacts only as context.
 
 ### NEVER Run git stash / stash pop Without Explicit User Permission [ACTIVE]
 `git stash pop` on a pre-existing stash is irreversible and destroys in-progress user work. To check whether failures are pre-existing, read existing output or use `git diff HEAD` — never touch git state. Any git operation that modifies history, stash, or working tree is a dangerous action requiring explicit user approval first.
@@ -269,3 +285,6 @@ On 2026-10-14 `scripts/pre_commit.py` stalled for 10+ minutes at "Running rosett
 
 ### Exact `overrides` Pins In Published npm Packages Protect No Consumer And Freeze The Repo Lockfile Below Fixes [ACTIVE]
 npm applies `overrides` only in the root project, so the exact pins in `src/rosettify` and `src/rosettify-plugins` never reached `npx` users; they only held this repo's lockfiles below the fixed versions (30+ Dependabot alerts sat behind the PR #134 pins). For a vulnerable transitive: drop the pin and run a targeted `npm update <alerted names> --package-lock-only`, then require `npm audit` = 0 per package (stricter than Dependabot). Raise a `package.json` floor only for DIRECT runtime dependencies that carry an alert; that is what protects consumers. Edit manifests as text, because `npm install <dep>@<ver>` re-serializes `package.json`. Before bumping versions, list the open PRs that claim the same next versions and tell the user the merge order: publish pipelines fail on an already-published version.
+
+### Terse Critique Is A Question, Not A Change Request [ACTIVE]
+A user line like "X conflicts with Y" names a problem, not a fix. Converting the coding-flow routing table to XML on that inference was rejected ("who asked that?"). Ask what the conflict is, then change only what was named.

@@ -37,7 +37,7 @@ const CASES: FormCase[] = [
     name: 'claude (plugin)',
     file: 'template-claude/hooks/hooks.json.tmpl',
     container: 'hooks',
-    events: ['SessionStart', 'PostCompact', 'PreToolUse', 'PostToolUse'],
+    events: ['SessionStart', 'SubagentStart', 'PostCompact', 'PreToolUse', 'PostToolUse'],
     readOnce: '${CLAUDE_PLUGIN_ROOT}/hooks/read-once.js',
     reset: { event: 'PostCompact', command: '${CLAUDE_PLUGIN_ROOT}/hooks/read-once-reset.js' },
   },
@@ -45,7 +45,7 @@ const CASES: FormCase[] = [
     name: 'codex (plugin)',
     file: 'template-codex/.codex-plugin/hooks.json.tmpl',
     container: 'hooks',
-    events: ['SessionStart', 'PostCompact', 'PreToolUse', 'PostToolUse'],
+    events: ['SessionStart', 'SubagentStart', 'PostCompact', 'PreToolUse', 'PostToolUse'],
     readOnce: 'node .codex/hooks/read-once.js',
     reset: { event: 'PostCompact', command: 'node .codex/hooks/read-once-reset.js' },
   },
@@ -53,7 +53,7 @@ const CASES: FormCase[] = [
     name: 'copilot plugin form',
     file: 'template-copilot/.github/plugin/hooks.json.tmpl',
     container: 'hooks',
-    events: ['sessionStart', 'preCompact', 'PreToolUse', 'PostToolUse'],
+    events: ['sessionStart', 'subagentStart', 'preCompact', 'PreToolUse', 'PostToolUse'],
     readOnce: '$root/hooks/read-once.js',
     reset: { event: 'preCompact', command: '$root/hooks/read-once-reset.js' },
     form: 'plugin',
@@ -104,7 +104,7 @@ function stripTokens(raw: string): string {
     .split('\n')
     .filter((line) => !/^\s*\{\{[#/]if[^}]*\}\}\s*$/.test(line))
     .join('\n')
-    .replace(/\{\{\{bootstrap_hooks\}\}\}/g, '')
+    .replace(/\{\{\{(?:subagent_)?bootstrap_hooks\}\}\}/g, '')
     // Handlebars consumes the backslash of `\{{destination}}`; replicate it, or `\X` is an invalid JSON escape.
     .replace(/\\\{\{destination\}\}/g, 'X')
     .replace(/\{\{destination\}\}/g, 'X');

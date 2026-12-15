@@ -54,11 +54,10 @@ The agent works through several phases and does most of the heavy lifting itself
 
 1. Detects the situation (fresh, upgrade, plugin, or composite).
 2. Analyzes your project structure and tech stack.
-3. Extracts reusable coding and architecture patterns (only if you ask).
-4. Writes the context documents (below).
-5. **Asks you to pick a code-navigation tool** — a language server, or an optional third-party code graph.
-6. **Asks you targeted questions** about domain and architecture that it can't infer from code.
-7. Verifies everything is complete.
+3. Writes the context documents (below).
+4. **Asks you to pick a code-navigation tool** — a language server, or an optional third-party code graph.
+5. **Asks you targeted questions** about domain and architecture that it can't infer from code.
+6. Verifies everything is complete.
 
 **Your job during setup:** answer the questions thoughtfully and skim the generated documents to make sure they match reality. The better your answers, the better every future task goes.
 

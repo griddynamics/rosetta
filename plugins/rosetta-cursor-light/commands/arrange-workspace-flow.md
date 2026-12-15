@@ -17,7 +17,7 @@ Guide user through workspace arrangement: layout, reference code, business/techn
 1. All Rosetta prep steps MUST be FULLY completed.
 2. USE SKILL `load-project-context`, `hitl`.
 3. MUST maintain a task ledger. Phases MUST run JIT: load phase → execute → update state file → load next phase.
-4. Flow state MUST be saved to `agents/TEMP/<FEATURE>/arrange-state.md`.
+4. Flow state MUST be saved to `agents/TEMP/<FEATURE>/arrange-state.md`. It MUST hold an intent brief first (goal, scope, constraints, acceptance; a few lines), then checklist-style data (`- [ ]`/`- [x]` per phase and step, with artifact paths, decisions, open questions).
 </prerequisites>
 
 <choose_workspace_layout phase="1" applies="ALL">
@@ -50,7 +50,7 @@ Guide user through workspace arrangement: layout, reference code, business/techn
 </technical_context>
 
 <modernization phase="5" applies="modernization goal">
-1. Interview user to gather modernization facts into `CONTEXT.md`/`ARCHITECTURE.md`/`PATTERNS/`.
+1. Interview user to gather modernization facts into `CONTEXT.md`/`ARCHITECTURE.md`/`MIGRATION.md`.
 2. Project goal ≠ modernization → skip, record skip reason, proceed to phase 6.
 3. APPLY PHASE `arrange-workspace-flow-modernization.md`
 4. Update `arrange-state.md`.

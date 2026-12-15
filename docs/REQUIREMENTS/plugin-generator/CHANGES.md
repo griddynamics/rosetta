@@ -1,5 +1,47 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-10 — GPT-6.2 Sol replaces GPT-6.1 Sol; GPT-6.1 Terra takes the terra tier
+
+**Files:** `FR-ARCH.md`, `FR-COPY.md`, `docs/ARCHITECTURE.md`, `docs/web/docs/architecture.md`
+
+**Source:** user request 2026-12-10: "gpt 6.1 sol (in all variations) to gpt 6.2 sol" and "introduce terra and upgrade sol"; terra inserted as `gpt-6.1-terra` in model lists. The Copilot display names `GPT-6.2 Sol` and `GPT-6.1 Terra` follow the existing Sol/Luna display pattern; they are not checked against Copilot's published model list.
+
+- `FR-ARCH-0057` statement: sol tier (`gpt-6.1-sol`, `gpt-5.6-sol`, `gpt-5.5`) -> `gpt-6.2-sol`; terra tier (`gpt-5.6-terra`, `gpt-5.4`, `gpt-5.3`, `gpt-5.3-codex`) -> `gpt-6.1-terra` (was `gpt-6-luna`); luna tier unchanged (`gpt-6-luna`). Cursor and Copilot key the current tokens `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna` in each effort form. Codex: every tier keeps the source effort (the terra-tier one-step raise is removed); current `gpt-6.2-sol*`, `gpt-6.1-terra*`, `gpt-6-luna*` pass through unmapped. The sentence relaxing "distinct cost tiers stay distinct" for terra/luna is replaced: the three tiers resolve to three models on every target.
+- `FR-ARCH-0057` rationale: terra now has its own successor; the effort-raise explanation removed.
+- `FR-ARCH-0057` criteria: terra-tier outputs -> `gpt-6.1-terra` / `GPT-6.1 Terra`, Codex effort kept; map-inspection criterion adds the `6.1-sol` family; Codex sol/luna criterion adds `gpt-6.1-sol-low`; the terra/luna criterion now expects different models. One criterion added: `gpt-6.1-terra-medium` on Cursor, Copilot and Codex. `implementationNotes`: `codexEffortForms()` no longer takes a bump flag; merged key counts 180/168 -> 190/178.
+- `FR-ARCH-0046` implementationNotes: map summary restated (6.1-sol -> 6.2-sol; terra -> gpt-6.1-terra; tiers distinct on every target).
+- `FR-COPY-0020` criteria: Cursor `gpt-5.4-medium` -> `gpt-6.1-terra`.
+- `FR-COPY-0021` rationale, criteria and notes: `gpt-6.1-sol-high` -> `gpt-6.2-sol-high`; reviewer, validator and light-profile architect examples now carry `gpt-6.1-terra` as in the r3 agent files. Claude results unchanged.
+- `FR-COPY-0022` criteria: terra-tier Codex outputs -> `gpt-6.1-terra` with effort kept; one criterion added (`gpt-6.1-terra-medium` passes through; `gpt-6.1-sol-high` -> `gpt-6.2-sol`, `high`).
+- `FR-COPY-0083` statement and criteria: whole-emit example `gpt-5.5-high` -> `gpt-6.2-sol-high`, `gpt-5.4-low` -> `gpt-6.1-terra-low`; AC3 -> `gpt-6.1-terra`; AC7 -> `gpt-6.2-sol-high, gpt-6.1-terra-low`.
+- Consequence: on Cursor and Copilot the terra and luna tiers no longer collapse into one model. Codex terra-tier tokens keep the authored effort instead of being raised one step.
+- Status `Approved` (re-approved by user, `approved_by` isolomatov-gd), `changed` -> `2026-12-10`: `FR-ARCH-0057`, `FR-COPY-0020`, `FR-COPY-0021`, `FR-COPY-0022`, `FR-COPY-0083`. `FR-ARCH-0046`: notes only, status kept, `changed` -> `2026-12-10`. `implementation` stays `Implemented` on every unit (`src/rosettify-plugins/src/spec/model-maps.ts` and its tests changed in the same change).
+- Earlier entries in this log keep their original model ids.
+
+---
+
+## 2026-12-07 — Subagent-start bootstrap payload
+
+**Files:** `FR-HOOK.md`, `FR-VAR.md`, `FR-GEN.md`, `FR-ARCH.md`, `FR-SET.md`, `MODEL.md`, `STRUCTURES.md`, `GLOSSARY.md`, `TRACE.md`
+
+- `FR-HOOK-0010` added: every target assembles a subagent-start payload with the same entries and order as the session-start payload, embedding `SubagentStart` wherever its entry shape carries an event name, published as `subagent_bootstrap_hooks`; one size check per document per target. `Draft`, `NotStarted`.
+- `FR-HOOK-0005`: the entry-shape rules cover both payloads; the Claude entry keeps `"once": true` in both; Copilot's embedded `hookEventName` is per payload; the join criterion names both context values.
+- `FR-HOOK-0007`: the plugin-path entry is appended to each payload; the entry-count criterion applies per payload; the Claude and Copilot root entries embed the payload's event name.
+- `FR-VAR-0070`: the flag-and-placeholder conjunction also decides subagent-start delivery; three criteria fix the registrations (Claude/Codex `SubagentStart` group, matcher `""`, after `SessionStart`; Copilot flat camelCase `subagentStart`; none in both Cursor templates, Copilot standalone and Antigravity); notes (4) Copilot casing reach and (5) accepted duplicate copies (Codex default fork, Claude Code `fork`). Section intro names both context values.
+- `FR-GEN-0011`: one raw-injection placeholder per delivered bootstrap payload; payload fragments plural.
+- `FR-GEN-0010`: AC2 render context carries the two bootstrap payload values.
+- `GLOSSARY.md`: Bootstrap files, Bootstrap context payload and Bootstrap file manifest name both payloads.
+- `FR-ARCH-0055`: assembles the session-start and subagent-start payloads.
+- `FR-SET-0070`: an unset flag requests no bootstrap block of either event; AC1 and AC5 name both blocks.
+- `DATA-CFG-0007`: `bootstrap` declares both bootstrap blocks.
+- FR-VAR per-target prose (Claude, Copilot, Codex) and `STRUCTURES.md` headers (Claude, Copilot, Codex): bootstrap via session-start and subagent-start hooks. The Copilot header drops "dedup lock": the generated Copilot hooks carry no lock (`plugin-assemble-copilot-bootstrap.ts`).
+- `TRACE.md`: goal `G17` added with `FR-HOOK-0010` and `FR-VAR-0070`; coverage counts recounted from the matrix (17 goals, 94 units, 129 links).
+- `Approved` -> `Draft`, pending approval (`approved_by` cleared), `changed` -> `2026-12-07`, `implementation` `Implemented` -> `ToBeModified`: `FR-HOOK-0005`, `FR-HOOK-0007`, `FR-VAR-0070`, `FR-GEN-0010`, `FR-GEN-0011`, `FR-ARCH-0055`, `FR-SET-0070`, `DATA-CFG-0007`.
+- The 9 units above (`FR-HOOK-0010` and the 8 listed in the preceding bullet) were approved by `isolomatov-gd` on 2026-12-07: `Draft` -> `Approved`, `approved_by` -> `isolomatov-gd`, `changed` 2026-12-07; `implementation` unchanged.
+- `implementation` -> `Implemented` for the 9 units (`FR-HOOK-0010` from `NotStarted`, the other 8 from `ToBeModified`); `status` stays `Approved`. `implementationNotes` rewritten by symbol and path with the covering tests and the `scripts/verify/ac_hooks_content.py` check I; the `FR-HOOK-0005` note now names both template context keys, `bootstrap_hooks` and `subagent_bootstrap_hooks`.
+
+---
+
 ## 2026-12-01 — The generator owns its output folder (#431)
 
 **Files:** `FR-CLI.md`

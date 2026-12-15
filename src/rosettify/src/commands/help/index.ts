@@ -1,12 +1,14 @@
 // Implements FR-HELP-0001 (top-level help), FR-HELP-0002 (command detail with schemas and notes).
 
 import type { ToolDef, RunEnvelope, HelpTopLevel, HelpCommandDetail, CommandInput } from "../../registry/types.js";
-import { ok } from "../../shared/envelope.js";
+import { err, ok } from "../../shared/envelope.js";
 import { logger } from "../../shared/logger.js";
 import { VERSION } from "../../shared/version.js";
 
 export interface HelpInput extends CommandInput {
   subcommand?: string;
+  /** FR-HELP-0002 (amended): a help topic of the command, e.g. `schemas` */
+  topic?: string;
 }
 
 // Lazy registry to avoid circular imports
@@ -39,6 +41,15 @@ async function runHelp(
 
   // FR-HELP-0002 — known subcommand: return full command detail
   const tool = registry.get(subcommand);
+  if (tool && input.topic !== undefined) {
+    const topic = tool.helpTopics?.[input.topic];
+    if (!topic) {
+      const known = Object.keys(tool.helpTopics ?? {});
+      return err(`unknown help topic: ${input.topic} | valid: ${known.length > 0 ? known.join(", ") : "none"}`, false);
+    }
+    logger.info({ subcommand, topic: input.topic }, "help topic");
+    return ok({ name: tool.name, brief: tool.brief, description: tool.description, topic: input.topic, ...topic });
+  }
   if (tool) {
     // FR-HELP-0002 — forward the entire helpContent payload authored by the command,
     // then overlay canonical name/brief/description from ToolDef. Per-command extensions
@@ -81,6 +92,10 @@ export const helpToolDef: ToolDef<HelpInput, HelpTopLevel | HelpCommandDetail> =
       subcommand: {
         type: "string",
         description: "Command name to get details for",
+      },
+      topic: {
+        type: "string",
+        description: "Help topic of the command (named in the command's default help under topics)",
       },
     },
     required: [],

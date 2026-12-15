@@ -23,7 +23,12 @@ export function pluginAssembleAntigravityBootstrap(
   );
 
   return updatePluginFrame(p, (draft) => {
-    draft.templateContext = { ...draft.templateContext, bootstrap_hooks: payload };
+    // Same string for the subagent-start key: this shape embeds no event name (FR-HOOK-0010 AC4).
+    draft.templateContext = {
+      ...draft.templateContext,
+      bootstrap_hooks: payload,
+      subagent_bootstrap_hooks: payload,
+    };
     if (errors.length > 0) {
       draft.errors = [...draft.errors, ...errors] as typeof draft.errors;
     }

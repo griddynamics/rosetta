@@ -1,19 +1,19 @@
 ---
 name: self-learning
-description: "MUST STOP and activate on: any failure/error, mistakes, wrong/unexpected result, expected≠actual mismatch, 2 consecutive mismatches, unhappy/upset user, user WRITING IN CAPS, something didn't work. No edits, no reverses, no actions, except this skill."
+description: "MUST STOP and activate on: consequential failure/error, mistakes, wrong/unexpected result, expected≠actual mismatch, 2 consecutive mismatches, unhappy/upset user, user WRITING IN CAPS, something didn't work. No edits, no reverses, no actions, except this skill."
 ---
 
 <self_learning>
 
 <process>
 
-On failure or mismatch — also: user asks why something didn't work · 3+ errors in quick succession · retrying same approach without progress · drift from agreed plan/scope · large change without full understanding:
+On failure or mismatch — also: user asks why something didn't work · 3+ errors in quick succession · retrying same approach without progress · drift from agreed plan/scope · large change without full understanding. Trivial recoverable tool error (missing path, unavailable command) → fix, continue; no stop.
 
 1. STOP all changes immediately. NO "one more try". NO "let me revert that". 
 2. Identify root cause — not symptoms. Understand BEFORE replanning.
 3. Ask 1-3 clarifying questions if ambiguous.
 4. State understanding, assumptions made, inferred-vs-told requirements, conflicts — brief bullets.
-5. Wait for explicit user confirmation; let the user redirect.
+5. Report to user or parent agent; wait for explicit confirmation; let them redirect.
 
 Memory:
 

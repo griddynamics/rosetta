@@ -115,7 +115,7 @@ See TC-021 and TC-022 for dedicated mode-specific test cases.
 
 ---
 
-### TC-001: GitNexus opt-in during init-workspace-flow Phase 6 — user accepts (Happy Path)
+### TC-001: GitNexus opt-in during init-workspace-flow Phase 4 — user accepts (Happy Path)
 
 **Related Requirement**: FR-1, FR-2, US-1
 **Type**: Happy Path
@@ -132,16 +132,16 @@ See TC-021 and TC-022 for dedicated mode-specific test cases.
 1. Open AI agent tool on PROJECT
 2. Start a new agent chat session
 3. Trigger init-workspace-flow on PROJECT
-4. Wait for phases 1-5 to complete
-5. When Phase 6 asks "Install GitNexus for enhanced code-graph navigation? (recommended)" — answer **Yes**
+4. Wait for phases 1-3 to complete
+5. When Phase 4 asks "Install GitNexus for enhanced code-graph navigation? (recommended)" — answer **Yes**
 6. Observe the agent executing GitNexus setup commands
-7. Wait for Phase 6 to complete
+7. Wait for Phase 4 to complete
 
 **Expected Results**:
 - After step 5: Agent runs `npx -y gitnexus@latest analyze --skip-agents-md`
 - After step 5: Agent runs `npx -y gitnexus@latest setup`
 - After step 6: Both commands complete without errors
-- After step 7: `.gitnexus/` directory exists in PROJECT (verify with `ls -la .gitnexus/`). Phase 6 logged as "installed" in state file
+- After step 7: `.gitnexus/` directory exists in PROJECT (verify with `ls -la .gitnexus/`). Phase 4 logged as "installed" in state file
 - After step 7: GitNexus is added to MCP config. Running `/mcp` shows `gitnexus · ✔ connected`
 
 **Traceability**:
@@ -338,16 +338,16 @@ See TC-021 and TC-022 for dedicated mode-specific test cases.
 2. Open AI agent tool on PROJECT
 3. Start a new agent chat session
 4. Trigger init-workspace-flow on PROJECT
-5. When Phase 6 asks about GitNexus — answer **Yes**
-6. Wait for all phases to complete (through Phase 9 — Verification)
+5. When Phase 4 asks about GitNexus — answer **Yes**
+6. Wait for all phases to complete (through Phase 7 — Verification)
 7. Verify `.gitnexus/` exists: `ls -la .gitnexus/`
 8. Open `CONTEXT.md` and search for "GitNexus"
-9. Start a NEW agent chat session (as recommended by Phase 9)
+9. Start a NEW agent chat session (as recommended by Phase 7)
 10. Ask the new agent: "Use GitNexus query to search for [a known function in PROJECT]"
 
 **Expected Results**:
 - After step 5: Agent executes `npx -y gitnexus@latest analyze --skip-agents-md` and `npx -y gitnexus@latest setup`
-- After step 6: Phase 9 verification passes
+- After step 6: Phase 7 verification passes
 - After step 7: `.gitnexus/` directory exists with index files
 - After step 8: CONTEXT.md contains "GitNexus is installed. USE SKILL `gitnexus-tools`... USE SKILL `gitnexus-cli`..."
 - After step 10: Query returns results — entire flow works end-to-end from zero with no manual steps beyond answering "Yes"
@@ -378,13 +378,13 @@ See TC-021 and TC-022 for dedicated mode-specific test cases.
 **Steps**:
 1. Open AI agent tool on PROJECT
 2. Trigger init-workspace-flow
-3. When Phase 6 asks about GitNexus — answer **No**
-4. Wait for Phase 7 (Documentation) to complete
+3. When Phase 4 asks about GitNexus — answer **No**
+4. Wait for Phase 5 (Documentation) to complete
 5. Check if `.gitnexus/` exists: `ls .gitnexus/`
 6. Open `CONTEXT.md` and search for "GitNexus", "gitnexus-tools", "gitnexus-cli"
 
 **Expected Results**:
-- After step 3: Agent logs GitNexus as "skipped" in state, moves to Phase 7
+- After step 3: Agent logs GitNexus as "skipped" in state, moves to Phase 5
 - After step 5: `.gitnexus/` directory does NOT exist
 - After step 6: NONE of the GitNexus strings appear in CONTEXT.md
 
@@ -501,26 +501,24 @@ See TC-021 and TC-022 for dedicated mode-specific test cases.
 
 **Steps**:
 1. Open `instructions/r3/core/workflows/init-workspace-flow.md`
-2. Verify it declares 9 phases with GitNexus at Phase 6
-3. Open each phase file and check the "Phase X of 9" line (see Test Data)
-4. In each phase file, verify "Log gaps for Phase X" references point to Phase 8
+2. Verify it declares 7 phases with GitNexus at Phase 4
+3. Open each phase file and check the "Phase X of 7" line (see Test Data)
+4. In each phase file, verify "Log gaps for Phase X" references point to Phase 6
 
 **Expected Results**:
-- After step 2: Orchestrator declares 9 phases: Context(1), Shells(2), Discovery(3), Rules(4), Patterns(5), GitNexus(6), Documentation(7), Questions(8), Verification(9)
+- After step 2: Orchestrator declares 7 phases: Context(1), Shells(2), Discovery(3), GitNexus(4), Documentation(5), Questions(6), Verification(7)
 - After step 3: All phase files match expected numbering (see Test Data)
-- After step 4: Gap logging references consistently point to Phase 8
+- After step 4: Gap logging references consistently point to Phase 6
 
 **Test Data**:
 | File | Expected text |
 |------|--------------|
-| `init-workspace-flow-context.md` | "Phase 1 of 9" |
-| `init-workspace-flow-shells.md` | "Phase 2 of 9" |
-| `init-workspace-flow-discovery.md` | "Phase 3 of 9" |
-| `init-workspace-flow-rules.md` | "Phase 4 of 9" |
-| `init-workspace-flow-patterns.md` | "Phase 5 of 9" |
-| `init-workspace-flow-documentation.md` | "Phase 7 of 9" |
-| `init-workspace-flow-questions.md` | "Phase 8 of 9" |
-| `init-workspace-flow-verification.md` | "Phase 9 of 9" |
+| `init-workspace-flow-context.md` | "Phase 1 of 7" |
+| `init-workspace-flow-shells.md` | "Phase 2 of 7" |
+| `init-workspace-flow-discovery.md` | "Phase 3 of 7" |
+| `init-workspace-flow-documentation.md` | "Phase 5 of 7" |
+| `init-workspace-flow-questions.md` | "Phase 6 of 7" |
+| `init-workspace-flow-verification.md` | "Phase 7 of 7" |
 
 **Traceability**:
 - **Functional Requirement**: FR-9

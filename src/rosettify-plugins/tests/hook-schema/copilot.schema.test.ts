@@ -26,7 +26,8 @@ describe('copilot plugin-form hooks.json.tmpl — currently ENABLED shapes', () 
   it('at deterministic_hooks=true, matches the mixed-casing schema (version:1, camel bootstrap + PascalCase guardrails)', () => {
     const doc = renderPlugin({
       deterministic_hooks: true,
-      bootstrap_hooks: buildCopilotHookPayloadJson('hello'),
+      bootstrap_hooks: buildCopilotHookPayloadJson('hello', 'SessionStart'),
+      subagent_bootstrap_hooks: buildCopilotHookPayloadJson('hello', 'SubagentStart'),
       destination: 'core-copilot',
     });
     expect(validateCopilotDocument(doc)).toEqual([]);
@@ -35,7 +36,8 @@ describe('copilot plugin-form hooks.json.tmpl — currently ENABLED shapes', () 
   it('registers camelCase "sessionStart", never PascalCase "SessionStart" — bootstrap delivered via rules (FR-VAR-0070 Approved)', () => {
     const doc = renderPlugin({
       deterministic_hooks: true,
-      bootstrap_hooks: buildCopilotHookPayloadJson('hello'),
+      bootstrap_hooks: buildCopilotHookPayloadJson('hello', 'SessionStart'),
+      subagent_bootstrap_hooks: buildCopilotHookPayloadJson('hello', 'SubagentStart'),
       destination: 'core-copilot',
     }) as { hooks: Record<string, unknown> };
     expect('sessionStart' in doc.hooks).toBe(true);
@@ -46,6 +48,7 @@ describe('copilot plugin-form hooks.json.tmpl — currently ENABLED shapes', () 
     const doc = renderPlugin({
       deterministic_hooks: true,
       bootstrap_hooks: '',
+      subagent_bootstrap_hooks: '',
       destination: 'core-copilot',
     }) as { hooks: Record<string, unknown> };
     expect('preCompact' in doc.hooks).toBe(true);
@@ -56,6 +59,7 @@ describe('copilot plugin-form hooks.json.tmpl — currently ENABLED shapes', () 
     const doc = renderPlugin({
       deterministic_hooks: true,
       bootstrap_hooks: '',
+      subagent_bootstrap_hooks: '',
       destination: 'core-copilot',
     }) as { hooks: Record<string, unknown> };
     expect('PreToolUse' in doc.hooks).toBe(true);
@@ -70,6 +74,7 @@ describe('copilot plugin-form hooks.json.tmpl — currently ENABLED shapes', () 
     const doc = renderPlugin({
       deterministic_hooks: true,
       bootstrap_hooks: '',
+      subagent_bootstrap_hooks: '',
       destination: 'core-copilot',
     }) as { hooks: { PreToolUse: Array<{ hooks: Array<Record<string, unknown>> }> } };
     for (const group of doc.hooks.PreToolUse) {
@@ -86,20 +91,20 @@ describe('copilot plugin-form hooks.json.tmpl — currently ENABLED shapes', () 
 // exercised directly against the production builder, not a hand-reimplemented shape.
 describe('Copilot session-start payload — merged top-level + nested additionalContext', () => {
   it('buildCopilotHookPayloadJson emits both placements with the identical body', () => {
-    const payload = JSON.parse(buildCopilotHookPayloadJson('Rosetta Plugin Path: /some/root'));
-    expect(validateCopilotMergedContext(payload)).toEqual([]);
+    const payload = JSON.parse(buildCopilotHookPayloadJson('Rosetta Plugin Path: /some/root', 'SessionStart'));
+    expect(validateCopilotMergedContext(payload, 'SessionStart')).toEqual([]);
     expect(payload.additionalContext).toBe(payload.hookSpecificOutput.additionalContext);
   });
 
   it('a top-level-only payload (CLI-only) fails the merged-context check', () => {
-    const v = validateCopilotMergedContext({ additionalContext: 'x' });
+    const v = validateCopilotMergedContext({ additionalContext: 'x' }, 'SessionStart');
     expect(v.some((m) => m.includes('hookSpecificOutput'))).toBe(true);
   });
 
   it('a nested-only payload (VS Code-only) fails the merged-context check', () => {
     const v = validateCopilotMergedContext({
       hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: 'x' },
-    });
+    }, 'SessionStart');
     expect(v.some((m) => m.includes('top-level'))).toBe(true);
   });
 
@@ -107,8 +112,16 @@ describe('Copilot session-start payload — merged top-level + nested additional
     const v = validateCopilotMergedContext({
       additionalContext: 'a',
       hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: 'b' },
-    });
+    }, 'SessionStart');
     expect(v.some((m) => m.includes('SAME body'))).toBe(true);
+  });
+
+  // FR-HOOK-0005 AC6, FR-HOOK-0010 AC2: the expected event is a value; a payload naming the other
+  // event is flagged.
+  it('subagent payload passes with SubagentStart and fails when SessionStart is expected', () => {
+    const payload = JSON.parse(buildCopilotHookPayloadJson('x', 'SubagentStart'));
+    expect(validateCopilotMergedContext(payload, 'SubagentStart')).toEqual([]);
+    expect(validateCopilotMergedContext(payload, 'SessionStart').some((m) => m.includes('"SessionStart"'))).toBe(true);
   });
 });
 
@@ -122,7 +135,7 @@ describe('Copilot RESERVED (currently disabled) shapes — PascalCase SessionSta
     const doc = {
       version: 1,
       hooks: {
-        SessionStart: [JSON.parse(buildCopilotHookPayloadJson('hello'))],
+        SessionStart: [JSON.parse(buildCopilotHookPayloadJson('hello', 'SessionStart'))],
       },
     };
     expect(validateCopilotDocument(doc)).toEqual([]);
@@ -164,5 +177,36 @@ describe('validateCopilotDocument — negative cases', () => {
       hooks: { sessionStart: { matcher: '', hooks: [] } },
     });
     expect(v.some((m) => m.includes('sessionStart'))).toBe(true);
+  });
+});
+
+// T8 — FR-VAR-0070 AC4-AC6, FR-GEN-0011: flat camelCase subagentStart in the plugin form only.
+describe('copilot plugin-form hooks.json.tmpl — subagentStart (FR-VAR-0070, FR-GEN-0011)', () => {
+  const ctx = (deterministic_hooks: boolean) => ({
+    deterministic_hooks,
+    bootstrap_hooks: buildCopilotHookPayloadJson('hello', 'SessionStart'),
+    subagent_bootstrap_hooks: buildCopilotHookPayloadJson('hello', 'SubagentStart'),
+    destination: 'core-copilot',
+  });
+
+  it.each([true, false])('registers flat camelCase "subagentStart", never PascalCase; valid at deterministic_hooks=%s', (det) => {
+    const doc = renderPlugin(ctx(det)) as { hooks: Record<string, unknown[]> };
+    expect(validateCopilotDocument(doc)).toEqual([]);
+    expect(Array.isArray(doc.hooks.subagentStart)).toBe(true);
+    expect(doc.hooks.subagentStart).toHaveLength(1);
+    expect('SubagentStart' in doc.hooks).toBe(false);
+    const entry = doc.hooks.subagentStart[0] as Record<string, unknown>;
+    expect('hooks' in entry).toBe(false);
+  });
+
+  it.each(['sessionStart', 'subagentStart'])('a grouped (matcher+hooks) %s entry is rejected as non-flat', (key) => {
+    const v = validateCopilotDocument({ version: 1, hooks: { [key]: [{ matcher: '', hooks: [] }] } });
+    expect(v.some((m) => m.includes('FLAT'))).toBe(true);
+  });
+
+  it('standalone form (template-copilot/hooks/hooks.json.tmpl) has no subagent key', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'plugins/template-copilot/hooks/hooks.json.tmpl'), 'utf-8');
+    const doc = JSON.parse(Handlebars.compile(src, { strict: true })({ deterministic_hooks: true, bootstrap_hooks: '', subagent_bootstrap_hooks: '', destination: 'x' })) as { hooks: Record<string, unknown> };
+    expect(Object.keys(doc.hooks).some((k) => k.toLowerCase() === 'subagentstart')).toBe(false);
   });
 });

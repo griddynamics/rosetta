@@ -4,27 +4,30 @@ Per-target requirements: required output structure, **why each target is shaped 
 
 ## Bootstrap delivery — a property of the target's preserved templates and rules, not a generator strategy
 
-The generator assembles the bootstrap context values uniformly for every target (FR-HOOK-0001) and exposes them to template rendering as the `bootstrap_hooks` template context value. **Whether and how those values reach the agent is decided by the target's preserved templates and rule/instruction files, not by the generator.** A hook template that references `{{{bootstrap_hooks}}}` delivers bootstrap via session-start hooks; a template that omits the placeholder delivers nothing through hooks, and the target instead relies on natively auto-loaded rules/instructions (`alwaysApply`/`applyTo: "**"`) that already carry the same bootstrap bodies. The generator does not classify or choose a delivery mechanism — it always assembles the values and always size-checks them (NFR-0004); the preserved templates own the consumption decision. See the authoritative per-IDE guides (REFERENCES.md, INT-IDE-0002) for each IDE's capability.
+The generator assembles the bootstrap context values uniformly for every target (FR-HOOK-0001) and exposes them to template rendering as two template context values: `bootstrap_hooks` (the session-start payload) and `subagent_bootstrap_hooks` (the subagent-start payload, FR-HOOK-0010). **Whether and how those values reach the agent is decided by the target's preserved templates and rule/instruction files, not by the generator.** A hook template that references `{{{bootstrap_hooks}}}` delivers bootstrap via session-start hooks, and one that references `{{{subagent_bootstrap_hooks}}}` delivers it to subagents via subagent-start hooks; a template that omits a placeholder delivers nothing through hooks, and the target instead relies on natively auto-loaded rules/instructions (`alwaysApply`/`applyTo: "**"`) that already carry the same bootstrap bodies. The generator does not classify or choose a delivery mechanism — it always assembles the values and always size-checks them (NFR-0004); the preserved templates own the consumption decision. See the authoritative per-IDE guides (REFERENCES.md, INT-IDE-0002) for each IDE's capability.
 
 <req id="FR-VAR-0070" type="FR" level="System" ticketId="315" classification="technical">
   <title>Uniform bootstrap assembly; delivery decided by set flag and the target's hook template</title>
-  <statement>The generator shall assemble and expose the bootstrap context values uniformly for every target, and shall size-check every assembled entry (NFR-0004), regardless of how the target ultimately delivers bootstrap. The generator shall not hold a per-target "delivery strategy" field nor branch on a delivery mechanism. A target shall deliver bootstrap via session-start hooks if and only if BOTH the building set declares its bootstrap flag AND that target's hook configuration template provides a bootstrap placeholder; a target whose template provides no such placeholder shall deliver the same content via its natively auto-loaded rule/instruction files instead. Which targets carry that placeholder is visible in the template itself (FR-GEN-0011) and the set's flag is its own declaration (FR-SET-0070), so the decision is a conjunction of two declared values rather than a rule encoded in generator control flow. A target that both receives the payload through hooks and auto-loads the same bootstrap content in its rules would double-deliver; preventing that remains a property of the preserved templates/rules, owned by the template/rule author per the IDE guide.</statement>
+  <statement>The generator shall assemble and expose the bootstrap context values uniformly for every target, and shall size-check every assembled entry (NFR-0004), regardless of how the target ultimately delivers bootstrap. The generator shall not hold a per-target "delivery strategy" field nor branch on a delivery mechanism. A target shall deliver bootstrap via session-start hooks if and only if BOTH the building set declares its bootstrap flag AND that target's hook configuration template provides the session-start bootstrap placeholder; a target whose template provides no such placeholder shall deliver the same content via its natively auto-loaded rule/instruction files instead. The same conjunction, with the subagent-start bootstrap placeholder, decides whether a target delivers bootstrap to subagents via subagent-start hooks (FR-HOOK-0010). Which targets carry that placeholder is visible in the template itself (FR-GEN-0011) and the set's flag is its own declaration (FR-SET-0070), so the decision is a conjunction of two declared values rather than a rule encoded in generator control flow. A target that both receives the payload through hooks and auto-loads the same bootstrap content in its rules would double-deliver; preventing that remains a property of the preserved templates/rules, owned by the template/rule author per the IDE guide.</statement>
   <rationale>Generation stays uniform and content-agnostic (NFR-0006, FR-ARCH-0004): the generator assembles the same payload for every target and two declared values decide whether it is delivered through hooks — the set's own bootstrap flag and the presence of a bootstrap placeholder in the target's hook template. Both are declarations outside generator control flow, so the engine encodes no consumption policy and no delivery-strategy branch, and each IDE's documented capability is expressed by the template a reviewer can diff against that IDE's guide rather than by a rule in control flow. Keeping the placeholder in the template is also what makes the decision reversible by a template edit alone.</rationale>
   <source>User</source>
   <priority>Must</priority>
   <status>Approved</status>
   <approved_by>isolomatov-gd</approved_by>
-  <changed>2026-09-02</changed>
+  <changed>2026-12-07</changed>
   <verification>Inspection</verification>
   <acceptance>
     <criteria>Given: any target When: generated Then: its bootstrap entries are assembled and size-checked, independent of delivery mechanism.</criteria>
     <criteria>Given: a target whose hook template carries no bootstrap placeholder, or carries a literal empty session-start array When: generated Then: its hooks carry no bootstrap payload and the same content is delivered by its auto-loaded rules/instructions.</criteria>
     <criteria>Given: the generator When: inspected Then: it holds no per-target bootstrap-delivery-strategy field and does not branch on a delivery mechanism.</criteria>
+    <criteria>Given: the `claude` and `codex` plugin-form hook templates When: generated Then: each registers the subagent-start payload in one `SubagentStart` group with matcher `""` (every agent type), placed after the `SessionStart` group.</criteria>
+    <criteria>Given: the Copilot plugin-form hook template When: generated Then: it registers the subagent-start payload under the camelCase `subagentStart` key as a flat array with no matcher, and registers no PascalCase `SubagentStart` key.</criteria>
+    <criteria>Given: both Cursor hook templates, the Copilot standalone-form template and the Antigravity template When: generated Then: none registers a subagent-start bootstrap entry.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
-  <implementationNotes>Implemented: the four per-IDE assemblers src/rosettify-plugins/src/plugin-processors/plugin-assemble-{claude,cursor,copilot,codex}-bootstrap.ts always assemble and size-check the full payload regardless of delivery, writing the one shared templateContext key `bootstrap_hooks`. The delivery decision is the presence of a `{{{bootstrap_hooks}}}` placeholder in the target's hook configuration template: the payload reaches the output only where that placeholder exists and the set's bootstrap flag is set, and rendering it into a template that has none is a no-op. No delivery-strategy field exists on PluginSpec and no processor branches on a delivery mechanism.</implementationNotes>
-  <depends>INT-IDE-0002, FR-HOOK-0001, FR-HOOK-0004, FR-ARCH-0004, FR-GEN-0011</depends>
-  <notes>Three consequences of this conjunction are by design and are recorded here so they are not
+  <implementationNotes>Implemented: the per-IDE assemblers src/rosettify-plugins/src/plugin-processors/plugin-assemble-{claude,cursor,copilot,codex,antigravity}-bootstrap.ts always assemble and size-check the full payloads regardless of delivery, writing the templateContext keys `bootstrap_hooks` (session-start) and `subagent_bootstrap_hooks` (subagent-start); baseTemplateContext in src/rosettify-plugins/src/generate.ts seeds both keys. The delivery decision is the presence of a placeholder in the target's hook configuration template: `{{{bootstrap_hooks}}}` for session-start, `{{{subagent_bootstrap_hooks}}}` for subagent-start. A payload reaches the output only where its placeholder exists and the set's bootstrap flag is set, and rendering it into a template that has none is a no-op. src/rosettify-plugins/plugins/template-claude/hooks/hooks.json.tmpl and src/rosettify-plugins/plugins/template-codex/.codex-plugin/hooks.json.tmpl register one `SubagentStart` group with matcher `""` after the `SessionStart` group; src/rosettify-plugins/plugins/template-copilot/.github/plugin/hooks.json.tmpl registers a flat camelCase `subagentStart` array and no PascalCase key. The Cursor templates, the Copilot standalone template and the Antigravity template carry no subagent placeholder. No delivery-strategy field exists on PluginSpec and no processor branches on a delivery mechanism. Tests: src/rosettify-plugins/tests/hook-schema/claude-codex.schema.test.ts, copilot.schema.test.ts and antigravity.schema.test.ts (rendered template shapes and absence of subagent keys); src/rosettify-plugins/tests/e2e/bootstrap-session-start.e2e.test.ts (SubagentStart group matcher and no subagent event in the standalone, Cursor and Antigravity outputs); src/rosettify-plugins/tests/unit/plugin-processors/plugin-assemble-subagent-bootstrap.test.ts. Verify: scripts/verify/ac_hooks_content.py check I (check_subagent).</implementationNotes>
+  <depends>INT-IDE-0002, FR-HOOK-0001, FR-HOOK-0004, FR-HOOK-0010, FR-ARCH-0004, FR-GEN-0011</depends>
+  <notes>Five consequences of this conjunction are by design and are recorded here so they are not
   re-raised as defects. (1) Copilot's plugin-form template registers its session-start block under the
   camelCase `sessionStart` key only. Copilot CLI honours that key; VS Code and JetBrains Copilot do not,
   and receive the same bootstrap bodies through the auto-loaded rule/instruction files the plugin ships
@@ -36,7 +39,14 @@ The generator assembles the bootstrap context values uniformly for every target 
   injected, and Cursor takes its bootstrap from its auto-loaded `alwaysApply` rules. One plugin serves
   every Copilot variant from a single document, which is why the entry shape carries `additionalContext`
   at both the top level and nested (FR-HOOK-0005); the delivery surface, not the entry shape, is what
-  differs between those variants.</notes>
+  differs between those variants. (4) Copilot's plugin-form template registers the subagent-start block
+  under the camelCase `subagentStart` key only, the casing it uses for `sessionStart`; per (1) it reaches
+  Copilot CLI and not VS Code. The built-in `general-purpose` agent emits no `subagentStart`
+  (docs/hooks/copilot.md). (5) A Codex default-forked child receives the bootstrap twice: once inherited
+  through history and once from the subagent-start hook. A Claude Code `fork` subagent inherits the parent
+  context and may likewise hold two copies (untested); Rosetta orchestration forbids spawning it
+  (`instructions/r3/core/skills/orchestration/SKILL.md`, routing rule 7). Both duplicates were accepted by
+  the user on 2026-12-07.</notes>
 </req>
 
 <req id="FR-VAR-0071" type="FR" level="System" ticketId="" classification="technical">
@@ -86,7 +96,7 @@ The generator assembles the bootstrap context values uniformly for every target 
 
 ## Claude (`claude`) — marketplace
 
-Native folder names, short model names, hooks, `.claude-plugin` manifest. Bootstrap via **session-start hooks** (no always-on rule auto-load for this payload); native dedup.
+Native folder names, short model names, hooks, `.claude-plugin` manifest. Bootstrap via **session-start and subagent-start hooks** (no always-on rule auto-load for this payload); native dedup.
 
 <req id="FR-VAR-0010" type="FR" level="System" ticketId="315" classification="technical">
   <title>Claude output</title>
@@ -143,7 +153,7 @@ Native folder names, short model names, hooks, `.claude-plugin` manifest. Bootst
 
 ## Copilot (`copilot`) — marketplace
 
-`workflows`→`commands`, agents→`*.agent.md`, Copilot model vocabulary, runtime config at plugin root, `.github` preserved. Bootstrap via **session-start hooks** (entry shape: FR-HOOK-0005).
+`workflows`→`commands`, agents→`*.agent.md`, Copilot model vocabulary, runtime config at plugin root, `.github` preserved. Bootstrap via **session-start and subagent-start hooks** (entry shape: FR-HOOK-0005).
 
 <req id="FR-VAR-0030" type="FR" level="System" ticketId="315" classification="technical">
   <title>Copilot output</title>
@@ -198,7 +208,7 @@ Native folder names, short model names, hooks, `.claude-plugin` manifest. Bootst
 
 ## Codex (`codex`) — marketplace
 
-Agents → TOML subagents; instruction folders under the Codex agent-config root; hooks mirrored to the Codex runtime location; `.codex-plugin` preserved. Bootstrap via **session-start hooks**.
+Agents → TOML subagents; instruction folders under the Codex agent-config root; hooks mirrored to the Codex runtime location; `.codex-plugin` preserved. Bootstrap via **session-start and subagent-start hooks**.
 
 <req id="FR-VAR-0040" type="FR" level="System" ticketId="" classification="technical">
   <title>Codex agents as subagents</title>

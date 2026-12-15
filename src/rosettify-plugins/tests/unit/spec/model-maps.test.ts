@@ -101,7 +101,7 @@ describe('normalizeClaude — exact-token tier does not disturb pre-existing bui
   });
 
   it('skips a leading non-claude token, then resolves the claude-5-opus-high exact-token entry to claude-opus-5-5', () => {
-    expect(normalizeClaude('gpt-6.1-sol-high, claude-5-opus-high, grok-4.7-high', CLAUDE_VOCABULARY.map)).toBe(
+    expect(normalizeClaude('gpt-6.2-sol-high, claude-5-opus-high, grok-4.7-high', CLAUDE_VOCABULARY.map)).toBe(
       'claude-opus-5-5',
     );
   });
@@ -114,11 +114,11 @@ describe('normalizeCursor', () => {
   });
 
   it('maps gpt effort variant via exhaustive table', () => {
-    expect(normalizeCursor('gpt-5.5-high', CURSOR_VOCABULARY.map)).toBe('gpt-6.1-sol');
+    expect(normalizeCursor('gpt-5.5-high', CURSOR_VOCABULARY.map)).toBe('gpt-6.2-sol');
   });
 
-  it('maps gpt-5.4-high via exhaustive table (the terra tier now resolves to gpt-6-luna)', () => {
-    expect(normalizeCursor('gpt-5.4-high, other', CURSOR_VOCABULARY.map)).toBe('gpt-6-luna');
+  it('maps gpt-5.4-high via exhaustive table (the terra tier resolves to gpt-6.1-terra)', () => {
+    expect(normalizeCursor('gpt-5.4-high, other', CURSOR_VOCABULARY.map)).toBe('gpt-6.1-terra');
   });
 
   it('maps claude-4.6-sonnet to claude-sonnet-5-5', () => {
@@ -134,19 +134,34 @@ describe('normalizeCursor', () => {
   });
 });
 
-// ─── Cursor: current vocabulary entries (GPT-6.1 Sol / GPT-6 Luna, Gemini 4 Argon / 3.8 Flash, Grok 4.7, Claude 5.5) ──
+// ─── Cursor: current vocabulary entries (GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna, Gemini 4 Argon / 3.8 Flash, Grok 4.7, Claude 5.5) ──
 
 describe('normalizeCursor — current vocabulary entries', () => {
-  it('maps gpt-6.1-sol-high to gpt-6.1-sol and gpt-6-luna-xhigh to gpt-6-luna', () => {
-    expect(normalizeCursor('gpt-6.1-sol-high', CURSOR_VOCABULARY.map)).toBe('gpt-6.1-sol');
+  it('maps gpt-6.2-sol-high to gpt-6.2-sol, gpt-6.1-terra-medium to gpt-6.1-terra and gpt-6-luna-xhigh to gpt-6-luna', () => {
+    expect(normalizeCursor('gpt-6.2-sol-high', CURSOR_VOCABULARY.map)).toBe('gpt-6.2-sol');
+    expect(normalizeCursor('gpt-6.1-terra-medium', CURSOR_VOCABULARY.map)).toBe('gpt-6.1-terra');
     expect(normalizeCursor('gpt-6-luna-xhigh', CURSOR_VOCABULARY.map)).toBe('gpt-6-luna');
   });
 
-  it('resolves the superseded gpt-5.6-* tokens forward: sol -> gpt-6.1-sol, luna AND terra -> gpt-6-luna', () => {
-    expect(normalizeCursor('gpt-5.6-sol-high', CURSOR_VOCABULARY.map)).toBe('gpt-6.1-sol');
+  it('keys gpt-6.1-terra bare and in every effort form, so it is never dropped or passed through raw', () => {
+    for (const token of ['gpt-6.1-terra', 'gpt-6.1-terra-low', 'gpt-6.1-terra-medium', 'gpt-6.1-terra-high', 'gpt-6.1-terra-xhigh']) {
+      expect(Object.prototype.hasOwnProperty.call(CURSOR_VOCABULARY.map, token), token).toBe(true);
+      expect(normalizeCursor(token, CURSOR_VOCABULARY.map), token).toBe('gpt-6.1-terra');
+    }
+  });
+
+  it('resolves the legacy gpt-6.1-sol forward to gpt-6.2-sol, bare and in every effort form', () => {
+    for (const token of ['gpt-6.1-sol', 'gpt-6.1-sol-low', 'gpt-6.1-sol-medium', 'gpt-6.1-sol-high', 'gpt-6.1-sol-xhigh']) {
+      expect(normalizeCursor(token, CURSOR_VOCABULARY.map), token).toBe('gpt-6.2-sol');
+    }
+  });
+
+  it('resolves the superseded gpt-5.6-* tokens forward: sol -> gpt-6.2-sol, terra -> gpt-6.1-terra, luna -> gpt-6-luna', () => {
+    expect(normalizeCursor('gpt-5.6-sol-high', CURSOR_VOCABULARY.map)).toBe('gpt-6.2-sol');
     expect(normalizeCursor('gpt-5.6-luna-medium', CURSOR_VOCABULARY.map)).toBe('gpt-6-luna');
-    expect(normalizeCursor('gpt-5.6-terra-medium', CURSOR_VOCABULARY.map)).toBe('gpt-6-luna');
-    expect(normalizeCursor('gpt-5.6-terra', CURSOR_VOCABULARY.map)).toBe('gpt-6-luna');
+    expect(normalizeCursor('gpt-5.6-terra-medium', CURSOR_VOCABULARY.map)).toBe('gpt-6.1-terra');
+    expect(normalizeCursor('gpt-5.6-terra', CURSOR_VOCABULARY.map)).toBe('gpt-6.1-terra');
+    expect(normalizeCursor('gpt-5.3-codex-high', CURSOR_VOCABULARY.map)).toBe('gpt-6.1-terra');
   });
 
   it('maps gemini-3.8-flash-medium and the superseded gemini-3.7-flash-medium to gemini-3.8-flash', () => {
@@ -189,11 +204,11 @@ describe('normalizeCursor — current vocabulary entries', () => {
     expect(normalizeCursor('claude-haiku-4-5', CURSOR_VOCABULARY.map)).toBe('claude-haiku-5-5');
   });
 
-  it('maps the bare gpt-6.1-sol form too, not only the effort-qualified one', () => {
+  it('maps the bare gpt-6.2-sol form too, not only the effort-qualified one', () => {
     // The bare forms carry the bulk of the base instruction set's usage. Unmapped, every one of
     // them was dropped from subagent_required_model for this vocabulary.
-    expect(Object.prototype.hasOwnProperty.call(CURSOR_VOCABULARY.map, 'gpt-6.1-sol')).toBe(true);
-    expect(normalizeCursor('gpt-6.1-sol', CURSOR_VOCABULARY.map)).toBe('gpt-6.1-sol');
+    expect(Object.prototype.hasOwnProperty.call(CURSOR_VOCABULARY.map, 'gpt-6.2-sol')).toBe(true);
+    expect(normalizeCursor('gpt-6.2-sol', CURSOR_VOCABULARY.map)).toBe('gpt-6.2-sol');
   });
 
   it('maps grok-4.7 and composer-2.5, both Cursor-native models', () => {
@@ -211,12 +226,12 @@ describe('normalizeCopilot', () => {
     expect(normalizeCopilot('claude-4.8-opus-high', COPILOT_VOCABULARY.map)).toBe('Claude Opus 5.5');
   });
 
-  it('maps gpt-5.5-high to GPT-6.1 Sol via exhaustive table', () => {
-    expect(normalizeCopilot('gpt-5.5-high, claude-4.8-opus', COPILOT_VOCABULARY.map)).toBe('GPT-6.1 Sol');
+  it('maps gpt-5.5-high to GPT-6.2 Sol via exhaustive table', () => {
+    expect(normalizeCopilot('gpt-5.5-high, claude-4.8-opus', COPILOT_VOCABULARY.map)).toBe('GPT-6.2 Sol');
   });
 
-  it('maps gpt-5.4-high to GPT-6 Luna via exhaustive table (the terra tier now resolves to GPT-6 Luna)', () => {
-    expect(normalizeCopilot('gpt-5.4-high, other', COPILOT_VOCABULARY.map)).toBe('GPT-6 Luna');
+  it('maps gpt-5.4-high to GPT-6.1 Terra via exhaustive table (the terra tier resolves to GPT-6.1 Terra)', () => {
+    expect(normalizeCopilot('gpt-5.4-high, other', COPILOT_VOCABULARY.map)).toBe('GPT-6.1 Terra');
   });
 
   it('returns null for empty string', () => {
@@ -232,18 +247,31 @@ describe('normalizeCopilot', () => {
   });
 });
 
-// ─── Copilot: current vocabulary entries (GPT-6.1 Sol / GPT-6 Luna, Gemini 4 Argon / 3.8 Flash, Claude 5.5) ──
+// ─── Copilot: current vocabulary entries (GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna, Gemini 4 Argon / 3.8 Flash, Claude 5.5) ──
 
 describe('normalizeCopilot — current vocabulary entries', () => {
-  it('maps gpt-6-luna-xhigh to GPT-6 Luna and gpt-6.1-sol-high to GPT-6.1 Sol', () => {
+  it('maps gpt-6-luna-xhigh to GPT-6 Luna, gpt-6.2-sol-high to GPT-6.2 Sol and gpt-6.1-terra-medium to GPT-6.1 Terra', () => {
     expect(normalizeCopilot('gpt-6-luna-xhigh', COPILOT_VOCABULARY.map)).toBe('GPT-6 Luna');
-    expect(normalizeCopilot('gpt-6.1-sol-high', COPILOT_VOCABULARY.map)).toBe('GPT-6.1 Sol');
+    expect(normalizeCopilot('gpt-6.2-sol-high', COPILOT_VOCABULARY.map)).toBe('GPT-6.2 Sol');
+    expect(normalizeCopilot('gpt-6.1-terra-medium', COPILOT_VOCABULARY.map)).toBe('GPT-6.1 Terra');
   });
 
-  it('resolves the superseded gpt-5.6-* tokens forward: sol -> GPT-6.1 Sol, luna AND terra -> GPT-6 Luna', () => {
-    expect(normalizeCopilot('gpt-5.6-sol-high', COPILOT_VOCABULARY.map)).toBe('GPT-6.1 Sol');
+  it('keys gpt-6.1-terra bare and in every effort form as GPT-6.1 Terra', () => {
+    for (const token of ['gpt-6.1-terra', 'gpt-6.1-terra-low', 'gpt-6.1-terra-medium', 'gpt-6.1-terra-high', 'gpt-6.1-terra-xhigh']) {
+      expect(normalizeCopilot(token, COPILOT_VOCABULARY.map), token).toBe('GPT-6.1 Terra');
+    }
+  });
+
+  it('resolves the legacy gpt-6.1-sol forward to GPT-6.2 Sol, bare and in every effort form', () => {
+    for (const token of ['gpt-6.1-sol', 'gpt-6.1-sol-low', 'gpt-6.1-sol-medium', 'gpt-6.1-sol-high', 'gpt-6.1-sol-xhigh']) {
+      expect(normalizeCopilot(token, COPILOT_VOCABULARY.map), token).toBe('GPT-6.2 Sol');
+    }
+  });
+
+  it('resolves the superseded gpt-5.6-* tokens forward: sol -> GPT-6.2 Sol, terra -> GPT-6.1 Terra, luna -> GPT-6 Luna', () => {
+    expect(normalizeCopilot('gpt-5.6-sol-high', COPILOT_VOCABULARY.map)).toBe('GPT-6.2 Sol');
     expect(normalizeCopilot('gpt-5.6-luna-xhigh', COPILOT_VOCABULARY.map)).toBe('GPT-6 Luna');
-    expect(normalizeCopilot('gpt-5.6-terra-medium', COPILOT_VOCABULARY.map)).toBe('GPT-6 Luna');
+    expect(normalizeCopilot('gpt-5.6-terra-medium', COPILOT_VOCABULARY.map)).toBe('GPT-6.1 Terra');
   });
 
   it('maps gemini-3.8-flash-low and the superseded gemini-3.7-flash-low to Gemini 3.8 Flash', () => {
@@ -291,20 +319,20 @@ describe('normalizeCopilot — current vocabulary entries', () => {
 describe('normalizeCodex', () => {
   it('finds first gpt-* token and splits effort', () => {
     expect(normalizeCodex('claude-4.8-opus-high, gpt-5.5-high', CODEX_VOCABULARY.map)).toEqual({
-      model: 'gpt-6.1-sol',
+      model: 'gpt-6.2-sol',
       effort: 'high',
     });
   });
 
   it('handles gpt-first agent (reviewer pattern)', () => {
     expect(normalizeCodex('gpt-5.5-high, gemini', CODEX_VOCABULARY.map)).toEqual({
-      model: 'gpt-6.1-sol',
+      model: 'gpt-6.2-sol',
       effort: 'high',
     });
   });
 
-  it('splits -low effort (a terra-tier token upgrades to gpt-6-luna with the effort raised one step)', () => {
-    expect(normalizeCodex('gpt-5.4-low', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6-luna', effort: 'medium' });
+  it('splits -low effort (a terra-tier token upgrades to gpt-6.1-terra with the effort kept)', () => {
+    expect(normalizeCodex('gpt-5.4-low', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-terra', effort: 'low' });
   });
 
   it('returns null when no gpt-* token (non-exhaustive no-survivor idiom, FR-PROF-0040)', () => {
@@ -312,7 +340,7 @@ describe('normalizeCodex', () => {
   });
 
   it('returns effort: undefined for gpt without effort suffix', () => {
-    expect(normalizeCodex('gpt-5.5', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-sol', effort: undefined });
+    expect(normalizeCodex('gpt-5.5', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.2-sol', effort: undefined });
   });
 
   it('returns null for empty string', () => {
@@ -326,26 +354,38 @@ describe('normalizeCodex', () => {
     });
   });
 
-  it('passes current gpt-6.1-sol / gpt-6-luna tokens through unmapped, effort split', () => {
-    expect(normalizeCodex('gpt-6.1-sol-high', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-sol', effort: 'high' });
+  it('passes current gpt-6.2-sol / gpt-6.1-terra / gpt-6-luna tokens through unmapped, effort split', () => {
+    expect(normalizeCodex('gpt-6.2-sol-high', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.2-sol', effort: 'high' });
+    expect(normalizeCodex('gpt-6.1-terra-medium', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-terra', effort: 'medium' });
+    expect(normalizeCodex('gpt-6.1-terra', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-terra', effort: undefined });
     expect(normalizeCodex('gpt-6-luna', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6-luna', effort: undefined });
+    for (const token of ['gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna']) {
+      expect(Object.prototype.hasOwnProperty.call(CODEX_VOCABULARY.map, token), token).toBe(false);
+    }
+  });
+
+  it('resolves the legacy gpt-6.1-sol forward to gpt-6.2-sol with effort kept, bare stays bare', () => {
+    expect(normalizeCodex('gpt-6.1-sol', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.2-sol', effort: undefined });
+    for (const effort of ['low', 'medium', 'high', 'xhigh']) {
+      expect(normalizeCodex(`gpt-6.1-sol-${effort}`, CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.2-sol', effort });
+    }
   });
 
   it('resolves the superseded gpt-5.6-sol / gpt-5.6-luna forward with effort preserved', () => {
-    expect(normalizeCodex('gpt-5.6-sol-high', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-sol', effort: 'high' });
+    expect(normalizeCodex('gpt-5.6-sol-high', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.2-sol', effort: 'high' });
     expect(normalizeCodex('gpt-5.6-luna-xhigh', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6-luna', effort: 'xhigh' });
   });
 
-  it('the terra tier resolves to gpt-6-luna with the effort raised exactly one step, capped at xhigh', () => {
-    expect(normalizeCodex('gpt-5.6-terra-low', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6-luna', effort: 'medium' });
-    expect(normalizeCodex('gpt-5.6-terra-medium', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6-luna', effort: 'high' });
-    expect(normalizeCodex('gpt-5.6-terra-high', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6-luna', effort: 'xhigh' });
-    expect(normalizeCodex('gpt-5.6-terra-xhigh', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6-luna', effort: 'xhigh' });
+  it('the terra tier resolves to gpt-6.1-terra with the effort kept (no raise)', () => {
+    expect(normalizeCodex('gpt-5.6-terra-low', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-terra', effort: 'low' });
+    expect(normalizeCodex('gpt-5.6-terra-medium', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-terra', effort: 'medium' });
+    expect(normalizeCodex('gpt-5.4-high', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-terra', effort: 'high' });
+    expect(normalizeCodex('gpt-5.3-codex-xhigh', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-terra', effort: 'xhigh' });
   });
 
   it('a bare terra-tier token stays bare — no default effort is substituted', () => {
-    expect(normalizeCodex('gpt-5.6-terra', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6-luna', effort: undefined });
-    expect(normalizeCodex('gpt-5.3-codex', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6-luna', effort: undefined });
+    expect(normalizeCodex('gpt-5.6-terra', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-terra', effort: undefined });
+    expect(normalizeCodex('gpt-5.3-codex', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-terra', effort: undefined });
   });
 });
 
@@ -368,7 +408,7 @@ describe('regression: "-xhigh"-like text mid-name is not mistaken for the effort
   });
 
   it('gpt-5.4 (no suffix) still yields effort: undefined', () => {
-    expect(normalizeCodex('gpt-5.4', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6-luna', effort: undefined });
+    expect(normalizeCodex('gpt-5.4', CODEX_VOCABULARY.map)).toEqual({ model: 'gpt-6.1-terra', effort: undefined });
   });
 });
 
@@ -480,7 +520,7 @@ describe('merged Cursor/Copilot effective map (claude+gpt+gemini, FR-ARCH-0059)'
   it('CURSOR_VOCABULARY.map resolves a claude key, a gpt key, and a gemini key', () => {
     expect(CURSOR_VOCABULARY.map['claude-sonnet-5']).toBe('claude-sonnet-5-5'); // superseded key, value moved forward
     expect(CURSOR_VOCABULARY.map['claude-sonnet-5-5']).toBe('claude-sonnet-5-5');
-    expect(CURSOR_VOCABULARY.map['gpt-5.4-medium']).toBe('gpt-6-luna');
+    expect(CURSOR_VOCABULARY.map['gpt-5.4-medium']).toBe('gpt-6.1-terra');
     expect(CURSOR_VOCABULARY.map['gemini-3.1-pro']).toBe('gemini-4-argon'); // Pro tier, value moved forward
     expect(CURSOR_VOCABULARY.map['gemini-3-pro']).toBe('gemini-4-argon');
     expect(CURSOR_VOCABULARY.map['gemini-3-flash']).toBe('gemini-3.8-flash');
@@ -489,7 +529,7 @@ describe('merged Cursor/Copilot effective map (claude+gpt+gemini, FR-ARCH-0059)'
   it('COPILOT_VOCABULARY.map resolves a claude key, a gpt key, and a gemini key', () => {
     expect(COPILOT_VOCABULARY.map['claude-sonnet-5']).toBe('Claude Sonnet 5.5'); // superseded key, value moved forward
     expect(COPILOT_VOCABULARY.map['claude-sonnet-5-5']).toBe('Claude Sonnet 5.5');
-    expect(COPILOT_VOCABULARY.map['gpt-5.4-medium']).toBe('GPT-6 Luna');
+    expect(COPILOT_VOCABULARY.map['gpt-5.4-medium']).toBe('GPT-6.1 Terra');
     expect(COPILOT_VOCABULARY.map['gemini-3-flash']).toBe('Gemini 3.8 Flash');
     expect(COPILOT_VOCABULARY.map['gemini-3.1-pro']).toBe('Gemini 4 Argon'); // Pro tier, value moved forward
     expect(COPILOT_VOCABULARY.map['gemini-3-pro']).toBe('Gemini 4 Argon');
@@ -515,23 +555,23 @@ describe('merged Cursor/Copilot effective map (claude+gpt+gemini, FR-ARCH-0059)'
 });
 
 // ─── Key-disjointness guard: merge order cannot matter (FR-ARCH-0059) ───────────────────────────
-// Cursor merges 5 per-vendor maps (claude/gpt/gemini/grok/composer = 80+50+38+11+1 = 180 keys);
-// Copilot merges 3 (claude/gpt/gemini = 80+50+38 = 168 keys, no grok/composer). The Gemini map is
+// Cursor merges 5 per-vendor maps (claude/gpt/gemini/grok/composer = 80+60+38+11+1 = 190 keys);
+// Copilot merges 3 (claude/gpt/gemini = 80+60+38 = 178 keys, no grok/composer). The Gemini map is
 // 5 Pro-tier/Argon bases x 5 forms + 2 Flash bases x 5 forms + 3 bare superseded Flash keys = 38. Most keys come from
 // effortForms(): each base token contributes itself plus its -xhigh/-high/-medium/-low forms (5 keys).
 // If the per-vendor prefixes ever collided, the spread merge in CURSOR_VOCABULARY/COPILOT_VOCABULARY
 // would silently drop a key and this count would fall below the expected total.
 
 describe('merged vocabulary key disjointness (FR-ARCH-0059)', () => {
-  it('CURSOR_VOCABULARY.map has exactly 180 keys — the 5 per-vendor source maps never collide', () => {
+  it('CURSOR_VOCABULARY.map has exactly 190 keys — the 5 per-vendor source maps never collide', () => {
     const keys = Object.keys(CURSOR_VOCABULARY.map);
-    expect(keys.length).toBe(180);
+    expect(keys.length).toBe(190);
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('COPILOT_VOCABULARY.map has exactly 168 keys — the 3 per-vendor source maps never collide', () => {
+  it('COPILOT_VOCABULARY.map has exactly 178 keys — the 3 per-vendor source maps never collide', () => {
     const keys = Object.keys(COPILOT_VOCABULARY.map);
-    expect(keys.length).toBe(168);
+    expect(keys.length).toBe(178);
     expect(new Set(keys).size).toBe(keys.length);
   });
 });

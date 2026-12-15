@@ -80,21 +80,19 @@ export type RootEntryBuilderFn = (
 ) => string | null;
 
 /**
- * Assemble the bootstrap payload string for a target.
- * Returns the string to inject as {{{bootstrap_hooks}}} plus any soft errors.
- * IDE-specific behavior (entry shape, payload format) is supplied via callbacks.
- * FR-ARCH-0005, FR-HOOK-0001-0009, NFR-0004
+ * Walk the bootstrap manifest ONCE per target and return the rewritten bodies, the rename pairs
+ * and the soft NFR-0004 errors. Event-independent: absent→skip, index gating, leading-newline
+ * strip, folder rewrite (docs only) and the size check all live here, so each document is
+ * size-checked exactly once however many payloads are joined from it.
+ * FR-HOOK-0001-0009, FR-HOOK-0010, NFR-0004
  */
-export function assembleBootstrapPayload(
+export function collectBootstrapBodies(
   p: PluginProcessingFrame,
-  buildEntry: EntryBuilderFn,
-  buildRootEntry: RootEntryBuilderFn,
-): { payload: string; errors: GenError[] } {
+): { bodies: string[]; folderPairs: Array<[string, string]>; errors: GenError[] } {
   const { spec, frames } = p;
   const errors: GenError[] = [];
   const folderPairs = buildRenamePairs(frames, spec);
-
-  const entryStrings: string[] = [];
+  const bodies: string[] = [];
 
   // Process manifest entries (FR-HOOK-0001: absent→skip, NFR-0006: content-agnostic)
   for (const ref of BOOTSTRAP_MANIFEST_ORDER) {
@@ -146,22 +144,51 @@ export function assembleBootstrapPayload(
       });
     }
 
-    // Build IDE-specific entry via callback
-    const entryStr = buildEntry(rewrittenContext);
+    bodies.push(rewrittenContext);
+  }
 
+  return { bodies, folderPairs, errors };
+}
+
+/**
+ * Join collected bodies into one payload string with the caller's entry shapes.
+ * A null entry result skips that entry; the plugin-root entry (GT-3.4, FR-HOOK-0007) is appended
+ * last when non-null. Called once per hook event; the event name lives in the callbacks' closure.
+ * FR-HOOK-0010, FR-ARCH-0005
+ */
+export function joinBootstrapEntries(
+  bodies: string[],
+  folderPairs: Array<[string, string]>,
+  buildEntry: EntryBuilderFn,
+  buildRootEntry: RootEntryBuilderFn,
+): string {
+  const entryStrings: string[] = [];
+  for (const body of bodies) {
+    const entryStr = buildEntry(body);
     if (entryStr !== null) {
       entryStrings.push(entryStr);
     }
   }
-
-  // Append plugin-root entry (GT-3.4, FR-HOOK-0007) — always last, separate
   const pluginRootEntry = buildRootEntry(folderPairs);
   if (pluginRootEntry !== null) {
     entryStrings.push(pluginRootEntry);
   }
+  return entryStrings.join(', ');
+}
 
-  const payload = entryStrings.join(', ');
-  return { payload, errors };
+/**
+ * Assemble the bootstrap payload string for a target (collect ∘ join).
+ * Returns the string to inject as {{{bootstrap_hooks}}} plus any soft errors.
+ * IDE-specific behavior (entry shape, payload format) is supplied via callbacks.
+ * FR-ARCH-0005, FR-HOOK-0001-0009, NFR-0004
+ */
+export function assembleBootstrapPayload(
+  p: PluginProcessingFrame,
+  buildEntry: EntryBuilderFn,
+  buildRootEntry: RootEntryBuilderFn,
+): { payload: string; errors: GenError[] } {
+  const { bodies, folderPairs, errors } = collectBootstrapBodies(p);
+  return { payload: joinBootstrapEntries(bodies, folderPairs, buildEntry, buildRootEntry), errors };
 }
 
 function findDocBody(frames: FileProcessingFrame[], basename: string): string | null {

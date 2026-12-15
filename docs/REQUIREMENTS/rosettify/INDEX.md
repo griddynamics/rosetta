@@ -11,6 +11,7 @@ Requirements for rosettify npm package: a unified tool runner for Rosetta with d
 | [ARCH.md](ARCH.md) | Architecture | Approved |
 | [PLAN.md](PLAN.md) | Plan command | Approved |
 | [SPECS.md](SPECS.md) | Specs command | Approved |
+| [TRANSCRIPT.md](TRANSCRIPT.md) | Transcript command | Approved (2026-12-09) |
 | [HELP.md](HELP.md) | Help command | Approved |
 | [CLI.md](CLI.md) | CLI frontend | Approved |
 | [MCP.md](MCP.md) | MCP frontend | Approved |
