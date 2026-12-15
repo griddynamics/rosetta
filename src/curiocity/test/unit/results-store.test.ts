@@ -1,7 +1,8 @@
 import { describe, it, expect, afterAll } from 'vitest';
-import { mkdtempSync, rmSync, existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { execa } from 'execa';
 import { createRunDir, runDirName, writeTrial, writeSuite } from '../../src/results/store';
 import { loadRun } from '../../src/results/loader';
 import { SCHEMA_VERSION, type SuiteResult, type TrialResult } from '../../src/results/schema';
@@ -138,4 +139,59 @@ describe('loadRun — report edge cases (D8, §14): fail fast with a clear Confi
     const loaded = loadRun(runDir);
     expect(loaded.trials).toEqual([]);
   });
+});
+
+describe('createRunDir collisions (#346)', () => {
+  it('gives two suites started in the same second distinct run dirs', () => {
+    const out = mkdtempSync(join(tmp, 'same-second-'));
+    const date = new Date('2026-07-02T17:00:00.000Z');
+
+    const first = createRunDir(out, date);
+    const second = createRunDir(out, date);
+    const third = createRunDir(out, date);
+
+    expect(new Set([first, second, third]).size).toBe(3);
+    expect(first).toBe(join(out, 'run-2026-07-02T17-00-00Z'));
+    expect(second).toBe(join(out, 'run-2026-07-02T17-00-00Z-2'));
+    expect(third).toBe(join(out, 'run-2026-07-02T17-00-00Z-3'));
+    for (const dir of [first, second, third]) expect(existsSync(join(dir, 'trials'))).toBe(true);
+  });
+
+  it('does not let a second suite overwrite the first suite.json', () => {
+    const out = mkdtempSync(join(tmp, 'no-overwrite-'));
+    const date = new Date('2026-07-02T17:05:00.000Z');
+    const suite = (createdAt: string) => ({
+      schemaVersion: SCHEMA_VERSION,
+      runDir: out,
+      createdAt,
+      config: {},
+      matrix: [],
+      groups: [],
+    });
+
+    const first = createRunDir(out, date);
+    writeSuite(first, suite('first'));
+    const second = createRunDir(out, date);
+    writeSuite(second, suite('second'));
+
+    expect(JSON.parse(readFileSync(join(first, 'suite.json'), 'utf8')).createdAt).toBe('first');
+    expect(JSON.parse(readFileSync(join(second, 'suite.json'), 'utf8')).createdAt).toBe('second');
+  });
+
+  it('gives concurrently started processes distinct run dirs', async () => {
+    const out = mkdtempSync(join(tmp, 'concurrent-'));
+    const store = new URL('../../src/results/store.ts', import.meta.url).href;
+    const script = [
+      `import { createRunDir } from ${JSON.stringify(store)};`,
+      `process.stdout.write(createRunDir(${JSON.stringify(out)}, new Date('2026-07-02T17:10:00.000Z')));`,
+    ].join('\n');
+
+    const starts = Array.from({ length: 6 }, () =>
+      execa(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script]),
+    );
+    const dirs = (await Promise.all(starts)).map((r) => r.stdout);
+
+    expect(new Set(dirs).size).toBe(dirs.length);
+    expect(readdirSync(out).sort()).toEqual(dirs.map((d) => basename(d)).sort());
+  }, 60_000);
 });

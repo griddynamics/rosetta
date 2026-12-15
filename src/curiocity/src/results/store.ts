@@ -14,7 +14,7 @@ import {
  * Results store (§14): a timestamped run dir holding raw per-trial JSON + a suite
  * summary. Everything written is zod-validated first, so `report` can trust it.
  *
- *   <out>/run-2026-07-02T14-30-00Z/
+ *   <out>/run-2026-07-02T14-30-00Z/      (a second run in the same second gets `-2`, then `-3`, ...)
  *     suite.json
  *     suite.md
  *     trials/<case>/<agent>/<repeat>/{trial.json,trajectory.jsonl,raw-transcript.jsonl,screen.log,workspace.diff}
@@ -25,11 +25,27 @@ export function runDirName(date: Date = new Date()): string {
   return `run-${date.toISOString().replace(/\.\d{3}Z$/, 'Z').replace(/:/g, '-')}`;
 }
 
-/** Create (recursively) the timestamped run dir and its `trials/` subdir. */
+/**
+ * Create a fresh timestamped run dir and its `trials/` subdir. Never reuses an existing
+ * dir: names have one-second resolution, so a run that starts in the same second as
+ * another gets a `-2`, `-3`, ... suffix. The run dir itself is created without
+ * `recursive`, so the mkdir fails with EEXIST instead of silently sharing the dir, which
+ * keeps this safe across concurrent processes.
+ */
 export function createRunDir(outDir: string, date: Date = new Date()): string {
-  const runDir = join(outDir, runDirName(date));
-  mkdirSync(join(runDir, 'trials'), { recursive: true });
-  return runDir;
+  mkdirSync(outDir, { recursive: true });
+  const base = join(outDir, runDirName(date));
+  for (let attempt = 1; ; attempt++) {
+    const runDir = attempt === 1 ? base : `${base}-${attempt}`;
+    try {
+      mkdirSync(runDir);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'EEXIST') continue;
+      throw err;
+    }
+    mkdirSync(join(runDir, 'trials'));
+    return runDir;
+  }
 }
 
 /** Directory holding a single trial's artifacts. */

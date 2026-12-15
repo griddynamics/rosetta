@@ -568,6 +568,8 @@ Key `run` options (all override config; every one usable in CI):
     workspace.diff     # final diff vs unzipped source
 ```
 
+Run dir names have one-second resolution. A run never reuses an existing dir: one that starts in the same second as another gets a `-2`, `-3`, ... suffix (`run-2026-07-02T14-30-00Z-2`).
+
 `trial.json` / `suite.json` schemas live in `results/schema.ts` (zod) with a `schemaVersion` field. `curiocity report` loads any run dir, re-runs stats + reporters + gate — new stats/reporters/thresholds work on old runs; it never re-runs agents or evaluators.
 
 Per-trial reported fields include: agent, case, repeat, status, verdict + score + rationale, per-evaluator results, turn count, questions answered (QnA log), cost block (tokens/$ itemized per §12), time breakdown, workspace path (if kept).
