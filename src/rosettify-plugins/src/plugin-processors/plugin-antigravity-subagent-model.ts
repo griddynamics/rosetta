@@ -1,6 +1,8 @@
-// FR-COPY-0082 — Antigravity subagent_required_model → inherit
-// Antigravity-only PluginProcessor: composed into coreAntigravity's pipeline only (via
-// buildPipeline's extraAfterIndexes param) — no target/IDE branching inside this function.
+// FR-COPY-0082, FR-COPY-0091 — subagent_required_model → inherit (Antigravity + OpenCode)
+// Composed into the antigravity and opencode pipelines only (via buildPipeline's
+// extraAfterIndexes param) — no target/IDE branching inside this function. Neither IDE can take a
+// Rosetta model token for a subagent: Antigravity has no model vocabulary, and OpenCode needs a
+// provider-qualified id the user configured.
 //
 // Rewrites every `subagent_required_model="<any value>"` occurrence, regardless of original
 // value, to `subagent_required_model="inherit"`. Scope is "generated content" (FR-COPY-0082),

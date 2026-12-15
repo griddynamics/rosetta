@@ -82,6 +82,17 @@ One plugin serves Antigravity 2.0, the CLI, and the IDE.
 
 To enable it for *all* workspaces instead of just one, extract into `~/.gemini/config/plugins/rosetta/` instead.
 
+### OpenCode
+
+Needs OpenCode v2.
+
+1. Download `rosetta-opencode-<version>-<date>.zip` from the [latest release](https://github.com/griddynamics/rosetta/releases/latest).
+2. Extract it to a temporary folder.
+3. Copy its `.opencode/` folder into your project root. If the project already has one, merge them.
+4. Confirm `.opencode/plugins/rosetta.js` exists, then restart OpenCode.
+
+To enable it for all projects, copy the contents of `.opencode/` into `~/.config/opencode/` instead. Use one place only: if both exist, OpenCode uses the global copy.
+
 ## Confirm it works
 
 Start a chat with your agent and ask:

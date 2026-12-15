@@ -81,10 +81,16 @@ function fail(message: string): never {
 }
 
 /**
+ * Targets that carry no model vocabulary (AG-2, OC-2): their agent `model:` lines are dropped,
+ * so a profile block for them would override nothing (V2).
+ */
+const NO_VOCABULARY_TARGETS: readonly string[] = ['antigravity', 'opencode'];
+
+/**
  * Resolves `<profileSource>/<name>.json`, parses it, and fully validates its structure before
  * returning. Throws ProfileValidationError on the first violation encountered — file missing,
  * unparseable JSON, a non-object root, an unrecognized top-level field (V7), an unknown
- * modelOverrides outer key (V1), an `antigravity` block (V2), a modelOverrides entry that is not
+ * modelOverrides outer key (V1), an `antigravity` or `opencode` block (V2), a modelOverrides entry that is not
  * itself an object (V6), a non-string inner value within an entry (V6), or a `claude` inner key
  * outside {opus,sonnet,haiku} (V3). An empty descriptor `{}` declares nothing and is valid — that
  * is the shipped `lightweight` profile. Does NOT check whether an inner key matches any model token in the
@@ -144,9 +150,9 @@ export function loadProfile(profileSource: string, name: string): ProfileDescrip
           `${TARGET_NAME_LIST.join(', ')}.`,
       );
     }
-    if (outerKey === 'antigravity') {
+    if (NO_VOCABULARY_TARGETS.includes(outerKey)) {
       fail(
-        `Profile modelOverrides cannot include "antigravity": that target has no model ` +
+        `Profile modelOverrides cannot include "${outerKey}": that target has no model ` +
           `vocabulary to override.`,
       );
     }

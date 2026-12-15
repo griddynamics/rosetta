@@ -43,7 +43,8 @@ A **set** is a named bundle of instruction folders shipped as one installable pl
 ```jsonc
 {
   "targets": ["claude", "cursor", "copilot", "codex",
-              "cursor-standalone", "copilot-standalone", "antigravity"],
+              "cursor-standalone", "copilot-standalone", "antigravity",
+              "opencode"],
   "hookSupportModules": { "read-once": ["read-once-reset", "read-once-shared"] },
   "sets": [
     {

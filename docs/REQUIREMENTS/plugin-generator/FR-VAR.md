@@ -458,3 +458,97 @@ One combined plugin serves all three Antigravity products (Antigravity, Antigrav
   <depends>INT-IDE-0002, FR-SET-0070, FR-HOOK-0020</depends>
   <notes>Grounded facts (per `docs/hooks/antigravity.md`): `SessionStart` is not a valid Antigravity event (its analog is `PreInvocation @ invocationNum:0`); `PostToolUse` output is `{}` (ignored) — the reason the advisory hooks are excluded; bootstrap rides the always-on rule rather than the PreInvocation hook, the Antigravity hook template carrying no bootstrap placeholder (FR-GEN-0011). The exclusion applies to the sets built for this target only; the same hook names remain available to other targets.</notes>
 </req>
+
+## OpenCode (`opencode`) — `.opencode/` folder, project or global
+
+One folder per set variant, laid out as an OpenCode configuration folder. OpenCode reads agents, skills and local plugins from a project's `.opencode/` folder and from its global configuration folder (`~/.config/opencode` by default), so the user copies `.opencode/` into a project, or copies its contents into the global folder. Bootstrap rides a generated OpenCode plugin's `context` hook; no session-start hook is used. Facts and decisions: ASSUMPTIONS.md OC-1..OC-5.
+
+<req id="FR-VAR-0090" type="FR" level="System" ticketId="153" classification="technical">
+  <title>OpenCode output</title>
+  <statement>The OpenCode variant shall be a single folder holding a preserved `plugin.json` at its root and a `.opencode/` folder. `.opencode/` shall hold whichever of `rules/`, `skills/` and `agents/` the building set contributes, and the generated bootstrap plugin `plugins/rosetta.js` (FR-VAR-0092). The variant shall generate no folder index, no `hooks.json`, and no file outside `plugin.json` and `.opencode/`.</statement>
+  <rationale>OpenCode discovers agents, skills and local plugins under `.opencode/` in a project and under its global configuration folder; both locations were verified live on OpenCode 2.5.1 with the generated output (OC-4). One `.opencode/` tree therefore serves a project install as is and a global install as its contents. `plugin.json` is the preserved manifest every target carries; it sits outside `.opencode/`, where OpenCode does not look.</rationale>
+  <source>User</source>
+  <priority>Should</priority>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-15</changed>
+  <verification>Test</verification>
+  <acceptance>
+    <criteria>Given: the OpenCode variant of a set contributing rules, skills and agents When: generated Then: the plugin root holds exactly `plugin.json` and `.opencode/`, and `.opencode/` holds `rules/`, `skills/`, `agents/` and `plugins/rosetta.js`.</criteria>
+    <criteria>Given: the OpenCode variant When: generated Then: no `hooks.json`, no index file and no `.tmpl` file is present.</criteria>
+  </acceptance>
+  <implementation>Implemented</implementation>
+  <implementationNotes>Implemented: the opencode builder in src/rosettify-plugins/src/spec/targets.ts (baseSubfolder and
+  pluginRootPath `.opencode`); preserved source plugins/template-opencode/ holds plugin.json and
+  .opencode/plugins/rosetta.js.tmpl. Test: tests/unit/spec/targets-opencode-output.test.ts.</implementationNotes>
+  <depends>DATA-CFG-0003, DATA-CFG-0005, FR-VAR-0091, FR-VAR-0092, FR-VAR-0093</depends>
+</req>
+
+<req id="FR-VAR-0091" type="FR" level="System" ticketId="153" classification="technical">
+  <title>OpenCode content mapping</title>
+  <statement>For the OpenCode variant the generator shall map Rosetta source folders as follows: `rules` to `.opencode/rules/`, with authored frontmatter unchanged and the same mode-file exclusions as the other targets; `skills` to `.opencode/skills/`; `workflows` to `.opencode/skills/` through the workflow-to-skill transform (FR-COPY-0080), each workflow becoming `.opencode/skills/<name>/SKILL.md` with body-only phases under `.opencode/skills/<name>/phases/`; `agents` to `.opencode/agents/`. No `workflows/` or `commands/` folder shall appear in the output.</statement>
+  <rationale>OpenCode has native skills (`.opencode/skills/<name>/SKILL.md`) and subagents (`.opencode/agents/*.md`), so skills and agents map one to one. A Rosetta workflow is a step and phase unit loaded on demand, which matches a skill, as for Codex and Antigravity. OpenCode does not load `.opencode/rules/` by itself; the rules are reached through the plugin path that the bootstrap announces (FR-VAR-0092).</rationale>
+  <source>User</source>
+  <priority>Should</priority>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-15</changed>
+  <verification>Test</verification>
+  <acceptance>
+    <criteria>Given: a Rosetta workflow `coding-flow` When: generated for OpenCode Then: `.opencode/skills/coding-flow/SKILL.md` exists and its phases appear under `.opencode/skills/coding-flow/phases/` without frontmatter.</criteria>
+    <criteria>Given: the OpenCode variant When: generated Then: no `workflows/` or `commands/` folder exists.</criteria>
+    <criteria>Given: a rule with frontmatter When: generated for OpenCode Then: it is under `.opencode/rules/` with its frontmatter unchanged.</criteria>
+  </acceptance>
+  <implementation>Implemented</implementation>
+  <implementationNotes>Implemented: specEntries of the opencode builder in src/rosettify-plugins/src/spec/targets.ts
+  (RULES_EXCLUDES, fileWorkflowToSkill, verbatimPaths as for the other targets). Tests:
+  tests/unit/spec/targets-opencode-output.test.ts and the opencode case of tests/e2e/parity-derive-structure.ts.</implementationNotes>
+  <depends>FR-COPY-0080, FR-VAR-0090</depends>
+</req>
+
+<req id="FR-VAR-0092" type="FR" level="System" ticketId="153" classification="technical">
+  <title>OpenCode bootstrap via a context-hook plugin</title>
+  <statement>The OpenCode variant shall deliver the bootstrap through a generated OpenCode plugin, `.opencode/plugins/rosetta.js`, rendered from the preserved template `rosetta.js.tmpl`. The plugin shall carry the assembled bootstrap payload (FR-VAR-0070) as JavaScript string literals, and shall register a `context` hook that appends each payload text, followed by `Rosetta Plugin Path: <folder>`, to the system context of every agent-loop model request. `<folder>` shall be the folder that holds the plugin's `plugins/` folder, resolved at run time from the module's own location. The plugin shall import nothing outside the Node.js built-ins.</statement>
+  <rationale>OpenCode V2 runs a plugin's `context` hook before every agent-loop model request, including requests of subagent child sessions, and not before title requests (verified live on OpenCode 2.5.1, OC-1). Adding the bootstrap there puts it in every such request and needs no session-start event. Behaviour after `/clear` or compaction was not checked. The plugin path is resolved at run time because the same file serves a project install and a global install. With no package imports the plugin needs no install step.</rationale>
+  <source>User</source>
+  <priority>Should</priority>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-15</changed>
+  <verification>Test</verification>
+  <acceptance>
+    <criteria>Given: the generated `rosetta.js` When: its `setup` runs against a context whose `session.hook("context", …)` is captured and the hook is called Then: the system context gains the plugin-files-mode body, the always-on bootstrap body and `Rosetta Plugin Path: <plugin root>/.opencode`, in that order, after any text already present.</criteria>
+    <criteria>Given: OpenCode with the plugin installed in a project or in the global folder When: an agent-loop request is sent Then: each bootstrap text appears exactly once in that request (checked by hand on OpenCode 2.5.1, see CHANGES.md; no automated test).</criteria>
+    <criteria>Given: the generated `rosetta.js` When: inspected Then: it contains no `{{` placeholder and no import other than `node:` modules.</criteria>
+  </acceptance>
+  <implementation>Implemented</implementation>
+  <implementationNotes>Implemented: src/rosettify-plugins/src/plugin-processors/plugin-assemble-opencode-bootstrap.ts
+  (assembleBootstrapPayload with buildOpencodeBootstrapEntry = JSON.stringify per text, into
+  bootstrap_hooks); template plugins/template-opencode/.opencode/plugins/rosetta.js.tmpl. Test:
+  tests/unit/spec/targets-opencode-output.test.ts imports the generated file and runs the hook.
+  Live check on OpenCode 2.5.1 with a local mock model server, project and global install: see CHANGES.md.</implementationNotes>
+  <depends>FR-VAR-0070, FR-VAR-0090</depends>
+</req>
+
+<req id="FR-VAR-0093" type="FR" level="System" ticketId="153" classification="technical">
+  <title>OpenCode carries no hook bundles yet</title>
+  <statement>The OpenCode variant shall ship no hook bundle and no hook configuration other than the bootstrap plugin (FR-VAR-0092). An OpenCode adapter for the Rosetta hooks is out of scope of this unit.</statement>
+  <rationale>The Rosetta hooks runtime has no OpenCode adapter. Shipping hook bundles OpenCode would never call would add files that do nothing. The shipped plugins are generated without deterministic hooks, so the current shipped output loses nothing.</rationale>
+  <source>User</source>
+  <priority>Should</priority>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-15</changed>
+  <verification>Test</verification>
+  <acceptance>
+    <criteria>Given: the OpenCode variant When: generated Then: `.opencode/hooks/` does not exist and no `hooks.json` exists.</criteria>
+    <criteria>Given: the effective deterministic-hooks value true and no hook bundle directory for `opencode` When: generated Then: the run does not fail for want of that directory, and the OpenCode plugin carries no hook bundle.</criteria>
+  </acceptance>
+  <implementation>Implemented</implementation>
+  <implementationNotes>Implemented: the opencode template has no hooks.json.tmpl, so no hook document is rendered; TARGET_HOOK_MODULES
+  (src/rosettify-plugins/src/spec/targets.ts) gives opencode no module, so no bundle is synced, and the
+  generate() pre-flight requires a bundle directory only for a family whose templates invoke a declared
+  module. Tests: tests/unit/spec/targets-opencode-output.test.ts and the FR-VAR-0093 case of
+  tests/unit/generate.test.ts.</implementationNotes>
+  <depends>FR-VAR-0090</depends>
+</req>

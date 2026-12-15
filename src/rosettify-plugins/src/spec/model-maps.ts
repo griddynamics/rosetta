@@ -435,3 +435,11 @@ export const CODEX_VOCABULARY: ModelVocabulary = {
 export const ANTIGRAVITY_VOCABULARY: ModelVocabulary = {
   map: {},
 };
+
+// OC-2, DATA-CFG-0004: OpenCode carries no model vocabulary either. OpenCode model ids are
+// `provider/model#variant` and depend on which providers the user configured, so no Rosetta token
+// maps to a valid id. Agent `model:` lines are dropped (FR-COPY-0090) and subagents inherit the
+// session model.
+export const OPENCODE_VOCABULARY: ModelVocabulary = {
+  map: {},
+};

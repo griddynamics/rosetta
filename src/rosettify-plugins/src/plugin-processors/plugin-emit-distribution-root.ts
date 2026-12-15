@@ -15,8 +15,8 @@
 // replacement cannot. So the agent is given the one fact it cannot derive — the root — and
 // resolves the rest itself.
 //
-// WHY A FACTORY COMPOSED INTO TWO SPECS, NOT A FIELD ON ALL SEVEN. Only standalones have this
-// behaviour at all; five of seven targets would carry a permanently-undefined field read by a
+// WHY A FACTORY COMPOSED INTO TWO SPECS, NOT A FIELD ON ALL TARGETS. Only standalones have this
+// behaviour at all; the other targets would carry a permanently-undefined field read by a
 // processor that no-ops for them, which is identity branching wearing a data costume
 // (FR-ARCH-0005). Composing it only where it applies means the behaviour does not exist elsewhere:
 // nothing to leave unset, nothing to misconfigure. The root and the per-IDE workflow folder are

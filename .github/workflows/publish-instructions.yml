@@ -164,7 +164,7 @@ jobs:
           VERSION=$(jq -r '.version' plugins/rosetta-claude/.claude-plugin/plugin.json)
           TAG="v${VERSION}"
           CATALOG=src/rosettify-plugins/plugins.json
-          IDE_ORDER="claude cursor copilot codex antigravity"
+          IDE_ORDER="claude cursor copilot codex antigravity opencode"
           COMBO_SET=rosetta
           ZIP_SUFFIX="-${VERSION}-${ARCHIVE_DATE}.zip"
           WORK=$(mktemp -d)
@@ -214,6 +214,7 @@ jobs:
               copilot) echo "GitHub Copilot (VS Code, JetBrains)" ;;
               codex) echo "Codex" ;;
               antigravity) echo "Antigravity" ;;
+              opencode) echo "OpenCode" ;;
               *) echo "$1" ;;
             esac
           }

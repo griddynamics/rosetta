@@ -116,6 +116,7 @@ PLUGIN_MARKETPLACE_FILES=(
     "$ROOT/src/rosettify-plugins/plugins/template-copilot/.github/plugin/plugin.json"
     "$ROOT/src/rosettify-plugins/plugins/template-codex/.codex-plugin/plugin.json"
     "$ROOT/src/rosettify-plugins/plugins/template-antigravity/plugin.json"
+    "$ROOT/src/rosettify-plugins/plugins/template-opencode/plugin.json"
     "$ROOT/.claude-plugin/marketplace.json"
     "$ROOT/.cursor-plugin/marketplace.json"
     "$ROOT/.github/plugin/marketplace.json"

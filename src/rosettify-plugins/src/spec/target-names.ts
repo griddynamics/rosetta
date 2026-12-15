@@ -10,16 +10,16 @@
 //
 // The plugin SET (rosetta, core, qe, ...) and the variant suffix live on `PluginSpec.destination`
 // instead — `<set>-<ide>[<variantSuffix>]`. Keeping identity and output folder as separate fields
-// is what lets six sets share the same seven IDE identities without any of the four modules above
+// is what lets six sets share the same IDE identities without any of the four modules above
 // needing to know sets exist.
 export const TARGET_NAMES = {
   CLAUDE: 'claude', CURSOR: 'cursor', COPILOT: 'copilot', CODEX: 'codex',
   CURSOR_STANDALONE: 'cursor-standalone', COPILOT_STANDALONE: 'copilot-standalone',
-  ANTIGRAVITY: 'antigravity',
+  ANTIGRAVITY: 'antigravity', OPENCODE: 'opencode',
 } as const;
 
 /**
- * The same seven names as a list, plus the type and guard derived from it. Role-keyed is the single
+ * The same names as a list, plus the type and guard derived from it. Role-keyed is the single
  * literal home: `Object.values` recovers the list from the roles, but no expression recovers a role
  * from a name string, so deriving in this direction is what keeps the two shapes from drifting.
  */

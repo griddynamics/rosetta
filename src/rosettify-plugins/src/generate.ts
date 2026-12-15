@@ -24,7 +24,7 @@ import {
   declaredFoldersForRelease,
 } from './spec/plugin-sets.js';
 import type { PluginCatalog, PluginSetDecl, SetVariant } from './spec/plugin-sets.js';
-import { buildSpecsForSet } from './spec/targets.js';
+import { buildSpecsForSet, TARGET_HOOK_MODULES } from './spec/targets.js';
 import { getLogger } from './logging.js';
 import type {
   GenerateOptions, GenError, PluginSpec, PluginProcessingFrame, ReleaseDescriptor, Vfs,
@@ -177,6 +177,10 @@ export async function generate(options: GenerateOptions): Promise<number> {
     const needsHooks = sets.some((s) => resolveHookModules(catalog, s).length > 0);
     if (needsHooks) {
       for (const family of families) {
+        // A family whose templates invoke none of the declared modules ships no bundle
+        // (modulesForTarget in spec/targets.ts), so it needs no bundle directory.
+        const bound = TARGET_HOOK_MODULES[family] ?? [];
+        if (!sets.some((s) => resolveHookModules(catalog, s).some((m) => bound.includes(m)))) continue;
         const dir = path.join(hooksSource, 'dist', 'bundles', family);
         if (!fs.existsSync(dir)) {
           preflightErrors.push(

@@ -79,6 +79,11 @@ const TARGET_DOCS: Record<string, TargetDocs> = {
     manifestPath: 'plugin.json',
     docs: [{ jsonPath: '.github/hooks/hooks.json', bundleDir: '.github/hooks' }],
   },
+  // OpenCode ships no hooks.json and no bundles: bootstrap rides .opencode/plugins/rosetta.js (FR-VAR-0093).
+  opencode: {
+    manifestPath: 'plugin.json',
+    docs: [],
+  },
 };
 
 // Bundles that are never registered as entry points.

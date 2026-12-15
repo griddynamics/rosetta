@@ -60,6 +60,15 @@ export function buildAntigravityBootstrapEntry(userMessage: string): string {
 }
 
 /**
+ * Build an OpenCode bootstrap entry: one JavaScript string literal for the `BOOTSTRAP` array in
+ * the rendered `.opencode/plugins/rosetta.js` (FR-VAR-0092). JSON.stringify output is a valid JS
+ * string literal, so the text needs no further escaping.
+ */
+export function buildOpencodeBootstrapEntry(text: string): string {
+  return JSON.stringify(text);
+}
+
+/**
  * Callback type for building one per-document bootstrap entry.
  * additionalContext: the rewritten body string (folder-rewritten; leading newline stripped for lead).
  * Returns the entry JSON object string, or null to skip this entry.

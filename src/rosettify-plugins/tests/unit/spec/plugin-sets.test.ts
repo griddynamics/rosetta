@@ -248,20 +248,20 @@ describe('allDeclaredDestinations — the orphan sweep keep-list', () => {
   });
 });
 
-// The whole feature in one assertion: the committed catalog must expand to exactly 21 folders
-// (rosetta: 7 targets x 2 variants = 14 published; core: 7 targets x 1 variant = 7 declared).
+// The whole feature in one assertion: the committed catalog must expand to exactly 24 folders
+// (rosetta: 8 targets x 2 variants = 16 published; core: 8 targets x 1 variant = 8 declared).
 describe('the committed plugins.json', () => {
-  it('is valid and declares exactly 21 output folders', () => {
+  it('is valid and declares exactly 24 output folders', () => {
     const catalog = loadPluginCatalog(REPO_CONFIG);
-    expect(allDeclaredDestinations(catalog).size).toBe(21);
+    expect(allDeclaredDestinations(catalog).size).toBe(24);
   });
 
-  it('builds 7 folders for r2 — the legacy path, whose instructions tree has only core/', () => {
+  it('builds 8 folders for r2 — the legacy path, whose instructions tree has only core/', () => {
     const catalog = loadPluginCatalog(REPO_CONFIG);
     const r2 = selectSets(catalog, 'r2', undefined);
     expect(r2.map((s) => s.name)).toEqual(['core']);
     expect(r2[0].folders).toEqual(['core']);
-    expect(r2.length * r2[0].variants.length * catalog.targets.length).toBe(7);
+    expect(r2.length * r2[0].variants.length * catalog.targets.length).toBe(8);
   });
 
   it('every set declares a template and at least one variant', () => {

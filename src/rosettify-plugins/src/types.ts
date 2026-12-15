@@ -122,7 +122,7 @@ export interface PluginSpec {
    * This is the closed, load-time identity that `spec/target-names.ts` enumerates, that
    * `vfs/directives.ts` builds its `target-`/`ide-` token allow-list from at module load, and that
    * `spec/profiles.ts` validates modelOverrides keys against. Six plugin sets share these same
-   * seven identities; what distinguishes their output is `destination`, not this.
+   * eight identities; what distinguishes their output is `destination`, not this.
    */
   name: string;
   /**

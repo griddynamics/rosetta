@@ -45,6 +45,10 @@ Copy `rosetta-cursor-standalone` content to the root of the repository.
 
 Create `.agents/plugins/rosetta` folder in the repository. Copy contents of `rosetta-antigravity` to `.agents/plugins/rosetta` folder.
 
+# OpenCode
+
+Needs OpenCode v2. Copy the `.opencode/` folder of `rosetta-opencode` to the root of the repository, then restart OpenCode. Test the global install too: copy the contents of `.opencode/` into `~/.config/opencode/` and remove the project copy.
+
 # Prompts reliability
 
 ```

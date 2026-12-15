@@ -1,5 +1,17 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-15 — OpenCode target (#153)
+
+**Files:** `FR-VAR.md`, `FR-COPY.md`, `FR-ARCH.md`, `FR-HOOK.md`, `STRUCTURES.md`, `MODEL.md`, `ASSUMPTIONS.md`, `INDEX.md`
+
+- New `Draft` units, pending approval: `FR-VAR-0090`..`0093` (output, content mapping, context-hook bootstrap, no hook bundles), `FR-COPY-0090` (frontmatter reduction), `FR-COPY-0091` (`subagent_required_model` → `inherit`), `FR-STRUCT-0040` (structure). New STRUCTURES.md section and ASSUMPTIONS.md OC-1..OC-5.
+- Changed statements or criteria to admit `opencode`; `Approved` -> `Draft`, pending approval (`approved_by` cleared), `changed` -> `2026-12-15`: `DATA-CFG-0003` (eighth IDE target), `DATA-CFG-0006` (an `opencode` profile block is invalid), `FR-COPY-0080` (`opencode` skills root `.opencode/skills/`), `FR-COPY-0082` (OpenCode reuses the rewrite), `FR-ARCH-0058` (the `opencode` pipeline composes `pluginReplaceLiterals`).
+- Notes only, status unchanged: `DATA-CFG-0005` (sixth template folder `template-opencode`), `DATA-CFG-0007` (catalog example), `FR-HOOK-0020` (the bundle-directory pre-flight now skips a family whose templates invoke no declared module; before this, `--deterministic-hooks true` failed on the missing `opencode` bundle directory).
+- Live check, OpenCode 2.5.1, mock model server, generated `rosetta-opencode`: project and global install each loaded 10/10 agents and the skills checked; every agent-loop request carried each bootstrap text once; title requests carried none; a subagent child request carried the bootstrap and the agent body; `Rosetta Plugin Path` named the install folder. With both installs present, the bootstrap appeared once and the path named the global folder. Not checked: `/clear`, compaction, Windows, other OpenCode versions.
+- TRACE.md unchanged: its goals cover the profile and plugin-set changes, not new IDE targets.
+
+---
+
 ## 2026-12-10 — GPT-6.2 Sol replaces GPT-6.1 Sol; GPT-6.1 Terra takes the terra tier
 
 **Files:** `FR-ARCH.md`, `FR-COPY.md`, `docs/ARCHITECTURE.md`, `docs/web/docs/architecture.md`

@@ -152,6 +152,24 @@ For all workspaces instead of one, extract into `~/.gemini/config/plugins/rosett
 
 </details>
 
+<details>
+<summary><b>OpenCode</b></summary>
+
+### OpenCode
+
+Requires OpenCode v2 (the plugin uses the v2 plugin API; checked on 2.5.1).
+
+#### Standalone
+
+1. Download `rosetta-opencode-<version>-<date>.zip` from the [latest release](https://github.com/griddynamics/rosetta/releases/latest).
+2. Extract it to a temporary folder.
+3. Copy its `.opencode/` folder into your project root. If the project already has `.opencode/`, merge the folders.
+4. Verify you can see a file `.opencode/plugins/rosetta.js`, then restart OpenCode.
+
+For all projects instead of one, copy the contents of `.opencode/` into `~/.config/opencode/` (or `$XDG_CONFIG_HOME/opencode/`). Install in one place only: when both exist, OpenCode uses the global copy.
+
+</details>
+
 ### HTTP Transport (MCP, optional)
 
 Use this only if your IDE has no Rosetta plugin, or you specifically need centrally-managed instructions — see [MCPs.md](MCPs.md).

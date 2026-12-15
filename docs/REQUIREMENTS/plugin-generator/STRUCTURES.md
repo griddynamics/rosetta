@@ -104,6 +104,19 @@ One combined plugin (a superset of content). All three Antigravity products (Ant
 ```
 Note: for the `antigravity` target, the generator emits no `model:` (FR-COPY-0081), rewrites every `subagent_required_model` to `inherit` (FR-COPY-0082), and emits no `workflows/` folder (FR-VAR-0081). For the `codex` and `antigravity` targets, the generator removes workflow-phase frontmatter (FR-COPY-0080); the remaining adaptations apply only to `antigravity`.
 
+## opencode — `.opencode/` folder, project or global (bootstrap: context-hook plugin; NO session-start hook)
+The user copies `.opencode/` into a project, or its contents into the global OpenCode folder (`~/.config/opencode` by default).
+```
+<set>-opencode/
+  plugin.json                          [P] manifest (outside .opencode/; OpenCode does not read it)
+  .opencode/plugins/rosetta.js         [G] ← rendered from rosetta.js.tmpl [P]; context hook carries the bootstrap
+  .opencode/rules/*.md                 [G] ← source rules; frontmatter preserved as authored
+  .opencode/skills/<skill>/SKILL.md    [G] ← source skills; frontmatter reduced to name+description
+  .opencode/skills/<workflow>/SKILL.md + phases/*.md  [G] ← source workflows (workflow→skill; body-only phases)
+  .opencode/agents/*.md                [G] ← source agents; frontmatter reduced to name+description+mode
+```
+Note: no `model:` is emitted (FR-COPY-0090), every `subagent_required_model` becomes `inherit` (FR-COPY-0091), and no hook bundle ships (FR-VAR-0093).
+
 ## Requirements
 
 <req id="FR-STRUCT-0010" type="FR" level="System" ticketId="315" classification="technical">
@@ -179,4 +192,23 @@ Note: for the `antigravity` target, the generator emits no `model:` (FR-COPY-008
   (src/rosettify-plugins/src/plugin-processors/plugin-antigravity-reduce-frontmatter.ts). Tests:
   tests/unit/spec/targets-antigravity-output.test.ts and tests/e2e/sample.e2e.test.ts.</implementationNotes>
   <depends>FR-VAR-0080, FR-VAR-0081, FR-VAR-0082, FR-VAR-0083, FR-COPY-0080, FR-COPY-0081, FR-COPY-0082</depends>
+</req>
+
+<req id="FR-STRUCT-0040" type="FR" level="System" ticketId="153" classification="technical">
+  <title>OpenCode target structure</title>
+  <statement>For the `opencode` target, the generator shall produce the folder structure documented in its section above: a preserved `[P]` root `plugin.json` and a generated `.opencode/` folder holding `plugins/rosetta.js` and the `rules/`, `skills/` (with body-only workflow phases) and `agents/` content the set contributes — with no `workflows/` folder, no `hooks.json`, no hook bundles and no `INDEX.md`.</statement>
+  <rationale>This tree is the concrete acceptance surface of the OpenCode target.</rationale>
+  <source>User</source>
+  <priority>Should</priority>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-15</changed>
+  <verification>Inspection</verification>
+  <acceptance>
+    <criteria>Given: the `opencode` target When: the generator completes and its tree is inspected Then: it matches the documented structure.</criteria>
+  </acceptance>
+  <implementation>Implemented</implementation>
+  <implementationNotes>Implemented: verified on generated plugins/rosetta-opencode and plugins/rosetta-opencode-light. Tests:
+  tests/unit/spec/targets-opencode-output.test.ts and the opencode case of tests/e2e/parity.e2e.test.ts.</implementationNotes>
+  <depends>FR-VAR-0090, FR-VAR-0091, FR-VAR-0092, FR-VAR-0093, FR-COPY-0080, FR-COPY-0090, FR-COPY-0091</depends>
 </req>

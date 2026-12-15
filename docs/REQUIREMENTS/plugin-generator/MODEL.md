@@ -46,15 +46,15 @@ The generator is data-driven: a future release, plugin set, or IDE is added by e
   <notes>Target-state descriptor = `PluginSpec` = descriptor fields (name, destination, baseSubfolder, preserved-file seed source, modelVocabulary, bootstrap manifest/inclusion flags, hook config) + `SpecEntry[]` + `PluginProcessor[]`. File-tier behavior lives in each `SpecEntry`'s `FileProcessor` pipeline (`fileRead`, `fileApplyOverrides`, `fileBundle`, per-vocabulary model-normalization processors, `fileRename`, `fileCodexAgentFormat`); plugin-tier behavior is `PluginProcessor`s (`pluginCleanup`, `pluginCopy`, `pluginProcessSpecEntries`, `pluginRewriteReferences`, `pluginGenerateIndexes`, `pluginEmitDistributionRoot`, `pluginRenderTemplates`, `pluginWrite`). The old Python flags `rename_folders` map to `SpecEntry` `target`s; `rename_files`/`rename_agents` to `fileRename()`; `pre_copy_folders` to an extra `SpecEntry` (FR-COPY-0033); `pre_move_files` to a relocation `SpecEntry`/`fileRename()` (FR-COPY-0034); runtime-layout moves to `SpecEntry` `target`s (FR-VAR-0030/0041). Implemented in `src/rosettify-plugins/src/spec/targets.ts`. `pluginGenerateIndexes` remains an available `PluginProcessor`, but no declared set declares an index, so no descriptor composes it (FR-GEN-0001..0004, dormant). The `configure` and `templates` `SpecEntry`s are gone: `configure/` no longer exists in the instruction source and the `templates` entry could only ever emit nothing.</notes>
 </req>
 
-<req id="DATA-CFG-0003" type="DATA" level="System" ticketId="138, 315" classification="technical">
+<req id="DATA-CFG-0003" type="DATA" level="System" ticketId="138, 315, 153" classification="technical">
   <title>Target inventory</title>
-  <statement>The generator shall build one plugin per (set variant × IDE target) pair, taking both the IDE target inventory and the set inventory from the plugin-set configuration (FR-SET-0001, DATA-CFG-0007). The IDE target identities shall be `claude`, `cursor`, `copilot`, `codex`, `cursor-standalone`, `copilot-standalone`, `antigravity`. What an IDE target's `name` carries, and what its `destination` carries, are FR-SET-0040 and are not restated here. The number of output folders shall be derived from the configuration — IDE target count × the declared variants across all sets — and shall be fixed by no requirement, so adding a set or a variant changes the output count with no code change. The IDE target inventory shall change only when an IDE is added or removed, never when a set is.</statement>
+  <statement>The generator shall build one plugin per (set variant × IDE target) pair, taking both the IDE target inventory and the set inventory from the plugin-set configuration (FR-SET-0001, DATA-CFG-0007). The IDE target identities shall be `claude`, `cursor`, `copilot`, `codex`, `cursor-standalone`, `copilot-standalone`, `antigravity`, `opencode`. What an IDE target's `name` carries, and what its `destination` carries, are FR-SET-0040 and are not restated here. The number of output folders shall be derived from the configuration — IDE target count × the declared variants across all sets — and shall be fixed by no requirement, so adding a set or a variant changes the output count with no code change. The IDE target inventory shall change only when an IDE is added or removed, never when a set is.</statement>
   <rationale>Known delivery set per supported IDE and mode, multiplied by a configurable set inventory: IDE identity is a code-level concern (each target needs its own adaptation processors), while set composition is pure data, so the two are declared separately and only their product is fixed. Antigravity ships as a single combined plugin (no separate standalone target): the plugin and an in-repo extraction differ only by the presence of `plugin.json`, which the IDE ignores as an extra file, so one target serves both installation and in-repo use.</rationale>
   <source>Sources</source>
   <priority>Must</priority>
-  <status>Approved</status>
-  <approved_by>isolomatov-gd</approved_by>
-  <changed>2026-09-01</changed>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-15</changed>
   <verification>Inspection</verification>
   <acceptance>
     <criteria>Given: a generation run When: complete Then: the output directory contains exactly one folder per (set variant × IDE target) pair the configuration declares, and no folder for any pair it does not.</criteria>
@@ -66,10 +66,10 @@ The generator is data-driven: a future release, plugin set, or IDE is added by e
   <implementationNotes>Implemented: buildSpecsForSet (src/rosettify-plugins/src/spec/targets.ts) builds one PluginSpec per
   (set, variant, target) tuple driven by the catalog-derived list from selectSets, so the output count
   follows configuration rather than a fixed number. TARGET_NAMES
-  (src/rosettify-plugins/src/spec/target-names.ts) enumerates exactly the 7 identities and contains no
+  (src/rosettify-plugins/src/spec/target-names.ts) enumerates exactly the 8 identities and contains no
   antigravity-standalone; each spec keeps the bare identity in name while destination composes set, target
   and variant suffix.</implementationNotes>
-  <notes>Each main IDE target's preserved config folder: `claude` `.claude-plugin`, `cursor` `.cursor-plugin`, `copilot` `.github`, `codex` `.codex-plugin`. `antigravity` has no dot-config folder — its manifest is `plugin.json` at the plugin root. The single Antigravity target covers all three Antigravity products (Antigravity, Antigravity CLI, Antigravity IDE), which all read `plugin.json`. The standalone targets hold no preserved folder of their own; they seed from their parent IDE's template (FR-SEED-0002).</notes>
+  <notes>Each main IDE target's preserved config folder: `claude` `.claude-plugin`, `cursor` `.cursor-plugin`, `copilot` `.github`, `codex` `.codex-plugin`. `antigravity` has no dot-config folder — its manifest is `plugin.json` at the plugin root. `opencode` keeps `plugin.json` at the plugin root and all OpenCode content under `.opencode/` (FR-VAR-0090). The single Antigravity target covers all three Antigravity products (Antigravity, Antigravity CLI, Antigravity IDE), which all read `plugin.json`. The standalone targets hold no preserved folder of their own; they seed from their parent IDE's template (FR-SEED-0002).</notes>
 </req>
 
 <req id="DATA-CFG-0004" type="DATA" level="System" ticketId="" classification="technical">
@@ -110,23 +110,23 @@ The generator is data-driven: a future release, plugin set, or IDE is added by e
     <criteria>Given: a new set naming the `template` template added to the configuration When: the preserved source is inspected Then: no folder was added to it.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
-  <implementationNotes>Implemented: src/rosettify-plugins/plugins/ holds exactly 5 preserved folders,
-  template-{claude,cursor,copilot,codex,antigravity}, one per main IDE target. The preserved plugin.json
+  <implementationNotes>Implemented: src/rosettify-plugins/plugins/ holds exactly 6 preserved folders,
+  template-{claude,cursor,copilot,codex,antigravity,opencode}, one per main IDE target. The preserved plugin.json
   files carry only shared fields (version, author, homepage, license, keywords) and no name or
   description, which now come from the set manifest and variant suffixes. The 7 hooks.json.tmpl files
   under these folders each carry their own emitted document's literal structure — one template per
   emitted document, its path in the preserved tree being its identity (FR-GEN-0011).</implementationNotes>
   <depends>DATA-CFG-0002, DATA-CFG-0003, DATA-CFG-0006, DATA-CFG-0007</depends>
-  <notes>The preserved source holds five template folders — `template-claude`, `template-cursor`, `template-copilot`, `template-codex`, `template-antigravity` — one per main IDE target, each named by every declared set. Per-folder preserved sets (grounded in the current `plugins/` tree): `template-claude` → `.claude-plugin/plugin.json`, `hooks/hooks.json.tmpl`; `template-cursor` → `.cursor-plugin/plugin.json`, `hooks/hooks.json.tmpl`, `hooks.json.tmpl` (root, standalone-form template); `template-copilot` → `.github/plugin/plugin.json`, `.github/plugin/hooks.json.tmpl`, `hooks/hooks.json.tmpl` (and `.github/plugin/.mcp.json` where present); `template-codex` → `.codex-plugin/plugin.json`, `.codex-plugin/hooks.json.tmpl`; `template-antigravity` → `plugin.json` (plugin root), `hooks.json.tmpl` (plugin root). These mirror the per-plugin preserved set: `preserved_folder` plus `preserved_files` in DATA-CFG-0002/0003, minus the items the generator renders/syncs (rendered `hooks.json`, `*.js` bundles). The `.tmpl` files are preserved source only; the generator renders each into a real file (e.g. `hooks.json`) in the output — the output never contains a `.tmpl`. Each `hooks.json.tmpl` renders from its own literal structure, gated by the release conditional; the building set's declared bootstrap flag and hook list decide WHETHER the document is emitted and which entries the conditional admits, not what shape it takes (FR-SET-0070, FR-GEN-0011). Standalone preserved files are not stored here (FR-SEED-0002).</notes>
+  <notes>The preserved source holds six template folders — `template-claude`, `template-cursor`, `template-copilot`, `template-codex`, `template-antigravity`, `template-opencode` — one per main IDE target, each named by every declared set. Per-folder preserved sets (grounded in the current `plugins/` tree): `template-claude` → `.claude-plugin/plugin.json`, `hooks/hooks.json.tmpl`; `template-cursor` → `.cursor-plugin/plugin.json`, `hooks/hooks.json.tmpl`, `hooks.json.tmpl` (root, standalone-form template); `template-copilot` → `.github/plugin/plugin.json`, `.github/plugin/hooks.json.tmpl`, `hooks/hooks.json.tmpl` (and `.github/plugin/.mcp.json` where present); `template-codex` → `.codex-plugin/plugin.json`, `.codex-plugin/hooks.json.tmpl`; `template-antigravity` → `plugin.json` (plugin root), `hooks.json.tmpl` (plugin root); `template-opencode` → `plugin.json` (plugin root), `.opencode/plugins/rosetta.js.tmpl` (bootstrap plugin template, no hook template). These mirror the per-plugin preserved set: `preserved_folder` plus `preserved_files` in DATA-CFG-0002/0003, minus the items the generator renders/syncs (rendered `hooks.json`, `*.js` bundles). The `.tmpl` files are preserved source only; the generator renders each into a real file (e.g. `hooks.json`) in the output — the output never contains a `.tmpl`. Each `hooks.json.tmpl` renders from its own literal structure, gated by the release conditional; the building set's declared bootstrap flag and hook list decide WHETHER the document is emitted and which entries the conditional admits, not what shape it takes (FR-SET-0070, FR-GEN-0011). Standalone preserved files are not stored here (FR-SEED-0002).</notes>
 </req>
 
-<req id="DATA-CFG-0006" type="DATA" level="System" ticketId="315" classification="technical"
+<req id="DATA-CFG-0006" type="DATA" level="System" ticketId="315, 153" classification="technical"
      source="User" priority="Must" verification="Inspection"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-10-13"
+     status="Draft" approved_by="" changed="2026-12-15"
      depends="DATA-CFG-0003, DATA-CFG-0004, DATA-CFG-0005"
      implementation="Implemented">
   <title>Profile descriptor</title>
-  <statement>A profile descriptor shall define, as data loaded from a named profile, exactly one field: `modelOverrides`, the per-target model map, a two-level map. `modelOverrides` shall be keyed at the outer level by IDE target name, one of the `spec.name` values (DATA-CFG-0003), and at the inner level by that target's own vocabulary key-space (DATA-CFG-0004), which differs per target. Destination, plugin-name and plugin-description suffixing shall be properties of a set variant, not of a profile (DATA-CFG-0007, FR-SET-0030): a descriptor carrying `destinationSuffix`, `pluginNameSuffix` or `pluginDescriptionSuffix` is invalid. The descriptor shall be the single source of per-profile configuration, mirroring how the release descriptor (DATA-CFG-0001) is the single source of per-release configuration. Profile shall be an axis orthogonal to release and to plugin set: an active profile shall alter neither release selection nor a set's folder layering. A `modelOverrides` block for `antigravity` shall be invalid, as that target holds no model vocabulary. `modelOverrides` shall be optional: an absent field means no overrides, leaving every target its built-in vocabulary, so the empty descriptor `{}` is valid and its whole remaining effect is to make that profile's `profile-<name>-only` files match while it is active. `modelOverrides` is nonetheless the complete set of fields a descriptor may carry — a descriptor declaring any other top-level field is invalid.</statement>
+  <statement>A profile descriptor shall define, as data loaded from a named profile, exactly one field: `modelOverrides`, the per-target model map, a two-level map. `modelOverrides` shall be keyed at the outer level by IDE target name, one of the `spec.name` values (DATA-CFG-0003), and at the inner level by that target's own vocabulary key-space (DATA-CFG-0004), which differs per target. Destination, plugin-name and plugin-description suffixing shall be properties of a set variant, not of a profile (DATA-CFG-0007, FR-SET-0030): a descriptor carrying `destinationSuffix`, `pluginNameSuffix` or `pluginDescriptionSuffix` is invalid. The descriptor shall be the single source of per-profile configuration, mirroring how the release descriptor (DATA-CFG-0001) is the single source of per-release configuration. Profile shall be an axis orthogonal to release and to plugin set: an active profile shall alter neither release selection nor a set's folder layering. A `modelOverrides` block for `antigravity` or `opencode` shall be invalid, as neither target holds a model vocabulary. `modelOverrides` shall be optional: an absent field means no overrides, leaving every target its built-in vocabulary, so the empty descriptor `{}` is valid and its whole remaining effect is to make that profile's `profile-<name>-only` files match while it is active. `modelOverrides` is nonetheless the complete set of fields a descriptor may carry — a descriptor declaring any other top-level field is invalid.</statement>
   <rationale>Per-profile configuration must be one descriptor, keyed the same way each target's built-in vocabulary is keyed, so a profile can replace a target's map without the generator learning bespoke per-target rules. Suffixes leave the descriptor because one `lightweight` profile must produce `-light` for the combo set and no suffix for the split sets, which a descriptor-level suffix cannot express; keeping profile orthogonal to release and set keeps the axes independently composable.</rationale>
   <acceptance>
     <criteria id="DATA-CFG-0006.AC1" ears="ubiquitous" system="the generator" shall="recognize a profile descriptor providing the single field `modelOverrides`"/>
@@ -134,7 +134,7 @@ The generator is data-driven: a future release, plugin set, or IDE is added by e
     <criteria id="DATA-CFG-0006.AC3" ears="optional" where="the outer key is `claude`" system="the generator" shall="accept inner keys only from the closed set {`opus`, `sonnet`, `haiku`} — a block replaces the vocabulary in full, and family keys are what guarantee total coverage, so the exact-token tier the built-in Claude vocabulary may carry (FR-COPY-0021) is not available to a block"/>
     <criteria id="DATA-CFG-0006.AC4" ears="optional" where="the outer key is `cursor`, `copilot`, or `codex`" system="the generator" shall="accept inner keys that are exact source model tokens, such as `claude-sonnet-5`, `claude-opus-4-8`, or `gpt-5.5-high`"/>
     <criteria id="DATA-CFG-0006.AC5" ears="state" while="a standalone target declares no block" system="the generator" shall="apply its parent target's block, so `cursor-standalone` inherits `cursor` and `copilot-standalone` inherits `copilot`"/>
-    <criteria id="DATA-CFG-0006.AC6" ears="unwanted" if="`modelOverrides` contains a block keyed `antigravity`" system="the generator" shall="treat the descriptor as invalid"/>
+    <criteria id="DATA-CFG-0006.AC6" ears="unwanted" if="`modelOverrides` contains a block keyed `antigravity` or `opencode`" system="the generator" shall="treat the descriptor as invalid"/>
     <criteria id="DATA-CFG-0006.AC7" ears="unwanted" if="an outer key of `modelOverrides` is not one of the `spec.name` values" system="the generator" shall="treat the descriptor as invalid"/>
     <criteria id="DATA-CFG-0006.AC8" ears="unwanted" if="a `claude` block carries an inner key outside {`opus`, `sonnet`, `haiku`}" system="the generator" shall="treat the descriptor as invalid"/>
     <criteria id="DATA-CFG-0006.AC9" ears="unwanted" if="the profile descriptor carries a top-level field other than `modelOverrides` — `destinationSuffix`, `pluginNameSuffix` and `pluginDescriptionSuffix` included" system="the generator" shall="treat the descriptor as invalid, naming the unrecognized field"/>
@@ -142,7 +142,7 @@ The generator is data-driven: a future release, plugin set, or IDE is added by e
   </acceptance>
   <implementationNotes>Implemented: ProfileDescriptor (src/rosettify-plugins/src/spec/profiles.ts) carries only modelOverrides,
   with DESCRIPTOR_FIELDS as the closed allow-list; loadProfile rejects any other top-level field, rejects
-  an antigravity block, rejects a claude block with a key outside opus/sonnet/haiku, and accepts the empty
+  an antigravity or opencode block (NO_VOCABULARY_TARGETS), rejects a claude block with a key outside opus/sonnet/haiku, and accepts the empty
   object. resolveEffectiveVocabulary applies STANDALONE_PARENT inheritance when a standalone declares no
   block of its own. profiles/lightweight.json is now exactly {}. Tests: tests/unit/spec/profiles.test.ts.</implementationNotes>
   <notes>Inner key-space per IDE target (mirrors each target's built-in vocabulary keying):
@@ -156,6 +156,7 @@ The generator is data-driven: a future release, plugin set, or IDE is added by e
 | cursor-standalone | as cursor | inherits parent block |
 | copilot-standalone | as copilot | inherits parent block |
 | antigravity | none — no vocabulary exists | block is invalid |
+| opencode | none — no vocabulary exists | block is invalid |
 
 Reference valid profile:
 ```json
@@ -197,7 +198,8 @@ Reference valid profile:
 ```json
 {
   "targets": ["claude", "cursor", "copilot", "codex",
-              "antigravity", "cursor-standalone", "copilot-standalone"],
+              "antigravity", "cursor-standalone", "copilot-standalone",
+              "opencode"],
   "hookSupportModules": { "read-once": ["read-once-reset", "read-once-shared"] },
   "sets": [
     { "name": "rosetta",
