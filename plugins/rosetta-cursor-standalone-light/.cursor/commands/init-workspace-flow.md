@@ -106,7 +106,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 <verification phase="7" subagent="reviewer" role="Completeness validator" subagent_required_model="claude-sonnet-5-5, gpt-6.1-terra, gpt-6-luna, grok-4.7">
 
 1. Verify all files exist, run validation checklist, suggest next steps.
-2. APPLY PHASE `init-workspace-flow-verification.md`; MUST tell the reviewer to run and report every checkpoint 1-23 of the phase file by number; checks you add are extra, never a replacement; pass facts (mode, skipped phases), never a verdict or judging hint for any checkpoint.
+2. APPLY PHASE `init-workspace-flow-verification.md`; MUST tell the reviewer to run and report every checkpoint 1-22 of the phase file by number; checks you add are extra, never a replacement; pass facts (mode, skipped phases), never a verdict or judging hint for any checkpoint.
 3. WHEN the reviewer reports failed checkpoints, MUST run catch-up: send ALL of them with the reviewer's findings to ONE fresh `engineer` subagent; NEVER resume subagents of earlier phases for catch-up. THEN MUST have the reviewer re-verify those checkpoints. While a re-verify still fails, send the remaining failures back to that same catch-up `engineer`, then have the reviewer re-verify again. Catch-up ends ONLY when the re-verify passes or reports only hard blockers (no fix can change them now); record each hard blocker in the state file, then continue with step 4.
 4. Mark state as COMPLETE.
 

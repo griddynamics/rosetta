@@ -141,3 +141,19 @@ The hypothetical `modelOverrides` example in `docs/REQUIREMENTS/plugin-generator
 **Status:** Proposed
 
 **What:** Owner-requested follow-up from #315. The rule ships in `core/rules/` and each tool's rules mechanism picks it up; Claude plugins have no rules mechanism so it is pseudo-dormant there. Folding it into `arrange-workspace-flow` was the stated intent.
+
+## TODO: init-workspace-flow — Codex documentation quality gap
+
+**Status:** Open (measured on PR #546 eval runs, one composite workspace, frozen 42-task consumer task set)
+
+- Codex runs score 20-21.5/42 against Claude's 35-37.5/42 on the same workspace and task set.
+- Cause measured: Codex architects rarely read the source lines the tasks need (task evidence lines reached 0.0-0.3 vs Claude 0.5-1.0) and write names and links instead of behavior; config files were opened 0 of 16 times.
+- Tested without a kept gain: structure rule (section count changed, content did not), "read more yourself" wording, config-mapping rule (not followed on one of two runs), Codex-only family-prefixed rule (gain not replicated).
+- Not yet run on Codex: the discovery self-definition rule (E24s).
+
+## TODO: rosettify transcript — detection gaps
+
+**Status:** Open
+
+- Interpreter writes (for example python `open().write`) are not detected: not in `file_write`, `stats.file_scopes` or `rewritten_files`.
+- Cost candidates of FR-TRNS-0067 are not built.

@@ -290,7 +290,7 @@ sequenceDiagram
 
 **Agent actions:**
 - Confirm Phases 1 through 6 are complete
-- Run the verification checklist, with independent checks batched per group of checkpoints; the orchestrator asks for every checkpoint 1-23 by number, and its own checks are extra; it passes facts (mode, skipped phases), never a verdict for any checkpoint
+- Run the verification checklist, with independent checks batched per group of checkpoints; the orchestrator asks for every checkpoint 1-22 by number, and its own checks are extra; it passes facts (mode, skipped phases), never a verdict for any checkpoint
 - Run catch-up for failed checkpoints: one fresh engineer fixes them and the reviewer re-verifies; remaining failures go back to the same engineer until the re-verify passes or reports only hard blockers, which are recorded in the state file; subagents of earlier phases are never resumed for it
 - Revalidate `docs/ASSUMPTIONS.md`
 - Suggest next steps

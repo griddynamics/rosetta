@@ -44,8 +44,8 @@ Act as a senior workspace initialization auditor. This is the final phase of wor
 
 <verification_process>
 
-Run every checkpoint. Each must pass or have documented justification. MUST report every checkpoint 1-23 by number as pass, fail, or N/A, no other status; checks the orchestrator adds are extra, never a replacement.
-Checkpoints 16-18 apply only if shells phase 2 ran, checkpoint 23 only if questions phase 6 ran; else mark N/A.
+Run every checkpoint. Each must pass or have documented justification. MUST report every checkpoint 1-22 by number as pass, fail, or N/A, no other status; checks the orchestrator adds are extra, never a replacement.
+Checkpoints 16-18 apply only if shells phase 2 ran, checkpoint 22 only if questions phase 6 ran; else mark N/A.
 Run independent checks together (one script or parallel tool calls per group of checkpoints), not one check per call.
 Include new untracked files (`git diff --check` skips them). Report separately: link checks · sampled fact checks · runtime validation.
 
@@ -77,12 +77,11 @@ CROSS-FILE CONSISTENCY:
 
 19. TECHSTACK frameworks appear in ARCHITECTURE
 20. CONTEXT, ARCHITECTURE, IMPLEMENTATION complement — no duplication
-21. skill `coding` loaded and used as file creation reference
-22. greppable headers used in all files
+21. greppable headers used in all files
 
 QUESTIONS:
 
-23. HIGH priority gaps addressed via targeted questions
+22. HIGH priority gaps addressed via targeted questions
 
 ---
 

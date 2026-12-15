@@ -1935,7 +1935,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
      source="Inferred"
      priority="Must" verification="Test"
      status="Approved" approved_by="isolomatov-gd" changed="2026-12-07"
-     implementation="ToBeModified">
+     implementation="Implemented">
   <title>Large sessions processed line by line</title>
   <statement>The command SHALL read JSONL files line by line without loading a whole file into memory; the VS Code `.json` snapshot and replayed `.jsonl` (at most 3.1 MB per file seen [copilot S4 §10]) MAY be held whole. On a synthetic fixture shaped like the largest local Claude session (98 threads, 184 MB: 16.6 MB main plus 167.3 MB subagents [claude §13]), extract SHALL use at most 1.5 times the peak resident memory it uses on a 10-times-smaller fixture of the same shape. Absolute wall-time and memory limits SHALL be set from test-loop measurements on the CI runner and recorded in this unit before approval.</statement>
   <rationale>A 145.0 MB subagent set exists (a local Claude session [claude §13]). Limits are set from measurement in the test loop.</rationale>
