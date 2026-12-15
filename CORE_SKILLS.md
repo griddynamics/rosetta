@@ -14,30 +14,30 @@ A **skill** is a piece of know-how for one kind of work. You call it yourself, i
 
 ## Understand and decide
 
-- **`discovery`**: Finds out what already exists before anything changes, including whether it was tried before, and says what is still unknown. [README](instructions/r3/core/skills/discovery/README.md)
-- **`design`**: Picks an approach and defends it. It lists the premises, the alternatives it rejected and why, and the decisions left to you. [README](instructions/r3/core/skills/design/README.md)
-- **`reasoning`**: Works through a hard choice and ends with an answer, a confidence number and the main caveats, after following the competing answers to their end. [README](instructions/r3/core/skills/reasoning/README.md)
-- **`questioning`**: Asks a few high-impact questions before work starts, each with why it matters and a recommended answer. [README](instructions/r3/core/skills/questioning/README.md)
+- **`discovery`**: Finds out what exists before anyone acts. It gives cited findings on the current system, earlier attempts with a verdict, what was left alone, what is unknown, and whether that is enough to act on. [README](instructions/r3/core/skills/discovery/README.md)
+- **`design`**: Decides the architecture. It weighs real alternatives by how hard they are to undo, commits to one with the reason, and defends what it rejected. It also carries playbooks for areas such as distributed systems, multi-tenancy, payments, regulated data and migrations. [README](instructions/r3/core/skills/design/README.md)
+- **`reasoning`**: Breaks a hard problem down and follows every alternative to its conclusion before it commits. The answer comes with an explicit confidence. [README](instructions/r3/core/skills/reasoning/README.md)
+- **`questioning`**: Asks a few high-impact questions before work starts, each one decision, with why it matters and a recommended answer. It answers anything researchable itself. [README](instructions/r3/core/skills/questioning/README.md)
 
 ## Specify and plan
 
-- **`tech-specs`**: Writes a short, testable spec of the target state with a TLDR and contracts. It says what to build, not how. [README](instructions/r3/core/skills/tech-specs/README.md)
-- **`planning`**: Writes plan files a coding agent can run, each with what to do, when it is done and a checklist. [README](instructions/r3/core/skills/planning/README.md)
+- **`tech-specs`**: Turns approved requirements and discovery into a short, testable spec of the target state, with interfaces, API contracts and data models. It says what to build, not how, and reads the real code first. [README](instructions/r3/core/skills/tech-specs/README.md)
+- **`planning`**: Builds an ordered set of plan files for automated execution by a coding agent, each with its own scope, checklist and handoff. [README](instructions/r3/core/skills/planning/README.md)
 
 ## Control and delegate
 
-- **`hitl`**: Makes the agent stop and ask before it builds, and wait for your explicit approval. [README](instructions/r3/core/skills/hitl/README.md)
-- **`orchestration`**: Sizes the task, decides what goes to subagents, and sends the result to a separate reviewer. [README](instructions/r3/core/skills/orchestration/README.md)
+- **`hitl`**: Makes the AI work together with you. It stops for your explicit approval at the specs, at implementation and at closing, and reviews in small batches. [README](instructions/r3/core/skills/hitl/README.md)
+- **`orchestration`**: Turns the main agent into a team lead. It sizes the work, briefs the subagents, and has every result checked by fresh eyes instead of by its author. [README](instructions/r3/core/skills/orchestration/README.md)
 
 ## Build and verify
 
-- **`coding`**: Makes the change you asked for and nothing else, and does not call it done until the tests pass. [README](instructions/r3/core/skills/coding/README.md)
-- **`debugging`**: Finds the root cause with evidence before it changes code, then fixes it and lists ways to prevent it. [README](instructions/r3/core/skills/debugging/README.md)
-- **`testing`**: Writes isolated tests that mock only external calls, with a time limit on each test. [README](instructions/r3/core/skills/testing/README.md)
+- **`coding`**: The default skill for writing code, including features, fixes, refactors and infrastructure code. It keeps changes simple, minimal and inside the request, and validates in a fixed order. [README](instructions/r3/core/skills/coding/README.md)
+- **`debugging`**: Finds the root cause of an error, a failing test or unexpected behavior, with evidence, before any fix. It tests one hypothesis at a time, recommends how to prevent a repeat, and after three failed fixes questions the design. [README](instructions/r3/core/skills/debugging/README.md)
+- **`testing`**: Writes tests that are isolated and repeatable, at 80% coverage or more, with only external calls mocked. A complex scenario starts from a sequence diagram. [README](instructions/r3/core/skills/testing/README.md)
 
 ## Review for security
 
-- **`security`**: Runs a read-only security review behind a secret-scan gate, and prepares inputs for fixing what it finds. [README](instructions/r3/core/skills/security/README.md)
+- **`security`**: Runs an authorized security review. It covers threat modeling plus code, dependency, infrastructure, container, cloud and API checks. Secrets are gated before any content is read, active testing happens only where authorized, and the output is remediation tasks. [README](instructions/r3/core/skills/security/README.md)
 
 ## A small task needs two of them
 
@@ -52,4 +52,4 @@ For a small, clear task the useful pair is `hitl` plus `tech-specs`: a short spe
 See which workflow fits other kinds of work, with a command for each and a link to its steps: [Workflow cheat sheet →](WORKFLOWS.md).
 
 ## Sources
-`instructions/r3/core/skills/<name>/README.md` and `SKILL.md` of each skill. The descriptions were checked against one real run per skill on 2026-12-15 (Claude Code 2.1.347, Sonnet 5.5, plugin 3.1.34, a small sample repository), each set against the same request without the plugin.
+`instructions/r3/core/skills/<name>/README.md` and `SKILL.md` of each skill. Each line was also compared with one real run per skill on 2026-12-15 (Claude Code 2.1.347, Sonnet 5.5, plugin 3.1.34, a small sample repository), set against the same request without the plugin.
