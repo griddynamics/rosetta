@@ -48,8 +48,8 @@ FERNET_KEY encrypts OAuth tokens in Redis. No rotation runbook found in current 
 
 ## Workspace Init Unknowns
 
-### `PATTERNS/` and `REQUIREMENTS/` folders [MEDIUM confidence]
-Both folders are listed as optional Rosetta workspace files. No content exists in this repo currently. Assumption: not required for Rosetta to function as instructions repo.
+### `REQUIREMENTS/` folder [MEDIUM confidence]
+`REQUIREMENTS/` is listed as an optional Rosetta workspace file. No content exists in this repo currently. Assumption: not required for Rosetta to function as instructions repo.
 - Resolve in: Phase 7 HITL review
 
 ### `gain.json` schema [HIGH confidence]

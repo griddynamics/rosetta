@@ -13,6 +13,8 @@
 // Sources cited per function: docs/hooks/<ide>.md and FR-HOOK-0005
 // (docs/REQUIREMENTS/plugin-generator/FR-HOOK.md).
 
+import type { BootstrapHookEvent } from '../../src/spec/hook-events.js';
+
 export type Violation = string;
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -81,15 +83,18 @@ export function validateCopilotDocument(doc: unknown): Violation[] {
     v.push('missing top-level "hooks" object');
     return v;
   }
-  // Flat, camelCase-only events: bootstrap (sessionStart) and the compaction guard (preCompact).
+  // Flat, camelCase-only events: bootstrap (sessionStart, subagentStart) and the compaction guard (preCompact).
   // Rosetta registers ONLY the camelCase form for these two — see the "currently OFF" note below.
-  for (const flatCamelEvent of ['sessionStart', 'preCompact']) {
+  for (const flatCamelEvent of ['sessionStart', 'subagentStart', 'preCompact']) {
     if (flatCamelEvent in doc.hooks) {
       const arr = doc.hooks[flatCamelEvent];
       if (!Array.isArray(arr)) {
         v.push(`"${flatCamelEvent}" must be a flat array of entries (copilot.md:66-87, :301) — no {matcher,hooks} wrapper`);
       } else {
         for (const [i, entry] of arr.entries()) {
+          if (isPlainObject(entry) && 'hooks' in entry) {
+            v.push(`"${flatCamelEvent}"[${i}]: must be a FLAT entry, not a {matcher,hooks} group`);
+          }
           if (isPlainObject(entry) && entry.type === 'command' && !('bash' in entry) && !('command' in entry)) {
             v.push(`"${flatCamelEvent}"[${i}]: a "command"-typed entry needs either "command" or "bash"+"powershell"`);
           }
@@ -150,7 +155,7 @@ export function validateCopilotDocument(doc: unknown): Violation[] {
  * runtimes. This validates the parsed JSON PAYLOAD a session-start/plugin-root entry embeds, not
  * the hooks.json registration document itself.
  */
-export function validateCopilotMergedContext(payload: unknown): Violation[] {
+export function validateCopilotMergedContext(payload: unknown, expectedEvent: BootstrapHookEvent): Violation[] {
   const v: Violation[] = [];
   if (!isPlainObject(payload)) return ['payload is not an object'];
   if (typeof payload.additionalContext !== 'string') {
@@ -162,8 +167,8 @@ export function validateCopilotMergedContext(payload: unknown): Violation[] {
   } else if (typeof payload.additionalContext === 'string' && nested.additionalContext !== payload.additionalContext) {
     v.push('top-level and nested additionalContext must carry the SAME body (copilot.md "merged emit")');
   }
-  if (isPlainObject(nested) && nested.hookEventName !== 'SessionStart') {
-    v.push('nested hookSpecificOutput.hookEventName must be "SessionStart"');
+  if (isPlainObject(nested) && nested.hookEventName !== expectedEvent) {
+    v.push(`nested hookSpecificOutput.hookEventName must be "${expectedEvent}"`);
   }
   return v;
 }

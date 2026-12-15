@@ -52,7 +52,7 @@ A **set** is a named bundle of instruction folders shipped as one installable pl
       "template": "template",          // preserved files at plugins/<template>-<ide>/
       "releases": ["r3"],              // which releases this set is available for
       "requires": ["core", "workflows"],// other sets a user must also install
-      "bootstrap": false,              // registers the session-start bootstrap payload?
+      "bootstrap": false,              // registers the session-start and subagent-start bootstrap payloads?
       "hooks": [],                     // hook modules shipped (empty + no bootstrap = no hooks/)
       "manifest": { "name": "rosetta-qe", "description": "…" },
       "variants": [                    // each variant is one output flavour of the set

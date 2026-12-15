@@ -36,6 +36,14 @@ describe.each([
     };
     expect('sessionStart' in doc.hooks).toBe(false);
   });
+
+  // T8 — FR-VAR-0070 AC6: assembled but not registered; no subagent key at either posture.
+  it.each([true, false])('registers no subagent key at deterministic_hooks=%s (FR-VAR-0070)', (det) => {
+    const doc = renderTemplate(tmplPath, { deterministic_hooks: det, destination: 'core-cursor' }) as {
+      hooks: Record<string, unknown>;
+    };
+    expect(Object.keys(doc.hooks).some((k) => k.toLowerCase() === 'subagentstart')).toBe(false);
+  });
 });
 
 // Currently-OFF (reserved) shape — owner constraint 1: do NOT wire Cursor's sessionStart. This

@@ -37,6 +37,16 @@ Plan command implementation
 Help command
 - index.ts — helpToolDef + runHelp + HelpInput
 
+## src/rosettify/src/commands/transcript/
+Transcript command (extract, dig, lookup)
+- index.ts — transcriptToolDef + run delegate; params.ts, schemas.ts, probe-schemas.ts — inputs and output schemas; errors.ts, types.ts, output-types.ts
+- extract.ts, dig.ts, lookup.ts, probes.ts — subcommands; help-content.ts — recipe, flags, notes
+- dialects/ — one module per agent (claude, codex, copilot-cli, copilot-vscode, cursor) and shared facts/state/content helpers; types.ts, index.ts
+- tables/ — data tables per agent (claude, codex, copilot, cursor), path-classes, files, shell
+- session/ — path resolution, file and JSONL reading, SQLite (read-only), sidecars
+- engine/ — run, analyzer, overview, threads, turns, stats, aggregates, area parsing and filters, search, render, budget; engine/diag/ — diagnostics (cache, context jumps, event refs, repetition, signatures, output chars)
+- heuristics/ — shell and artifact heuristics
+
 ## src/rosettify/src/frontends/ (2 files)
 I/O frontends
 - cli.ts — commander 14 wiring, stdout JSON, exit codes

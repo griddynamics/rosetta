@@ -1,7 +1,8 @@
 {
   "version": 1,
   "hooks": {
-    "sessionStart": [{{{bootstrap_hooks}}}]{{#if deterministic_hooks}},{{/if}}
+    "sessionStart": [{{{bootstrap_hooks}}}],
+    "subagentStart": [{{{subagent_bootstrap_hooks}}}]{{#if deterministic_hooks}},{{/if}}
 {{#if deterministic_hooks}}
     "preCompact": [
       {

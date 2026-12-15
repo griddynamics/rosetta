@@ -84,7 +84,7 @@ Note:
 
 <agent_and_subagent_authoring schema="docs/schemas/agent.md">
 
-- Top-agent definitions require `Rosetta Prep Steps`; spawned subagents start with `bootstrap-alwayson.md` + dispatch prompt and require `subagent-directives` + assigned skills
+- Top-agent definitions require `Rosetta Prep Steps`; spawned subagents start with dispatch prompt + at most the session's bootstrap (mode rule + `bootstrap-alwayson.md`) and require `subagent-directives` + assigned skills
 - Define explicitly inputs and outputs
 - Subagents are local parallel threads, not external servers
 - Subagents start with fresh context — include all references
@@ -92,7 +92,7 @@ Note:
 - All those parties contracts should be coherent but not exact
 - Distinguish and tailor for lightweight and full subagents:
   - Lightweight: extremely small and simple, minimal context, simple and shallow tasks, loads only assigned skills, assumes roles based on the input, short living, entire task, input/output/context is all defined as the subagent input. System prompt is minimal. Examples: project builder, package installer, test runner, log analyzer, etc. Idea is to make it work with verbose tools to execute small actions and to summarize result to prevent full subagents context from overflowing with noise.
-  - Full: assumes the role from the input; starts with `bootstrap-alwayson.md` + the dispatch prompt; requires `subagent-directives` + task-needed skills. Longer running vs lightweight. Deep tasks. Inputs/Outputs are defined. Context is discovered only when assigned. System prompt is comprehensive. Subagents must not be specialized; the orchestrator provides specialization, skills matter most.
+  - Full: assumes the role from the input; starts with the dispatch prompt + at most the session's bootstrap (mode rule + `bootstrap-alwayson.md`); requires `subagent-directives` + task-needed skills. Longer running vs lightweight. Deep tasks. Inputs/Outputs are defined. Context is discovered only when assigned. System prompt is comprehensive. Subagents must not be specialized; the orchestrator provides specialization, skills matter most.
 - Instruct as a MUST that subagent MUST STOP, EXPLAIN THE REASONS, and LET PARENT agent or user to make decision if subagent cannot execute work as requested or according to original intent. It is much simpler this way.
 
 </agent_and_subagent_authoring>

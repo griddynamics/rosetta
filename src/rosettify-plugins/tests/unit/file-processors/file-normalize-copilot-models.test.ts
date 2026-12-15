@@ -111,46 +111,46 @@ describe('fileNormalizeCopilotModels — claude token to display name', () => {
   });
 
   it('uses first token only (not scan-for-claude)', () => {
-    // gpt-5.5 is first → maps to GPT-6.1 Sol display name
+    // gpt-5.5 is first → maps to GPT-6.2 Sol display name
     const content = '---\nmodel: gpt-5.5, claude-opus-4-6\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gpt-5.5, claude-opus-4-6');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: GPT-6.1 Sol');
+    expect(result.target_contents as string).toContain('model: GPT-6.2 Sol');
   });
 });
 
 // ─── GPT → display name (COPILOT_GPT_MAP) ────────────────────────────────────
 
 describe('fileNormalizeCopilotModels — gpt token to display name', () => {
-  it('gpt-5.5 → GPT-6.1 Sol', () => {
+  it('gpt-5.5 → GPT-6.2 Sol', () => {
     const content = '---\nmodel: gpt-5.5\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gpt-5.5');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: GPT-6.1 Sol');
+    expect(result.target_contents as string).toContain('model: GPT-6.2 Sol');
   });
 
-  it('gpt-5.4-high → COPILOT_GPT_MAP → GPT-6 Luna', () => {
+  it('gpt-5.4-high → COPILOT_GPT_MAP → GPT-6.1 Terra', () => {
     const content = '---\nmodel: gpt-5.4-high\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gpt-5.4-high');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: GPT-6 Luna');
-    expect((result.source[0]?.frontmatter as any).model).toBe('GPT-6 Luna');
+    expect(result.target_contents as string).toContain('model: GPT-6.1 Terra');
+    expect((result.source[0]?.frontmatter as any).model).toBe('GPT-6.1 Terra');
   });
 
-  it('gpt-5.5-medium → COPILOT_GPT_MAP → GPT-6.1 Sol', () => {
+  it('gpt-5.5-medium → COPILOT_GPT_MAP → GPT-6.2 Sol', () => {
     const content = '---\nmodel: gpt-5.5-medium\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gpt-5.5-medium');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: GPT-6.1 Sol');
-    expect((result.source[0]?.frontmatter as any).model).toBe('GPT-6.1 Sol');
+    expect(result.target_contents as string).toContain('model: GPT-6.2 Sol');
+    expect((result.source[0]?.frontmatter as any).model).toBe('GPT-6.2 Sol');
   });
 
-  it('gpt-5.3-codex → COPILOT_GPT_MAP upgrade → GPT-6 Luna', () => {
+  it('gpt-5.3-codex → COPILOT_GPT_MAP upgrade → GPT-6.1 Terra', () => {
     const content = '---\nmodel: gpt-5.3-codex\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gpt-5.3-codex');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: GPT-6 Luna');
-    expect((result.source[0]?.frontmatter as any).model).toBe('GPT-6 Luna');
+    expect(result.target_contents as string).toContain('model: GPT-6.1 Terra');
+    expect((result.source[0]?.frontmatter as any).model).toBe('GPT-6.1 Terra');
   });
 });
 
@@ -216,11 +216,16 @@ describe('fileNormalizeCopilotModels — current display names', () => {
     expect(result.target_contents as string).toContain('model: Claude Sonnet 5.5\n');
   });
 
-  it('gpt-6.1-sol-high → GPT-6.1 Sol and gpt-6-luna-high → GPT-6 Luna', () => {
-    const sol = fileNormalizeCopilotModels(makeFrame('---\nmodel: gpt-6.1-sol-high\ntags: []\n---\n# Body\n', 'gpt-6.1-sol-high'), makeCtx());
-    expect(sol.target_contents as string).toContain('model: GPT-6.1 Sol\n');
+  it('gpt-6.2-sol-high → GPT-6.2 Sol and gpt-6-luna-high → GPT-6 Luna', () => {
+    const sol = fileNormalizeCopilotModels(makeFrame('---\nmodel: gpt-6.2-sol-high\ntags: []\n---\n# Body\n', 'gpt-6.2-sol-high'), makeCtx());
+    expect(sol.target_contents as string).toContain('model: GPT-6.2 Sol\n');
     const luna = fileNormalizeCopilotModels(makeFrame('---\nmodel: gpt-6-luna-high\ntags: []\n---\n# Body\n', 'gpt-6-luna-high'), makeCtx());
     expect(luna.target_contents as string).toContain('model: GPT-6 Luna\n');
+  });
+
+  it('gpt-6.1-terra-medium → GPT-6.1 Terra', () => {
+    const terra = fileNormalizeCopilotModels(makeFrame('---\nmodel: gpt-6.1-terra-medium\ntags: []\n---\n# Body\n', 'gpt-6.1-terra-medium'), makeCtx());
+    expect(terra.target_contents as string).toContain('model: GPT-6.1 Terra\n');
   });
 
   it('gemini-3.8-flash-high → Gemini 3.8 Flash', () => {

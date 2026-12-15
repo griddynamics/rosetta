@@ -79,7 +79,7 @@ decision to build it. Skips are logged, never silent.
 | phase | plan | implement |
 |---|---|---|
 | 0 prerequisites | ✅ | ✅ |
-| 1 discovery, 2 design, 4 tech_plan, 5 review_plan | ✅ | ✗ |
+| 1 discovery, 2 design, 4 tech_plan, 5 architect_review / review_plan | ✅ | ✗ |
 | 3, 6, 10 (HITL) | mapped to the board/PR gates above | |
 | 7 implementation, 8 review_code, 9 impl_validation, 11 tests, 12 review_tests, 13 final_validation | ✗ | ✅ |
 
@@ -113,7 +113,7 @@ Both branches authenticate with **the same `BIFROST_API_KEY`**, on different rou
 | Key input | `anthropic_api_key` | `openai-api-key` |
 | GitHub token | `github_token` input | `GH_TOKEN` step env (no input exists) |
 | Actor gate bypass | `allowed_non_write_users: "*"` | `allow-users: "*"` |
-| Model | `--model opus` / `sonnet` | `model: gpt-6.1-sol` / `gpt-6-luna` |
+| Model | `--model opus` / `sonnet` | `model: gpt-6.2-sol` / `gpt-6.1-terra` |
 | Rosetta instructions | `plugin_marketplaces` + `plugins` inputs | `.github/actions/codex-setup` extracts the `rosetta-codex` release asset into the workspace |
 | Tool boundary | `--allowedTools` / `--disallowedTools` | permission profile + execpolicy deny-list (see below) |
 | Hook trust | n/a | managed hooks in `/etc/codex/requirements.toml` |
@@ -177,26 +177,25 @@ position in each agent's `model:` candidate list:
 
 | Claude | Codex | Seen in |
 |---|---|---|
-| `claude-opus-5-5` | `gpt-6.1-sol` | `architect`, `planner`, `prompt-engineer` |
-| `claude-sonnet-5-5` | `gpt-6-luna` (effort one step higher) | `discoverer`, `engineer`, `researcher` |
-| `claude-haiku-5-5` | `gpt-6-luna` | `executor`, and the light-profile `engineer`, `reviewer`, `validator`, `researcher` |
+| `claude-opus-5-5` | `gpt-6.2-sol` | `architect`, `planner`, `prompt-engineer`, `requirements-engineer` |
+| `claude-sonnet-5-5` | `gpt-6.1-terra` (same effort) | `engineer`, `reviewer`, `validator` |
+| `claude-haiku-5-5` | `gpt-6-luna` | `discoverer`, `executor`, `researcher`, and the light-profile `engineer`, `reviewer`, `validator`, `researcher` |
 
 Effort is a **separate axis** on both, so the suffixed forms in that frontmatter
 (`gpt-6-luna-high`) split into `model:` + `effort:` at the call site — which is also
-how `src/rosettify-plugins/src/spec/model-maps.ts` collapses them. There is no separate
-workhorse GPT model any more: the Sonnet tier maps to `gpt-6-luna` with the effort raised
-one step (medium becomes high), the Haiku tier to `gpt-6-luna` at the authored effort.
+how `src/rosettify-plugins/src/spec/model-maps.ts` collapses them. The Sonnet tier maps to
+the workhorse `gpt-6.1-terra` and the Haiku tier to `gpt-6-luna`, both at the authored effort.
 
 Per pipeline:
 
 | Pipeline | Claude | Codex |
 |---|---|---|
-| `repo-analysis` | `opus`, effort high | `gpt-6.1-sol`, effort high |
-| `repo-triage` | `sonnet`, effort high | `gpt-6-luna`, effort xhigh |
-| `repo-plan` | `sonnet`, effort high | `gpt-6-luna`, effort xhigh |
-| `repo-implement` | `sonnet`, effort medium | `gpt-6-luna`, effort high |
-| `validate-prompts` | `opus`, effort high | `gpt-6.1-sol`, effort high |
-| `validate-test-cases` | `sonnet` (script default) | `gpt-6-luna` (script default, `CODEX_EFFORT=high`) |
+| `repo-analysis` | `opus`, effort high | `gpt-6.2-sol`, effort high |
+| `repo-triage` | `sonnet`, effort high | `gpt-6.1-terra`, effort high |
+| `repo-plan` | `sonnet`, effort high | `gpt-6.1-terra`, effort high |
+| `repo-implement` | `sonnet`, effort medium | `gpt-6.1-terra`, effort medium |
+| `validate-prompts` | `opus`, effort high | `gpt-6.2-sol`, effort high |
+| `validate-test-cases` | `sonnet`, effort high (script default, `CLAUDE_EFFORT=high`) | `gpt-6.1-terra`, effort high (script default, `CODEX_EFFORT=high`) |
 
 ### Codex permission profiles
 

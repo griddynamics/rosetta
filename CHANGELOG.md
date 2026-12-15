@@ -118,6 +118,53 @@ R3 advances Rosetta from governed assistance to deterministic, self-guarding exe
 
 *Release scope: **R3** is the live, served release. **R2** is the previous release, receiving backports only. Other tags are release-agnostic: **Tooling** (plugin generator, rosettify), **Server** (MCP server, Helm), **Hooks**, **CI**, **Docs**.*
 
+### Week Mon 30.11 – Sun 06.12
+
+Rosetta is one year old. Work on it started as a proof of concept on 01.12.2025.
+
+The AI changes course in the open and asks with the full picture. On large tasks it can drop work that is no longer needed and reorder its plan. Dropping work is a scope change, so the AI asks you first, and it never uses removal to hide a failure. Subagents wait for the phases they depend on, and a subagent given one step does that step only. Plugins v3.1.33 and v3.1.34 with rosettify 3.3.1.
+
+Questions now come with pros, cons and trade-offs. For Claude, the AI puts the context inside the question, so you can see it. For self-hosted MCP, the Redis timeout settings take effect.
+
+**Highlights**
+
+- `[R3]` Large-task plans: the AI marks obsolete work `removed` through the `hitl` scope-change gate and reorders steps and phases with `move`. Removed work stays visible in the plan (v3.1.33, rosettify 3.3.0, #529)
+- `[R3]` Subagents wait until the phases they depend on finish. A subagent given one step does only that step and reports (v3.1.34, rosettify 3.3.1, #530, issue #394)
+- `[R3]` `hitl` and `questioning`: questions come with pros, cons and trade-offs, and both skills repeat the ASD-STE100 writing rule from the bootstrap. For Claude, the context goes inside the question, because the question tool hides text written in the same turn (v3.1.31, v3.1.32)
+- `[R3]` `orchestration`: the AI knows that agent files set default models that are usually tactician-level or lower and may not fit the task (v3.1.32)
+- `[Tooling]` rosettify `upsert`: a plan-wide patch keeps the steps it does not name, and added phases and steps get the same defaults as in `create` (Serghei Hmeli, xyrolle, #455, #454)
+- `[Server]` rosetta-mcp 3.0.8: Redis socket timeouts and health checks apply. Before, the client never got them. Nine timeout and limit settings are documented (Abhishek Sharma, abhiishek-sharma; Igor Solomatov, #533, issue #349)
+- `[Hooks]` Cursor `read-once` runs once per file read, so only a real repeat read is reported. Applies to builds with `--deterministic-hooks true` (Serghei Hmeli, xyrolle, #426)
+- `[Docs]` Plugin generator: the `--output` folder must hold only generated plugins, because each run removes the subfolders it does not declare (#528, issue #431)
+- `[Docs]` Pull request template with before/after behavior, validation evidence and rollback; contributing docs point to it (Olha Maiesh, omaiesh, #469)
+- `[Docs]` Usage guide lists all 13 Coding Flow phases, including Design, and points to the new Coding Light Flow page; web demos add Arrange Workspace and Security; fixes in troubleshooting, FAQ and links
+- Routine: plugins 3.1.31 → 3.1.34 (last week's entry already names the 3.1.31 bump), rosettify 3.3.1, rosettify-plugins 3.5.6, rosetta-mcp 3.0.8, Helm chart 0.4.7; `daily-oss` renamed `maintain-repo` with an essence review before technical review, `sync-web-site` lessons, AGENTS.md key requirements (maintainer-internal); last week's entry landed; stats refreshed; web site synced
+
+#### Large-task plans can drop and reorder work
+
+- **What you get.** `[R3]` On a large task the plan follows what discovery finds. Before, the plan had one done status, `complete`, and an agent that had to move past obsolete work marked it complete. Now the AI marks it `removed`, and it asks you first, as for any scope change. Removed work stays in the plan, so progress shows what was done and what was dropped. The AI can also put new steps where they must run, instead of after the last one.
+- **What changed.** rosettify 3.3.0 adds the `removed` status and `plan move <id> --before|--after <anchor>`. `removed` counts as done and satisfies dependencies; a phase id removes all its steps that are not complete. A step in progress cannot be removed or moved. `move` refuses an order that puts work ahead of a dependency in another phase (`dependency_order`). The orchestrator controller routes removal through the `hitl` scope-change gate and forbids using it to hide failures. Plugins v3.1.33. (Igor Solomatov, isolomatov-gd, #529)
+
+#### Subagents wait for dependencies and keep to their step
+
+- **What you get.** `[R3]` Parallel subagents on a large task start only when their inputs are ready. Before, `next` did not check a phase's own dependencies, so a phase could start while the phase it depends on was still running. A subagent given one step was told to call `next` with that step id, which takes phase ids only. Now each subagent works only on what it was given, and it reports when it has to wait.
+- **What changed.** rosettify 3.3.1: `next` skips a phase until every phase in its `depends_on` is done; with `--target` on such a phase it returns zero steps. `subagent-directives`: a one-step subagent reads its step with `plan query`, checks step and phase dependencies, does that step, and reports. A phase subagent that gets zero steps while its phase is not complete reports instead of looping. Plugins v3.1.34. (Igor Solomatov, isolomatov-gd, #530, issue #394)
+
+#### Questions show trade-offs, in plain English
+
+- **What you get.** `[R3]` You decide with the cost of each option in front of you. Before, the AI gave real examples but not the trade-offs between answers. The question guidance now also carries the ASD-STE100 rule (controlled simple English for technical text) that the bootstrap already sets for all output. For Claude, the explanation the AI wrote next to a question could stay hidden. Now it goes inside the question or in a separate turn.
+- **What changed.** `hitl` and `questioning` each now read "Provide REAL examples, pros/cons/trade-offs when asking", "MUST FOLLOW ASD-STE100", and a "CLAUDE ONLY" rule on where to put the context. Both skills load on their own, so each carries the rules. The ASD-STE100 line shipped in v3.1.31, the rest in v3.1.32. (Igor Solomatov, isolomatov-gd)
+
+#### Self-hosted MCP: Redis timeouts apply
+
+- **What you get.** `[Server]` For organizations that host MCP with Redis. The three Redis timeout settings now reach the client, so a stalled Redis connection fails within the set time. Before, they had no effect. A `REDIS_URL` parameter the client does not know is ignored with a warning. Operators can find all nine timeout and limit settings in one table.
+- **What changed.** rosetta-mcp 3.0.8 builds the Redis client with `Redis.from_url` and the `ROSETTA_REDIS_*` values and hands it to the store. A matching `REDIS_URL` query parameter still wins. Credentials are used as written, not percent-decoded, and the client closes on shutdown. The MCP README documents each variable, including what `0` or a negative value does; a test pins the defaults to the code. Helm chart 0.4.7. (Abhishek Sharma, abhiishek-sharma, #522; Igor Solomatov, isolomatov-gd, #533, issue #349)
+
+#### Plan data stays intact on upsert
+
+- **What you get.** `[Tooling]` The plan file keeps every step through plan-wide updates. Before, a plan-wide patch that touched a phase's steps deleted the steps it did not name, with their status. Steps added by upsert had no status, so `next` returned them without one. A phase added without steps had no `steps` list, and status calls then failed for the steps of later phases. Now added items get the `create` defaults. Malformed plan data gets a clear `invalid_data` error and nothing is written.
+- **What changed.** `upsert entire_plan` merges each existing phase's steps by id, as the phase target already did (#455, issue #393). Phases and steps added by `upsert`, `upsert-with-template` and `entire_plan` get the `create` defaults; stored items are not rewritten (#454, issue #390). (Serghei Hmeli, xyrolle). Non-array `phases`/`steps` and non-object elements are rejected on every subcommand (Igor Solomatov, isolomatov-gd, #529, #530). All in rosettify 3.3.1.
+
 ### Week Mon 23.11 – Sun 29.11
 
 A maintenance week on `main`. In `coding-light-flow`, small tasks follow the rule `coding-flow` has had since 02.11: the AI does the work itself and starts a subagent only for the code review. Users get it in plugins v3.1.31.

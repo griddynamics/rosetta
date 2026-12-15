@@ -2,7 +2,7 @@
 name: reviewer
 description: "Review artifacts against intent and contracts, recommend, etc. Full subagent."
 mode: subagent
-model: gpt-6-luna
+model: gpt-6.1-terra
 effort: medium
 color: yellow
 readonly: false
@@ -29,7 +29,7 @@ Validation: Every recommendation traces to a specific contract or intent element
 
 <prerequisites>
 
-- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - Artifacts to review available
 - Original intent, contracts, or specifications provided by orchestrator
 

@@ -1,6 +1,6 @@
 ---
 name: init-workspace-flow-questions
-description: "Phase 8 Questions of init-workspace-flow"
+description: "Phase 6 Questions of init-workspace-flow"
 tags: ["init", "workspace", "questions", "hitl", "phase"]
 disable-model-invocation: true
 user-invocable: false
@@ -18,8 +18,8 @@ Validation: Every accumulated gap has a resolution; each answer traces to at lea
 
 <workflow_context>
 
-- Phase 8 of 9 in init-workspace-flow
-- Input: all docs from Phases 1–7, accumulated gaps from state
+- Phase 6 of 7 in init-workspace-flow
+- Input: all docs from Phases 1–5, accumulated gaps from state
 - Output: answers integrated into docs, affected files updated directly
 - These are intentional questions to the USER, auto mode / no approvals / etc ARE NOT APPLICABLE
 

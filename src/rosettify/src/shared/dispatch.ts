@@ -66,6 +66,24 @@ export function validateInput(
   return null;
 }
 
+// Attaches the command's help to an envelope that asks for it (FR-ARCH-0012). A failing help
+// lookup leaves the envelope as it was.
+async function withHelp<TResult>(
+  toolName: string,
+  envelope: RunEnvelope<TResult>,
+): Promise<EnrichedEnvelope<TResult>> {
+  if (!envelope.include_help) return envelope;
+  try {
+    // Lazy import to avoid circular dependency
+    const { helpToolDef } = await import("../commands/help/index.js");
+    const helpEnvelope = await helpToolDef.run({ subcommand: toolName });
+    return { ...envelope, help: helpEnvelope.result ?? undefined };
+  } catch (helpError) {
+    logger.warn({ error: String(helpError) }, "help enrichment failed");
+    return envelope;
+  }
+}
+
 export async function dispatch<TInput extends CommandInput, TResult>(
   tool: ToolDef<TInput, TResult>,
   input: unknown,
@@ -74,7 +92,7 @@ export async function dispatch<TInput extends CommandInput, TResult>(
     // Step 1: Validate input against schema
     const validationError = validateInput(input, tool.inputSchema);
     if (validationError) {
-      return usageErr(validationError);
+      return await withHelp(tool.name, usageErr(validationError));
     }
 
     // Step 2: Call run delegate
@@ -88,22 +106,7 @@ export async function dispatch<TInput extends CommandInput, TResult>(
     }
 
     // Step 3: Enrich with help if requested
-    if (envelope.include_help) {
-      try {
-        // Lazy import to avoid circular dependency
-        const { helpToolDef } = await import("../commands/help/index.js");
-        const helpEnvelope = await helpToolDef.run({ subcommand: tool.name });
-        const enriched: EnrichedEnvelope<TResult> = {
-          ...envelope,
-          help: helpEnvelope.result ?? undefined,
-        };
-        return enriched;
-      } catch (helpError) {
-        logger.warn({ error: String(helpError) }, "help enrichment failed");
-      }
-    }
-
-    return envelope;
+    return await withHelp(tool.name, envelope);
   } catch (unexpected) {
     const msg =
       unexpected instanceof Error ? unexpected.message : String(unexpected);

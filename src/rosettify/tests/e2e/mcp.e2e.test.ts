@@ -6,13 +6,14 @@
  *
  * Requires: npm run build must have been run first.
  */
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
-import { spawn, ChildProcess } from "child_process";
+import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach } from "vitest";
+import { spawn, spawnSync, ChildProcess } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { fileURLToPath } from "url";
 import { createInterface } from "readline";
+import { type E2eSession, MARKER, buildSessions } from "./transcript-sessions.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../../");
@@ -790,5 +791,80 @@ describe("MCP — plan remove and move (FR-PLAN-0045 / FR-PLAN-0046)", () => {
     expect(r.payload).toEqual({ id: "a", status: "removed", plan_status: "in_progress" });
     const next = await client.callTool("plan", { subcommand: "next", plan_file: file });
     expect((next.payload as { next: { id: string }[] }).next.map((s) => s.id)).toEqual(["b", "c"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// transcript tool: CLI and MCP give the identical result (FR-TRNS-0001.AC2)
+// ---------------------------------------------------------------------------
+
+describe("MCP — transcript tool (FR-TRNS-0001, 0003, 0097, 0099)", () => {
+  let sessions: E2eSession[] = [];
+  beforeAll(() => { sessions = buildSessions(); });
+  afterAll(() => { for (const s of sessions) s.cleanup(); });
+
+  /** The CLI prints the result (or the error object) as one JSON document. */
+  function cliJson(args: string[]): { status: number | null; json: Record<string, unknown> } {
+    const r = spawnSync(NODE, [BIN, "transcript", ...args], { encoding: "utf8", timeout: 60000, maxBuffer: 64 * 1024 * 1024 });
+    return { status: r.status, json: JSON.parse(r.stdout) as Record<string, unknown> };
+  }
+
+  it("tools/list holds transcript with the three subcommands and every input", async () => {
+    const tools = (await client.send("tools/list", {})).result as { tools: { name: string; inputSchema: { properties: Record<string, { enum?: string[] }> } }[] };
+    const t = tools.tools.find((x) => x.name === "transcript")!;
+    expect(t.inputSchema.properties["subcommand"]!.enum).toEqual(["extract", "dig", "lookup"]);
+    for (const f of ["agent", "path", "area", "query", "level", "probes", "tool", "role", "regex", "budget_bytes", "include_sqlite"]) {
+      expect(t.inputSchema.properties, f).toHaveProperty(f);
+    }
+  });
+
+  it("extract, dig and lookup return the same document over MCP as on the CLI, for five stores", async () => {
+    for (const s of sessions) {
+      const cases: Array<{ cli: string[]; mcp: Record<string, unknown> }> = [
+        { cli: ["extract", s.agent, s.path], mcp: { subcommand: "extract", agent: s.agent, path: s.path } },
+        { cli: ["dig", s.agent, s.path, "main"], mcp: { subcommand: "dig", agent: s.agent, path: s.path, area: "main" } },
+        { cli: ["lookup", s.agent, s.path, MARKER], mcp: { subcommand: "lookup", agent: s.agent, path: s.path, query: MARKER } },
+      ];
+      for (const c of cases) {
+        const viaMcp = await client.callTool("transcript", c.mcp);
+        const viaCli = cliJson(c.cli);
+        expect(viaMcp.isError, `${s.label} ${c.cli[0]}`).toBe(false);
+        expect(viaMcp.payload, `${s.label} ${c.cli[0]}`).toEqual(viaCli.json);
+      }
+    }
+  }, 30_000);
+
+  it("lookup probes give identical rows and summary over MCP (inline list) and the CLI (file and inline)", async () => {
+    const s = sessions[0]!;
+    const probes = [{ id: "marker-seen", pattern: MARKER, min: 1 }, { id: "never-seen", pattern: "zzz-not-present-zzz" }, { id: "shell", pattern: "echo", role: "tool_call" }];
+    const file = path.join(tmpDir, "probes.json");
+    fs.writeFileSync(file, JSON.stringify(probes));
+    const viaMcp = (await client.callTool("transcript", { subcommand: "lookup", agent: s.agent, path: s.path, probes })).payload as Record<string, unknown>;
+    const viaMcpFile = (await client.callTool("transcript", { subcommand: "lookup", agent: s.agent, path: s.path, probes: file })).payload as Record<string, unknown>;
+    const viaCliFile = cliJson(["lookup", s.agent, s.path, "--probes", file]).json;
+    const viaCliInline = cliJson(["lookup", s.agent, s.path, "--probes", JSON.stringify(probes)]).json;
+    expect(viaMcp["probes"]).toEqual(viaCliFile["probes"]);
+    expect(viaMcpFile["probes"]).toEqual(viaCliFile["probes"]);
+    expect(viaCliInline["probes"]).toEqual(viaCliFile["probes"]);
+    expect(viaMcp["probe_summary"]).toEqual(viaCliFile["probe_summary"]);
+    expect((viaMcp["probes"] as Array<{ id: string; verdict: string }>).map((r) => r.verdict)).toEqual(["pass", "fail", "pass"]);
+  });
+
+  it("an error over MCP carries the same code text as on the CLI, with help for usage errors only", async () => {
+    const s = sessions[0]!;
+    const usage = await client.callTool("transcript", { subcommand: "dig", agent: s.agent, path: s.path, area: "main", level: "summary" });
+    expect(usage.isError).toBe(true);
+    expect((usage.payload as { error: string }).error).toBe(cliJson(["dig", s.agent, s.path, "main", "--level", "summary"]).json["error"]);
+    expect((usage.payload as { error: string }).error.startsWith("invalid_level:")).toBe(true);
+    const missing = await client.callTool("transcript", { subcommand: "extract", agent: "claude", path: path.join(tmpDir, "none.jsonl") });
+    expect(missing.isError).toBe(true);
+    expect((missing.payload as { error: string }).error.startsWith("path_not_found:")).toBe(true);
+    expect(missing.payload).not.toHaveProperty("help");
+  });
+
+  it("a transcript call without a subcommand returns the help content", async () => {
+    const r = await client.callTool("transcript", {});
+    expect(r.isError).toBe(false);
+    expect((r.payload as { name: string }).name).toBe("transcript");
   });
 });

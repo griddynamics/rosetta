@@ -17,7 +17,7 @@ description: "Workflow for onboarding an external private library so AI can use 
 - MUST use compressed XML (Tree-sitter) for small output
 - Onboarding document MUST specify KB title and search instructions
 - Update ARCHITECTURE.md based on template `MUST use refsrc/{project-name}.xml and refsrc/{project-name}-onboarding.md. MUST use grep or search with those, because those are big files.`. Combine this rule for multiple external dependencies.
-- Workflow state MUST be saved to `agents/TEMP/<FEATURE>/external-lib-flow-state.md` file.
+- Workflow state MUST be saved to `agents/TEMP/<FEATURE>/external-lib-flow-state.md` file. It MUST hold an intent brief first (goal, scope, constraints, acceptance; a few lines), then checklist-style data (`- [ ]`/`- [x]` per phase and step, with artifact paths, decisions, open questions).
 
 ## Onboarding Flow
 

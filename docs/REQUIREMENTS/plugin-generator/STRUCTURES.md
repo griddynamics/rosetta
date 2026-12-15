@@ -4,7 +4,7 @@ Generalized, compressed example of each IDE target's output tree, with provenanc
 
 **Legend** — `[P]` preserved (committed input, not generated; seeded each run by `pluginCopy`) · `[G]` generated from the instruction source · `← x` = logical provenance (derived from x) · `after y` = produced after step y. All `[G]` outputs are produced by the two-tier processor pipeline (FR-ARCH); provenance notes denote *what feeds what*, not imperative passes — folder moves are a `SpecEntry` `target`, suffix renames are `fileRename()`, in-body reference updates are `pluginRewriteReferences()`, and the standalone extraction-root declaration is `pluginEmitDistributionRoot()`. Standalone trees are generated directly from the instruction source (not derived from a main plugin's output). `.tmpl` files are preserved SOURCE only (under `<preservedFilesSource>/<template>-<ide>/`) — `pluginCopy` collects each into a frame for rendering but never seeds the `.tmpl` itself into the output tree; only the rendered `[G]` sibling (e.g. `hooks.json`) appears below. No output tree contains a `.tmpl` file. No output tree contains an `INDEX.md`: folder-index generation is retained but declared by no set (FR-GEN-0001, dormant). A `hooks/` folder and a `hooks.json` appear only where the building set declares a bootstrap flag or a non-empty hook list, and carry exactly the hooks that list names (FR-SET-0070, FR-HOOK-0020).
 
-## claude — marketplace (bootstrap: session-start hooks)
+## claude — marketplace (bootstrap: session-start and subagent-start hooks)
 ```
 <set>-claude/
   .claude-plugin/plugin.json      [P] manifest; name/description written from the set (DATA-CFG-0007)
@@ -29,7 +29,7 @@ Generalized, compressed example of each IDE target's output tree, with provenanc
   hooks/hooks.json + hooks/*.js   [G] ← rendered + the set's declared bundles from src/hooks/dist
 ```
 
-## copilot — marketplace (bootstrap: session-start hooks, bash+PowerShell, dedup lock)
+## copilot — marketplace (bootstrap: session-start and subagent-start hooks, bash+PowerShell)
 
 Three `hooks.json` files are produced at distinct paths. `hooks.json` (root) and `.github/plugin/hooks.json` are byte-identical (alternate-name copy; MD5 confirmed in r2 baseline). `hooks/hooks.json` is the standalone-form rendered output (distinct content; `"sessionStart": []`).
 
@@ -50,7 +50,7 @@ Three `hooks.json` files are produced at distinct paths. `hooks.json` (root) and
 
 Note: `hooks.json` (root) and `.github/plugin/hooks.json` are produced as an alternate-name duplication — a declarative post-render mirror pair declared on the spec and applied by a generic mirror processor (FR-COPY-0033, FR-VAR-0031) — not as a `fileRename()`. Both files are present in the output simultaneously.
 
-## codex — marketplace (bootstrap: session-start hooks)
+## codex — marketplace (bootstrap: session-start and subagent-start hooks)
 ```
 <set>-codex/
   .codex-plugin/{plugin.json [P], hooks.json.tmpl [P], hooks.json [G]}

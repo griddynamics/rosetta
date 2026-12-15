@@ -2,7 +2,7 @@
 // ALL IDEs including cursor ALWAYS generate FULL bootstrap (FR-VAR-0070, Owner Rule 1).
 // Cursor uses {"additional_context":"<body>"} payload — NOT {"hookSpecificOutput":...}.
 // Cursor template has no {{{bootstrap_hooks}}} placeholder — payload generated but not injected.
-// Writes templateContext['bootstrap_hooks'] — ONE shared key (FR-VAR-0070).
+// Writes templateContext['bootstrap_hooks'] and ['subagent_bootstrap_hooks'] (FR-VAR-0070, FR-HOOK-0010): the same string, the shape embeds no event name.
 
 import { updatePluginFrame } from '../frames.js';
 import {
@@ -18,7 +18,7 @@ import type { PluginProcessingFrame } from '../types.js';
  * pluginAssembleCursorBootstrap: assemble bootstrap payload for Cursor and write to templateContext.
  * Entry shape: {"type":"command","command":"printf '%s' '{\"additional_context\":\"...\"}'"} — no once, no statusMessage, no bash/powershell.
  * Plugin-root uses double-quoted printf for ${CURSOR_PROJECT_DIR} env var expansion.
- * Sets templateContext['bootstrap_hooks'] (ONE shared key); payload is NON-EMPTY.
+ * Sets templateContext['bootstrap_hooks'] and ['subagent_bootstrap_hooks'] (same string; no event name in this shape); payload is NON-EMPTY.
  * Cursor hooks.json output is {"version":1,"hooks":{}} (37 bytes) — template has no placeholder.
  * FR-ARCH-0055, FR-ARCH-0005, FR-VAR-0070, Owner Rule 1
  */
@@ -37,7 +37,12 @@ export function pluginAssembleCursorBootstrap(
   );
   // Generator ALWAYS generates full cursor bootstrap. Template decides injection.
   return updatePluginFrame(p, (draft) => {
-    draft.templateContext = { ...draft.templateContext, bootstrap_hooks: payload };
+    // Same string for the subagent-start key: this shape embeds no event name (FR-HOOK-0010 AC4).
+    draft.templateContext = {
+      ...draft.templateContext,
+      bootstrap_hooks: payload,
+      subagent_bootstrap_hooks: payload,
+    };
     if (errors.length > 0) {
       draft.errors = [...draft.errors, ...errors] as typeof draft.errors;
     }

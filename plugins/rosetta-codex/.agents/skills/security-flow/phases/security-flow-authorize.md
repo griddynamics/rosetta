@@ -15,7 +15,7 @@ Phase 2. Requires a passing or user-approved DEV/QA-envs secret gate.
 4. Surface decisions for approval
 </phase_steps>
 
-<recommend_contract step="2.1" subagent="engineer" role="Enterprise security scope and authorization advisor" subagent_required_model="gpt-6-luna-high">
+<recommend_contract step="2.1" subagent="engineer" role="Enterprise security scope and authorization advisor" subagent_required_model="gpt-6.1-terra, gpt-6-luna-high">
 
 1. USE SKILL `subagent-directives`.
 2. USE SKILL `security`.

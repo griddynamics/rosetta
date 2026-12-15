@@ -2,7 +2,7 @@
 name: architect
 description: "Architect solution, transform intent into reliable tech specs, etc. Full subagent."
 mode: subagent
-model: claude-opus-5-5-high, gpt-6.1-sol-high, gemini-4-argon-high, gemini-3.8-flash-high, grok-4.7-high
+model: claude-opus-5-5-high, gpt-6.2-sol-high, gemini-4-argon-high, gemini-3.8-flash-high, grok-4.7-high
 effort: high
 color: purple
 readonly: false
@@ -29,7 +29,7 @@ Validation: Specifications are testable, architecture is explicit, and every req
 
 <prerequisites>
 
-- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - Discovery phase complete with context and affected areas identified
 - Requirements and constraints provided by orchestrator
 

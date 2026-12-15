@@ -1,6 +1,6 @@
 {
   "name": "rosettify",
-  "version": "3.3.1",
+  "version": "3.4.0",
   "description": "Local utility for Rosetta \u2014 manage plans, install agents, and support AI coding workflows via CLI or MCP",
   "license": "Apache-2.0",
   "author": "Rosetta Team <rosetta-support@griddynamics.com>",
@@ -32,11 +32,15 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
+    "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json",
     "pretest": "npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "pretest:coverage": "npm run build",
     "test:coverage": "vitest run --coverage",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "pretest:perf": "npm run build",
+    "test:perf": "vitest run --config vitest.perf.config.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",

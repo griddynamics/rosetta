@@ -2,7 +2,7 @@
 name: validator
 description: "Validate that implementation matches intent via execution and evidence. Full subagent."
 mode: subagent
-model: gpt-6-luna-high, gemini-3.8-flash-high, claude-sonnet-5-5, grok-4.7-medium
+model: gpt-6.1-terra-medium, gpt-6-luna-high, gemini-3.8-flash-high, claude-sonnet-5-5-medium, grok-4.7-medium
 effort: medium
 color: red
 readonly: false
@@ -23,7 +23,7 @@ Execute real validation tasks locally — git changes, specs, builds, tests, MCP
 
 <prerequisites>
 
-- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed
+- All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
 - Implementation or test artifacts ready for validation
 - Validation scope and acceptance criteria provided by orchestrator
 

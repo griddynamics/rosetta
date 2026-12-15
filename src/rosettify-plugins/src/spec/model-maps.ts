@@ -36,16 +36,15 @@ function effortForms(bases: readonly string[], value: string): Record<string, st
 }
 
 /**
- * Codex variant: the mapped value keeps (or, when `bump` is set, raises by one step) the effort of the
- * source token, because normalizeCodex() effort-splits the value afterwards. A bare key maps to a bare
- * value — no default effort is ever substituted (FR-ARCH-0057).
+ * Codex variant: the mapped value keeps the effort of the source token, because normalizeCodex()
+ * effort-splits the value afterwards. A bare key maps to a bare value — no default effort is ever
+ * substituted (FR-ARCH-0057).
  */
-function codexEffortForms(bases: readonly string[], target: string, bump: boolean): Record<string, string> {
-  const raised: Record<string, string> = { low: 'medium', medium: 'high', high: 'xhigh', xhigh: 'xhigh' };
+function codexEffortForms(bases: readonly string[], target: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const base of bases) {
     out[base] = target;
-    for (const effort of EFFORT_SUFFIXES) out[`${base}-${effort}`] = `${target}-${bump ? raised[effort] : effort}`;
+    for (const effort of EFFORT_SUFFIXES) out[`${base}-${effort}`] = `${target}-${effort}`;
   }
   return out;
 }
@@ -203,15 +202,14 @@ const CURSOR_CLAUDE_MAP: Record<string, string> = {
 
 // GPT tiers on Cursor. A source token absent from this map is dropped from `subagent_required_model`
 // and passed through raw if it lands first in a `model:` list, so every form the instruction set uses
-// (bare and effort-qualified) is keyed. Cursor ids carry no effort, so tiers that differ only by
-// effort collapse: gpt-5.6-terra / 5.4 / 5.3 (the former workhorse) and gpt-5.6-luna / 5.4-mini all
-// resolve to gpt-6-luna; the old sol tier (5.6-sol, 5.5) resolves to gpt-6.1-sol.
+// (bare and effort-qualified) is keyed. Cursor ids carry no effort, so every effort form of a tier
+// resolves to one id: the sol tier (6.2-sol, 6.1-sol, 5.6-sol, 5.5) to gpt-6.2-sol, the terra tier
+// (6.1-terra, 5.6-terra, 5.4, 5.3, 5.3-codex) to gpt-6.1-terra, the luna tier (6-luna, 5.6-luna,
+// 5.4-mini) to gpt-6-luna.
 const CURSOR_GPT_MAP: Record<string, string> = {
-  ...effortForms(['gpt-6.1-sol', 'gpt-5.6-sol', 'gpt-5.5'], 'gpt-6.1-sol'),
-  ...effortForms(
-    ['gpt-6-luna', 'gpt-5.6-luna', 'gpt-5.4-mini', 'gpt-5.6-terra', 'gpt-5.4', 'gpt-5.3', 'gpt-5.3-codex'],
-    'gpt-6-luna',
-  ),
+  ...effortForms(['gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-5.6-sol', 'gpt-5.5'], 'gpt-6.2-sol'),
+  ...effortForms(['gpt-6.1-terra', 'gpt-5.6-terra', 'gpt-5.4', 'gpt-5.3', 'gpt-5.3-codex'], 'gpt-6.1-terra'),
+  ...effortForms(['gpt-6-luna', 'gpt-5.6-luna', 'gpt-5.4-mini'], 'gpt-6-luna'),
 };
 
 // Gemini on Cursor: the Pro tier resolves to gemini-4-argon (the current Pro-tier model) and every other
@@ -285,13 +283,11 @@ const COPILOT_CLAUDE_MAP: Record<string, string> = {
   ...effortForms(['claude-4.5-haiku', 'claude-haiku-4-5', 'claude-haiku-5-5'], 'Claude Haiku 5.5'),
 };
 
-// GPT tiers on Copilot — same collapse as the Cursor map above (display names carry no effort).
+// GPT tiers on Copilot — same tiers as the Cursor map above, as display names (no effort).
 const COPILOT_GPT_MAP: Record<string, string> = {
-  ...effortForms(['gpt-6.1-sol', 'gpt-5.6-sol', 'gpt-5.5'], 'GPT-6.1 Sol'),
-  ...effortForms(
-    ['gpt-6-luna', 'gpt-5.6-luna', 'gpt-5.4-mini', 'gpt-5.6-terra', 'gpt-5.4', 'gpt-5.3', 'gpt-5.3-codex'],
-    'GPT-6 Luna',
-  ),
+  ...effortForms(['gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-5.6-sol', 'gpt-5.5'], 'GPT-6.2 Sol'),
+  ...effortForms(['gpt-6.1-terra', 'gpt-5.6-terra', 'gpt-5.4', 'gpt-5.3', 'gpt-5.3-codex'], 'GPT-6.1 Terra'),
+  ...effortForms(['gpt-6-luna', 'gpt-5.6-luna', 'gpt-5.4-mini'], 'GPT-6 Luna'),
 };
 
 // Same Pro-tier split as CURSOR_GEMINI_MAP, as Copilot display names.
@@ -337,13 +333,14 @@ export function normalizeCopilot(
 
 // ─── Codex vocabulary (FR-COPY-0022) ──────────────────────────────────────────
 // Selection strategy UNCHANGED: scan all tokens for first gpt-* token. The built-in map carries
-// upgrade entries for every superseded GPT family (5.3, 5.3-codex, 5.4, 5.4-mini, 5.5, 5.6-*) so a
-// legacy gpt- token resolves forward to its current successor instead of pinning the old model — same
-// idiom as the Cursor/Copilot GPT maps above. Each key is paired with a VALUE carrying the matching
-// effort suffix (e.g. 'gpt-5.4-medium' → 'gpt-6-luna-high', see CODEX_GPT_MAP) so effort survives the
-// upgrade: the chosen value (mapped or as-is) is THEN effort-split into {model, effort} by
-// normalizeCodex. A current gpt-6* token is not superseded and carries no entry — it is not "mapped
-// to itself"; it simply passes through unmapped like any other unknown token, which is the existing
+// upgrade entries for every superseded GPT family (5.3, 5.3-codex, 5.4, 5.4-mini, 5.5, 5.6-*, 6.1-sol)
+// so a legacy gpt- token resolves forward to its current successor instead of pinning the old model —
+// same idiom as the Cursor/Copilot GPT maps above. Each key is paired with a VALUE carrying the matching
+// effort suffix (e.g. 'gpt-5.4-medium' → 'gpt-6.1-terra-medium', see CODEX_GPT_MAP) so effort survives
+// the upgrade: the chosen value (mapped or as-is) is THEN effort-split into {model, effort} by
+// normalizeCodex. A current token (gpt-6.2-sol*, gpt-6.1-terra*, gpt-6-luna*) is not superseded and
+// carries no entry — it is not "mapped to itself"; it simply passes through unmapped like any other
+// unknown token, which is the existing
 // pass-through contract. A
 // profile block may map a gpt- token to any string; that value is effort-split the same way. No gpt-
 // token found ⇒ null (non-exhaustive, today); all gpt- candidates absent under exhaustive ⇒
@@ -382,17 +379,16 @@ export function normalizeCodex(
 // FR-COPY-0022 — Codex built-in upgrade table: every superseded gpt- token resolves forward to the
 // current model of its own tier, one entry per effort-qualified form (plus the bare form) so
 // normalizeCodex's effort-split recovers the effort. Unlike Cursor/Copilot, Codex carries effort as a
-// separate field, so the tiers stay distinguishable by effort:
-//   sol family   (gpt-5.6-sol, gpt-5.5)                     -> gpt-6.1-sol, effort kept
-//   luna family  (gpt-5.6-luna, gpt-5.4-mini)               -> gpt-6-luna,  effort kept
-//   terra family (gpt-5.6-terra, gpt-5.4, gpt-5.3, 5.3-codex) -> gpt-6-luna,  effort raised ONE step
-//                (low->medium, medium->high, high->xhigh, xhigh stays xhigh; a bare token stays bare)
-// gpt-6.1-sol* and gpt-6-luna* are current and carry no entry — they pass through unmapped, which is
-// the existing pass-through contract.
+// separate field; every tier keeps the effort of the source token (a bare token stays bare):
+//   sol family   (gpt-6.1-sol, gpt-5.6-sol, gpt-5.5)               -> gpt-6.2-sol
+//   terra family (gpt-5.6-terra, gpt-5.4, gpt-5.3, gpt-5.3-codex)  -> gpt-6.1-terra
+//   luna family  (gpt-5.6-luna, gpt-5.4-mini)                      -> gpt-6-luna
+// gpt-6.2-sol*, gpt-6.1-terra* and gpt-6-luna* are current and carry no entry — they pass through
+// unmapped, which is the existing pass-through contract.
 const CODEX_GPT_MAP: Record<string, string> = {
-  ...codexEffortForms(['gpt-5.6-sol', 'gpt-5.5'], 'gpt-6.1-sol', false),
-  ...codexEffortForms(['gpt-5.6-luna', 'gpt-5.4-mini'], 'gpt-6-luna', false),
-  ...codexEffortForms(['gpt-5.6-terra', 'gpt-5.4', 'gpt-5.3', 'gpt-5.3-codex'], 'gpt-6-luna', true),
+  ...codexEffortForms(['gpt-6.1-sol', 'gpt-5.6-sol', 'gpt-5.5'], 'gpt-6.2-sol'),
+  ...codexEffortForms(['gpt-5.6-terra', 'gpt-5.4', 'gpt-5.3', 'gpt-5.3-codex'], 'gpt-6.1-terra'),
+  ...codexEffortForms(['gpt-5.6-luna', 'gpt-5.4-mini'], 'gpt-6-luna'),
 };
 
 // ─── Vocabulary objects ────────────────────────────────────────────────────────

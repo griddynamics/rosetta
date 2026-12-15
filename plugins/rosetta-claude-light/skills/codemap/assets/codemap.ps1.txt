@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    codemap.ps1 — Generate CODEMAP.md for every git repo under a workspace root.
+    codemap.ps1 — Generate raw codemap (agents/TEMP/codemap-raw.md, input for docs/CODEMAP.md) for every git repo under a workspace root.
 
 .DESCRIPTION
     Walks git repositories, uses `git ls-files` to enumerate tracked files,
@@ -27,7 +27,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $WorkspaceRoot = (Resolve-Path $WorkspaceRoot).Path
-$OutFile       = Join-Path $WorkspaceRoot "CODEMAP.md"
+$OutFile       = Join-Path $WorkspaceRoot "agents/TEMP/codemap-raw.md"
+New-Item -ItemType Directory -Force -Path (Split-Path $OutFile) | Out-Null
 
 # ── Recognised extensions ────────────────────────────────────────────────────
 
@@ -224,7 +225,7 @@ Write-Host "Scanning workspace: $WorkspaceRoot (depth: $MaxDepth)"
 
 # Write header
 @"
-# CODEMAP
+# CODEMAP raw: input for docs/CODEMAP.md
 
 > Auto-generated source map. Do not edit manually.
 > Regenerate with ``.\codemap.ps1``

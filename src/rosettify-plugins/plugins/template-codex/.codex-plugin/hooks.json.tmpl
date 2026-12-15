@@ -5,6 +5,12 @@
         "matcher": "startup|resume",
         "hooks": [{{{bootstrap_hooks}}}]
       }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "",
+        "hooks": [{{{subagent_bootstrap_hooks}}}]
+      }
     ]{{#if deterministic_hooks}},{{/if}}
 {{#if deterministic_hooks}}
     "PostCompact": [

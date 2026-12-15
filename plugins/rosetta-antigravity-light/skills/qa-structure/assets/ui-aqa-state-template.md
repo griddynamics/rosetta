@@ -10,6 +10,7 @@ UI-AQA state-file template -- initialized by the first phase and updated by ever
 # UI-AQA State - <Test Name>
 
 **Last Updated**: [DateTime]
+**Intent**: [goal, scope, constraints, acceptance; 1-3 lines]
 **Current Phase**: [1-8 or COMPLETE]
 **TMS Case**: [Provider + case handle/URL, or `N/A — direct description`]
 **Feature**: [Feature Name]
