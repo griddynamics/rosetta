@@ -22,9 +22,6 @@ That's why we built Rosetta — open-source engineering governance and context f
 
 **Teach agents how to think, not what to do.** The model already knows Python and React; what it lacks is your engineering discipline. That's what Rosetta encodes.
 
-> [!NOTE]
-> If you are effectively using your current setup, writing your own skills, and managing AI using your own processes, you probably don't need Rosetta.
-
 This page is the only one you need to start and to work. Every other page goes deeper and is linked from here.
 
 ## The idea in three words
