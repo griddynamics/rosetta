@@ -79,6 +79,17 @@ describe('loadPluginCatalog — valid catalog', () => {
     });
   });
 
+  it('reads a per-target description suffix and defaults it to none', () => {
+    const c = mutate((x) => {
+      x.sets[0].variants[0].manifestDescriptionSuffixByTarget = { antigravity: ' (ag)' };
+    });
+    withCatalog(c, (p) => {
+      const sets = loadPluginCatalog(p).sets;
+      expect(sets[0].variants[0].manifestDescriptionSuffixByTarget).toEqual({ antigravity: ' (ag)' });
+      expect(sets[1].variants[0].manifestDescriptionSuffixByTarget).toEqual({});
+    });
+  });
+
   it('defaults an omitted requires/hooks to empty arrays', () => {
     const c = mutate((x) => { delete x.sets[0].requires; delete x.sets[0].hooks; });
     withCatalog(c, (p) => {
@@ -119,6 +130,12 @@ describe('loadPluginCatalog — every violation aborts and names the file', () =
     ['a set name that is not an identifier', mutate((c) => { c.sets[0].name = 'Core Set'; })],
     ['a non-object variant', mutate((c) => { c.sets[0].variants[0] = 'light'; })],
     ['a non-string profile', mutate((c) => { c.sets[0].variants[0].profile = 7; })],
+    ['a per-target description suffix keyed by an unknown IDE target', mutate((c) => {
+      c.sets[0].variants[0].manifestDescriptionSuffixByTarget = { windsurf: ' (x)' };
+    })],
+    ['a non-string per-target description suffix', mutate((c) => {
+      c.sets[0].variants[0].manifestDescriptionSuffixByTarget = { claude: 1 };
+    })],
   ];
 
   it.each(cases)('rejects %s', (_label, catalog) => {
@@ -262,6 +279,24 @@ describe('the committed plugins.json', () => {
     expect(r2.map((s) => s.name)).toEqual(['core']);
     expect(r2[0].folders).toEqual(['core']);
     expect(r2.length * r2[0].variants.length * catalog.targets.length).toBe(8);
+  });
+
+  // OC-2: OpenCode agents carry no model, so rosetta-light there has no smaller models; its
+  // manifest must not claim them, while every other target keeps the shared suffix.
+  it('rosetta-light describes smaller models on every target except OpenCode', async () => {
+    const { buildSpecsForSet } = await import('../../../src/spec/targets.js');
+    const catalog = loadPluginCatalog(REPO_CONFIG);
+    const set = catalog.sets.find((s) => s.name === 'rosetta')!;
+    const variant = set.variants.find((v) => v.destinationSuffix === '-light')!;
+    const specs = buildSpecsForSet({
+      pluginsSource: os.tmpdir(), hooksSource: os.tmpdir(), outputDir: os.tmpdir(),
+      release: { name: 'r3', deterministicHooks: false, displayName: 'R3' },
+      dryRun: true, set, variant, targets: catalog.targets,
+      hookModules: [], hookSupportModules: catalog.hookSupportModules,
+    });
+    for (const spec of specs) {
+      expect(spec.manifest.description.includes('smaller models'), spec.name).toBe(spec.name !== 'opencode');
+    }
   });
 
   it('every set declares a template and at least one variant', () => {

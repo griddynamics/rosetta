@@ -91,7 +91,11 @@ Needs OpenCode v2.
 3. Copy its `.opencode/` folder into your project root. If the project already has one, merge them.
 4. Confirm `.opencode/plugins/rosetta.js` exists, then restart OpenCode.
 
-To enable it for all projects, copy the contents of `.opencode/` into `~/.config/opencode/` instead. Use one place only: if both exist, OpenCode uses the global copy.
+To enable it for all projects, copy the contents of `.opencode/` into `~/.config/opencode/` instead. Use one place only, or two Rosetta versions can mix.
+
+Start a workflow by naming it in your prompt: `@coding-flow add password reset`. OpenCode has no `/coding-flow` command for Rosetta.
+
+To update or remove Rosetta, first delete its old files: `.opencode/plugins/rosetta.js`, `.opencode/rules/`, and the Rosetta skills and agents (the release zip lists them). Otherwise files removed in a new release stay and still load.
 
 ## Confirm it works
 

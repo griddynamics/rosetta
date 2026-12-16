@@ -41,5 +41,5 @@ The eight IDE targets are `claude`, `cursor`, `copilot`, `codex`, `cursor-standa
 - `scripts/verify/` — the verify checks run by the orchestration
 - `docs/definitions/live_counts.json` — scope and rules shared by `verify counts` and `verify links`
 - `src/rosettify-plugins/plugins.json` — the set catalog the single invocation expands
-- `plugins/` — generated output (14 plugin trees)
+- `plugins/` — generated output (16 plugin trees)
 - `docs/ARCHITECTURE.md` — "Plugins" section

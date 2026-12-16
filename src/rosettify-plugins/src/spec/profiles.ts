@@ -20,7 +20,7 @@ import type { ModelVocabulary } from '../types.js';
 import type { TargetName } from './target-names.js';
 
 /**
- * The seven target identities (DATA-CFG-0003 / `spec.name` values) come from `spec/target-names.ts`,
+ * The eight target identities (DATA-CFG-0003 / `spec.name` values) come from `spec/target-names.ts`,
  * the single source of truth shared with `spec/targets.ts` and with the FilenameDirective allow-list
  * in `vfs/directives.ts`. They are deliberately NOT imported from `spec/targets.ts`: that module
  * imports `loadProfile()`/`resolveEffectiveVocabulary()` from here to resolve each spec's effective
@@ -51,12 +51,12 @@ const DESCRIPTOR_FIELDS = ['modelOverrides'] as const;
 // DATA-CFG-0006 — profile descriptor shape.
 export interface ProfileDescriptor {
   /**
-   * Outer key = target name (one of the seven TargetName values); inner key-space = that
+   * Outer key = target name (one of the eight TargetName values); inner key-space = that
    * target's own vocabulary keying (closed {opus,sonnet,haiku} set for claude, exact source
    * model tokens for cursor/copilot/codex and their standalones). Partial, not
    * Record<TargetName, ...>: a real profile declares blocks only for the targets it overrides
    * — a total Record would force every descriptor literal, including every test fixture, to name
-   * all seven keys, which does not match how profiles are actually authored. The shipped
+   * all eight keys, which does not match how profiles are actually authored. The shipped
    * `lightweight` profile declares no block at all.
    */
   modelOverrides: Partial<Record<TargetName, Record<string, string>>>;

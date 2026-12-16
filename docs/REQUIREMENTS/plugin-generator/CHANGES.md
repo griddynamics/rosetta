@@ -1,5 +1,16 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-16 — OpenCode target, review changes (#153, PR #556)
+
+**Files:** `FR-SET.md`, `FR-CLI.md`, `FR-VAR.md`, `MODEL.md`, `SCOPE.md`, `GLOSSARY.md`, `ASSUMPTIONS.md`
+
+- Target counts follow the eighth target; `Approved` -> `Draft`, pending approval (`approved_by` cleared), `changed` -> `2026-12-16`: `FR-SET-0060` (AC1: 8 targets, 24 folders, 16 `rosetta-*` and 8 `core-*`), `FR-CLI-0036` (AC1: all 8 IDE targets). `SCOPE.md` and `GLOSSARY.md` (IDE target list, workflow-to-skill transform) name `opencode`.
+- `DATA-CFG-0007`: a variant can carry `manifestDescriptionSuffixByTarget`, a per-target replacement for `manifestDescriptionSuffix`; AC10 and AC11 added. `Approved` -> `Draft`, pending approval. Reason: `rosetta-opencode-light` differs from `rosetta-opencode` only in `coding-flow`, so "smaller models" was not true there. `plugins.json` sets it for `opencode` only, so the other 14 folders keep their text. `rosetta-antigravity-light` has the same issue and is not changed here.
+- `FR-VAR-0091` notes: how a user starts a workflow, and why no `.opencode/commands/`.
+- ASSUMPTIONS `OC-4` limited to what was checked; new `OC-6` (workflows start as skills).
+
+---
+
 ## 2026-12-15 — OpenCode target (#153)
 
 **Files:** `FR-VAR.md`, `FR-COPY.md`, `FR-ARCH.md`, `FR-HOOK.md`, `STRUCTURES.md`, `MODEL.md`, `ASSUMPTIONS.md`, `INDEX.md`

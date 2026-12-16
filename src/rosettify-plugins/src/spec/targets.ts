@@ -786,11 +786,12 @@ export function buildSpecsForSet(ctx: SpecBuildContext): PluginSpec[] {
   // FR-CLI-0036: unpublished beats dry-run (nothing at all is emitted for it)
   const mode: WriteMode = publish === false ? 'suppressed' : dryRun ? 'dry-run' : 'write';
 
-  const manifest = {
-    name: set.manifest.name + variant.manifestNameSuffix,
-    description: set.manifest.description + variant.manifestDescriptionSuffix,
-  };
   return targets.map((target) => {
+    const manifest = {
+      name: set.manifest.name + variant.manifestNameSuffix,
+      description: set.manifest.description
+        + (variant.manifestDescriptionSuffixByTarget?.[target] ?? variant.manifestDescriptionSuffix),
+    };
     const common: TargetCommon = {
       set,
       destination: `${set.name}-${target}${variant.destinationSuffix}`,

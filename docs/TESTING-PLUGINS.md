@@ -47,7 +47,7 @@ Create `.agents/plugins/rosetta` folder in the repository. Copy contents of `ros
 
 # OpenCode
 
-Needs OpenCode v2. Copy the `.opencode/` folder of `rosetta-opencode` to the root of the repository, then restart OpenCode. Test the global install too: copy the contents of `.opencode/` into `~/.config/opencode/` and remove the project copy.
+Needs OpenCode v2. Copy the `.opencode/` folder of `rosetta-opencode` to the root of the repository, then restart OpenCode. Test the global install too: copy the contents of `.opencode/` into `~/.config/opencode/` and remove the project copy. Start a workflow with `@coding-flow <task>` and check that the agent loads the `coding-flow` skill.
 
 # Prompts reliability
 

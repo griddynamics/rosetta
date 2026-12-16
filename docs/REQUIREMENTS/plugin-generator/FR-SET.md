@@ -263,7 +263,7 @@ variant × IDE target) pair.
      ticketId="315" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-11-05"
+     status="Draft" approved_by="" changed="2026-12-16"
      depends="FR-SET-0030, FR-CLI-0030, FR-CLI-0040, FR-CLI-0041"
      implementation="Implemented">
   <title>Every set variant and IDE target built in one invocation</title>
@@ -280,7 +280,7 @@ variant × IDE target) pair.
   are N independent builds, not a dependency graph.</rationale>
   <evidence>src/rosettify-plugins/src/generate.ts (one buildAllSpecs call per invocation drives the whole run, the loop this matrix extends); src/rosettify-plugins/src/spec/targets.ts buildAllSpecs (returns an independent PluginSpec per target with no cross-target reads)</evidence>
   <acceptance>
-    <criteria id="FR-SET-0060.AC1" ears="event" when="the configuration declares sets `rosetta` (two variants) and `core` (one variant) over 7 IDE targets and no `--publish` argument is supplied" system="the generator" shall="write 21 output folders in one run — 14 under `rosetta-*` and 7 under `core-*`"/>
+    <criteria id="FR-SET-0060.AC1" ears="event" when="the configuration declares sets `rosetta` (two variants) and `core` (one variant) over 8 IDE targets and no `--publish` argument is supplied" system="the generator" shall="write 24 output folders in one run — 16 under `rosetta-*` and 8 under `core-*`"/>
     <criteria id="FR-SET-0060.AC2" ears="ubiquitous" system="the generator" shall="require no second invocation to produce a set's lightweight variant"/>
     <criteria id="FR-SET-0060.AC5" ears="event" when="`--domain qe` is supplied and the configuration declares a set `qe` with `folders: [qe]`, as `assets/plugins.split.json` does" system="the generator" shall="build the `qe` set's pairs only and write nothing for any other set (FR-CLI-0030)"/>
     <criteria id="FR-SET-0060.AC6" ears="event" when="`--release r2` is selected and only the set with id `core` declares `r2`" system="the generator" shall="build every variant that set declares across the IDE targets and write nothing for any set available only to `r3`"/>

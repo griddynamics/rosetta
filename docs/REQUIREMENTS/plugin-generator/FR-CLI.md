@@ -214,14 +214,14 @@ EARS-phrased functional requirements for invocation, source resolution, run mode
 
 <req id="FR-CLI-0036" type="FR" level="System" ticketId="" classification="technical"
      source="User" priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-11-05"
+     status="Draft" approved_by="" changed="2026-12-16"
      depends="FR-SET-0010, FR-SET-0030, FR-SET-0040, FR-CLI-0030"
      implementation="Implemented">
   <title>Publish filter over plugin names</title>
   <statement>The generator shall accept a `--publish <name>[,<name>...]` argument naming the plugins to write. A plugin name is a set's manifest name followed by a variant's manifest-name suffix, for example `rosetta` and `rosetta-light`; one name covers that variant's output folder for every IDE target. The generator shall still load and validate the whole catalog, build the VFS of every selected set, and run the full processor pipeline for every plugin; it shall write only the output folders of the named plugins. An error in an unnamed plugin's pipeline shall fail the run as it does for a named one. Output folders of declared plugins that are not named shall stay untouched: not cleaned, not written, not removed. Without the argument, every built plugin is written. A name that matches no declared plugin shall be a hard error at pre-flight, before any output is written. The `--domain` filter (FR-CLI-0030) and this filter both apply.</statement>
   <rationale>A catalog can declare sets that are not shipped today, such as `core`, without generating plugins for them, while their sources are still read and validated.</rationale>
   <acceptance>
-    <criteria id="FR-CLI-0036.AC1" ears="event" when="the catalog declares sets `rosetta` (variants with suffixes `` and `-light`) and `core`, and `--publish rosetta,rosetta-light` is supplied" system="the generator" shall="write `rosetta-<ide>` and `rosetta-<ide>-light` for all 7 IDE targets and write no `core-<ide>` folder"/>
+    <criteria id="FR-CLI-0036.AC1" ears="event" when="the catalog declares sets `rosetta` (variants with suffixes `` and `-light`) and `core`, and `--publish rosetta,rosetta-light` is supplied" system="the generator" shall="write `rosetta-<ide>` and `rosetta-<ide>-light` for all 8 IDE targets and write no `core-<ide>` folder"/>
     <criteria id="FR-CLI-0036.AC2" ears="event" when="`plugins/core-claude/` exists from an earlier run and `--publish rosetta,rosetta-light` is supplied" system="the generator" shall="leave `plugins/core-claude/` byte-identical"/>
     <criteria id="FR-CLI-0036.AC3" ears="unwanted" if="`--publish rosseta` is supplied" system="the generator" shall="exit non-zero naming `rosseta` and listing the declared plugin names, without writing any output folder"/>
     <criteria id="FR-CLI-0036.AC4" ears="event" when="no `--publish` argument is supplied" system="the generator" shall="write the output folders of every built plugin"/>

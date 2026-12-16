@@ -503,6 +503,7 @@ One folder per set variant, laid out as an OpenCode configuration folder. OpenCo
   <implementationNotes>Implemented: specEntries of the opencode builder in src/rosettify-plugins/src/spec/targets.ts
   (RULES_EXCLUDES, fileWorkflowToSkill, verbatimPaths as for the other targets). Tests:
   tests/unit/spec/targets-opencode-output.test.ts and the opencode case of tests/e2e/parity-derive-structure.ts.</implementationNotes>
+  <notes>A user starts a workflow by naming its skill in the prompt (`@coding-flow <task>`); the agent loads it with the `skill` tool (ASSUMPTIONS OC-6). The #153 proposal also listed `.opencode/commands/`; it was dropped because each command would repeat a workflow that already ships as a skill, the same choice as Codex and Antigravity. If `/` commands are wanted, they are a separate change.</notes>
   <depends>FR-COPY-0080, FR-VAR-0090</depends>
 </req>
 

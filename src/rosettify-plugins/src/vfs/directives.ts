@@ -24,7 +24,7 @@ export const ORDER_TOKEN_PATTERN = /^[0-9][0-9a-z]{0,3}$/;
  * The four `-only` namespaces, and why two are enumerated while two are shape-matched.
  *
  * ENUMERATED (a typo is rejected at parse time):
- *   `target-<id>-only`  — <id> is one of the seven closed IDE identities.
+ *   `target-<id>-only`  — <id> is one of the eight closed IDE identities.
  *   `ide-<family>-only` — <family> is one of the closed family keys derived from those identities.
  * Both value sets are known at module load, so listing them turns `target-claud-only` into a loud
  * error instead of a file that silently matches nothing.

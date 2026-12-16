@@ -23,6 +23,12 @@ export interface SetVariant {
   manifestNameSuffix: string;
   /** Appended to the emitted plugin manifest's `description`. */
   manifestDescriptionSuffix: string;
+  /**
+   * Replaces manifestDescriptionSuffix for the IDE targets it names, for a variant whose
+   * description is not true on every target (light on OpenCode has no smaller models, OC-2).
+   * Absent or empty: every target uses manifestDescriptionSuffix.
+   */
+  manifestDescriptionSuffixByTarget?: Partial<Record<TargetName, string>>;
 }
 
 export interface SetManifest {
@@ -63,6 +69,7 @@ export const SET_FIELDS = [
 ] as const;
 export const VARIANT_FIELDS = [
   'profile', 'destinationSuffix', 'manifestNameSuffix', 'manifestDescriptionSuffix',
+  'manifestDescriptionSuffixByTarget',
 ] as const;
 export const MANIFEST_FIELDS = ['name', 'description'] as const;
 
@@ -282,6 +289,9 @@ function readVariants(value: unknown, file: string, setName: string): SetVariant
       manifestDescriptionSuffix: optionalString(
         obj.manifestDescriptionSuffix, file, `${at}.manifestDescriptionSuffix`,
       ),
+      manifestDescriptionSuffixByTarget: readSuffixByTarget(
+        obj.manifestDescriptionSuffixByTarget, file, `${at}.manifestDescriptionSuffixByTarget`,
+      ),
     };
   });
 
@@ -424,6 +434,25 @@ function optionalString(value: unknown, file: string, at: string): string {
   if (value === undefined) return '';
   if (typeof value !== 'string') fail(`${file}: "${at}" must be a string.`);
   return value;
+}
+
+function readSuffixByTarget(
+  value: unknown, file: string, at: string,
+): Partial<Record<TargetName, string>> {
+  if (value === undefined) return {};
+  const obj = requireObject(value, file, at);
+  const out: Partial<Record<TargetName, string>> = {};
+  for (const [key, suffix] of Object.entries(obj)) {
+    if (!isTargetName(key)) {
+      fail(
+        `${file}: unknown IDE target "${key}" in "${at}". Accepted targets are: ` +
+          `${TARGET_NAME_LIST.join(', ')}.`,
+      );
+    }
+    if (typeof suffix !== 'string') fail(`${file}: "${at}.${key}" must be a string.`);
+    out[key] = suffix;
+  }
+  return out;
 }
 
 function requireBoolean(value: unknown, file: string, at: string): boolean {
