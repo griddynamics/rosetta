@@ -2,7 +2,7 @@
 
 *[← Start here](README.md)*
 
-This page lists all 43 skills in one table, in alphabetical order. The 12 core skills are described in [Core skills](CORE_SKILLS.md). Here they have a short line and a link to that page.
+This page lists all 44 skills in one table, in alphabetical order. The 12 core skills are described in [Core skills](CORE_SKILLS.md). Here they have a short line and a link to that page.
 
 You can call a skill yourself, in the form shown in the [README](README.md#the-idea-in-three-words). You choose the skills and their order, and the result is yours. Use skills for small or medium tasks. A workflow (a name that ends in `-flow`) covers all the work and costs more. See the [Workflow cheat sheet](WORKFLOWS.md).
 
@@ -53,6 +53,7 @@ A skill marked "No" cannot be called with a command. The agent loads it itself w
 | `subagent-directives` | Requested automatically by the orchestrator for every subagent: stay in scope, stop and report when blocked rather than improvise, prove each claim with links and line ranges. | No. The agent loads it | [README](instructions/r3/core/skills/subagent-directives/README.md) |
 | `tech-specs` | What the result must satisfy | Yes | [README](instructions/r3/core/skills/tech-specs/README.md) |
 | `testing` | Tests you can trust | Yes | [README](instructions/r3/core/skills/testing/README.md) |
+| `tutorial` | Practice any workflow, skill, or rule on a real task from your repo. The AI runs it in simulation and writes nothing, stops wherever you would step in, and critiques each reply you give. | Yes | [README](instructions/r3/core/skills/tutorial/README.md) |
 
 ## Sources
 The catalog above is the skills list previously in the README, with paths rewritten to `instructions/r3/core/skills/<name>/README.md`.
