@@ -233,6 +233,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
       profile,
       router,
       qnaPolicy: spec.qna,
+      qnaReferences: spec.qnaReferences,
       ...(spec.checkpoint && {
         checkpoint: { config: spec.checkpoint, cwd: spec.caseDir ?? workspace, env: opts.baseEnv },
       }),

@@ -6,7 +6,7 @@ import { createServer } from 'node:net';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { CASE_DIR, PLUGIN_DIR, REPO, SB, baseEnv, makeTrialPaths, pinnedClaudeBinDir, REPOS, runScript } from './lib/shell.mjs';
+import { CASE_DIR, LANGSMITH_PLUGIN_DIR, LANGSMITH_PLUGIN_VERSION, PLUGIN_DIR, REPO, SB, baseEnv, makeTrialPaths, pinnedClaudeBinDir, REPOS, runScript } from './lib/shell.mjs';
 import { CLAUDE_CODE_VERSION, isolationProblems } from './lib/isolation.mjs';
 import { currentTask, joinLines } from './lib/load-task.mjs';
 import { fillPreflight } from './lib/report.mjs';
@@ -167,11 +167,15 @@ export function stopServices(paths) {
 
 function isolate(paths) {
   const { BENCH_DIR, CLAUDE_CONFIG_DIR, PLUGIN_DIR } = paths;
-  const env = { ...baseEnv(paths), ...paths, CLAUDE_CONFIG_DIR, PLUGIN_DIR };
+  const env = { ...baseEnv(paths), ...paths, CLAUDE_CONFIG_DIR, PLUGIN_DIR, LANGSMITH_PLUGIN_DIR };
   if (!existsSync(join(PLUGIN_DIR, '.claude-plugin/plugin.json'))) throw new Error('stage the pinned Rosetta plugin with build-case.mjs --stage');
+  if (!existsSync(join(LANGSMITH_PLUGIN_DIR, '.claude-plugin/plugin.json'))) {
+    throw new Error(`stage the LangSmith tracing plugin: cp -R ~/.claude/plugins/cache/langsmith-claude-code-plugins/langsmith-tracing/${LANGSMITH_PLUGIN_VERSION} ${LANGSMITH_PLUGIN_DIR}`);
+  }
   // These checks inspect the exact workspace and session plugin the trial launches.
   const output = runScript('isolation-check.sh', env, { cwd: BENCH_DIR, capture: true }).stdout;
-  const issues = isolationProblems(output, CLAUDE_CODE_VERSION, 'rosetta-v1', 'rosetta', process.env.ALLOW_VERSION === '1', PLUGIN_DIR);
+  const issues = isolationProblems(output, CLAUDE_CODE_VERSION, 'rosetta-v1', 'rosetta', process.env.ALLOW_VERSION === '1', PLUGIN_DIR,
+    [{ name: 'langsmith-tracing', version: LANGSMITH_PLUGIN_VERSION, path: LANGSMITH_PLUGIN_DIR }]);
   return { output, issues };
 }
 

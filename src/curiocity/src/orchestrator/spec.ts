@@ -135,6 +135,7 @@ export function buildTrialSpecs(args: BuildSpecsArgs): BuiltSpecs {
       ...(entry.maxTurns !== undefined ? { maxTurns: entry.maxTurns } : {}),
       prompt: def.prompt,
       qna: def.qna,
+      qnaReferences: def.config.qnaReferences,
       ...(resolved.evaluate && def.evaluation !== undefined ? { evaluation: def.evaluation } : {}),
       // registry-default < top-level < case < CLI, per role (see the header note).
       models: mergeModels(profile.models, entry.models),

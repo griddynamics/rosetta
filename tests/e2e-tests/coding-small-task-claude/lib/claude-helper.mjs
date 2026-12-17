@@ -15,6 +15,11 @@ export function helperEnv(baseEnv) {
   delete env.ANTHROPIC_AUTH_TOKEN;
   if (env.CURIOCITY_CLAUDE_BASE_URL) {
     env.ANTHROPIC_BASE_URL = env.CURIOCITY_CLAUDE_BASE_URL;
+    // Bearer-token gateway (OpenRouter): the token replaces the API key.
+    if (env.CURIOCITY_CLAUDE_AUTH_TOKEN) {
+      env.ANTHROPIC_AUTH_TOKEN = env.CURIOCITY_CLAUDE_AUTH_TOKEN;
+      env.ANTHROPIC_API_KEY = '';
+    }
   } else {
     // S6 fix round item 4: same isolation rule as the engine's `claude-cli` provider
     // (architecture.md §12) — an API key in the helper's env would switch it to API billing

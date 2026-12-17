@@ -69,6 +69,23 @@ function cleanIsolationText({ extraPlugin = '', extraAiFile = '' } = {}) {
   check('an enabled marketplace copy fails isolation', verify(native.replace('✘ disabled', '✔ enabled')).length > 0);
 }
 
+{
+  // The pinned LangSmith tracing plugin is allowed next to Rosetta; nothing else is.
+  const path = '/fixture/.runtime/pinned';
+  const ls = { name: 'langsmith-tracing', version: '0.7.1', path: '/fixture/.runtime/langsmith-tracing-0.7.1' };
+  const entry = (name, version, p) => `  ❯ ${name}@inline\n    Version: ${version}\n    Path: ${p}\n    Status: ✔ loaded\n\n`;
+  const rosetta = entry('rosetta', '3.1.17', path);
+  const installed = cleanIsolationText().replace('✔ enabled', '✘ disabled');
+  const withSession = sessions => installed.replace('No MCP servers', 'Session-only plugins (--plugin-dir / --plugin-url):\n\n' + sessions + 'No MCP servers');
+  const verify = (text, extra = [ls]) => isolationProblems(text, VERSION, 'rosetta-v1', 'rosetta', false, path, extra);
+  check('3a.1 pinned LangSmith plugin next to Rosetta passes', verify(withSession(rosetta + entry(ls.name, ls.version, ls.path))).length === 0);
+  check('3a.2 a missing allowed plugin fails', verify(withSession(rosetta)).length > 0);
+  check('3a.3 a LangSmith plugin of another version or path fails',
+    verify(withSession(rosetta + entry(ls.name, '0.7.2', ls.path))).length > 0 && verify(withSession(rosetta + entry(ls.name, ls.version, '/elsewhere'))).length > 0);
+  check('3a.4 an unlisted extra plugin still fails', verify(withSession(rosetta + entry(ls.name, ls.version, ls.path) + entry('other', '1.0.0', '/x'))).length > 0);
+  check('3a.5 without an allow-list the LangSmith plugin fails', verify(withSession(rosetta + entry(ls.name, ls.version, ls.path)), []).length > 0);
+}
+
 // ================= 2. isolationProblems: clean fixture -> no problems =================
 {
   const problems = isolationProblems(cleanIsolationText(), VERSION, 'rosetta-v1', 'rosetta', false);

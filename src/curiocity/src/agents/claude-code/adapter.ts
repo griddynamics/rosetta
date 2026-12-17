@@ -230,6 +230,12 @@ export class ClaudeCodeAdapter implements AgentAdapter {
     // Gateway routing (for example Bifrost in CI). The child env scrub removes ANTHROPIC_BASE_URL, so the
     // address travels under a Curiocity-owned name and reaches the agent only when it is set.
     if (base.CURIOCITY_CLAUDE_BASE_URL) env.ANTHROPIC_BASE_URL = base.CURIOCITY_CLAUDE_BASE_URL;
+    // Gateways that authenticate with a Bearer token (OpenRouter) need ANTHROPIC_AUTH_TOKEN, which the scrub
+    // also removes. ANTHROPIC_API_KEY is blanked so Claude does not send it as `x-api-key` instead.
+    if (base.CURIOCITY_CLAUDE_AUTH_TOKEN) {
+      env.ANTHROPIC_AUTH_TOKEN = base.CURIOCITY_CLAUDE_AUTH_TOKEN;
+      env.ANTHROPIC_API_KEY = '';
+    }
     return {
       args: [...ctx.profile.args.map((a) => applyTemplate(a, vars)), ...modelArgs, ...effortArgs],
       // Read the LIVE process env (not the ctx): stripping CLAUDECODE/CLAUDE_CODE* here
@@ -487,8 +493,9 @@ export class ClaudeCodeAdapter implements AgentAdapter {
   ): Promise<void> {
     const options = question.options ?? [];
     const a = answer.trim().toLowerCase();
-    let index = options.findIndex(
-      (o) => o.toLowerCase() === a || o.toLowerCase().includes(a) || a.includes(o.toLowerCase()),
+    let index = options.indexOf(answer);
+    if (index < 0) index = options.findIndex(
+      (o) => o.toLowerCase().includes(a) || a.includes(o.toLowerCase()),
     );
     if (index < 0) {
       const asNum = Number.parseInt(a, 10);

@@ -22,10 +22,13 @@ name: E2E Testing (Curiocity)
 # pick what runs. Only Claude Code + small task + Rosetta Flow (Sonnet 5.5, medium effort,
 # one trial) works; every other checkbox is a placeholder and fails the run with a message.
 # benchmark_mode=check starts the Saleor stack and checks isolation without a model call.
-# benchmark_mode=execute runs one paid trial. Claude traffic goes through Bifrost with the
-# BIFROST_API_KEY and BIFROST_HOST_NAME secrets, as in the other suites. Curiocity removes
-# ANTHROPIC_BASE_URL from the agent, so the benchmark job also sets CURIOCITY_CLAUDE_BASE_URL,
-# which Curiocity passes to the agent as ANTHROPIC_BASE_URL.
+# benchmark_mode=execute runs one paid trial. All model traffic of the benchmark goes through
+# OpenRouter with the OPENROUTER_API_KEY secret (the other suites above still use Bifrost).
+# Claude Code talks to https://openrouter.ai/api (Anthropic-compatible, Bearer token); Curiocity
+# removes ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN from the agent, so the benchmark job sets
+# CURIOCITY_CLAUDE_BASE_URL and CURIOCITY_CLAUDE_AUTH_TOKEN, which Curiocity passes to the agent
+# (and to the helper sessions) as ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN. Curiocity's own
+# models use the `openrouter` provider (https://openrouter.ai/api/v1/chat/completions).
 # The agent, agent_model, agent_effort, fast/workhorse/judge model, trials, timeout_sec,
 # concurrency and keep_workspaces inputs belong to the other suites; the benchmark ignores them.
 # Results: artifact S-CC-06-raw-<run id>-<attempt> always holds everything the run wrote
@@ -609,6 +612,9 @@ jobs:
       # Per-trial agent cap in seconds, below the job limit so the steps that save the
       # evidence below still get their time. The case's own value is 48 hours.
       SCC06_TRIAL_TIMEOUT_SEC: '14400'
+      # OpenRouter model slugs (the case config names the Anthropic API ids).
+      SCC06_AGENT_MODEL: anthropic/claude-sonnet-5.5
+      SCC06_HARNESS_MODEL: openrouter/anthropic/claude-opus-5.5
     steps:
       # Full history: build-case.mjs --stage runs `git archive` on the pinned Rosetta commit.
       # TEMPORARY while the benchmark is tested: always take the code from
@@ -658,7 +664,7 @@ jobs:
       # it as a session plugin.
       - name: Configure the Claude profile
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.BIFROST_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           MODE: ${{ inputs.benchmark_mode }}
         run: |
           export CLAUDE_CONFIG_DIR="$HOME/saleor-benchmark/envs/rosetta/claude"
@@ -672,19 +678,15 @@ jobs:
           json.loads(match[1])
           (profile / 'settings.json').write_text(match[1] + '\n')
           # Folder trust is accepted by setup.mjs per workspace. The judge uses the default profile.
-          # Claude asks "Do you want to use this API key?" (default: No) for a key from the
-          # environment. Approving the last 20 characters of the key in both profiles skips it.
-          key = os.environ.get('ANTHROPIC_API_KEY', '')
-          if not key and os.environ['MODE'] == 'execute':
-              raise SystemExit('Set the BIFROST_API_KEY Actions secret')
+          # OpenRouter authenticates with ANTHROPIC_AUTH_TOKEN, so Claude shows no API-key dialog.
+          if not os.environ.get('OPENROUTER_API_KEY') and os.environ['MODE'] == 'execute':
+              raise SystemExit('Set the OPENROUTER_API_KEY Actions secret')
           for config in (profile / '.claude.json', Path.home() / '.claude.json'):
               state = json.loads(config.read_text()) if config.exists() else {}
               state['hasCompletedOnboarding'] = True
               # The agent starts with --dangerously-skip-permissions. Without this flag Claude waits
               # for a person to accept "Bypass Permissions mode" and the trial freezes on that screen.
               state['bypassPermissionsModeAccepted'] = True
-              if key:
-                  state['customApiKeyResponses'] = {'approved': [key[-20:]], 'rejected': []}
               config.write_text(json.dumps(state) + '\n')
           PY
       - name: Stage and validate the case
@@ -697,33 +699,33 @@ jobs:
           fi
           node "$CURIOCITY_CLI" run --source tests/e2e-tests --config "$CASE_DIR/curiocity.json" \
             --case coding-small-task-claude --agent claude-code --repeats 1 --dry-run
-      - name: Check the Bifrost settings without sending a prompt
+      - name: Check the OpenRouter settings without sending a prompt
         if: inputs.benchmark_mode == 'execute'
         env:
-          BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
-          BIFROST_HOST_NAME: ${{ secrets.BIFROST_HOST_NAME }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
-          : "${BIFROST_API_KEY:?Set the BIFROST_API_KEY Actions secret}"
-          : "${BIFROST_HOST_NAME:?Set the BIFROST_HOST_NAME Actions secret}"
-          [[ -z "${ANTHROPIC_AUTH_TOKEN:-}" && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]
-      # One short prompt through the same path the agent uses (pinned Claude Code, API key, Bifrost
-      # base URL, the case's agent model). Run 49351252301 spent 100 minutes on "Connection dropped
+          : "${OPENROUTER_API_KEY:?Set the OPENROUTER_API_KEY Actions secret}"
+          [[ -z "${ANTHROPIC_AUTH_TOKEN:-}" && -z "${ANTHROPIC_API_KEY:-}" && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]
+      # One short prompt through the same path the agent uses (pinned Claude Code, Bearer token,
+      # OpenRouter base URL, the OpenRouter slug of the agent model). Run 49351252301 spent 100 minutes on "Connection dropped
       # (ECONNRESET)" with no token used; this stops such a run in about a minute. Output goes to the
       # step log only (GitHub masks the secret values there), never to annotations or artifacts.
-      - name: Send one short prompt through Bifrost
+      - name: Send one short prompt through OpenRouter
         if: inputs.benchmark_mode == 'execute'
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.BIFROST_API_KEY }}
-          ANTHROPIC_BASE_URL: https://${{ secrets.BIFROST_HOST_NAME }}/anthropic
+          ANTHROPIC_BASE_URL: https://openrouter.ai/api
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.OPENROUTER_API_KEY }}
+          # Must be empty: a non-empty key is sent as x-api-key and treated as an Anthropic credential.
+          ANTHROPIC_API_KEY: ''
         run: |
-          model=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['agentModels']['claude-code'])" "$CASE_DIR/config.json")
+          model="$SCC06_AGENT_MODEL"
           export CLAUDE_CONFIG_DIR="$HOME/saleor-benchmark/envs/rosetta/claude"
           cd "$RUNNER_TEMP"
           rc=0
           out=$(timeout 120 claude -p "Reply with the single word: ok" --model "$model" --max-turns 1 </dev/null 2>&1) || rc=$?
           echo "model: $model, exit code: $rc"
           printf '%s\n' "$out" | head -n 15
-          [[ $rc -eq 0 ]] || { echo "::error::Bifrost did not answer a one-word prompt (exit code $rc). The benchmark was not started."; exit 1; }
+          [[ $rc -eq 0 ]] || { echo "::error::OpenRouter did not answer a one-word prompt (exit code $rc). The benchmark was not started."; exit 1; }
       # `check` mode: run the case's setup hook by hand, as Curiocity would, to start the Saleor
       # stack and the isolation check without a model call. Teardown is the next step.
       # The control folder name must start with `curiocity-ctrl-`: it becomes the compose project
@@ -757,12 +759,12 @@ jobs:
         # Ends the step before the job limit, so the steps below that save results still run.
         timeout-minutes: 330
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.BIFROST_API_KEY }}
-          ANTHROPIC_BASE_URL: https://${{ secrets.BIFROST_HOST_NAME }}/anthropic
-          CURIOCITY_CLAUDE_BASE_URL: https://${{ secrets.BIFROST_HOST_NAME }}/anthropic
+          CURIOCITY_CLAUDE_BASE_URL: https://openrouter.ai/api
+          CURIOCITY_CLAUDE_AUTH_TOKEN: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CURIOCITY_LOG_LEVEL: debug
         # The case's harness roles use the local `claude` CLI (claude-cli/...). Here they call
-        # the Anthropic API through Bifrost, with the same Opus 5.5 model.
+        # OpenRouter (Chat Completions) with Opus 5.5, and the agent runs on the Sonnet 5.5 slug.
         run: |
           # Without pipefail the step takes the exit code of `tee` and hides a failed run.
           set -o pipefail
@@ -787,8 +789,9 @@ jobs:
           # The log file stays as Curiocity wrote it (verify-run.py reads it); only the step log gets times.
           node "$CURIOCITY_CLI" run --source tests/e2e-tests --config "$CASE_DIR/curiocity.json" \
             --case coding-small-task-claude --agent claude-code --repeats 1 \
-            --fast-model anthropic/claude-opus-5-5 --workhorse-model anthropic/claude-opus-5-5 \
-            --judge-model anthropic/claude-opus-5-5 \
+            --agent-model "claude-code=$SCC06_AGENT_MODEL" \
+            --fast-model "$SCC06_HARNESS_MODEL" --workhorse-model "$SCC06_HARNESS_MODEL" \
+            --judge-model "$SCC06_HARNESS_MODEL" \
             --timeout "$SCC06_TRIAL_TIMEOUT_SEC" \
             --out "$BENCH_RUN_DIR/session/curiocity" 2>&1 | tee "$SCC06_RAW/engine.log" \
             | python3 -u -c "import sys, time; [print(time.strftime('%H:%M:%S', time.gmtime()), l, end='') for l in sys.stdin]"
@@ -797,16 +800,14 @@ jobs:
       - name: Show the end of the run log
         if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
         env:
-          BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
-          BIFROST_HOST_NAME: ${{ secrets.BIFROST_HOST_NAME }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
-          # Strips ANSI codes and the Bifrost key (whole and its last 20 characters, which Claude
-          # shows in its API-key dialog) and host name before the text becomes a public annotation.
+          # Strips ANSI codes and the OpenRouter key (whole and its last 20 characters) before the text becomes a public annotation.
           annotate() {  # $1 title, stdin body
             python3 -c "
           import os, re, sys
           t = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', sys.stdin.read())
-          for v in (os.environ.get('BIFROST_API_KEY', ''), os.environ.get('BIFROST_API_KEY', '')[-20:], os.environ.get('BIFROST_HOST_NAME', '')):
+          for v in (os.environ.get('OPENROUTER_API_KEY', ''), os.environ.get('OPENROUTER_API_KEY', '')[-20:]):
               if len(v) >= 8: t = t.replace(v, '***')
           print('::notice title=' + sys.argv[1] + '::' + t[-12000:].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))" "$1"
           }
@@ -840,13 +841,12 @@ jobs:
         id: raw
         if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
         env:
-          BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
-          BIFROST_HOST_NAME: ${{ secrets.BIFROST_HOST_NAME }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           [ -d "$BENCH_RUN_DIR" ] && rsync -a --exclude='.git' --exclude='node_modules' "$BENCH_RUN_DIR/" "$SCC06_RAW/run/"
-          pattern='sk-ant-[A-Za-z0-9_-]{12,}|(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}'
+          pattern='sk-ant-[A-Za-z0-9_-]{12,}|sk-or-[A-Za-z0-9_-]{12,}|(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}'
           { grep -rIlE "$pattern" "$SCC06_RAW" || true
-            for secret in "$BIFROST_API_KEY" "$BIFROST_HOST_NAME"; do
+            for secret in "$OPENROUTER_API_KEY"; do
               if [ -n "$secret" ]; then grep -rIlF -- "$secret" "$SCC06_RAW" || true; fi
             done
           } | sort -u | while IFS= read -r file; do

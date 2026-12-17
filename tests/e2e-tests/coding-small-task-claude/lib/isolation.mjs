@@ -39,7 +39,9 @@ export function parseSessionPlugins(text) {
 export const CLAUDE_CODE_VERSION = '2.1.305';
 
 /** @returns {string[]} problems; empty = isolation check passed. */
-export function isolationProblems(text, version, startTag, plugin, allowVersion, pluginDir) {
+/** `allowedExtra` lists session plugins that may load next to the method plugin, as
+ *  `{ name, version, path }` (e.g. the pinned LangSmith tracing plugin). Anything else still fails. */
+export function isolationProblems(text, version, startTag, plugin, allowVersion, pluginDir, allowedExtra = []) {
   const problems = [];
   if (!text.includes(`${version} (Claude Code)`) && !allowVersion) {
     problems.push(`Claude Code is not ${version} (the method's pin); set ALLOW_VERSION=1 to accept a different version`);
@@ -64,8 +66,19 @@ export function isolationProblems(text, version, startTag, plugin, allowVersion,
   if (pluginDir) {
     if (plugins?.some((p) => p.enabled)) problems.push('unexpected installed plugin enabled alongside the session plugin');
     const loaded = parseSessionPlugins(text).filter(p => p.loaded);
-    if (loaded.length !== 1 || loaded[0].name !== plugin + '@inline' || loaded[0].version !== '3.1.17' || loaded[0].path !== pluginDir) {
+    const method = loaded.filter(p => p.name === plugin + '@inline');
+    if (method.length !== 1 || method[0].version !== '3.1.17' || method[0].path !== pluginDir) {
       problems.push('expected the staged Rosetta 3.1.17 session plugin to be loaded from ' + pluginDir);
+    }
+    for (const p of loaded) {
+      if (p.name === plugin + '@inline') continue;
+      const ok = allowedExtra.some(a => p.name === a.name + '@inline' && p.version === a.version && p.path === a.path);
+      if (!ok) problems.push(`unexpected session plugin loaded: ${p.name}${p.version ? ' ' + p.version : ''}`);
+    }
+    for (const a of allowedExtra) {
+      if (!loaded.some(p => p.name === a.name + '@inline' && p.version === a.version && p.path === a.path)) {
+        problems.push(`expected the allowed session plugin ${a.name} ${a.version} to be loaded from ${a.path}`);
+      }
     }
   } else if (!plugins) {
     problems.push(`plugin ${plugin} is not installed`);

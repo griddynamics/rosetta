@@ -11,6 +11,10 @@ export const REPO = resolve(CASE_DIR, '../../..');
 export const SB = join(REPO, 'rosetta-benchmarks', 'saleor');
 export const PLUGIN_COMMIT = '6215332c67c8dfe95ec24ddf16279c249e664dcf';
 export const PLUGIN_DIR = join(CASE_DIR, '..', '.runtime', 'saleor-rosetta-6215332c');
+// Observability plugin allowed next to Rosetta: traces the agent session to LangSmith. Staged from the
+// marketplace copy, pinned by version (see README of this change: cp -R into .runtime/).
+export const LANGSMITH_PLUGIN_VERSION = '0.7.1';
+export const LANGSMITH_PLUGIN_DIR = join(CASE_DIR, '..', '.runtime', `langsmith-tracing-${LANGSMITH_PLUGIN_VERSION}`);
 export const BENCHMARKS_MD = join(SB, '..', 'BENCHMARKS.md');
 export const AUTO = join(SB, 'checks', 'auto');
 export const EXECUTE = join(SB, 'checks', 'execute', 'small-task-execute.md');
@@ -26,7 +30,7 @@ export function makeTrialPaths(ctrlDir, workspace, runDir) {
   return {
     SB, B: join(SB, 'scripts/bench.sh'), BENCH_DIR: realpathSync(workspace),
     BENCH_PROJECT: `saleor-${basename(ctrlDir).toLowerCase().replace(/[^a-z0-9-]/g, '-')}`,
-    ENV_DIR, CLAUDE_CONFIG_DIR: join(ENV_DIR, 'claude'), PLUGIN_DIR, RUN: resolve(runDir),
+    ENV_DIR, CLAUDE_CONFIG_DIR: join(ENV_DIR, 'claude'), PLUGIN_DIR, LANGSMITH_PLUGIN_DIR, RUN: resolve(runDir),
   };
 }
 

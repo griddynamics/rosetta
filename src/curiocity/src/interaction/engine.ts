@@ -12,8 +12,7 @@ import { ChangeMonitor } from './change-monitor';
 import {
   classifyScreen,
   classifyStopMessage,
-  composeFreeTextAnswer,
-  composeStructuredAnswer,
+  composeAnswer,
 } from './classify';
 import { extractJsonObjectStrings } from './stop-reader';
 
@@ -77,6 +76,7 @@ export interface EngineDeps {
   profile: AgentProfile;
   router: ModelRouter;
   qnaPolicy: string;
+  qnaReferences?: boolean;
   checkpoint?: CheckpointOptions;
   /** End interaction in time for teardown, measured from trial start. */
   deadlineAt?: number;
@@ -116,6 +116,7 @@ export class InteractionEngine {
   private readonly profile: AgentProfile;
   private readonly router: ModelRouter;
   private readonly qnaPolicy: string;
+  private readonly qnaReferences: boolean;
   private readonly maxTurns: number;
   private readonly maxWallClockMs: number;
   private readonly pollMs: number;
@@ -181,6 +182,7 @@ export class InteractionEngine {
     this.profile = deps.profile;
     this.router = deps.router;
     this.qnaPolicy = deps.qnaPolicy;
+    this.qnaReferences = deps.qnaReferences ?? false;
     this.maxTurns = deps.maxTurns ?? DEFAULT_MAX_TURNS;
     this.maxWallClockMs = deps.maxWallClockMs ?? 10 * 60_000;
     this.pollMs = deps.pollIntervalMs ?? DEFAULT_POLL_MS;
@@ -203,8 +205,8 @@ export class InteractionEngine {
     return new Promise((r) => setTimeout(r, ms));
   }
 
-  private recordQna(type: 'structured' | 'free-text', question: string, answer: string): void {
-    const entry: QnaEntry = { type, question, answer, ts: new Date().toISOString() };
+  private recordQna(type: QnaEntry['type'], question: string, reply: Pick<QnaEntry, 'answer' | 'decisions'>): void {
+    const entry: QnaEntry = { type, question, ...reply, ts: new Date().toISOString() };
     this.qna.push(entry);
     this.onQna?.(entry);
   }
@@ -534,10 +536,10 @@ export class InteractionEngine {
       if (this.freeTextReplies >= cap) throw new CheckpointError(`pre-completion reply limit reached (${cap})`);
       this.freeTextReplies++;
     }
-    const answer = await this.beforeDeadline((signal) => composeFreeTextAnswer(this.router, this.qnaPolicy, question, snapshot, signal));
+    const reply = await this.beforeDeadline((signal) => composeAnswer(this.router, this.qnaPolicy, question, snapshot, this.qnaReferences, signal));
     this.pendingFinal = undefined;
-    this.recordQna('free-text', question, answer);
-    await this.session.submitLine(answer);
+    this.recordQna('free-text', question, reply);
+    await this.session.submitLine(reply.answer);
     this.recordTurn(stopAt, this.now(), true); // reply typed → next turn starts now
     return 'answered';
   }
@@ -568,15 +570,15 @@ export class InteractionEngine {
         fromScreen = sq !== null;
       }
       if (sq) {
-        const answer = await this.beforeDeadline((abortSignal) => composeStructuredAnswer(this.router, this.qnaPolicy, sq, abortSignal));
+        const reply = await this.beforeDeadline((abortSignal) => composeAnswer(this.router, this.qnaPolicy, sq, snapshot, this.qnaReferences, abortSignal));
         this.pendingFinal = undefined;
-        this.recordQna('structured', sq.question, answer);
+        this.recordQna('structured', sq.question, reply);
         // A screen menu is answered by navigation keystrokes (adapter-native), not by
         // typing a line; the transcript path uses the ordinary typed reply.
         if (fromScreen && this.adapter.submitStructuredAnswer) {
-          await this.adapter.submitStructuredAnswer(this.session, sq, answer);
+          await this.adapter.submitStructuredAnswer(this.session, sq, reply.answer);
         } else {
-          await this.session.submitLine(answer);
+          await this.session.submitLine(reply.answer);
         }
         this.turnCount += 1;
         this.recordTurn(stopAt, this.now(), true); // reply sent → next turn starts now
@@ -587,10 +589,10 @@ export class InteractionEngine {
     if (this.profile.strategy === 'screen-reader' || this.profile.strategy === 'hybrid') {
       const kind = await this.beforeDeadline((abortSignal) => classifyScreen(this.router, snapshot, abortSignal));
       if (kind === 'input-prompt') {
-        const answer = await this.beforeDeadline((abortSignal) => composeFreeTextAnswer(this.router, this.qnaPolicy, snapshot, snapshot, abortSignal));
+        const reply = await this.beforeDeadline((abortSignal) => composeAnswer(this.router, this.qnaPolicy, snapshot, snapshot, this.qnaReferences, abortSignal));
         this.pendingFinal = undefined;
-        this.recordQna('free-text', snapshot, answer);
-        await this.session.submitLine(answer);
+        this.recordQna('free-text', snapshot, reply);
+        await this.session.submitLine(reply.answer);
         this.turnCount += 1;
         this.recordTurn(stopAt, this.now(), true);
         return { action: 'answered' };

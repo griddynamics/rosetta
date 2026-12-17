@@ -28,6 +28,7 @@ export const trialSpecSchema = z.object({
   repeat: z.number().int().positive(),
   timeoutSec: z.number().int().positive(),
   sourceDiff: z.literal('git').optional(),
+  qnaReferences: z.boolean().optional(),
   checkpoint: checkpointConfigSchema.optional(),
   teardownGraceSec: z.number().int().nonnegative().optional(),
   /** Absolute boundary sent by the parent so child startup counts against the timeout. */

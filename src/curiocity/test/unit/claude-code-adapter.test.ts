@@ -157,6 +157,9 @@ describe('ClaudeCodeAdapter (§10.1) — dialect parser', () => {
     await adapter.submitStructuredAnswer!(fakeSession, sq, 'English');
     // English is index 0 (highlighted) → just Enter.
     expect(writes).toEqual(['\r']);
+    writes.length = 0;
+    await adapter.submitStructuredAnswer!(fakeSession, { ...sq, options: ['English', 'English (US)'] }, 'English (US)');
+    expect(writes).toEqual(['\x1b[B', '\r']);
   });
 
   it('parseStopSignal normalizes the Stop hook JSONL payload', () => {
@@ -808,6 +811,22 @@ describe('Claude completion checkpoint evidence', () => {
       expect(adapter.buildLaunch(ctx({ profile })).env?.ANTHROPIC_BASE_URL).toBeUndefined();
       vi.stubEnv('CURIOCITY_CLAUDE_BASE_URL', 'https://gateway.example/anthropic');
       expect(adapter.buildLaunch(ctx({ profile })).env?.ANTHROPIC_BASE_URL).toBe('https://gateway.example/anthropic');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('forwards a gateway Bearer token to the agent only when CURIOCITY_CLAUDE_AUTH_TOKEN is set', () => {
+    const profile = agentProfileSchema.parse(CLAUDE_CODE_DEFAULT_PROFILE);
+    try {
+      vi.stubEnv('ANTHROPIC_AUTH_TOKEN', 'ambient-token');
+      vi.stubEnv('ANTHROPIC_API_KEY', 'ambient-key');
+      vi.stubEnv('CURIOCITY_CLAUDE_AUTH_TOKEN', '');
+      expect(adapter.buildLaunch(ctx({ profile })).env?.ANTHROPIC_AUTH_TOKEN).toBeUndefined();
+      vi.stubEnv('CURIOCITY_CLAUDE_AUTH_TOKEN', 'gateway-token');
+      const env = adapter.buildLaunch(ctx({ profile })).env;
+      expect(env?.ANTHROPIC_AUTH_TOKEN).toBe('gateway-token');
+      expect(env?.ANTHROPIC_API_KEY).toBe('');
     } finally {
       vi.unstubAllEnvs();
     }

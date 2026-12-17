@@ -18,6 +18,10 @@
       {
         "name": "rosetta",
         "path": "../.runtime/saleor-rosetta-6215332c"
+      },
+      {
+        "name": "langsmith-tracing",
+        "path": "../.runtime/langsmith-tracing-0.7.1"
       }
     ]
   },
