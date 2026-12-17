@@ -675,8 +675,18 @@ jobs:
           match = re.search(r'''cat > "\$CLAUDE_CONFIG_DIR/settings.json" <<'JSON'\n(.*?)\nJSON''', method.read_text(), re.S)
           if not match:
               raise SystemExit('Claude settings block missing from method')
-          json.loads(match[1])
-          (profile / 'settings.json').write_text(match[1] + '\n')
+          settings = json.loads(match[1])
+          # OpenRouter knows models by slug. The method file names Anthropic API ids, and Claude resolves
+          # its tier aliases (subagents, background calls) to those ids unless they are pinned here.
+          # The agent env scrub removes ANTHROPIC_*, but the settings `env` block is applied by Claude itself.
+          settings['model'] = os.environ['SCC06_AGENT_MODEL']
+          settings.setdefault('env', {}).update({
+              'ANTHROPIC_DEFAULT_SONNET_MODEL': 'anthropic/claude-sonnet-5.5',
+              'ANTHROPIC_DEFAULT_OPUS_MODEL': 'anthropic/claude-opus-5.5',
+              'ANTHROPIC_DEFAULT_HAIKU_MODEL': 'anthropic/claude-haiku-5.5',
+              'CLAUDE_CODE_SUBAGENT_MODEL': os.environ['SCC06_AGENT_MODEL'],
+          })
+          (profile / 'settings.json').write_text(json.dumps(settings, indent=2) + '\n')
           # Folder trust is accepted by setup.mjs per workspace. The judge uses the default profile.
           # OpenRouter authenticates with ANTHROPIC_AUTH_TOKEN, so Claude shows no API-key dialog.
           if not os.environ.get('OPENROUTER_API_KEY') and os.environ['MODE'] == 'execute':
@@ -689,6 +699,26 @@ jobs:
               state['bypassPermissionsModeAccepted'] = True
               config.write_text(json.dumps(state) + '\n')
           PY
+      # The LangSmith tracing plugin, pinned to one commit of its repository (version 0.7.1). The commit
+      # carries the ready bundle (bundle/dispatch.js, run with node on Linux); the macOS binaries are
+      # not needed on this runner and are dropped. The case loads it from .runtime like the Rosetta plugin.
+      - name: Stage the LangSmith tracing plugin
+        env:
+          LANGSMITH_PLUGIN_COMMIT: 94e5caf956d43b733ccb72527b8a298feabe398b
+          LANGSMITH_PLUGIN_VERSION: '0.7.1'
+        run: |
+          src="$RUNNER_TEMP/langsmith-plugin-src"
+          dest="$CASE_DIR/../.runtime/langsmith-tracing-$LANGSMITH_PLUGIN_VERSION"
+          git init -q "$src"
+          git -C "$src" fetch -q --depth 1 https://github.com/langchain-ai/langsmith-claude-code-plugins.git "$LANGSMITH_PLUGIN_COMMIT"
+          [[ "$(git -C "$src" rev-parse FETCH_HEAD)" == "$LANGSMITH_PLUGIN_COMMIT" ]]
+          git -C "$src" checkout -q FETCH_HEAD
+          mkdir -p "$dest"
+          cp -R "$src/plugins/langsmith-tracing/." "$dest/"
+          rm -rf "$dest/binary"
+          grep -q "\"version\": \"$LANGSMITH_PLUGIN_VERSION\"" "$dest/.claude-plugin/plugin.json"
+          test -f "$dest/bundle/dispatch.js"
+          rm -rf "$src"
       - name: Stage and validate the case
         run: |
           node "$CASE_DIR/build-case.mjs" --stage
@@ -703,8 +733,10 @@ jobs:
         if: inputs.benchmark_mode == 'execute'
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
         run: |
           : "${OPENROUTER_API_KEY:?Set the OPENROUTER_API_KEY Actions secret}"
+          : "${LANGSMITH_API_KEY:?Set the LANGSMITH_API_KEY Actions secret}"
           [[ -z "${ANTHROPIC_AUTH_TOKEN:-}" && -z "${ANTHROPIC_API_KEY:-}" && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]
       # One short prompt through the same path the agent uses (pinned Claude Code, Bearer token,
       # OpenRouter base URL, the OpenRouter slug of the agent model). Run 49351252301 spent 100 minutes on "Connection dropped
@@ -762,6 +794,9 @@ jobs:
           CURIOCITY_CLAUDE_BASE_URL: https://openrouter.ai/api
           CURIOCITY_CLAUDE_AUTH_TOKEN: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # Read by the LangSmith plugin in the agent session (LANGSMITH_* is not removed from the agent).
+          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+          # Add LANGSMITH_ENDPOINT here for an EU or self-hosted workspace.
           CURIOCITY_LOG_LEVEL: debug
         # The case's harness roles use the local `claude` CLI (claude-cli/...). Here they call
         # OpenRouter (Chat Completions) with Opus 5.5, and the agent runs on the Sonnet 5.5 slug.
@@ -801,13 +836,14 @@ jobs:
         if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
         run: |
           # Strips ANSI codes and the OpenRouter key (whole and its last 20 characters) before the text becomes a public annotation.
           annotate() {  # $1 title, stdin body
             python3 -c "
           import os, re, sys
           t = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', sys.stdin.read())
-          for v in (os.environ.get('OPENROUTER_API_KEY', ''), os.environ.get('OPENROUTER_API_KEY', '')[-20:]):
+          for v in (os.environ.get('OPENROUTER_API_KEY', ''), os.environ.get('OPENROUTER_API_KEY', '')[-20:], os.environ.get('LANGSMITH_API_KEY', '')):
               if len(v) >= 8: t = t.replace(v, '***')
           print('::notice title=' + sys.argv[1] + '::' + t[-12000:].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))" "$1"
           }
@@ -842,11 +878,12 @@ jobs:
         if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
         run: |
           [ -d "$BENCH_RUN_DIR" ] && rsync -a --exclude='.git' --exclude='node_modules' "$BENCH_RUN_DIR/" "$SCC06_RAW/run/"
-          pattern='sk-ant-[A-Za-z0-9_-]{12,}|sk-or-[A-Za-z0-9_-]{12,}|(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}'
+          pattern='sk-ant-[A-Za-z0-9_-]{12,}|sk-or-[A-Za-z0-9_-]{12,}|lsv2_[A-Za-z0-9_]{12,}|(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}'
           { grep -rIlE "$pattern" "$SCC06_RAW" || true
-            for secret in "$OPENROUTER_API_KEY"; do
+            for secret in "$OPENROUTER_API_KEY" "$LANGSMITH_API_KEY"; do
               if [ -n "$secret" ]; then grep -rIlF -- "$secret" "$SCC06_RAW" || true; fi
             done
           } | sort -u | while IFS= read -r file; do
