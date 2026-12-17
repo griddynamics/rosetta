@@ -22,6 +22,11 @@ assert.equal(gatewayEnv.ANTHROPIC_API_KEY, 'gateway-key');
 assert.equal(gatewayEnv.ANTHROPIC_BASE_URL, 'https://gateway.example/anthropic');
 assert.equal(gatewayEnv.ANTHROPIC_AUTH_TOKEN, undefined);
 assert.equal(H.helperEnv({ ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: 'https://ambient.example' }).ANTHROPIC_API_KEY, undefined);
+const bearerEnv = H.helperEnv({ ANTHROPIC_API_KEY: 'remove', CURIOCITY_CLAUDE_BASE_URL: 'https://openrouter.ai/api', CURIOCITY_CLAUDE_AUTH_TOKEN: 'token' });
+assert.equal(bearerEnv.ANTHROPIC_AUTH_TOKEN, 'token');
+assert.equal(bearerEnv.ANTHROPIC_API_KEY, '');
+assert.equal(H.helperModel(bearerEnv), 'anthropic/claude-opus-5.5');
+assert.equal(H.helperModel({}), 'claude-opus-5-5');
 // Explicit migration of an archived Markdown reply's Checklist section. Other tables
 // cannot change the denominator. Unknown statuses stay errors, never guessed as passes.
 function legacyChecklistVerification(reply, expected) {

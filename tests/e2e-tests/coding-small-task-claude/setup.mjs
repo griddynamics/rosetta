@@ -254,7 +254,9 @@ async function main() {
   }
   // Local runs use the Claude CLI login. Hosted runs set CURIOCITY_CLAUDE_BASE_URL and authenticate with a gateway key.
   if (process.env.CURIOCITY_CLAUDE_BASE_URL) {
-    if (!process.env.ANTHROPIC_API_KEY) throw new Error('CURIOCITY_CLAUDE_BASE_URL is set but ANTHROPIC_API_KEY is not');
+    if (!process.env.ANTHROPIC_API_KEY && !process.env.CURIOCITY_CLAUDE_AUTH_TOKEN) {
+      throw new Error('CURIOCITY_CLAUDE_BASE_URL is set but neither ANTHROPIC_API_KEY nor CURIOCITY_CLAUDE_AUTH_TOKEN is');
+    }
   } else if (process.env.ANTHROPIC_API_KEY) {
     throw new Error('S-CC-06 requires a Claude CLI login; unset ANTHROPIC_API_KEY, or set CURIOCITY_CLAUDE_BASE_URL to use a gateway key');
   }

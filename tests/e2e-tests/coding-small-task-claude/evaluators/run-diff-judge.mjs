@@ -154,6 +154,12 @@ async function main() {
       copyFileSync(join(caseTemplate, file), join(nestedCase, file));
     }
     const nestedConfig = JSON.parse(readFileSync(join(caseTemplate, 'config.json'), 'utf8'));
+    // OpenRouter (Bearer-token gateway) knows models by slug: claude-opus-5-5 -> anthropic/claude-opus-5.5.
+    if (env.CURIOCITY_CLAUDE_AUTH_TOKEN) {
+      for (const [agent, model] of Object.entries(nestedConfig.agentModels ?? {})) {
+        nestedConfig.agentModels[agent] = model.replace(/^claude-([a-z]+)-(\d+)-(\d+)$/, 'anthropic/claude-$1-$2.$3');
+      }
+    }
     nestedConfig.checkpoint.args = [resolve(caseTemplate, nestedConfig.checkpoint.args[0]), jsonPath, evidence, attempt];
     nestedConfig.setup = nestedConfig.setup.map(script => resolve(caseTemplate, script));
     writeFileSync(join(nestedCase, 'config.json'), JSON.stringify(nestedConfig));
@@ -162,7 +168,12 @@ async function main() {
     profile.out = judgeSessionDir;
     // Through a gateway the harness roles call the Anthropic API directly instead of the local `claude` CLI.
     if (env.CURIOCITY_CLAUDE_BASE_URL) {
-      for (const [role, model] of Object.entries(profile.models ?? {})) profile.models[role] = model.replace(/^claude-cli\//, 'anthropic/');
+      for (const [role, model] of Object.entries(profile.models ?? {})) {
+        profile.models[role] = env.CURIOCITY_CLAUDE_AUTH_TOKEN
+          // claude-cli/claude-opus-5-5 -> openrouter/anthropic/claude-opus-5.5 (Chat Completions)
+          ? model.replace(/^claude-cli\/claude-([a-z]+)-(\d+)-(\d+)$/, 'openrouter/anthropic/claude-$1-$2.$3')
+          : model.replace(/^claude-cli\//, 'anthropic/');
+      }
     }
     writeFileSync(join(judgeCaseDir, 'judge.json'), JSON.stringify(profile));
     // Include only the three clean baseline repos and the judge rubric's task

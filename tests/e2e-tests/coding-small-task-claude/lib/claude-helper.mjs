@@ -5,6 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const HELPER_MODEL = 'claude-opus-5-5';
+/** OpenRouter (Bearer-token gateway) knows models by slug, not by Anthropic API id. */
+export const OPENROUTER_HELPER_MODEL = 'anthropic/claude-opus-5.5';
+export function helperModel(env) {
+  return env?.CURIOCITY_CLAUDE_AUTH_TOKEN ? OPENROUTER_HELPER_MODEL : HELPER_MODEL;
+}
 /** Use the operator's login and clear the agent session's Claude environment.
  *  With CURIOCITY_CLAUDE_BASE_URL set (hosted runs through a gateway) the helper keeps
  *  ANTHROPIC_API_KEY and calls the gateway instead of using a CLI login. */
@@ -47,7 +52,7 @@ export function ask(promptText, payload, schema, env, { effort = 'medium', tools
     '--disable-slash-commands',
     '--no-session-persistence',
     '--model',
-    HELPER_MODEL,
+    helperModel(env),
     '--effort',
     effort,
     '--output-format',
@@ -90,7 +95,7 @@ export function session(promptText, extraArgs, addDirs, env, { effort = 'high', 
     '--no-session-persistence',
     '--dangerously-skip-permissions',
     '--model',
-    HELPER_MODEL,
+    helperModel(env),
     '--effort',
     effort,
     '--output-format',
