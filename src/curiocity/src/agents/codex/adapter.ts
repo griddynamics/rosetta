@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { CuriocityError } from '../../shared/errors';
 import type { ProvisionItem, ProvisionSpec } from '../../config/schema';
 import { addUsage, makeUsage, zeroUsage, type TrajectoryEvent, type Usage } from '../../shared/trajectory';
@@ -231,9 +231,30 @@ export class CodexAdapter implements AgentAdapter {
       // and safe when the user authenticates via OPENAI_API_KEY instead (no auth.json).
       commands: [
         `mkdir -p '${codexHome}'`,
+        ...this.seedCommands(ctx, codexHome),
         `[ -f '${realAuth}' ] && ln -sf '${realAuth}' '${codexHome}/auth.json' || true`,
       ],
     };
+  }
+
+  /**
+   * Optional `codexHomeSeed` profile field: copy a prepared directory (model provider
+   * `config.toml`, pre-installed plugins, `agents/`, `hooks.json`) into the isolated
+   * home. This is how a plugin reaches a Curiocity-launched codex without breaking
+   * P11: the copy goes INTO the throwaway home, never into the user's `~/.codex`.
+   * Runs before the `auth.json` symlink, so the user's credential still wins.
+   */
+  private seedCommands(ctx: TrialContext, codexHome: string): string[] {
+    const seed = ctx.profile.codexHomeSeed;
+    if (!seed) return [];
+    const seedDir = resolve(seed);
+    if (seedDir.includes("'") || !existsSync(seedDir) || !statSync(seedDir).isDirectory()) {
+      throw new CuriocityError(
+        `codex profile codexHomeSeed must be an existing directory without a single quote in its path: ${seedDir}`,
+        'CONFIG_INVALID',
+      );
+    }
+    return [`cp -R '${seedDir}/.' '${codexHome}/'`];
   }
 
   /** Per-trial isolated `CODEX_HOME` (under the ctrl dir): keeps every codex write off
