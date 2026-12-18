@@ -63,6 +63,7 @@ const TARGETS = [
   'cursor-standalone',
   'copilot-standalone',
   'antigravity',
+  'opencode',
 ] as const;
 
 // Marker text unique to the profile-scoped body (instructions/r3/core/workflows/

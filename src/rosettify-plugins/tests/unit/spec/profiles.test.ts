@@ -133,6 +133,20 @@ describe('loadProfile — V2: an antigravity block', () => {
   });
 });
 
+describe('loadProfile — V2: an opencode block', () => {
+  it('throws ProfileValidationError reporting that target has no model vocabulary to override', () => {
+    withTempProfileDir((dir) => {
+      writeProfile(dir, 'opencode-block', {
+        modelOverrides: { 'opencode': {} },
+      });
+      const err = captureError(() => loadProfile(dir, 'opencode-block'));
+      expect(err).toBeInstanceOf(ProfileValidationError);
+      expect(err.message).toContain('"opencode"');
+      expect(err.message).toContain('no model vocabulary');
+    });
+  });
+});
+
 describe('loadProfile — V3: a claude inner key outside {opus, sonnet, haiku}', () => {
   it('throws on the trap case "claude-opus-4-8" — looks right, but would silently drop Opus without this check', () => {
     withTempProfileDir((dir) => {

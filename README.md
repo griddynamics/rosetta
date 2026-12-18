@@ -58,7 +58,7 @@ claude plugin marketplace add griddynamics/rosetta
 claude plugin install rosetta@rosetta
 ```
 
-Start a new session afterwards. Other IDEs (Cursor, Copilot, Codex, Antigravity): [install steps](PLUGINS.md#step-1-install-plugin). Use a medium model (Sonnet 5.5 medium, GPT-6-luna-high, gemini-3.8-flash-high or newer) and get your manager's approval first.
+Start a new session afterwards. Other IDEs (Cursor, Copilot, Codex, Antigravity, OpenCode): [install steps](PLUGINS.md#step-1-install-plugin). Use a medium model (Sonnet 5.5 medium, GPT-6-luna-high, gemini-3.8-flash-high or newer) and get your manager's approval first.
 
 **2. Initialize once per repository.** Run `/rosetta:init-workspace-flow`, answer its questions, then start a new chat session.
 

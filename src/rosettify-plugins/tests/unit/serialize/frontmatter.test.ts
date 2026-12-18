@@ -1,6 +1,8 @@
 // FR-ARCH-0040 — frontmatter parse, model-line rewrite, strip
 import { describe, it, expect } from 'vitest';
-import { parseFrontmatter, rewriteModelLine, stripFrontmatter } from '../../../src/serialize/frontmatter.js';
+import {
+  parseFrontmatter, reduceFrontmatterToKeys, reduceFrontmatterToNameDescription, rewriteModelLine, stripFrontmatter,
+} from '../../../src/serialize/frontmatter.js';
 
 describe('parseFrontmatter', () => {
   it('parses YAML frontmatter and body', () => {
@@ -88,5 +90,37 @@ describe('stripFrontmatter', () => {
   it('returns full content when no frontmatter', () => {
     const content = '# Just content\n';
     expect(stripFrontmatter(content)).toBe(content);
+  });
+});
+
+describe('reduceFrontmatterToKeys', () => {
+  const DOC = '---\nname: n\nmode: subagent\nmodel: x, y\ndescription: d\n---\n\nbody\n';
+
+  it('keeps only the given keys, in the given order, body untouched', () => {
+    expect(reduceFrontmatterToKeys(DOC, ['name', 'description', 'mode'])).toBe(
+      '---\nname: n\ndescription: d\nmode: subagent\n---\n\nbody\n',
+    );
+  });
+
+  it('skips keys the document does not have', () => {
+    expect(reduceFrontmatterToKeys(DOC, ['name', 'color'])).toBe('---\nname: n\n---\n\nbody\n');
+  });
+
+  it('matches whole keys only (`mode` does not keep `model`)', () => {
+    expect(reduceFrontmatterToKeys(DOC, ['mode'])).toBe('---\nmode: subagent\n---\n\nbody\n');
+  });
+
+  it('returns content unchanged without frontmatter, and when already reduced', () => {
+    expect(reduceFrontmatterToKeys('no frontmatter', ['name'])).toBe('no frontmatter');
+    const reduced = '---\nname: n\n---\nbody';
+    expect(reduceFrontmatterToKeys(reduced, ['name'])).toBe(reduced);
+  });
+
+  it('throws on a block scalar in a kept key instead of truncating it', () => {
+    expect(() => reduceFrontmatterToKeys('---\ndescription: |\n  long\n---\nbody', ['description'])).toThrow(/block-scalar/);
+  });
+
+  it('reduceFrontmatterToNameDescription is the name + description case', () => {
+    expect(reduceFrontmatterToNameDescription(DOC)).toBe(reduceFrontmatterToKeys(DOC, ['name', 'description']));
   });
 });

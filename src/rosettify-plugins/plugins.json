@@ -8,7 +8,8 @@
     "codex",
     "cursor-standalone",
     "copilot-standalone",
-    "antigravity"
+    "antigravity",
+    "opencode"
   ],
 
   "hookSupportModules": {
@@ -46,7 +47,10 @@
           "profile": "lightweight",
           "destinationSuffix": "-light",
           "manifestNameSuffix": "-light",
-          "manifestDescriptionSuffix": " (lightweight: simpler workflows, smaller models)"
+          "manifestDescriptionSuffix": " (lightweight: simpler workflows, smaller models)",
+          "manifestDescriptionSuffixByTarget": {
+            "opencode": " (lightweight: simpler coding workflow)"
+          }
         }
       ]
     },

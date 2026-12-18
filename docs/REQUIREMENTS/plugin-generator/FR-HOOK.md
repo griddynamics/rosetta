@@ -256,7 +256,9 @@
   from the set's declaration as spec.hookModules.map((m) => `${m}.js`), so a plugin receives exactly the
   bundles its set names plus the support modules resolveHookModules pulled in, and no other. A missing
   bundle directory is now a HARD ERROR naming the directory and the set, where it previously returned
-  silently and shipped zero hooks. The non-deterministic-hooks branch removes stale bundle artifacts.
+  silently and shipped zero hooks. The generate() pre-flight checks that directory only for an IDE
+  family whose templates invoke at least one module a set declares (TARGET_HOOK_MODULES), so a family
+  that ships no bundle, such as opencode, needs none. The non-deterministic-hooks branch removes stale bundle artifacts.
   bundleSource remains in src/rosettify-plugins/src/types.ts, is set in targets.ts, and is read as
   spec.bundleSource ?? spec.name to pick the per-IDE bundle DIRECTORY, while hookModules selects which
   files are taken from it. The statement and criteria never mention bundleSource, so the unit itself is

@@ -785,9 +785,9 @@ Architecture requirements: the configuration-driven generation model — uniform
   <rationale>`pluginRewriteReferences()` (FR-ARCH-0049) intentionally matches only complete, boundary-delimited path tokens, because it is correcting genuine cross-references to files that moved; a restructuring mapping (e.g. `workflows/<name>.md` → `skills/<name>/SKILL.md`) deliberately emits no folder-level pair, so a prose or glob-documentation string that merely names the mapping's source form (e.g. `` WORKFLOW/COMMAND `workflows/*.md` ``) is left stale by design, since it is not a path reference and per-document exact pairs do not match it. Bolting that correction onto `pluginRewriteReferences()` — as an earlier iteration did via an optional `PluginSpec.literalRewritePairs` field folded into its lookup — put a prose-substitution concern on the wrong abstraction and under the wrong matching semantics (boundary/regex), and added a field to `PluginSpec` used by only two specs of the whole inventory. Prose correction needs exact, unconditional substring substitution: no boundary rules, because the target is documentation text describing a glob pattern, not a filesystem path. A small, separately named, separately composed processor keeps this concern isolated, keeps `PluginSpec` free of a field most specs never populate, and keeps `pluginRewriteReferences()`'s semantics uncomplicated by a second, incompatible matching mode.</rationale>
   <source>User</source>
   <priority>Must</priority>
-  <status>Approved</status>
-  <approved_by>isolomatov-gd</approved_by>
-  <changed>2026-09-01</changed>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-15</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: `pluginReplaceLiterals([['WORKFLOW/COMMAND \`workflows/*.md\`', 'WORKFLOW/COMMAND \`skills/*-flow/SKILL.md\`']])` and a frame whose content contains that exact literal When: run Then: the literal is replaced with the declared replacement.</criteria>
@@ -796,7 +796,7 @@ Architecture requirements: the configuration-driven generation model — uniform
     <criteria>Given: `pairs` is an empty array When: run Then: the input `PluginProcessingFrame` is returned unchanged (same object).</criteria>
     <criteria>Given: a pair whose `from === to` When: run Then: no substitution occurs for that pair.</criteria>
     <criteria>Given: a binary frame, a frame whose `target_contents` is `null`, or a frame with `verbatim: true` When: run Then: that frame is returned unchanged, even if its content would otherwise match a pair.</criteria>
-    <criteria>Given: the built specs When: inspected Then: the `codex` and `antigravity` pipelines contain a processor named `pluginReplaceLiteralsProcessor`; the `claude`, `cursor`, `copilot`, `cursor-standalone`, and `copilot-standalone` pipelines do not.</criteria>
+    <criteria>Given: the built specs When: inspected Then: the `codex`, `antigravity` and `opencode` pipelines contain a processor named `pluginReplaceLiteralsProcessor`; the `claude`, `cursor`, `copilot`, `cursor-standalone`, and `copilot-standalone` pipelines do not.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
   <implementationNotes>Implemented: pluginReplaceLiterals

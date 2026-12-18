@@ -346,26 +346,27 @@ The files a plugin keeps but never generates — the IDE manifest, hook template
 
 ## Workflow-to-skill transform
 
-<req id="FR-COPY-0080" type="FR" level="System" ticketId="138, 315" classification="technical">
+<req id="FR-COPY-0080" type="FR" level="System" ticketId="138, 315, 153" classification="technical">
   <title>Workflow-to-skill transform</title>
-  <statement>For each target configured to package workflows as skills, the generator shall transform every Rosetta workflow document into a skill at the target's configured skills root: the workflow body shall become `<skills-root>/<name>/SKILL.md`, and each phase file shall be emitted without YAML frontmatter under `<skills-root>/<name>/phases/`. The generator shall assign a phase to the workflow whose document stem is the shortest hyphen-bounded prefix of the phase stem. Within the resulting `SKILL.md` and every emitted phase file, the generator shall rewrite references to that workflow's actual phase file names only — never arbitrary `*.md` mentions — to the form `APPLY SKILL FILE \`phases/<phase>.md\``. The rewrite shall run in two ordered passes: (1) the full form `APPLY PHASE <name>` — where `<name>` may be bare or wrapped in a delimiter — with the `APPLY PHASE ` prefix consumed; then (2) the standalone short form, matched only when the phase name is wrapped in a matching delimiter (backtick, single quote, or double quote) on both sides. A bare name in the full form shall be bounded by the `APPLY PHASE ` prefix and a `.md` word boundary. The standalone form shall require matching delimiters on both sides. The transform shall apply to `codex` with skills root `.agents/skills/` and to `antigravity` with skills root `skills/`.</statement>
-  <rationale>For the `codex` and `antigravity` targets, the generator packages reusable workflows as skills. A shared transform preserves the established workflow and phase mapping without target-specific duplication. Removing phase frontmatter leaves phase files as skill resources rather than independently discoverable skills. Exact phase-name matching prevents unrelated file references from changing.</rationale>
+  <statement>For each target configured to package workflows as skills, the generator shall transform every Rosetta workflow document into a skill at the target's configured skills root: the workflow body shall become `<skills-root>/<name>/SKILL.md`, and each phase file shall be emitted without YAML frontmatter under `<skills-root>/<name>/phases/`. The generator shall assign a phase to the workflow whose document stem is the shortest hyphen-bounded prefix of the phase stem. Within the resulting `SKILL.md` and every emitted phase file, the generator shall rewrite references to that workflow's actual phase file names only — never arbitrary `*.md` mentions — to the form `APPLY SKILL FILE \`phases/<phase>.md\``. The rewrite shall run in two ordered passes: (1) the full form `APPLY PHASE <name>` — where `<name>` may be bare or wrapped in a delimiter — with the `APPLY PHASE ` prefix consumed; then (2) the standalone short form, matched only when the phase name is wrapped in a matching delimiter (backtick, single quote, or double quote) on both sides. A bare name in the full form shall be bounded by the `APPLY PHASE ` prefix and a `.md` word boundary. The standalone form shall require matching delimiters on both sides. The transform shall apply to `codex` with skills root `.agents/skills/` , to `antigravity` with skills root `skills/`, and to `opencode` with skills root `.opencode/skills/`.</statement>
+  <rationale>For the `codex`, `antigravity` and `opencode` targets, the generator packages reusable workflows as skills. A shared transform preserves the established workflow and phase mapping without target-specific duplication. Removing phase frontmatter leaves phase files as skill resources rather than independently discoverable skills. Exact phase-name matching prevents unrelated file references from changing.</rationale>
   <source>User</source>
   <priority>Must</priority>
-  <status>Approved</status>
-  <approved_by>isolomatov-gd</approved_by>
-  <changed>2026-09-01</changed>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-15</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: the Rosetta workflow `coding-flow` and the `codex` target When: the generator processes the workflow Then: `.agents/skills/coding-flow/SKILL.md` exists and each phase appears under `.agents/skills/coding-flow/phases/`.</criteria>
     <criteria>Given: the Rosetta workflow `coding-flow` and the `antigravity` target When: the generator processes the workflow Then: `skills/coding-flow/SKILL.md` exists and each phase appears under `skills/coding-flow/phases/`.</criteria>
-    <criteria>Given: a workflow with no phase files and the `codex` or `antigravity` target When: the generator processes the workflow Then: `<skills-root>/<name>/SKILL.md` is produced and no `phases/` folder is created.</criteria>
-    <criteria>Given: a phase file with YAML frontmatter and the `codex` or `antigravity` target When: the generator processes the phase Then: the emitted phase file contains the phase body and no YAML frontmatter.</criteria>
+    <criteria>Given: the Rosetta workflow `coding-flow` and the `opencode` target When: the generator processes the workflow Then: `.opencode/skills/coding-flow/SKILL.md` exists and each phase appears under `.opencode/skills/coding-flow/phases/`.</criteria>
+    <criteria>Given: a workflow with no phase files and the `codex`, `antigravity` or `opencode` target When: the generator processes the workflow Then: `<skills-root>/<name>/SKILL.md` is produced and no `phases/` folder is created.</criteria>
+    <criteria>Given: a phase file with YAML frontmatter and the `codex`, `antigravity` or `opencode` target When: the generator processes the phase Then: the emitted phase file contains the phase body and no YAML frontmatter.</criteria>
     <criteria>Given: workflow `sample-flow.md` and phases `sample-flow-setup.md` and `sample-flow-setup-advanced.md` When: the generator processes them for a workflow-to-skill target Then: both phases are emitted under `<skills-root>/sample-flow/phases/`.</criteria>
     <criteria>Given: the real phase name `init-workspace-flow-discovery.md`, referenced as `APPLY PHASE \`init-workspace-flow-discovery.md\`` and as a bare/backticked/single-quoted/double-quoted `init-workspace-flow-discovery.md` When: transformed Then: every occurrence becomes `APPLY SKILL FILE \`phases/init-workspace-flow-discovery.md\``.</criteria>
     <criteria>Given: a `*.md` mention that is not one of the workflow's real phase names When: transformed Then: it is left unchanged.</criteria>
     <criteria>Given: the ordered passes (full form, then short form) When: applied to a reference Then: the result is rewritten exactly once — the short-form pass does not re-match the full-form pass's output (no double rewrite).</criteria>
-    <criteria>Given: a target other than `codex` or `antigravity` When: the generator processes that target Then: this transform is not applied.</criteria>
+    <criteria>Given: a target other than `codex`, `antigravity` or `opencode` When: the generator processes that target Then: this transform is not applied.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
   <implementationNotes>Implemented: src/rosettify-plugins/src/file-processors/file-workflow-to-skill.ts (renamed from
@@ -379,7 +380,7 @@ The files a plugin keeps but never generates — the IDE manifest, hook template
 
 ## `antigravity`-specific transforms
 
-These transforms apply to the `antigravity` target only; every other IDE target is unaffected.
+These transforms apply to the `antigravity` target only; every other IDE target is unaffected, except that the OpenCode target reuses the FR-COPY-0082 rewrite (FR-COPY-0091).
 
 <req id="FR-COPY-0081" type="FR" level="System" ticketId="138, 315" classification="technical">
   <title>Antigravity frontmatter reduction (name + description only)</title>
@@ -404,15 +405,15 @@ These transforms apply to the `antigravity` target only; every other IDE target 
   reduced.</implementationNotes>
 </req>
 
-<req id="FR-COPY-0082" type="FR" level="System" ticketId="138, 315" classification="technical">
+<req id="FR-COPY-0082" type="FR" level="System" ticketId="138, 315, 153" classification="technical">
   <title>Antigravity subagent_required_model rewrite to inherit</title>
-  <statement>For the Antigravity target, the generator shall rewrite every `subagent_required_model="<any value>"` attribute occurrence in generated content to `subagent_required_model="inherit"`, regardless of the original value. This transform applies to the Antigravity target only; every other IDE target shall retain the original attribute values.</statement>
-  <rationale>The `subagent_required_model` attribute tells the agent which model to spawn a subagent with. Antigravity cannot programmatically select current 3.x models for subagents — its selectable set maps flash_lite/flash/pro to extremely old models — so a subagent must instead inherit the user-selected mode; `inherit` is the only correct value. This is the "inherit" half of the model-handling rule; the "drop" half is FR-COPY-0081. Scope is Antigravity-only because the other six targets already route subagent models correctly.</rationale>
+  <statement>For the Antigravity target, the generator shall rewrite every `subagent_required_model="<any value>"` attribute occurrence in generated content to `subagent_required_model="inherit"`, regardless of the original value. This transform applies to the Antigravity target and, through FR-COPY-0091, to the OpenCode target; every other IDE target shall retain the original attribute values.</statement>
+  <rationale>The `subagent_required_model` attribute tells the agent which model to spawn a subagent with. Antigravity cannot programmatically select current 3.x models for subagents — its selectable set maps flash_lite/flash/pro to extremely old models — so a subagent must instead inherit the user-selected mode; `inherit` is the only correct value. This is the "inherit" half of the model-handling rule; the "drop" half is FR-COPY-0081. Scope excludes the other six original targets because they already route subagent models correctly; OpenCode reuses the rewrite for its own reason (FR-COPY-0091).</rationale>
   <source>User</source>
   <priority>Must</priority>
-  <status>Approved</status>
-  <approved_by>isolomatov-gd</approved_by>
-  <changed>2026-09-01</changed>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-15</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: `subagent_required_model="claude-opus-4-8, gpt-5.5-high, gemini-3.1-pro-high, gpt-5.6-sol"` When: generated for Antigravity Then: it becomes `subagent_required_model="inherit"`.</criteria>
@@ -422,8 +423,55 @@ These transforms apply to the `antigravity` target only; every other IDE target 
   <implementation>Implemented</implementation>
   <implementationNotes>Implemented: src/rosettify-plugins/src/plugin-processors/plugin-antigravity-subagent-model.ts rewrites
   every subagent_required_model occurrence to 'inherit' over non-binary, non-verbatim frames,
-  idempotently, and is composed only in the Antigravity pipeline.</implementationNotes>
+  idempotently, and is composed in the Antigravity and OpenCode pipelines.</implementationNotes>
   <depends>FR-ARCH-0049</depends>
+</req>
+
+## `opencode`-specific transforms
+
+These transforms apply to the `opencode` target only.
+
+<req id="FR-COPY-0090" type="FR" level="System" ticketId="153" classification="technical">
+  <title>OpenCode frontmatter reduction</title>
+  <statement>For the OpenCode target, the generator shall reduce the YAML frontmatter of every agent file under `.opencode/agents/` to `name`, `description` and `mode`, and of every skill `SKILL.md` to `name` and `description`, keeping the kept fields in that order, skipping a field the source does not carry, and leaving the document body unchanged.</statement>
+  <rationale>OpenCode drops an agent whose `model` is not in `provider/model` form, with no error (verified live on OpenCode 2.5.1, OC-3). Rosetta agents carry lists of model names, so every agent would vanish. Dropping `model` lets the subagent use the session model. `mode: subagent` is kept because OpenCode reads it to list the agent as a subagent.</rationale>
+  <source>User</source>
+  <priority>Should</priority>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-15</changed>
+  <verification>Test</verification>
+  <acceptance>
+    <criteria>Given: an agent file with frontmatter `name`, `description`, `model`, `mode`, `readonly` When: generated for OpenCode Then: only `name`, `description` and `mode` remain, in that order, and the body is unchanged.</criteria>
+    <criteria>Given: a skill `SKILL.md` carrying `model:` When: generated for OpenCode Then: only `name` and `description` remain.</criteria>
+    <criteria>Given: a kept field written as a block scalar When: reduced Then: the generator fails with an error naming the field.</criteria>
+  </acceptance>
+  <implementation>Implemented</implementation>
+  <implementationNotes>Implemented: src/rosettify-plugins/src/plugin-processors/plugin-opencode-reduce-frontmatter.ts over
+  reduceFrontmatterToKeys in src/rosettify-plugins/src/serialize/frontmatter.ts. Tests:
+  tests/unit/plugin-processors/plugin-opencode-reduce-frontmatter.test.ts,
+  tests/unit/serialize/frontmatter.test.ts.</implementationNotes>
+  <depends>FR-VAR-0091</depends>
+</req>
+
+<req id="FR-COPY-0091" type="FR" level="System" ticketId="153" classification="technical">
+  <title>OpenCode subagent_required_model rewrite to inherit</title>
+  <statement>For the OpenCode target, the generator shall rewrite every `subagent_required_model="<any value>"` attribute in generated content to `subagent_required_model="inherit"`, as FR-COPY-0082 does for Antigravity.</statement>
+  <rationale>OpenCode names models as `provider/model`, and the provider names depend on the user's configuration, so no fixed Rosetta model name is valid. A subagent that inherits the session model always runs (OC-2).</rationale>
+  <source>User</source>
+  <priority>Should</priority>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-15</changed>
+  <verification>Test</verification>
+  <acceptance>
+    <criteria>Given: `subagent_required_model="claude-opus-4-8, gpt-5.5-high"` When: generated for OpenCode Then: it becomes `subagent_required_model="inherit"`.</criteria>
+  </acceptance>
+  <implementation>Implemented</implementation>
+  <implementationNotes>Implemented: the opencode pipeline composes pluginAntigravitySubagentModel
+  (src/rosettify-plugins/src/plugin-processors/plugin-antigravity-subagent-model.ts). Test:
+  tests/unit/spec/targets-opencode-output.test.ts.</implementationNotes>
+  <depends>FR-COPY-0082</depends>
 </req>
 
 ## subagent_required_model list normalization

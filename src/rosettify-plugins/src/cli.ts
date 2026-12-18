@@ -119,9 +119,9 @@ token list: name~token[~token...]~.ext). There are four disjoint '-only' namespa
                                         and it must be the first token
   file~target-claude-only~.md        — include only for that exact IDE target
                                         (claude, cursor, copilot, codex, antigravity,
-                                        cursor-standalone, copilot-standalone)
+                                        opencode, cursor-standalone, copilot-standalone)
   file~ide-copilot-only~.md          — include for every target of one IDE: claude, cursor,
-                                        copilot, codex, antigravity. ide-copilot-only covers
+                                        copilot, codex, antigravity, opencode. ide-copilot-only covers
                                         copilot AND copilot-standalone, while
                                         target-copilot-only covers only the former
   file~set-qe-only~.md               — include only when building that plugin set
@@ -162,7 +162,7 @@ Processor catalog:
 Spec model:
   Each output folder is a PluginSpec with specEntries, pluginProcessors, etc. 'spec.name' is the
   bare IDE identity; the set and variant live on 'spec.destination'.
-  See plugins.json for the sets and src/spec/targets.ts for the seven IDE targets.
+  See plugins.json for the sets and src/spec/targets.ts for the eight IDE targets.
 `);
 
 async function main(): Promise<void> {

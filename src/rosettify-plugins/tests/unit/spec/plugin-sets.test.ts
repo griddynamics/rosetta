@@ -79,6 +79,17 @@ describe('loadPluginCatalog — valid catalog', () => {
     });
   });
 
+  it('reads a per-target description suffix and defaults it to none', () => {
+    const c = mutate((x) => {
+      x.sets[0].variants[0].manifestDescriptionSuffixByTarget = { antigravity: ' (ag)' };
+    });
+    withCatalog(c, (p) => {
+      const sets = loadPluginCatalog(p).sets;
+      expect(sets[0].variants[0].manifestDescriptionSuffixByTarget).toEqual({ antigravity: ' (ag)' });
+      expect(sets[1].variants[0].manifestDescriptionSuffixByTarget).toEqual({});
+    });
+  });
+
   it('defaults an omitted requires/hooks to empty arrays', () => {
     const c = mutate((x) => { delete x.sets[0].requires; delete x.sets[0].hooks; });
     withCatalog(c, (p) => {
@@ -119,6 +130,12 @@ describe('loadPluginCatalog — every violation aborts and names the file', () =
     ['a set name that is not an identifier', mutate((c) => { c.sets[0].name = 'Core Set'; })],
     ['a non-object variant', mutate((c) => { c.sets[0].variants[0] = 'light'; })],
     ['a non-string profile', mutate((c) => { c.sets[0].variants[0].profile = 7; })],
+    ['a per-target description suffix keyed by an unknown IDE target', mutate((c) => {
+      c.sets[0].variants[0].manifestDescriptionSuffixByTarget = { windsurf: ' (x)' };
+    })],
+    ['a non-string per-target description suffix', mutate((c) => {
+      c.sets[0].variants[0].manifestDescriptionSuffixByTarget = { claude: 1 };
+    })],
   ];
 
   it.each(cases)('rejects %s', (_label, catalog) => {
@@ -248,20 +265,38 @@ describe('allDeclaredDestinations — the orphan sweep keep-list', () => {
   });
 });
 
-// The whole feature in one assertion: the committed catalog must expand to exactly 21 folders
-// (rosetta: 7 targets x 2 variants = 14 published; core: 7 targets x 1 variant = 7 declared).
+// The whole feature in one assertion: the committed catalog must expand to exactly 24 folders
+// (rosetta: 8 targets x 2 variants = 16 published; core: 8 targets x 1 variant = 8 declared).
 describe('the committed plugins.json', () => {
-  it('is valid and declares exactly 21 output folders', () => {
+  it('is valid and declares exactly 24 output folders', () => {
     const catalog = loadPluginCatalog(REPO_CONFIG);
-    expect(allDeclaredDestinations(catalog).size).toBe(21);
+    expect(allDeclaredDestinations(catalog).size).toBe(24);
   });
 
-  it('builds 7 folders for r2 — the legacy path, whose instructions tree has only core/', () => {
+  it('builds 8 folders for r2 — the legacy path, whose instructions tree has only core/', () => {
     const catalog = loadPluginCatalog(REPO_CONFIG);
     const r2 = selectSets(catalog, 'r2', undefined);
     expect(r2.map((s) => s.name)).toEqual(['core']);
     expect(r2[0].folders).toEqual(['core']);
-    expect(r2.length * r2[0].variants.length * catalog.targets.length).toBe(7);
+    expect(r2.length * r2[0].variants.length * catalog.targets.length).toBe(8);
+  });
+
+  // OC-2: OpenCode agents carry no model, so rosetta-light there has no smaller models; its
+  // manifest must not claim them, while every other target keeps the shared suffix.
+  it('rosetta-light describes smaller models on every target except OpenCode', async () => {
+    const { buildSpecsForSet } = await import('../../../src/spec/targets.js');
+    const catalog = loadPluginCatalog(REPO_CONFIG);
+    const set = catalog.sets.find((s) => s.name === 'rosetta')!;
+    const variant = set.variants.find((v) => v.destinationSuffix === '-light')!;
+    const specs = buildSpecsForSet({
+      pluginsSource: os.tmpdir(), hooksSource: os.tmpdir(), outputDir: os.tmpdir(),
+      release: { name: 'r3', deterministicHooks: false, displayName: 'R3' },
+      dryRun: true, set, variant, targets: catalog.targets,
+      hookModules: [], hookSupportModules: catalog.hookSupportModules,
+    });
+    for (const spec of specs) {
+      expect(spec.manifest.description.includes('smaller models'), spec.name).toBe(spec.name !== 'opencode');
+    }
   });
 
   it('every set declares a template and at least one variant', () => {

@@ -27,12 +27,12 @@ IDE plugin trees are derived artifacts, not source. Manual sync is error-prone a
 
 ## What Gets Generated
 
-One invocation reads `src/rosettify-plugins/plugins.json` and expands sets, variants, and IDE targets, and writes the published plugins (`--publish rosetta,rosetta-light`) as 14 trees under `plugins/`:
+One invocation reads `src/rosettify-plugins/plugins.json` and expands sets, variants, and IDE targets, and writes the published plugins (`--publish rosetta,rosetta-light`) as 16 trees under `plugins/`:
 
 - `plugins/rosetta-<ide>` and `plugins/rosetta-<ide>-light` — the `rosetta` set, standard and lightweight
 - The `core` set is declared and not published
 
-The seven IDE targets are `claude`, `cursor`, `copilot`, `codex`, `cursor-standalone`, `copilot-standalone`, `antigravity`. `plugins.json` is validated before anything is written, so a malformed catalog aborts the run rather than emitting a partial tree.
+The eight IDE targets are `claude`, `cursor`, `copilot`, `codex`, `cursor-standalone`, `copilot-standalone`, `antigravity`, `opencode`. `plugins.json` is validated before anything is written, so a malformed catalog aborts the run rather than emitting a partial tree.
 
 ## Occurrences
 
@@ -41,5 +41,5 @@ The seven IDE targets are `claude`, `cursor`, `copilot`, `codex`, `cursor-standa
 - `scripts/verify/` — the verify checks run by the orchestration
 - `docs/definitions/live_counts.json` — scope and rules shared by `verify counts` and `verify links`
 - `src/rosettify-plugins/plugins.json` — the set catalog the single invocation expands
-- `plugins/` — generated output (14 plugin trees)
+- `plugins/` — generated output (16 plugin trees)
 - `docs/ARCHITECTURE.md` — "Plugins" section

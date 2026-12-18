@@ -1,4 +1,4 @@
-// Test helper: build the seven IDE specs for a single plugin set.
+// Test helper: build the eight IDE specs for a single plugin set.
 //
 // buildAllSpecs() is gone — spec construction is now per (set x variant), because a set determines
 // the instruction folders, the preserved-template family, the hook modules and the manifest.

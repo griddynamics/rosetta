@@ -46,6 +46,7 @@ export const TARGETS = [
   'cursor-standalone',
   'copilot-standalone',
   'antigravity',
+  'opencode',
 ] as const;
 
 export type Target = (typeof TARGETS)[number];
@@ -79,7 +80,7 @@ export interface SetShape {
  */
 function emitsHooks(set: SetShape, target: Target): boolean {
   if (set.hooks.length > 0) return true;
-  const takesBootstrap = !['cursor', 'cursor-standalone', 'antigravity', 'copilot-standalone']
+  const takesBootstrap = !['cursor', 'cursor-standalone', 'antigravity', 'copilot-standalone', 'opencode']
     .includes(target);
   return set.bootstrap && takesBootstrap;
 }
@@ -383,6 +384,21 @@ export function deriveExpectedPaths(
         const root = workflowRoot(stem, workflowStems);
         if (stem === root) add(`skills/${root}/SKILL.md`);
         else add(`skills/${root}/phases/${stem}.md`);
+      }
+      break;
+    }
+    // FR-VAR-0090/0091, FR-COPY-0080: root plugin.json; everything else under .opencode/;
+    // bootstrap is the rendered .opencode/plugins/rosetta.js (no hooks.json); each workflow →
+    // .opencode/skills/<root>/SKILL.md (+ phases/).
+    case 'opencode': {
+      preserved().forEach(add); // plugin.json + .opencode/plugins/rosetta.js
+      ruleStems.forEach((x) => add(`.opencode/rules/${x}.md`));
+      agentStems.forEach((a) => add(`.opencode/agents/${a}.md`));
+      skillFiles.forEach((f) => add(`.opencode/${f}`));
+      for (const stem of workflowStems) {
+        const root = workflowRoot(stem, workflowStems);
+        if (stem === root) add(`.opencode/skills/${root}/SKILL.md`);
+        else add(`.opencode/skills/${root}/phases/${stem}.md`);
       }
       break;
     }

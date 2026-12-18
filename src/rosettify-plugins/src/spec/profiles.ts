@@ -20,7 +20,7 @@ import type { ModelVocabulary } from '../types.js';
 import type { TargetName } from './target-names.js';
 
 /**
- * The seven target identities (DATA-CFG-0003 / `spec.name` values) come from `spec/target-names.ts`,
+ * The eight target identities (DATA-CFG-0003 / `spec.name` values) come from `spec/target-names.ts`,
  * the single source of truth shared with `spec/targets.ts` and with the FilenameDirective allow-list
  * in `vfs/directives.ts`. They are deliberately NOT imported from `spec/targets.ts`: that module
  * imports `loadProfile()`/`resolveEffectiveVocabulary()` from here to resolve each spec's effective
@@ -51,12 +51,12 @@ const DESCRIPTOR_FIELDS = ['modelOverrides'] as const;
 // DATA-CFG-0006 — profile descriptor shape.
 export interface ProfileDescriptor {
   /**
-   * Outer key = target name (one of the seven TargetName values); inner key-space = that
+   * Outer key = target name (one of the eight TargetName values); inner key-space = that
    * target's own vocabulary keying (closed {opus,sonnet,haiku} set for claude, exact source
    * model tokens for cursor/copilot/codex and their standalones). Partial, not
    * Record<TargetName, ...>: a real profile declares blocks only for the targets it overrides
    * — a total Record would force every descriptor literal, including every test fixture, to name
-   * all seven keys, which does not match how profiles are actually authored. The shipped
+   * all eight keys, which does not match how profiles are actually authored. The shipped
    * `lightweight` profile declares no block at all.
    */
   modelOverrides: Partial<Record<TargetName, Record<string, string>>>;
@@ -81,10 +81,16 @@ function fail(message: string): never {
 }
 
 /**
+ * Targets that carry no model vocabulary (AG-2, OC-2): their agent `model:` lines are dropped,
+ * so a profile block for them would override nothing (V2).
+ */
+const NO_VOCABULARY_TARGETS: readonly string[] = ['antigravity', 'opencode'];
+
+/**
  * Resolves `<profileSource>/<name>.json`, parses it, and fully validates its structure before
  * returning. Throws ProfileValidationError on the first violation encountered — file missing,
  * unparseable JSON, a non-object root, an unrecognized top-level field (V7), an unknown
- * modelOverrides outer key (V1), an `antigravity` block (V2), a modelOverrides entry that is not
+ * modelOverrides outer key (V1), an `antigravity` or `opencode` block (V2), a modelOverrides entry that is not
  * itself an object (V6), a non-string inner value within an entry (V6), or a `claude` inner key
  * outside {opus,sonnet,haiku} (V3). An empty descriptor `{}` declares nothing and is valid — that
  * is the shipped `lightweight` profile. Does NOT check whether an inner key matches any model token in the
@@ -144,9 +150,9 @@ export function loadProfile(profileSource: string, name: string): ProfileDescrip
           `${TARGET_NAME_LIST.join(', ')}.`,
       );
     }
-    if (outerKey === 'antigravity') {
+    if (NO_VOCABULARY_TARGETS.includes(outerKey)) {
       fail(
-        `Profile modelOverrides cannot include "antigravity": that target has no model ` +
+        `Profile modelOverrides cannot include "${outerKey}": that target has no model ` +
           `vocabulary to override.`,
       );
     }

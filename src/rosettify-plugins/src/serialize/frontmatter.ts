@@ -76,6 +76,16 @@ export function stripFrontmatter(content: string): string {
  * FR-COPY-0081 (Antigravity-only; the caller gates which files pass through this function).
  */
 export function reduceFrontmatterToNameDescription(content: string): string {
+  return reduceFrontmatterToKeys(content, ['name', 'description']);
+}
+
+/**
+ * Reduce YAML frontmatter to the given top-level keys, in the given order. Keys the document does
+ * not have are skipped; the body is untouched; no frontmatter → content returned unchanged.
+ * Each kept key must be a single-line value: a block scalar (`key: |`) would lose its continuation
+ * lines, so it throws instead.
+ */
+export function reduceFrontmatterToKeys(content: string, keys: readonly string[]): string {
   // Strict guard aligned with the anchored regex below: both require `---` at absolute start.
   if (!content.startsWith('---')) return content;
 
@@ -84,23 +94,22 @@ export function reduceFrontmatterToNameDescription(content: string): string {
 
   const [, openDelim, yamlBody, closeDelim, rest] = fmMatch;
 
-  const nameLine = yamlBody.match(/^name:\s*.*$/m)?.[0];
-  const descriptionLine = yamlBody.match(/^description:\s*.*$/m)?.[0];
-
-  // The single-line capture above would silently truncate a YAML block scalar (`name: |` / `>`),
-  // dropping its continuation lines. Fail loud instead — agent/skill name+description are
-  // single-line by contract; a block scalar here is an authoring error worth surfacing.
-  for (const [key, line] of [['name', nameLine], ['description', descriptionLine]] as const) {
-    if (line && /:\s*[|>][+\-0-9]*\s*$/.test(line)) {
+  const kept: string[] = [];
+  for (const key of keys) {
+    const line = yamlBody.match(new RegExp(`^${key}:\\s*.*$`, 'm'))?.[0];
+    if (line === undefined) continue;
+    // The single-line capture above would silently truncate a YAML block scalar (`key: |` / `>`),
+    // dropping its continuation lines. Fail loud instead — the kept fields are single-line by
+    // contract; a block scalar here is an authoring error worth surfacing.
+    if (/:\s*[|>][+\-0-9]*\s*$/.test(line)) {
       throw new Error(
-        `reduceFrontmatterToNameDescription: block-scalar '${key}:' is unsupported (would truncate); use a single-line value.`,
+        `reduceFrontmatterToKeys: block-scalar '${key}:' is unsupported (would truncate); use a single-line value.`,
       );
     }
+    kept.push(line);
   }
 
-  const keptLines = [nameLine, descriptionLine].filter((l): l is string => l !== undefined);
-  const newYaml = keptLines.join('\n');
-
-  if (newYaml === yamlBody) return content; // already exactly name+description: no-op (idempotent)
+  const newYaml = kept.join('\n');
+  if (newYaml === yamlBody) return content; // already exactly the kept keys: no-op (idempotent)
   return openDelim + newYaml + closeDelim + rest;
 }

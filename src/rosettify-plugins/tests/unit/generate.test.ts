@@ -302,6 +302,35 @@ describe('generate() — error coverage', () => {
     }
   });
 
+  it('a target family whose templates invoke no hook module needs no bundle directory (FR-VAR-0093)', async () => {
+    const repo = buildFakeRepo(); // bundle dirs exist for the five hook-carrying families only
+    try {
+      const catalogPath = path.join(repo, 'src', 'rosettify-plugins', 'plugins.json');
+      const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf-8'));
+      catalog.targets.push('opencode');
+      fs.writeFileSync(catalogPath, JSON.stringify(catalog));
+      copyTree(
+        path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugins', 'template-opencode'),
+        path.join(repo, 'src', 'rosettify-plugins', 'plugins', 'template-opencode'),
+      );
+      const outputDir = path.join(repo, 'out-opencode-hooks');
+      const { stderr } = await captureStderr(() => generate({
+        sources: buildSources(repo, outputDir),
+        release: 'r2',
+        domain: 'core',
+        dryRun: false,
+        verbose: false,
+        deterministicHooks: true,
+      }));
+      expect(stderr).not.toContain(path.join('bundles', 'opencode'));
+      // Pre-flight passed, so the run wrote the OpenCode plugin, with no hook folder of its own.
+      expect(fs.existsSync(path.join(outputDir, 'core-opencode', '.opencode', 'plugins', 'rosetta.js'))).toBe(true);
+      expect(fs.existsSync(path.join(outputDir, 'core-opencode', '.opencode', 'hooks'))).toBe(false);
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
   it('r3 with missing bundles → returns exit code 1 (hard error propagation)', async () => {
     // r3 = deterministicHooks; bundles dir exists but files are missing → pluginSyncBundles → hard error
     const r3Repo = buildFakeRepo();
@@ -727,7 +756,7 @@ describe('generate() — real catalog: requires is reflected in the shipped mani
       ));
       expect(manifest.name).toBe('rosetta');
       expect(manifest.description).toContain('Software Engineering Accelerator');
-      expect(fs.readdirSync(outputDir).filter((d) => d.startsWith('rosetta-')).length).toBe(14);
+      expect(fs.readdirSync(outputDir).filter((d) => d.startsWith('rosetta-')).length).toBe(16);
       expect(fs.readdirSync(outputDir).some((d) => /^(workflows|qe|search|modernization)-/.test(d))).toBe(false);
     } finally {
       fs.rmSync(outputDir, { recursive: true, force: true });

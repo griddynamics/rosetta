@@ -157,13 +157,13 @@ are distinct request types, since `aqa-flow` is a backward-compat router over
 
 One `npx -y rosettify-plugins@latest` call reads `src/rosettify-plugins/plugins.json` and
 writes the published folders here. Folders are named `rosetta-<ide>` and `rosetta-<ide>-light`:
-seven IDE targets, two variants, 14 folders. The `core` set is declared and not published
+eight IDE targets, two variants, 16 folders. The `core` set is declared and not published
 (`--publish rosetta,rosetta-light`).
 
 ### plugins/rosetta-<ide>/ — the full plugin
 
 agents/ hooks/ rules/ skills/ workflows/ (folder names vary per IDE; Cursor uses
-`commands/`, Copilot `prompts/`, Codex and Antigravity restructure workflows into skills)
+`commands/`, Copilot `prompts/`, Codex, Antigravity and OpenCode restructure workflows into skills)
 
 ### plugins/rosetta-<ide>-light/ — same content, lightweight profile
 

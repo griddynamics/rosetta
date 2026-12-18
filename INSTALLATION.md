@@ -152,6 +152,28 @@ For all workspaces instead of one, extract into `~/.gemini/config/plugins/rosett
 
 </details>
 
+<details>
+<summary><b>OpenCode</b></summary>
+
+### OpenCode
+
+Requires OpenCode v2 (the plugin uses the v2 plugin API; checked on 2.5.1).
+
+#### Standalone
+
+1. Download `rosetta-opencode-<version>-<date>.zip` from the [latest release](https://github.com/griddynamics/rosetta/releases/latest).
+2. Extract it to a temporary folder.
+3. Copy its `.opencode/` folder into your project root. If the project already has `.opencode/`, merge the folders.
+4. Verify you can see a file `.opencode/plugins/rosetta.js`, then restart OpenCode.
+
+For all projects instead of one, copy the contents of `.opencode/` into `~/.config/opencode/` (or `$XDG_CONFIG_HOME/opencode/`). Install in one place only. With both copies, our check on 2.5.1 showed the bootstrap once, with the global path. The OpenCode docs say a project skill replaces a global skill with the same name, so two different Rosetta versions can mix.
+
+Start a workflow by naming its skill in the prompt, for example `@coding-flow add password reset`. On OpenCode the Rosetta workflows are skills (`.opencode/skills/*-flow/`), so there are no `/` commands. The agent loads the named skill with its `skill` tool.
+
+To update or uninstall, first delete the files of the installed version: `.opencode/plugins/rosetta.js`, `.opencode/rules/`, and the Rosetta folders in `.opencode/skills/` and files in `.opencode/agents/`. The release zip lists them (`unzip -l rosetta-opencode-<version>-<date>.zip`). Then copy the new version. If you copy a new version over an old one, files that the new release removed stay, and OpenCode still loads them.
+
+</details>
+
 ### HTTP Transport (MCP, optional)
 
 Use this only if your IDE has no Rosetta plugin, or you specifically need centrally-managed instructions — see [MCPs.md](MCPs.md).

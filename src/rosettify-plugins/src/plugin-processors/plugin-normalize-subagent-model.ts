@@ -1,10 +1,10 @@
-// FR-COPY-0083 — subagent_required_model list normalization (always-on, 6 non-Antigravity targets)
+// FR-COPY-0083 — subagent_required_model list normalization (always-on, every target except Antigravity and OpenCode)
 // Generic PluginProcessor factory, mirroring pluginReplaceLiterals (FR-ARCH-0058) and
 // pluginAntigravitySubagentModel (FR-COPY-0082): the per-IDE tokenMapper is data supplied at
 // composition time (spec/targets.ts), and the returned processor is composed only into the six
-// non-Antigravity specs' pipelines — never selected by an identity branch inside a shared
-// processor (FR-ARCH-0005). Antigravity keeps its own unconditional rewrite to `inherit`
-// (pluginAntigravitySubagentModel) and is never composed with this factory.
+// specs that are neither Antigravity nor OpenCode — never selected by an identity branch inside a shared
+// processor (FR-ARCH-0005). Antigravity and OpenCode keep an unconditional rewrite to `inherit`
+// (pluginAntigravitySubagentModel, FR-COPY-0082/0091) and are never composed with this factory.
 //
 // Reuses the low-level selection/lookup helpers from spec/model-maps.ts (claudeLookup,
 // isCodexToken) rather than reimplementing them, per FR-COPY-0083's explicit "not a

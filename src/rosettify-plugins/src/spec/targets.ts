@@ -15,6 +15,7 @@ import {
   COPILOT_VOCABULARY,
   CODEX_VOCABULARY,
   ANTIGRAVITY_VOCABULARY,
+  OPENCODE_VOCABULARY,
 } from './model-maps.js';
 import type { ProfileDescriptor } from './profiles.js';
 import { resolveEffectiveVocabulary } from './profiles.js';
@@ -40,6 +41,7 @@ import { pluginAssembleCursorBootstrap } from '../plugin-processors/plugin-assem
 import { pluginAssembleCopilotBootstrap } from '../plugin-processors/plugin-assemble-copilot-bootstrap.js';
 import { pluginAssembleCodexBootstrap } from '../plugin-processors/plugin-assemble-codex-bootstrap.js';
 import { pluginAssembleAntigravityBootstrap } from '../plugin-processors/plugin-assemble-antigravity-bootstrap.js';
+import { pluginAssembleOpencodeBootstrap } from '../plugin-processors/plugin-assemble-opencode-bootstrap.js';
 import { pluginAntigravitySubagentModel } from '../plugin-processors/plugin-antigravity-subagent-model.js';
 import {
   pluginNormalizeSubagentRequiredModel,
@@ -50,6 +52,7 @@ import {
 } from '../plugin-processors/plugin-normalize-subagent-model.js';
 import { pluginReplaceLiterals } from '../plugin-processors/plugin-replace-literals.js';
 import { pluginAntigravityReduceFrontmatter } from '../plugin-processors/plugin-antigravity-reduce-frontmatter.js';
+import { pluginOpencodeReduceFrontmatter } from '../plugin-processors/plugin-opencode-reduce-frontmatter.js';
 import { pluginRenderTemplates } from '../plugin-processors/plugin-render-templates.js';
 import { pluginMirrorFiles } from '../plugin-processors/plugin-mirror-files.js';
 import { pluginSyncBundles } from '../plugin-processors/plugin-sync-bundles.js';
@@ -75,7 +78,7 @@ const VERBATIM_SKILL_PATHS = ['skills/harness/references/configure'];
 // folder-level pair for that restructuring mapping (a bare `workflows/` token carries no document
 // identity there), so the `WORKFLOW/COMMAND \`workflows/*.md\`` glob-doc string in
 // plugin-files-mode.md is left stale unless rewritten explicitly.
-// Antigravity only. Codex performs the same workflows->skills restructuring but expresses the
+// Antigravity and OpenCode. Codex performs the same workflows->skills restructuring but expresses the
 // result ROOT-relative (see CODEX_ROOT_RELATIVE_GLOBS below), so it no longer shares this pair.
 const WORKFLOW_GLOB_TO_SKILLS_FLOW_LITERAL_PAIR: readonly [string, string] = [
   'WORKFLOW/COMMAND `workflows/*.md`',
@@ -201,7 +204,7 @@ export interface SpecBuildContext {
   hookSupportModules: Record<string, string[]>;
 }
 
-/** Everything a per-target builder needs that is identical across the seven builders. */
+/** Everything a per-target builder needs that is identical across all target builders. */
 interface TargetCommon {
   set: PluginSetDecl;
   destination: string;
@@ -292,6 +295,9 @@ export const TARGET_HOOK_MODULES: Readonly<Record<string, readonly string[]>> = 
     'loose-files', 'md-file-advisory', 'codemap-refresh', 'lint-format-advisory',
   ],
   antigravity: ['dangerous-actions', 'read-once'],
+  // OpenCode has no hooks.json template: bootstrap rides .opencode/plugins/rosetta.js and no
+  // bundle ships (FR-VAR-0093).
+  opencode: [],
 };
 
 /**
@@ -684,6 +690,54 @@ const TARGET_BUILDERS: Readonly<Record<TargetName, TargetBuilder>> = {
       }),
     ]),
   }),
+
+  // FR-VAR-0090..0093: a self-contained `.opencode/` folder the user extracts into a repository
+  // (or whose contents go into the global OpenCode config folder). rules→rules/;
+  // skills+workflows→skills/ (workflows as `*-flow` skills, as Codex/Antigravity); agents→agents/.
+  // No model vocabulary (OC-2); bootstrap is the rendered .opencode/plugins/rosetta.js (OC-1).
+  opencode: (c) => ({
+    ...base(c, TARGET_NAMES.OPENCODE, OPENCODE_VOCABULARY),
+    baseSubfolder: '.opencode',
+    pluginRootPath: '.opencode',
+    hookFolder: '.opencode/hooks',
+    manifestConditionalFields: [],
+    specEntries: [
+      {
+        source: 'rules/**',
+        target: '.opencode/rules',
+        exclude: RULES_EXCLUDES,
+        processors: [...BASE_PROCESSORS],
+      },
+      // FR-COPY-0080: each workflow doc → .opencode/skills/<name>/SKILL.md.
+      {
+        source: 'workflows/**',
+        target: '.opencode/skills',
+        exclude: [],
+        processors: [...BASE_PROCESSORS, fileWorkflowToSkill],
+      },
+      {
+        source: 'skills/**',
+        target: '.opencode/skills',
+        exclude: [],
+        processors: [...BASE_PROCESSORS],
+        verbatimPaths: VERBATIM_SKILL_PATHS,
+      },
+      {
+        source: 'agents/**',
+        target: '.opencode/agents',
+        exclude: [],
+        processors: [...BASE_PROCESSORS],
+      },
+    ],
+    pluginProcessors: c.buildPipeline(pluginAssembleOpencodeBootstrap, [
+      pluginOpencodeReduceFrontmatter,
+      pluginAntigravitySubagentModel,
+      pluginReplaceLiterals([WORKFLOW_GLOB_TO_SKILLS_FLOW_LITERAL_PAIR], {
+        requiredIn: 'plugin-files-mode',
+        driftGuard: 'WORKFLOW/COMMAND',
+      }),
+    ]),
+  }),
 };
 
 /**
@@ -720,7 +774,7 @@ function base(
 
 /**
  * Build every PluginSpec for one (set, variant) pair — one per IDE target.
- * Called once per selected set-variant by generate(); the seven builders come from a data table.
+ * Called once per selected set-variant by generate(); the target builders come from a data table.
  */
 export function buildSpecsForSet(ctx: SpecBuildContext): PluginSpec[] {
   const {
@@ -732,11 +786,12 @@ export function buildSpecsForSet(ctx: SpecBuildContext): PluginSpec[] {
   // FR-CLI-0036: unpublished beats dry-run (nothing at all is emitted for it)
   const mode: WriteMode = publish === false ? 'suppressed' : dryRun ? 'dry-run' : 'write';
 
-  const manifest = {
-    name: set.manifest.name + variant.manifestNameSuffix,
-    description: set.manifest.description + variant.manifestDescriptionSuffix,
-  };
   return targets.map((target) => {
+    const manifest = {
+      name: set.manifest.name + variant.manifestNameSuffix,
+      description: set.manifest.description
+        + (variant.manifestDescriptionSuffixByTarget?.[target] ?? variant.manifestDescriptionSuffix),
+    };
     const common: TargetCommon = {
       set,
       destination: `${set.name}-${target}${variant.destinationSuffix}`,

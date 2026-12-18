@@ -1,7 +1,7 @@
 /**
  * Parity E2E — per-target STRUCTURAL parity gate (NFR-0001).
  *
- * For EACH of the 7 targets, this test:
+ * For EACH target, this test:
  *   1. DERIVES the expected set of output file paths from the ACTUAL instruction source folder
  *      (`instructions/r3/core`) + the target's documented mapping contract (see
  *      parity-derive-structure.ts — an independent restatement of STRUCTURES.md / FR-VAR-* /
@@ -262,7 +262,7 @@ describe('Parity E2E — per-set, per-target structural parity (NFR-0001)', () =
     // from the output root — hence '' rather than '.agents'.
     const PLUGIN_ROOT: Record<string, string> = {
       claude: '', cursor: '', copilot: '', antigravity: '', codex: '',
-      'cursor-standalone': '.cursor', 'copilot-standalone': '.github',
+      'cursor-standalone': '.cursor', 'copilot-standalone': '.github', opencode: '.opencode',
     };
     const KINDS = ['RULE', 'SKILL', 'AGENT/SUBAGENT', 'WORKFLOW/COMMAND'];
 
@@ -272,7 +272,7 @@ describe('Parity E2E — per-set, per-target structural parity (NFR-0001)', () =
     // sweep resolves them from the output root rather than a plugin root for that reason.
     const KNOWN_MISMATCHES = new Set<string>();
 
-    it('matches actual on-disk extensions for all seven targets', () => {
+    it('matches actual on-disk extensions for every target', () => {
       const found: string[] = [];
 
       for (const target of TARGETS) {
