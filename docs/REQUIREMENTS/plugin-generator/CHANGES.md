@@ -1,5 +1,14 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-18 — OpenCode target, follow-up (PR #556)
+
+**Files:** `FR-PROF.md`, `FR-SET.md`
+
+- `FR-PROF-0001` AC5: an `opencode` profile block is invalid too, as the code already enforces (`NO_VOCABULARY_TARGETS` in `src/spec/profiles.ts`). `Approved` -> `Draft`, pending approval (`approved_by` cleared), `changed` -> `2026-12-18`.
+- Target lists in the `FR-PROF.md` and `FR-SET.md` headers name `opencode`.
+
+---
+
 ## 2026-12-16 — OpenCode target, review changes (#153, PR #556)
 
 **Files:** `FR-SET.md`, `FR-CLI.md`, `FR-VAR.md`, `MODEL.md`, `SCOPE.md`, `GLOSSARY.md`, `ASSUMPTIONS.md`

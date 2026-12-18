@@ -5,7 +5,7 @@ naming and manifest identity out of a profile, and profile-scoped filename direc
 
 Area abbreviation: `PROF`. All units use the canonical `<req>` schema (attributes + EARS criteria
 with `.AC#` sub-ids). A "target" is one `spec.name` value — `claude`, `cursor`, `copilot`, `codex`,
-`antigravity`, `cursor-standalone`, `copilot-standalone` — naming an IDE delivery mode and nothing
+`antigravity`, `opencode`, `cursor-standalone`, `copilot-standalone` — naming an IDE delivery mode and nothing
 about which plugin set is being built (DATA-CFG-0003, FR-SET-0040).
 
 ## Profile resolution and validation
@@ -14,7 +14,7 @@ about which plugin set is being built (DATA-CFG-0003, FR-SET-0040).
      ticketId="315" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-09-01"
+     status="Draft" approved_by="" changed="2026-12-18"
      depends="FR-CLI-0032, FR-CLI-0033, DATA-CFG-0006"
      implementation="Implemented">
   <title>Profile resolution and fail-fast validation</title>
@@ -42,7 +42,7 @@ about which plugin set is being built (DATA-CFG-0003, FR-SET-0040).
     <criteria id="FR-PROF-0001.AC2" ears="unwanted" if="the resolved profile file does not exist" system="the generator" shall="abort with a non-zero status before writing any output"/>
     <criteria id="FR-PROF-0001.AC3" ears="unwanted" if="the profile file is not parseable as JSON" system="the generator" shall="abort with a non-zero status before writing any output"/>
     <criteria id="FR-PROF-0001.AC4" ears="unwanted" if="an outer key is not one of the IDE target identities (e.g. `core-cursor`, `cursr`, `windsurf`)" system="the generator" shall="abort before any output, naming the offending key and listing the accepted names"/>
-    <criteria id="FR-PROF-0001.AC5" ears="unwanted" if="the profile declares an `antigravity` block" system="the generator" shall="abort before any output, reporting that that target has no model vocabulary a block could affect"/>
+    <criteria id="FR-PROF-0001.AC5" ears="unwanted" if="the profile declares an `antigravity` or `opencode` block" system="the generator" shall="abort before any output, reporting that that target has no model vocabulary a block could affect"/>
     <criteria id="FR-PROF-0001.AC6" ears="unwanted" if="a `claude` inner key falls outside {opus, sonnet, haiku} (e.g. `claude-opus-4-8`)" system="the generator" shall="abort before any output, naming the key and listing the accepted set"/>
     <criteria id="FR-PROF-0001.AC7" ears="unwanted" if="the profile descriptor carries a top-level field other than `modelOverrides` — `destinationSuffix`, `pluginNameSuffix` and `pluginDescriptionSuffix` included" system="the generator" shall="abort before any output, naming the unrecognized field"/>
     <criteria id="FR-PROF-0001.AC8" ears="event" when="the profile descriptor is the empty object `{}`" system="the generator" shall="accept it and proceed, since `modelOverrides` is optional (DATA-CFG-0006)"/>

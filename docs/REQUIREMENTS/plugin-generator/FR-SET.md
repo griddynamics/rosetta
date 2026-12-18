@@ -8,7 +8,7 @@ Area abbreviation: `SET`. All units use the canonical `<req>` schema (attributes
 `.AC#` sub-ids). A "set" is one declared plugin composition (the current catalog declares `rosetta` and
 `core`; [assets/plugins.split.json](assets/plugins.split.json) declares a six-set split, and criteria
 below that name `workflows`, `qe`, `search` or `modernization` refer to it); an "IDE target" is one `spec.name` identity (`claude`, `cursor`, `copilot`,
-`codex`, `cursor-standalone`, `copilot-standalone`, `antigravity`). One built plugin is one (set
+`codex`, `cursor-standalone`, `copilot-standalone`, `antigravity`, `opencode`). One built plugin is one (set
 variant × IDE target) pair.
 
 ## Configuration resolution
