@@ -14,7 +14,6 @@
         "CLAUDE_CONFIG_DIR": "~/saleor-benchmark/envs/rosetta/claude",
         "TRACE_TO_LANGSMITH": "true",
         "LANGSMITH_AGENT_ID": "rosetta-flow-medium-task",
-        "LANGSMITH_AGENT_ENVIRONMENT": "production",
         "CC_LANGSMITH_METADATA": "{\"benchmark\": \"S-CC-06\", \"test\": \"coding-small-task-claude\", \"role\": \"agent\", \"plugin_commit\": \"6215332c\"}"
       },
       "strategy": "json-only",

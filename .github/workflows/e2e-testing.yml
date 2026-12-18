@@ -719,6 +719,12 @@ jobs:
           grep -q "\"version\": \"$LANGSMITH_PLUGIN_VERSION\"" "$dest/.claude-plugin/plugin.json"
           test -f "$dest/bundle/dispatch.js"
           rm -rf "$src"
+          # The plugin reads the agent address only from langsmith.json (the LANGSMITH_AGENT_ID variable
+          # is ignored by it). Without this file runs go to the default project "claude-code".
+          # "enabled": false keeps tracing off for any other Claude session; the case turns it on
+          # for the agent session only (TRACE_TO_LANGSMITH in curiocity.json).
+          mkdir -p "$HOME/.claude"
+          printf '{"enabled": false, "agent_id": "rosetta-flow-medium-task"}\n' > "$HOME/.claude/langsmith.json"
       - name: Stage and validate the case
         run: |
           node "$CASE_DIR/build-case.mjs" --stage
