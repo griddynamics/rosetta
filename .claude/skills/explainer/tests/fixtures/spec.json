@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "out": "out/fixture.mp4",
+  "title": "Fixture video",
+  "subtitle": "Small and fast",
+  "badge": "T-1",
+  "intro_narration": "A short fixture that exercises every scene type.",
+  "outro_narration": "That was all of it.",
+  "outro": {"title": "Done", "subtitle": "Nothing left", "lines": ["One", "Two"]},
+  "width": 320, "height": 180, "fps": 6, "beat_gap": 0.2,
+  "scenes": [
+    {"id": "flow", "label": "Part 1", "title": "The flow", "subtitle": "Repos to a graph",
+     "source": {"type": "drawio", "file": "flow.drawio", "page": "one"},
+     "beats": [
+       {"say": "First the group and the source.", "reveal": ["grp", "a"]},
+       {"say": "Then the graph, <b> & the edge.", "caption": "Then the graph and the edge.", "reveal": ["b", "e1"]},
+       {"say": "Everything else appears on its own."}
+     ],
+     "checklist": {"say": "You need three things.", "lines": ["Access", "Schema", "Questions"], "bullet": "number"}},
+    {"id": "pic", "title": "A picture",
+     "source": {"type": "image", "file": "pic.png"},
+     "beats": [{"say": "Look at the shapes.", "focus": [0.3, 0.5, 1.8]}, {"hold": 1.0}]},
+    {"id": "points", "title": "Points",
+     "source": {"type": "bullets", "lines": ["one", "two", "three"]},
+     "beats": [{"say": "First point."}, {"say": "Second point."}, {"say": "Third.", "show": 3}]},
+    {"id": "code", "title": "Code",
+     "source": {"type": "code", "file": "sample.py", "range": [1, 3]},
+     "beats": [{"say": "The function.", "highlight": [2, 3]}]},
+    {"id": "statement", "title": "A statement",
+     "source": {"type": "card", "lines": ["Alpha", "Beta"]},
+     "beats": [{"say": "One idea to remember."}]}
+  ]
+}
