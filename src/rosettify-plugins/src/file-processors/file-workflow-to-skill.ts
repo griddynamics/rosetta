@@ -1,4 +1,4 @@
-// FR-COPY-0080 — Workflow→skill transform (Codex + Antigravity)
+// FR-COPY-0080 — Workflow→skill transform (Codex, Antigravity, OpenCode)
 // Shared FileProcessor: wired into each target's own workflows→skills SpecEntry
 // (composition, FR-ARCH — no target/IDE branching inside this function).
 //
@@ -11,6 +11,7 @@
 // `workflows/**` VFS paths (via ctx.vfs) — no workflow/phase name is hardcoded (FR-ARCH-0004).
 
 import { updateFileFrame } from '../frames.js';
+import { escapeRegExp } from '../escaping/regexp.js';
 import { stripFrontmatter } from '../serialize/frontmatter.js';
 import type { FileProcessingFrame, TargetContext } from '../types.js';
 
@@ -42,10 +43,6 @@ function findWorkflowRoot(stem: string, allStems: readonly string[]): string {
     }
   }
   return best ?? stem;
-}
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**

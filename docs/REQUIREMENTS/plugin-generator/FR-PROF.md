@@ -21,7 +21,7 @@ about which plugin set is being built (DATA-CFG-0003, FR-SET-0040).
   <statement>When a profile is named, the generator shall resolve it to a single JSON file at
   `<profileSource>/<name>.json` and shall fully validate its structure before writing any output.
   Validation covers: the file exists and parses as JSON; every outer key is one of the IDE target
-  identities; no block is declared for the target that has no model vocabulary; and the inner keys of
+  identities; no block is declared for a target that has no model vocabulary; and the inner keys of
   the Claude block fall within the closed family set; and no top-level field other than
   `modelOverrides` is present. Any violation aborts the run with a non-zero
   status and no output written. Validation does not check whether an inner model token matches
@@ -48,10 +48,10 @@ about which plugin set is being built (DATA-CFG-0003, FR-SET-0040).
     <criteria id="FR-PROF-0001.AC8" ears="event" when="the profile descriptor is the empty object `{}`" system="the generator" shall="accept it and proceed, since `modelOverrides` is optional (DATA-CFG-0006)"/>
   </acceptance>
   <implementationNotes>Implemented: loadProfile (src/rosettify-plugins/src/spec/profiles.ts) validates outer keys as bare IDE
-  identities via isTargetName, rejects antigravity, narrows the top-level allow-list to modelOverrides
-  through DESCRIPTOR_FIELDS, and restricts claude inner keys via CLAUDE_INNER_KEYS, raising
-  ProfileValidationError at pre-flight before generate() proceeds. Tests:
-  tests/unit/spec/profiles.test.ts.</implementationNotes>
+  identities via isTargetName, rejects the targets in NO_VOCABULARY_TARGETS (antigravity, opencode),
+  narrows the top-level allow-list to modelOverrides through DESCRIPTOR_FIELDS, and restricts claude
+  inner keys via CLAUDE_INNER_KEYS, raising ProfileValidationError at pre-flight before generate()
+  proceeds. Tests: tests/unit/spec/profiles.test.ts.</implementationNotes>
   <notes></notes>
 </req>
 

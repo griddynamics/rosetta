@@ -56,7 +56,7 @@ describe('cli.ts --dry-run on a piped stdout (FR-CLI-0050)', () => {
   it('emits one would-write header per file a real run writes, then ends by itself', { timeout: 60_000 }, async () => {
     const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-fr-cli-0050-'));
     try {
-      // --publish rosetta keeps the payload at ~32MB (one plugin, seven targets) instead of ~97MB.
+      // --publish rosetta keeps the payload at ~37MB (one plugin, eight targets) instead of ~111MB.
       const args = ['--source', REPO_ROOT, '--publish', 'rosetta', '--output', outputDir];
 
       const dry = await runCliPiped([...args, '--dry-run']);

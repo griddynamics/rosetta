@@ -214,15 +214,15 @@ Architecture requirements: the configuration-driven generation model — uniform
   <rationale>Per-file behavior is declared in the filename; the output name is the clean base name.</rationale>
   <source>User</source>
   <priority>Must</priority>
-  <status>Approved</status>
-  <approved_by>isolomatov-gd</approved_by>
-  <changed>2026-09-01</changed>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-18</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: `bootstrap-core-policy~1a~target-claude-only~overwrite~.md` When: mapped Then: VFS path is `rules/bootstrap-core-policy.md` with order `1a` and conditions `{target-claude-only, overwrite}`.</criteria>
     <criteria>Given: a filename with no tilde-fenced directive segment When: mapped Then: it maps to its plain name with default order and no conditions.</criteria>
     <criteria>Given: `bootstrap-guardrails~overwrite~.md` When: mapped Then: the clean name is `bootstrap-guardrails.md` and conditions are `{overwrite}`; the closing tilde fence contributes no token.</criteria>
-    <criteria>Given: `bootstrap-core-policy~target-claude-only~overwrite~.md` When: mapped Then: conditions are `{target-claude-only, overwrite}`; a `target-<id>-only` token compares its `<id>` against the target `name`, whose values are `claude`, `cursor`, `copilot`, `codex`, `cursor-standalone`, `copilot-standalone`, `antigravity` (so the correct form is `target-claude-only`, not `claude-only` and not `core-claude-only`).</criteria>
+    <criteria>Given: `bootstrap-core-policy~target-claude-only~overwrite~.md` When: mapped Then: conditions are `{target-claude-only, overwrite}`; a `target-<id>-only` token compares its `<id>` against the target `name`, whose values are `claude`, `cursor`, `copilot`, `codex`, `cursor-standalone`, `copilot-standalone`, `antigravity`, `opencode` (so the correct form is `target-claude-only`, not `claude-only` and not `core-claude-only`).</criteria>
     <criteria>Given: `coding-flow~profile-lightweight-only~overwrite~.md` When: mapped Then: the clean name is `coding-flow.md` and conditions are `{profile-lightweight-only, overwrite}`; the profile token's selection semantics are governed by FR-PROF-0030.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
@@ -787,7 +787,7 @@ Architecture requirements: the configuration-driven generation model — uniform
   <priority>Must</priority>
   <status>Draft</status>
   <approved_by></approved_by>
-  <changed>2026-12-15</changed>
+  <changed>2026-12-18</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: `pluginReplaceLiterals([['WORKFLOW/COMMAND \`workflows/*.md\`', 'WORKFLOW/COMMAND \`skills/*-flow/SKILL.md\`']])` and a frame whose content contains that exact literal When: run Then: the literal is replaced with the declared replacement.</criteria>
@@ -796,15 +796,16 @@ Architecture requirements: the configuration-driven generation model — uniform
     <criteria>Given: `pairs` is an empty array When: run Then: the input `PluginProcessingFrame` is returned unchanged (same object).</criteria>
     <criteria>Given: a pair whose `from === to` When: run Then: no substitution occurs for that pair.</criteria>
     <criteria>Given: a binary frame, a frame whose `target_contents` is `null`, or a frame with `verbatim: true` When: run Then: that frame is returned unchanged, even if its content would otherwise match a pair.</criteria>
-    <criteria>Given: the built specs When: inspected Then: the `codex`, `antigravity` and `opencode` pipelines contain a processor named `pluginReplaceLiteralsProcessor`; the `claude`, `cursor`, `copilot`, `cursor-standalone`, and `copilot-standalone` pipelines do not.</criteria>
+    <criteria>Given: the built specs When: inspected Then: the `codex`, `antigravity` and `opencode` pipelines (which restructure workflows into skills) and the `cursor`, `cursor-standalone`, `copilot` and `copilot-standalone` pipelines (which rename files) contain a processor named `pluginReplaceLiteralsProcessor`; the `claude` pipeline does not.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
   <implementationNotes>Implemented: pluginReplaceLiterals
   (src/rosettify-plugins/src/plugin-processors/plugin-replace-literals.ts) applies plain substring
   substitution with no boundary or regex rules, skips binary/null/verbatim frames, and no-ops on an empty
-  pair list. It is composed only in the codex and antigravity builders via buildPipeline's
-  extraAfterIndexes in src/rosettify-plugins/src/spec/targets.ts, confirmed absent from the other five
-  targets by the composition test. Also carries the requiredIn/driftGuard options that hard-error when a
+  pair list. It is composed via buildPipeline's extraAfterIndexes in
+  src/rosettify-plugins/src/spec/targets.ts into every builder except claude: codex, antigravity and
+  opencode restructure workflows into skills, and cursor, cursor-standalone, copilot and
+  copilot-standalone rename files. The composition test checks all eight targets. Also carries the requiredIn/driftGuard options that hard-error when a
   keyed literal goes stale against its host document. Tests:
   tests/unit/plugin-processors/plugin-replace-literals.test.ts.</implementationNotes>
   <depends>FR-ARCH-0049, FR-ARCH-0004, FR-ARCH-0005, FR-ARCH-0047</depends>
@@ -862,13 +863,13 @@ Architecture requirements: the configuration-driven generation model — uniform
   <priority>Must</priority>
   <status>Approved</status>
   <approved_by>isolomatov-gd</approved_by>
-  <changed>2026-12-07</changed>
+  <changed>2026-12-18</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: a target's present bootstrap frames When: assembled Then: each payload is built in manifest order per FR-HOOK and exposed to template rendering.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
-  <implementationNotes>Implemented: src/rosettify-plugins/src/plugin-processors/plugin-assemble-claude-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-cursor-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-copilot-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-codex-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-antigravity-bootstrap.ts. Claude, Codex and Copilot call collectBootstrapBodies once and joinBootstrapEntries once per event, writing templateContext['bootstrap_hooks'] and ['subagent_bootstrap_hooks']; Cursor and Antigravity call callback-driven assembleBootstrapPayload(p, buildEntry, buildRootEntry) once and write the same string to both keys (all in src/rosettify-plugins/src/bootstrap/payload.ts). Cursor generates a full bootstrap payload that is never injected, because neither Cursor hook configuration template carries a bootstrap placeholder (FR-GEN-0011); the delivery rule is FR-VAR-0070. Monolithic plugin-assemble-bootstrap.ts deleted. Tests: src/rosettify-plugins/tests/unit/plugin-processors/plugin-assemble-subagent-bootstrap.test.ts.</implementationNotes>
+  <implementationNotes>Implemented: src/rosettify-plugins/src/plugin-processors/plugin-assemble-claude-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-cursor-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-copilot-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-codex-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-antigravity-bootstrap.ts; src/rosettify-plugins/src/plugin-processors/plugin-assemble-opencode-bootstrap.ts. Claude, Codex and Copilot call collectBootstrapBodies once and joinBootstrapEntries once per event, writing templateContext['bootstrap_hooks'] and ['subagent_bootstrap_hooks']; Cursor, Antigravity and OpenCode call callback-driven assembleBootstrapPayload(p, buildEntry, buildRootEntry) once and write the same string to both keys (all in src/rosettify-plugins/src/bootstrap/payload.ts). Cursor generates a full bootstrap payload that is never injected, because neither Cursor hook configuration template carries a bootstrap placeholder (FR-GEN-0011); the delivery rule is FR-VAR-0070. Monolithic plugin-assemble-bootstrap.ts deleted. Tests: src/rosettify-plugins/tests/unit/plugin-processors/plugin-assemble-subagent-bootstrap.test.ts.</implementationNotes>
   <depends>FR-HOOK-0001, FR-HOOK-0009, FR-HOOK-0005, FR-HOOK-0010</depends>
 </req>
 

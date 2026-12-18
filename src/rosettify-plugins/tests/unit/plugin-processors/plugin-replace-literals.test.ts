@@ -194,7 +194,7 @@ describe('pluginReplaceLiterals', () => {
 });
 
 // FR-ARCH-0058, FR-ARCH-0004/0005 — composed only into the pipelines of the specs that need it
-// (Codex, Antigravity), never selected by a runtime identity branch inside a shared processor.
+// (every target but Claude), never selected by a runtime identity branch inside a shared processor.
 // Verified directly against the real buildTestSpecs() pipeline composition.
 describe('pluginReplaceLiteralsProcessor composition (FR-ARCH-0058)', () => {
   const RELEASE: ReleaseDescriptor = { name: 'r1', deterministicHooks: false, displayName: 'R1' };
@@ -217,10 +217,11 @@ describe('pluginReplaceLiteralsProcessor composition (FR-ARCH-0058)', () => {
       return (spec!.pluginProcessors ?? []).some((fn) => fn.name === 'pluginReplaceLiteralsProcessor');
     };
 
-    // Codex and Antigravity RESTRUCTURE workflows into skills, so FR-ARCH-0049 emits no folder
-    // pair at all and the glob-doc string needs an explicit correction.
+    // Codex, Antigravity and OpenCode RESTRUCTURE workflows into skills, so FR-ARCH-0049 emits no
+    // folder pair at all and the glob-doc string needs an explicit correction.
     expect(hasProcessor('codex')).toBe(true);
     expect(hasProcessor('antigravity')).toBe(true);
+    expect(hasProcessor('opencode')).toBe(true);
     // The rest RENAME files: a folder pair relocates the folder but never touches the `*.md`
     // suffix inside a glob string. Cursor -> *.mdc rules; Copilot -> *.agent.md agents;
     // Copilot-standalone additionally -> *.prompt.md workflows.

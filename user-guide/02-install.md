@@ -93,7 +93,7 @@ Needs OpenCode v2.
 
 To enable it for all projects, copy the contents of `.opencode/` into `~/.config/opencode/` instead. Use one place only, or two Rosetta versions can mix.
 
-Start a workflow by naming it in your prompt: `@coding-flow add password reset`. OpenCode has no `/coding-flow` command for Rosetta.
+Start a workflow by naming it in your prompt: `@coding-flow add password reset`. The OpenCode skills docs say that mentioning `@skill-id` in the prompt loads that skill. OpenCode has no `/coding-flow` command for Rosetta.
 
 To update or remove Rosetta, first delete its old files: `.opencode/plugins/rosetta.js`, `.opencode/rules/`, and the Rosetta skills and agents (the release zip lists them). Otherwise files removed in a new release stay and still load.
 

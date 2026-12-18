@@ -1,5 +1,8 @@
 // FR-VAR-0092, FR-ARCH-0055, FR-ARCH-0005 — OpenCode bootstrap assembler (case-specific)
-// Writes templateContext['bootstrap_hooks'] — ONE shared key (FR-VAR-0070).
+// Writes templateContext['bootstrap_hooks'] and ['subagent_bootstrap_hooks'] (FR-VAR-0070,
+// FR-HOOK-0010): the same string, since the shape embeds no event name. rosetta.js.tmpl renders
+// only bootstrap_hooks: its `context` hook also runs in subagent sessions, so the subagent payload
+// is assembled and size-checked but not rendered.
 //
 // OpenCode has no command hooks: its bootstrap is the generated `.opencode/plugins/rosetta.js`,
 // rendered from `rosetta.js.tmpl`, which pushes these texts into the system prompt from the
@@ -22,7 +25,12 @@ export function pluginAssembleOpencodeBootstrap(
   );
 
   return updatePluginFrame(p, (draft) => {
-    draft.templateContext = { ...draft.templateContext, bootstrap_hooks: payload };
+    // Same string for the subagent-start key: this shape embeds no event name (FR-HOOK-0010 AC4).
+    draft.templateContext = {
+      ...draft.templateContext,
+      bootstrap_hooks: payload,
+      subagent_bootstrap_hooks: payload,
+    };
     if (errors.length > 0) {
       draft.errors = [...draft.errors, ...errors] as typeof draft.errors;
     }

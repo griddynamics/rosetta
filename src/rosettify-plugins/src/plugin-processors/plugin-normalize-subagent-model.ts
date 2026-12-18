@@ -1,10 +1,10 @@
 // FR-COPY-0083 — subagent_required_model list normalization (always-on, every target except Antigravity and OpenCode)
 // Generic PluginProcessor factory, mirroring pluginReplaceLiterals (FR-ARCH-0058) and
-// pluginAntigravitySubagentModel (FR-COPY-0082): the per-IDE tokenMapper is data supplied at
+// pluginInheritSubagentModel (FR-COPY-0082): the per-IDE tokenMapper is data supplied at
 // composition time (spec/targets.ts), and the returned processor is composed only into the six
 // specs that are neither Antigravity nor OpenCode — never selected by an identity branch inside a shared
 // processor (FR-ARCH-0005). Antigravity and OpenCode keep an unconditional rewrite to `inherit`
-// (pluginAntigravitySubagentModel, FR-COPY-0082/0091) and are never composed with this factory.
+// (pluginInheritSubagentModel, FR-COPY-0082/0091) and are never composed with this factory.
 //
 // Reuses the low-level selection/lookup helpers from spec/model-maps.ts (claudeLookup,
 // isCodexToken) rather than reimplementing them, per FR-COPY-0083's explicit "not a
@@ -17,7 +17,7 @@ import type { FileProcessingFrame, PluginProcessingFrame, PluginProcessor } from
 
 /** Boundary-safe: anchored on the literal attribute name and its surrounding quotes; `[^"]*`
  *  cannot cross the closing quote, so the match can never swallow adjacent markup or bleed into
- *  a neighboring attribute (FR-ARCH-0037). Matches pluginAntigravitySubagentModel's pattern. */
+ *  a neighboring attribute (FR-ARCH-0037). Matches pluginInheritSubagentModel's pattern. */
 const SUBAGENT_MODEL_RE = /subagent_required_model="([^"]*)"/g;
 
 function hasKey(map: Record<string, string>, key: string): boolean {
@@ -94,10 +94,10 @@ export const codexSubagentModelTokenMapper: SubagentModelTokenMapper = (token, m
  * (also the sane result for an input value that is already `"inherit"`: no token maps, so the
  * attribute stays `inherit`). Idempotent.
  *
- * Skipped frames: binary, null-content, and `verbatim`, matching pluginAntigravitySubagentModel /
- * pluginReplaceLiterals. Composed via `extraAfterIndexes` for the six non-Antigravity specs
- * (spec/targets.ts, S13) — same pipeline slot as the Antigravity sibling, so assembled bootstrap
- * hook payloads (read from `frames` bodies) inherit the filtering.
+ * Skipped frames: binary, null-content, and `verbatim`, matching pluginInheritSubagentModel /
+ * pluginReplaceLiterals. Composed via `extraAfterIndexes` for the six specs other than
+ * Antigravity and OpenCode (spec/targets.ts, S13), the same pipeline slot as their inherit
+ * rewrite, so assembled bootstrap hook payloads (read from `frames` bodies) inherit the filtering.
  *
  * FR-COPY-0083, FR-COPY-0084.AC3, FR-ARCH-0005
  */

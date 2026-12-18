@@ -16,7 +16,7 @@ import type { FileProcessingFrame, PluginProcessingFrame } from '../types.js';
 
 const SUBAGENT_MODEL_RE = /subagent_required_model="[^"]*"/g;
 
-export function pluginAntigravitySubagentModel(
+export function pluginInheritSubagentModel(
   p: PluginProcessingFrame,
 ): PluginProcessingFrame {
   const { frames } = p;
