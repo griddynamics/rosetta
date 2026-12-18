@@ -738,6 +738,27 @@ jobs:
           : "${OPENROUTER_API_KEY:?Set the OPENROUTER_API_KEY Actions secret}"
           : "${LANGSMITH_API_KEY:?Set the LANGSMITH_API_KEY Actions secret}"
           [[ -z "${ANTHROPIC_AUTH_TOKEN:-}" && -z "${ANTHROPIC_API_KEY:-}" && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]
+      # The agent traces to LangSmith through the plugin, and the plugin hides its own failures
+      # (a bad key, an org-scoped key without a workspace, the wrong region). This asks the LangSmith
+      # API the same question first, so such a problem stops the run in seconds, not after 3 hours.
+      - name: Check the LangSmith key and endpoint
+        if: inputs.benchmark_mode == 'execute'
+        env:
+          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+          LANGSMITH_ENDPOINT: ${{ vars.LANGSMITH_ENDPOINT }}
+          LANGSMITH_WORKSPACE_ID: ${{ vars.LANGSMITH_WORKSPACE_ID }}
+        run: |
+          endpoint="${LANGSMITH_ENDPOINT:-https://api.smith.langchain.com}"
+          [[ "$LANGSMITH_API_KEY" == "$(printf '%s' "$LANGSMITH_API_KEY" | tr -d '[:space:]')" ]] || { echo "::error::LANGSMITH_API_KEY has spaces or a line break. Paste it again."; exit 1; }
+          args=(-sS -o "$RUNNER_TEMP/ls.json" -w '%{http_code}' -H "x-api-key: $LANGSMITH_API_KEY")
+          [[ -z "${LANGSMITH_WORKSPACE_ID:-}" ]] || args+=(-H "X-Tenant-Id: $LANGSMITH_WORKSPACE_ID")
+          code=$(curl "${args[@]}" "$endpoint/api/v1/sessions?limit=1") || code=000
+          echo "endpoint: $endpoint, workspace set: $([[ -n "${LANGSMITH_WORKSPACE_ID:-}" ]] && echo yes || echo no), HTTP $code"
+          if [[ "$code" != 200 ]]; then
+            head -c 300 "$RUNNER_TEMP/ls.json"; echo
+            echo "::error::LangSmith refused the key (HTTP $code). 403 with 'org_scoped' = set the LANGSMITH_WORKSPACE_ID repository variable; 401/403 on a good key = wrong region, set the LANGSMITH_ENDPOINT variable (EU: https://eu.api.smith.langchain.com)."
+            exit 1
+          fi
       # One short prompt through the same path the agent uses (pinned Claude Code, Bearer token,
       # OpenRouter base URL, the OpenRouter slug of the agent model). Run 49351252301 spent 100 minutes on "Connection dropped
       # (ECONNRESET)" with no token used; this stops such a run in about a minute. Output goes to the
@@ -796,13 +817,21 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           # Read by the LangSmith plugin in the agent session (LANGSMITH_* is not removed from the agent).
           LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
-          # Add LANGSMITH_ENDPOINT here for an EU or self-hosted workspace.
+          # Region and workspace, if they are not the US default (repository variables, may stay empty).
+          LANGSMITH_ENDPOINT: ${{ vars.LANGSMITH_ENDPOINT || 'https://api.smith.langchain.com' }}
+          LANGSMITH_WORKSPACE_ID: ${{ vars.LANGSMITH_WORKSPACE_ID }}
+          # The plugin writes its own log here (kept in the raw artifact). It is the only place
+          # that shows why a trace did not arrive.
+          CC_LANGSMITH_LOG_FILE: ${{ runner.temp }}/scc06-raw/langsmith-hook.log
+          CC_LANGSMITH_DEBUG: 'true'
           CURIOCITY_LOG_LEVEL: debug
         # The case's harness roles use the local `claude` CLI (claude-cli/...). Here they call
         # OpenRouter (Chat Completions) with Opus 5.5, and the agent runs on the Sonnet 5.5 slug.
         run: |
           # Without pipefail the step takes the exit code of `tee` and hides a failed run.
           set -o pipefail
+          # An empty workspace id must not reach the plugin.
+          [[ -n "${LANGSMITH_WORKSPACE_ID:-}" ]] || unset LANGSMITH_WORKSPACE_ID
           # Every 2 minutes: elapsed time, log size, files written in the last 3 minutes, containers
           # and agent processes. Started here, stopped by pid when the step ends.
           heartbeat() {
@@ -843,8 +872,9 @@ jobs:
             python3 -c "
           import os, re, sys
           t = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', sys.stdin.read())
-          for v in (os.environ.get('OPENROUTER_API_KEY', ''), os.environ.get('OPENROUTER_API_KEY', '')[-20:], os.environ.get('LANGSMITH_API_KEY', '')):
+          for v in (os.environ.get('OPENROUTER_API_KEY', ''), os.environ.get('OPENROUTER_API_KEY', '')[-20:], os.environ.get('LANGSMITH_API_KEY', ''), os.environ.get('LANGSMITH_API_KEY', '')[-20:]):
               if len(v) >= 8: t = t.replace(v, '***')
+          t = re.sub(r'sk-ant-[A-Za-z0-9_-]{12,}|sk-or-[A-Za-z0-9_-]{12,}|lsv2_[A-Za-z0-9_]{12,}|(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}|Bearer\s+[A-Za-z0-9._~+/=-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}', '***', t)
           print('::notice title=' + sys.argv[1] + '::' + t[-12000:].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))" "$1"
           }
           {
@@ -881,13 +911,14 @@ jobs:
           LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
         run: |
           [ -d "$BENCH_RUN_DIR" ] && rsync -a --exclude='.git' --exclude='node_modules' "$BENCH_RUN_DIR/" "$SCC06_RAW/run/"
-          pattern='sk-ant-[A-Za-z0-9_-]{12,}|sk-or-[A-Za-z0-9_-]{12,}|lsv2_[A-Za-z0-9_]{12,}|(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}'
-          { grep -rIlE "$pattern" "$SCC06_RAW" || true
-            for secret in "$OPENROUTER_API_KEY" "$LANGSMITH_API_KEY"; do
-              if [ -n "$secret" ]; then grep -rIlF -- "$secret" "$SCC06_RAW" || true; fi
+          pattern='sk-ant-[A-Za-z0-9_-]{12,}|sk-or-[A-Za-z0-9_-]{12,}|lsv2_[A-Za-z0-9_]{12,}|(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}|Bearer +[A-Za-z0-9._~+/=-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'
+          # Both artifacts are scanned: the raw copy (30 days) and the verified evidence (90 days).
+          { grep -rIlE "$pattern" "$SCC06_RAW" "$SCC06_EVIDENCE" || true
+            for secret in "$OPENROUTER_API_KEY" "${OPENROUTER_API_KEY: -20}" "$LANGSMITH_API_KEY" "${LANGSMITH_API_KEY: -20}"; do
+              if [ "${#secret}" -ge 8 ]; then grep -rIlF -- "$secret" "$SCC06_RAW" "$SCC06_EVIDENCE" || true; fi
             done
           } | sort -u | while IFS= read -r file; do
-            echo "::warning::Removed from the raw results (credential-shaped content): ${file#"$SCC06_RAW"/}"
+            echo "::warning::Removed from the results (credential-shaped content): ${file#"$RUNNER_TEMP"/}"
             rm -f -- "$file"
           done
           find "$SCC06_RAW" -type f | wc -l
