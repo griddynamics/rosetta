@@ -101,7 +101,7 @@ The generator is data-driven: a future release, plugin set, or IDE is added by e
   <priority>Must</priority>
   <status>Approved</status>
   <approved_by>isolomatov-gd</approved_by>
-  <changed>2026-09-01</changed>
+  <changed>2026-12-15</changed>
   <verification>Inspection</verification>
   <acceptance>
     <criteria>Given: the preserved-file source (default `<source>/src/rosettify-plugins/plugins`) When: inspected Then: `<preservedFilesSource>/<template>-<ide>/` exists for every template a declared set names and every main IDE target, and holds that plugin's manifest, hook templates, and config-folder files at their output-relative paths.</criteria>

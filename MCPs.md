@@ -1,6 +1,6 @@
 # MCPs Installation
 
-**Who is this for?** Teams that specifically need MCP: your IDE has no Rosetta plugin (Windsurf, Junie, OpenCode, or another MCP-compatible agent), or you need centrally-managed, always-fresh instructions with nothing copied into the repo. If your IDE supports [Plugins](PLUGINS.md), start there instead — most teams don't need MCP.
+**Who is this for?** Teams that specifically need MCP: your IDE has no Rosetta plugin (Windsurf, Junie, or another MCP-compatible agent), or you need centrally-managed, always-fresh instructions with nothing copied into the repo. If your IDE supports [Plugins](PLUGINS.md), start there instead — most teams don't need MCP.
 **When should I read this?** When you've decided MCP is the right fit and want to go from zero to a working setup.
 
 ---

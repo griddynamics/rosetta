@@ -42,7 +42,7 @@ import { pluginAssembleCopilotBootstrap } from '../plugin-processors/plugin-asse
 import { pluginAssembleCodexBootstrap } from '../plugin-processors/plugin-assemble-codex-bootstrap.js';
 import { pluginAssembleAntigravityBootstrap } from '../plugin-processors/plugin-assemble-antigravity-bootstrap.js';
 import { pluginAssembleOpencodeBootstrap } from '../plugin-processors/plugin-assemble-opencode-bootstrap.js';
-import { pluginAntigravitySubagentModel } from '../plugin-processors/plugin-antigravity-subagent-model.js';
+import { pluginInheritSubagentModel } from '../plugin-processors/plugin-inherit-subagent-model.js';
 import {
   pluginNormalizeSubagentRequiredModel,
   claudeSubagentModelTokenMapper,
@@ -683,7 +683,7 @@ const TARGET_BUILDERS: Readonly<Record<TargetName, TargetBuilder>> = {
     ],
     pluginProcessors: c.buildPipeline(pluginAssembleAntigravityBootstrap, [
       pluginAntigravityReduceFrontmatter,
-      pluginAntigravitySubagentModel,
+      pluginInheritSubagentModel,
       pluginReplaceLiterals([WORKFLOW_GLOB_TO_SKILLS_FLOW_LITERAL_PAIR], {
         requiredIn: 'plugin-files-mode',
         driftGuard: 'WORKFLOW/COMMAND',
@@ -731,7 +731,7 @@ const TARGET_BUILDERS: Readonly<Record<TargetName, TargetBuilder>> = {
     ],
     pluginProcessors: c.buildPipeline(pluginAssembleOpencodeBootstrap, [
       pluginOpencodeReduceFrontmatter,
-      pluginAntigravitySubagentModel,
+      pluginInheritSubagentModel,
       pluginReplaceLiterals([WORKFLOW_GLOB_TO_SKILLS_FLOW_LITERAL_PAIR], {
         requiredIn: 'plugin-files-mode',
         driftGuard: 'WORKFLOW/COMMAND',

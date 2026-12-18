@@ -93,9 +93,9 @@ describe('matchesTarget', () => {
   // FR-PROF-0030.AC3: a profile-<name>-only token is a distinct, namespaced token kind — not a
   // target selector. Regression test: without the profile- prefix guard, this bare "-only"-suffixed
   // token would have been read by matchesTarget as a target-only selector for the (nonexistent)
-  // target "profile-lightweight", dropping the file from every one of the seven targets.
+  // target "profile-lightweight", dropping the file from every target.
   it('does not misread a profile-<name>-only token as a target selector (regression guard)', () => {
-    for (const target of ['claude', 'cursor', 'copilot', 'codex', 'antigravity', 'cursor-standalone', 'copilot-standalone']) {
+    for (const target of TARGET_NAME_LIST) {
       expect(matchesTarget(new Set(['profile-lightweight-only']), { target, set: null })).toBe(true);
     }
   });

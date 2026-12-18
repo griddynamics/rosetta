@@ -102,7 +102,7 @@ One combined plugin (a superset of content). All three Antigravity products (Ant
   agents/*.md                     [G] ← source agents; frontmatter reduced to name+description only (model/mode/readonly/baseSchema dropped)
   hooks/*.js                      [G] ← the set's declared hook bundles, synced from src/hooks/dist; a set built for this target declares no advisory hook (FR-VAR-0083)
 ```
-Note: for the `antigravity` target, the generator emits no `model:` (FR-COPY-0081), rewrites every `subagent_required_model` to `inherit` (FR-COPY-0082), and emits no `workflows/` folder (FR-VAR-0081). For the `codex` and `antigravity` targets, the generator removes workflow-phase frontmatter (FR-COPY-0080); the remaining adaptations apply only to `antigravity`.
+Note: for the `antigravity` target, the generator emits no `model:` (FR-COPY-0081), rewrites every `subagent_required_model` to `inherit` (FR-COPY-0082), and emits no `workflows/` folder (FR-VAR-0081). For the `codex`, `antigravity` and `opencode` targets, the generator removes workflow-phase frontmatter (FR-COPY-0080). The `opencode` target has its own versions of the other adaptations (see its note below).
 
 ## opencode — `.opencode/` folder, project or global (bootstrap: context-hook plugin; NO session-start hook)
 The user copies `.opencode/` into a project, or its contents into the global OpenCode folder (`~/.config/opencode` by default).
