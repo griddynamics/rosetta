@@ -188,6 +188,7 @@ services:
       ROSETTA_API_KEY: "${ROSETTA_API_KEY}"
       ROSETTA_SERVER_URL: "${ROSETTA_SERVER_URL}"
       REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379/2"
+      FERNET_KEY: "${FERNET_KEY}"
       ROSETTA_TRANSPORT: http
       ROSETTA_MODE: "${ROSETTA_MODE:-HARD}"
     depends_on: [redis]
@@ -196,7 +197,7 @@ services:
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
 ```
 
-Required env vars: `ROSETTA_API_KEY`, `ROSETTA_SERVER_URL`, `REDIS_PASSWORD`.
+Required env vars: `ROSETTA_API_KEY`, `ROSETTA_SERVER_URL`, `REDIS_PASSWORD`, `FERNET_KEY`.
 
 ### Kubernetes / Helm
 

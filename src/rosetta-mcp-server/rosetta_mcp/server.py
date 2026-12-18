@@ -331,22 +331,22 @@ def _get_raw_redis_client(store: object) -> Any:
 
 
 def _build_oauth_client_storage() -> AsyncKeyValue | None:
-    """Wrap Redis store with Fernet encryption if FERNET_KEY is set."""
+    """Wrap Redis store with Fernet encryption (required when REDIS_URL is set)."""
     if _REDIS_STORE is None:
         return None
     if not _CONFIG.fernet_key:
-        return _REDIS_STORE
-    try:
-        from cryptography.fernet import Fernet
-        from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
-        return FernetEncryptionWrapper(
-            key_value=_REDIS_STORE,
-            fernet=Fernet(_CONFIG.fernet_key),
-            raise_on_decryption_error=False,
+        raise ValueError(
+            "FERNET_KEY is required when REDIS_URL is set so OAuth tokens are encrypted at rest in Redis. "
+            "Generate one with: python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\""
         )
-    except ImportError:
-        _logger.debug("[rosetta-mcp] cryptography not installed; OAuth client_storage unencrypted")
-        return _REDIS_STORE
+    from cryptography.fernet import Fernet
+    from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
+
+    return FernetEncryptionWrapper(
+        key_value=_REDIS_STORE,
+        fernet=Fernet(_CONFIG.fernet_key),
+        raise_on_decryption_error=False,
+    )
 
 
 _RAGFLOW = RagflowClient(_CONFIG).client if _CONFIG.api_key else None
@@ -383,7 +383,11 @@ def _tool_cache_key(tool_name: str, **params: object) -> tuple[Any, ...]:
 
 
 _AUTHORIZER = Authorizer()
-_OAUTH_PROVIDER = build_oauth_provider(_CONFIG, client_storage=_build_oauth_client_storage())
+_OAUTH_PROVIDER = (
+    build_oauth_provider(_CONFIG, client_storage=_build_oauth_client_storage())
+    if _CONFIG.transport == TRANSPORT_HTTP
+    else None
+)
 
 
 
