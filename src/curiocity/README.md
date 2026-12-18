@@ -13,7 +13,7 @@ The full design lives in [`architecture.md`](./docs/architecture.md). This READM
 - **A C/C++ build toolchain** — `node-pty` compiles a native addon at install (Xcode Command Line Tools on macOS, `build-essential` on Linux). Without it, install fails. CI images need build tools.
 - **The agent CLIs installed and authenticated** by you. Curiocity never manages agent auth. Install `claude` and/or `codex`, sign in once, done.
 - **An unsandboxed process.** A sandboxed harness blocks the agent from writing under `$HOME`, so no transcript ever appears. `validate`/`run` preflight agent-home writeability and fail fast. Run outside any sandbox.
-- **LLM API keys** for the harness roles (question-answering + judging). See [Models, effort & cost](#models-effort--cost).
+- **Harness model access.** Use provider API keys or an authenticated Claude CLI for the configured roles. See [Models, effort & cost](#models-effort--cost).
 
 ## Install & run
 
@@ -94,6 +94,43 @@ curiocity validate --source <dir>             # discovery dry-run + P10 prefligh
 
 **Inline case:** `--prompt <file|text>` (+ optional `--qna`, `--eval`, `--src`, `--agent`) builds the same case in memory. Missing pieces get neutral defaults; evaluation is off unless `--evaluate` + `--eval`.
 
+### Continue a trial after completion
+
+Cases that need to trace answers to their policy can set `"qnaReferences": true` in `config.json` and define reference identifiers in `qna.md`. The usual workhorse call returns one decision per question with `question`, `answer` and `references: string[]`. The agent receives only the answer text. Curiocity numbers multiple answers and requires the exact option label for a menu. The Q&A log and completion checkpoint include these decisions for case-specific validation. Cases without the option keep plain-text answers and their existing log format.
+
+A case can request a completion checkpoint when it needs to check intermediate work and ask the same agent for a revision. Curiocity handles the agent's questions using the usual `qna.md` policy. When it detects completion, it runs the case command from the case directory with the session still open.
+
+A case with a fixed handoff phrase can set `checkpoint.stopMessagePattern` to a case-insensitive regular expression. A fresh Stop matching the pattern runs the checkpoint before language-model classification. Turns ending with a question mark keep native Q&A. A Stop reporting active background work still waits. The checkpoint must verify its own artifacts before advancing.
+
+```json
+{
+  "agents": ["claude-code"],
+  "checkpoint": {
+    "command": "node",
+    "args": ["check-completion.mjs"],
+    "captureUsage": true,
+    "timeoutSec": 120
+  },
+  "teardownGraceSec": 30
+}
+```
+
+The command reads one JSON object from stdin. It receives the 1-based `index`, `sessionId`, `caseName`, `agentId`, `repeat`, `lastMessage`, `qna`, `caseDir`, `workspacePath`, `ctrlDir`, `transcriptPath`, `idleContinuations`, `waits` and `waitedMs`. The timing fields are `spawnedAt` (agent PTY launch in Unix milliseconds, when known), `stopAt` (Unix milliseconds) and `agentPureMs` (cumulative agent time including the just-ended turn). With `captureUsage`, an adapter can supply the native `usageScreen`. An absent reading means unknown. Write one JSON decision to stdout. This example asks for another turn.
+
+```json
+{"action":"follow-up","text":"Please fix the failing check and rerun it."}
+```
+
+Use `{"action":"finish"}` to proceed to collection and evaluation.
+
+Use `{"action":"wait","recheckAfterSec":60,"reason":"validator still running"}` when the case must wait for something it cannot yet see, such as background agent work or a gap between reminders. Curiocity keeps the agent open, waits `recheckAfterSec` whole seconds, and runs the command again for the same completion with the same `index`. The input then carries `waits` (the number of earlier `wait` replies) and `waitedMs` (the time spent on them). `reason` is optional and is written to the run log. The command needs no loop or sleep of its own, and its own `timeoutSec` applies to each run. `checkpoint.maxWaitSec` is required for this reply and caps the total wait for one completion. A `wait` reply without it, or after the cap is spent, is an infrastructure error. The last decision's record in `trial.json.checkpoints` carries `waits` and `waitedMs`. The trial deadline still applies, and an agent exit ends the wait with an error. Store any case-specific grading state under `ctrlDir`. Each checkpoint decision appears in `trial.json.checkpoints`. An external evaluator receives `checkpointsPath`, and teardown can read the same file at `$CURIOCITY_CTRL_DIR/checkpoints.json`. Its JSON object contains the interaction’s `sessionId`, `spawnedAt`, `outcome`, `checkpoints`, `qna`, `idleContinuations`, and the interaction helper’s `roleCostUsd` and `runnerVersions`. This lets both paths report the current run before Curiocity writes the final `trial.json`. A malformed response produces an infrastructure error. Curiocity ends the interaction early to leave time for evidence collection and teardown. Checkpoint cases request 600 seconds by default. Set `teardownGraceSec` to change the request. The reservation is capped at one quarter of the trial timeout, and the parent enforces the hard deadline even if teardown hangs.
+
+Two optional fields support cases with a bounded interaction protocol. `checkpoint.maxRepliesBeforeCompletion` caps ordinary free-text replies before the first completion. `checkpoint.idleContinue` accepts `{"text":"Continue.","maxReplies":2}` for a limited number of continuations at the freeze watchdog. The trial records these prompts in `idleContinuations`. These limits are independent of the trial-wide `maxTurns`.
+
+### Source diffs for Git workspaces
+
+Set `"sourceDiff": "git"` in the case's `config.json` when setup installs dependencies or generates local service files. Curiocity uses each repository's Git index and ignore rules to collect tracked files and visible new files. It also collects source outside embedded repositories using the workspace root's ignore rules. The diff compares file contents with the snapshot taken before setup, including deletions and changes the agent already committed. Cases that omit this setting keep their recursive filesystem diff.
+
 ### Evaluators
 
 Declared as `evaluators` entries in `config.json`; `use` names a built-in. `gate:true` makes a failure fail the trial; `weight` sets its share of the scored mean.
@@ -160,7 +197,9 @@ Top-level config sketch:
 
 ## Models, effort & cost
 
-Three harness roles map to `"provider/model"` strings: `fast` (high-frequency classification), `workhorse` (question replies), `judge` (defaults to workhorse). Providers: `anthropic`, `openai` (add one = dependency + a line in `llm/providers.ts`).
+Set a harness role to `claude-cli/<model>` to use the locally authenticated `claude` executable on PATH. The helper uses a separate temporary working directory and clears the coding agent's profile and API credentials. In hosted runs, explicitly set `CURIOCITY_CLAUDE_CI_OAUTH=1` to forward `CLAUDE_CODE_OAUTH_TOKEN`. To route the Claude Code agent through a gateway, set `CURIOCITY_CLAUDE_BASE_URL`; Curiocity passes it to the agent as `ANTHROPIC_BASE_URL`, while an ambient `ANTHROPIC_BASE_URL` is still removed from the agent. A gateway that needs a Bearer token (OpenRouter) also takes `CURIOCITY_CLAUDE_AUTH_TOKEN`, passed to the agent as `ANTHROPIC_AUTH_TOKEN` with `ANTHROPIC_API_KEY` set to an empty string. Harness roles can use `openrouter/<vendor>/<model>` (for example `openrouter/anthropic/claude-sonnet-5.5`). That provider calls `https://openrouter.ai/api/v1/chat/completions` with `OPENROUTER_API_KEY` (or `CURIOCITY_OPENROUTER_KEY`). Curiocity records helper costs by role in `cost.roleCostUsd` and CLI versions by model reference in `cost.runnerVersions`. To capture the coding agent’s context-window usage for reporting, set `captureStatusLine: true` on its Claude profile. Claude writes the latest status line JSON to `$CURIOCITY_CTRL_DIR/statusline.json`.
+
+The harness maps three roles to `provider/model` strings. It uses `fast` for classification and `workhorse` for question replies. The `judge` role defaults to the workhorse model. Supported providers are `anthropic`, `openai` and `claude-cli`.
 
 **Canonical current Anthropic model ids** (use these exactly; don't invent variants): Haiku 5.5 = `claude-haiku-5-5`, Sonnet 5.5 = `claude-sonnet-5-5`, Opus 5.5 = `claude-opus-5-5`. Curiocity's harness-role strings take an `anthropic/` provider prefix (e.g. `anthropic/claude-sonnet-5-5`); the agent's own `agentModel` field takes the bare id (e.g. `claude-sonnet-5-5`).
 
@@ -168,7 +207,7 @@ The **agent's own model/effort** is a separate dimension from the harness roles:
 
 **Cost policy — track and warn, never abort.** Aborting mid-suite contaminates benchmark results.
 - Cheap tier is the default for the bulk of testing: Claude Code on **Sonnet at low reasoning effort** (supports auto permission mode; Haiku does not), Codex on **gpt-6-luna**. Reserve smarter/full-effort models for final validation.
-- Token counts are always reported. Dollar amounts come only from the config `pricing` map; unpriced models report tokens-only with a warning.
+- Curiocity reports token counts for each model. It uses costs reported by the Claude CLI when available and the configured `pricing` map for estimates. A model without either source is reported in tokens.
 - An optional `budgetUsd` over-budget warns once and keeps going.
 
 **Keys.** Resolved once at startup, held in memory, shipped to workers over IPC, masked in logs, never written to disk. Per provider, precedence is `CURIOCITY_<PROVIDER>_KEY` then the provider-standard var (e.g. `ANTHROPIC_API_KEY`), checked first in the environment, then in a `.env` file in the current working directory. A provider with no key is fine unless a role actually needs it.

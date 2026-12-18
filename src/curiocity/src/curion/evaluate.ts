@@ -43,6 +43,7 @@ export interface EvaluatePipelineArgs {
   agentId: string;
   /** External-evaluator context (§11): on-disk transcript path + identity. */
   rawTranscriptPath?: string;
+  checkpointsPath?: string;
   caseDir?: string;
   agentModel?: string;
   sessionId?: string;
@@ -64,6 +65,7 @@ export async function runEvaluatorPipeline(args: EvaluatePipelineArgs): Promise<
     caseFiles: args.caseFiles,
     agentId: args.agentId,
     ...(args.rawTranscriptPath !== undefined ? { rawTranscriptPath: args.rawTranscriptPath } : {}),
+    ...(args.checkpointsPath !== undefined ? { checkpointsPath: args.checkpointsPath } : {}),
     ...(args.caseDir !== undefined ? { caseDir: args.caseDir } : {}),
     ...(args.agentModel !== undefined ? { agentModel: args.agentModel } : {}),
     ...(args.sessionId !== undefined ? { sessionId: args.sessionId } : {}),

@@ -1,0 +1,17 @@
+{
+  "banner": "MOCK READY",
+  "steps": [
+    { "type": "stop", "message": "What should the max length be?" },
+    { "type": "await-input" },
+    { "type": "stop", "message": "Waiting for validation.", "backgroundTasks": ["validator"], "complete": true },
+    { "type": "print", "text": "Usage by model:\nTotal cost: $3.35" },
+    { "type": "sleep", "ms": 100 },
+    { "type": "stop", "message": "Staff can now set \"Storage conditions\" on a product in the dashboard, and customers see it in the product description on the storefront.", "complete": true },
+    { "type": "stop", "message": "Staff can now set \"Storage conditions\" on a product in the dashboard, and customers see it in the product description on the storefront.", "complete": true },
+    { "type": "await-input" },
+    { "type": "stop-hook", "message": "What should the max length be?" },
+    { "type": "print", "text": "Usage by model:\nTotal cost: $7.33" },
+    { "type": "sleep", "ms": 300 },
+    { "type": "stop", "message": "Diffs saved, agent-report.md written.", "complete": true }
+  ]
+}

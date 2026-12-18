@@ -15,6 +15,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!/tests/e2e-tests/coding-small-task-claude/lib/
 lib64/
 parts/
 sdist/

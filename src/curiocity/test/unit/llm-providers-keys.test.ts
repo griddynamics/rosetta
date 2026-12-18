@@ -45,6 +45,22 @@ describe('provider map (§5.6)', () => {
     expect(model.provider).toMatch(/^openai/);
   });
 
+  it('builds an OpenRouter client on Chat Completions with the default base URL', () => {
+    const model = providers.openrouter.model('anthropic/claude-sonnet-5.5', 'sk-or-test') as unknown as {
+      config: { url(args: { path: string; modelId: string }): URL };
+      modelId: string;
+    };
+    expect(model.modelId).toBe('anthropic/claude-sonnet-5.5');
+    expect(String(model.config.url({ path: '/chat/completions', modelId: model.modelId }))).toBe(
+      'https://openrouter.ai/api/v1/chat/completions',
+    );
+    expect(parseModelRef('openrouter/anthropic/claude-sonnet-5.5')).toEqual({
+      provider: 'openrouter',
+      modelId: 'anthropic/claude-sonnet-5.5',
+    });
+    expect(resolveKeys({ env: { OPENROUTER_API_KEY: 'sk-or-test' }, envFilePath: null }).openrouter).toBe('sk-or-test');
+  });
+
   it('passes a baseURL into the real @ai-sdk/openai client offline', () => {
     const model = providers.openai.model('gpt-4o-mini', 'sk-test-not-real', 'https://bifrost.example/openai') as unknown as {
       config: { url(args: { path: string; modelId: string }): URL };

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { checkpointRecordSchema } from '../shared/checkpoint';
 import { matrixCellSchema } from '../shared/matrix';
 import { qnaEntrySchema, usageSchema } from '../shared/trajectory';
 
@@ -138,6 +139,10 @@ export const costBlockSchema = z
     /** Resolved model string per source (`agent` + each harness role) — the model is
      *  the unit of account for $/token/time itemization (§12). */
     models: z.record(z.string()).optional(),
+    /** Total USD reported by the serving CLI for each harness role, when available. */
+    roleCostUsd: z.record(z.number().finite().nonnegative()).optional(),
+    /** Serving CLI version by model reference. */
+    runnerVersions: z.record(z.string()).optional(),
   })
   .passthrough();
 
@@ -146,6 +151,8 @@ export const turnTimingSchema = z.object({
   turnStart: z.number().nonnegative(),
   stopAt: z.number().nonnegative(),
   reactionDoneAt: z.number().nonnegative(),
+  /** Harness time spent classifying a Stop while the same agent turn stayed open. */
+  harnessPausedMs: z.number().nonnegative().optional(),
   /** True when the harness answered ≥1 question this turn (a "question turn", §12).
    *  Drives the turn metrics; optional so pre-M6.6 timelines still validate. */
   question: z.boolean().optional(),
@@ -155,7 +162,7 @@ export type TurnTiming = z.infer<typeof turnTimingSchema>;
 /**
  * Full time decomposition (§12) — every leg MEASURED, not derived by subtraction.
  * Per-phase walls + a per-turn timeline; `agentPureMs` is measured from the timeline
- * (Σ stopAt − turnStart), and the harness-reaction time splits into per-model LLM time
+ * (sum of stopAt − turnStart − harnessPausedMs), and the harness-reaction time splits into per-model LLM time
  * vs overhead. Persisted raw so future stats can re-derive (D8). All fields optional so
  * `report` on a pre-bump run (which had only totalMs/agentMs/harnessLlmMs/checksMs)
  * still validates — missing legs render as zeros.
@@ -201,6 +208,8 @@ export const trialResultSchema = z.object({
   /** Turn metrics derived from the per-turn timeline (§12). */
   turnMetrics: turnMetricsSchema.optional(),
   qna: z.array(qnaEntrySchema).default([]),
+  checkpoints: z.array(checkpointRecordSchema).optional(),
+  idleContinuations: z.array(z.object({ ts: z.number(), text: z.string() })).optional(),
   cost: costBlockSchema.optional(),
   timings: timeBlockSchema.optional(),
   /** Requested-vs-observed agent-CLI model + mismatch flag (§5.2, M6.6). */

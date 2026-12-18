@@ -70,11 +70,12 @@ function writeSessionStart() {
   writeFileSync(sessionStartPath, JSON.stringify(payload));
 }
 
-function appendStop(message) {
+function appendStop(message, backgroundTasks) {
   const payload = {
     session_id: sessionId,
     transcript_path: transcriptPath,
     last_assistant_message: message,
+    ...(backgroundTasks && { background_tasks: backgroundTasks }),
   };
   ensureDir(stopPath);
   appendFileSync(stopPath, `${JSON.stringify(payload)}\n`);
@@ -112,11 +113,15 @@ async function runStep(step) {
       out(`(received: ${answer})\n`);
       break;
     }
+    // Replay a delayed delivery from an earlier turn without rewriting the transcript.
+    case 'stop-hook':
+      appendStop(step.message ?? '', step.backgroundTasks);
+      break;
     case 'stop':
       if (step.message) appendTranscript({ type: 'assistant', text: step.message });
       // A `task_complete` marker (like Codex's) makes done deterministic (no LLM).
       if (step.complete) appendTranscript({ type: 'lifecycle', name: 'task_complete' });
-      appendStop(step.message ?? '');
+      appendStop(step.message ?? '', step.backgroundTasks);
       break;
     case 'spin': {
       const frames = ['|', '/', '-', '\\'];

@@ -1,0 +1,84 @@
+{
+  "agents": [
+    "claude-code"
+  ],
+  "repeats": 1,
+  "timeoutSec": 172800,
+  "teardownGraceSec": 600,
+  "maxTurns": 300,
+  "sourceDiff": "git",
+  "agentModels": {
+    "claude-code": "claude-sonnet-5-5"
+  },
+  "agentEfforts": {
+    "claude-code": "medium"
+  },
+  "provision": {
+    "plugins": [
+      {
+        "name": "rosetta",
+        "path": "../.runtime/saleor-rosetta-6215332c"
+      },
+      {
+        "name": "langsmith-tracing",
+        "path": "../.runtime/langsmith-tracing-0.7.1"
+      }
+    ]
+  },
+  "checkpoint": {
+    "command": "node",
+    "args": [
+      "on-completion.mjs"
+    ],
+    "timeoutSec": 28800,
+    "captureUsage": true,
+    "maxRepliesBeforeCompletion": 30,
+    "idleContinue": {
+      "text": "No HITL, fully autonomous. Continue.",
+      "maxReplies": 2
+    }
+  },
+  "setup": [
+    "setup.mjs"
+  ],
+  "teardown": [
+    "evaluators/save-and-publish.mjs --teardown",
+    "setup.mjs --stop"
+  ],
+  "evaluators": [
+    {
+      "use": "external",
+      "command": "node",
+      "args": [
+        "evaluators/save-and-publish.mjs"
+      ],
+      "timeoutSec": 1500
+    },
+    {
+      "use": "external",
+      "command": "node",
+      "args": [
+        "evaluators/after-run.mjs"
+      ],
+      "timeoutSec": 28800
+    },
+    {
+      "use": "external",
+      "command": "node",
+      "args": [
+        "evaluators/run-diff-judge.mjs"
+      ],
+      "timeoutSec": 43200
+    },
+    {
+      "use": "external",
+      "command": "node",
+      "args": [
+        "evaluators/save-and-publish.mjs",
+        "--publish"
+      ],
+      "timeoutSec": 600
+    }
+  ],
+  "qnaReferences": true
+}

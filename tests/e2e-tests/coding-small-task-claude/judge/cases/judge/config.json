@@ -1,0 +1,26 @@
+{
+  "agents": [
+    "claude-code"
+  ],
+  "repeats": 1,
+  "timeoutSec": 28800,
+  "teardownGraceSec": 300,
+  "maxTurns": 50,
+  "setup": [
+    "../../../lib/judge.mjs"
+  ],
+  "checkpoint": {
+    "command": "node",
+    "args": [
+      "../../on-completion.mjs"
+    ],
+    "maxWaitSec": 7500,
+    "stopMessagePattern": "\\[JUDGE_STAGE_COMPLETE\\]\\s*$|\\b(?:wait(?:ing)? for|until I (?:get|receive))[^\\n?!]{0,80}[\"\u201c]Approved, continue\\.[\"\u201d]"
+  },
+  "agentModels": {
+    "claude-code": "claude-opus-5-5"
+  },
+  "agentEfforts": {
+    "claude-code": "xhigh"
+  }
+}
