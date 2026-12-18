@@ -1,7 +1,8 @@
 name: Publish Instructions
 
-# This workflow publishes instructions to the Rosetta Server (RAGFlow)
-# when changes are pushed to the main branch in instructions/ or plugins/ folders.
+# On push to main (instructions/ or plugins/), this workflow builds the plugin
+# archives and creates the GitHub Release. Publishing to a Rosetta Server
+# (RAGFlow: DEV, OSS, PROD) runs only on manual dispatch.
 #
 # Required GitHub Secrets:
 #   DEV:  RAGFLOW_API_KEY, RAGFLOW_BASE_URL (optional, falls back to default)
@@ -21,7 +22,7 @@ on:
       deploy_to_dev:
         description: 'Publish to DEV Rosetta Server'
         type: boolean
-        default: true
+        default: false
         required: false
       deploy_to_oss:
         description: 'Publish to OSS Rosetta Server'
@@ -67,7 +68,7 @@ jobs:
           pip install uv
 
       - name: Publish to DEV
-        if: ${{ github.event_name == 'push' || inputs.deploy_to_dev }}
+        if: ${{ inputs.deploy_to_dev }}
         uses: ./.github/actions/publish-to-server
         with:
           environment: dev
@@ -360,7 +361,7 @@ jobs:
           echo "## Publishing Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           TARGETS=""
-          if [ "${{ github.event_name }}" == "push" ] || [ "${{ inputs.deploy_to_dev }}" == "true" ]; then TARGETS="${TARGETS} DEV"; fi
+          if [ "${{ inputs.deploy_to_dev }}" == "true" ]; then TARGETS="${TARGETS} DEV"; fi
           if [ "${{ inputs.deploy_to_oss }}" == "true" ]; then TARGETS="${TARGETS} OSS"; fi
           if [ "${{ inputs.deploy_to_prod }}" == "true" ]; then TARGETS="${TARGETS} PROD"; fi
           echo "- **Targets:**${TARGETS:-none}" >> $GITHUB_STEP_SUMMARY

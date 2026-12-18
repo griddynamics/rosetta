@@ -513,7 +513,7 @@ Key differences between environments:
 **CI/CD flow (merge to main auto-deploys to dev):**
 
 1. **Build and publish image** (`rosetta-mcp-build.yaml`): Triggers on push to main when MCP source or Dockerfile changes. Runs typecheck, builds Docker image, pushes to container registry.
-2. **Publish instructions** (`publish-instructions.yml`): Triggers on push to main when instruction content changes. Syncs instructions to Rosetta Server so dev always has the latest rules, agents, and skills.
+2. **Publish instructions** (`publish-instructions.yml`): Triggers on push to main when instruction content changes. Builds the plugin archives and creates the GitHub Release. Publishing to a Rosetta Server (DEV, OSS, PROD) runs only on manual dispatch.
 3. **GitOps sync**: Your CD tool (Argo, Flux, or similar) detects new image tags and applies rolling updates to the dev environment.
 
 Production deploys require a manual image tag bump in `values-prod.yaml`.
