@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { CuriocityError } from '../shared/errors';
 import type { TrajectoryEvent } from '../shared/trajectory';
 import type { TranscriptViews } from '../agents/transcript-views';
 import {
@@ -25,17 +26,21 @@ export function runDirName(date: Date = new Date()): string {
   return `run-${date.toISOString().replace(/\.\d{3}Z$/, 'Z').replace(/:/g, '-')}`;
 }
 
+/** How many names (`base`, `base-2`, ...) `createRunDir` tries for one timestamp before it throws. */
+export const MAX_RUN_DIR_ATTEMPTS = 1000;
+
 /**
  * Create a fresh timestamped run dir and its `trials/` subdir. Never reuses an existing
  * dir: names have one-second resolution, so a run that starts in the same second as
  * another gets a `-2`, `-3`, ... suffix. The run dir itself is created without
  * `recursive`, so the mkdir fails with EEXIST instead of silently sharing the dir, which
- * keeps this safe across concurrent processes.
+ * keeps this safe across concurrent processes. After `MAX_RUN_DIR_ATTEMPTS` taken names it
+ * throws instead of looping forever (e.g. when a mocked mkdir always reports EEXIST).
  */
 export function createRunDir(outDir: string, date: Date = new Date()): string {
   mkdirSync(outDir, { recursive: true });
   const base = join(outDir, runDirName(date));
-  for (let attempt = 1; ; attempt++) {
+  for (let attempt = 1; attempt <= MAX_RUN_DIR_ATTEMPTS; attempt++) {
     const runDir = attempt === 1 ? base : `${base}-${attempt}`;
     try {
       mkdirSync(runDir);
@@ -46,6 +51,9 @@ export function createRunDir(outDir: string, date: Date = new Date()): string {
     mkdirSync(join(runDir, 'trials'));
     return runDir;
   }
+  throw new CuriocityError(
+    `Cannot create a run dir: ${base} and its -2 ... -${MAX_RUN_DIR_ATTEMPTS} suffixes already exist`,
+  );
 }
 
 /** Directory holding a single trial's artifacts. */

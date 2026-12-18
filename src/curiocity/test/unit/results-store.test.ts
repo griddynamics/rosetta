@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, existsSync, readFileSync, readdirSync, mkdirSync, 
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { execa } from 'execa';
-import { createRunDir, runDirName, writeTrial, writeSuite } from '../../src/results/store';
+import { MAX_RUN_DIR_ATTEMPTS, createRunDir, runDirName, writeTrial, writeSuite } from '../../src/results/store';
 import { loadRun } from '../../src/results/loader';
 import { SCHEMA_VERSION, type SuiteResult, type TrialResult } from '../../src/results/schema';
 
@@ -194,4 +194,14 @@ describe('createRunDir collisions (#346)', () => {
     expect(new Set(dirs).size).toBe(dirs.length);
     expect(readdirSync(out).sort()).toEqual(dirs.map((d) => basename(d)).sort());
   }, 60_000);
+
+  it('throws instead of looping forever once every suffix is taken', () => {
+    const out = mkdtempSync(join(tmp, 'all-taken-'));
+    const date = new Date('2026-07-02T17:15:00.000Z');
+    const base = join(out, runDirName(date));
+    mkdirSync(base);
+    for (let n = 2; n <= MAX_RUN_DIR_ATTEMPTS; n++) mkdirSync(`${base}-${n}`);
+
+    expect(() => createRunDir(out, date)).toThrow(/suffixes already exist/);
+  });
 });
