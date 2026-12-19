@@ -1,0 +1,4 @@
+# Install into the repository's one virtual environment: venv/bin/pip install -r tests/langsmith-evals/requirements.txt
+harbor[langsmith]==0.23.0
+langsmith>=0.18.0
+PyYAML>=6
