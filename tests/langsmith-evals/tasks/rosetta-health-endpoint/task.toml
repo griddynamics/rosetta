@@ -1,0 +1,24 @@
+schema_version = "1.4"
+
+[task]
+name = "rosetta/health-endpoint"
+description = "Rosetta /coding-flow on a Spring Boot + React fixture: add GET /api/health, then e2e-test it in a new session."
+
+[metadata]
+source_case = "tests/e2e-tests/coding-rosetta"
+
+[agent]
+# Up to three Curiocity sessions (impl, e2e, fix), 40 minutes each by default.
+timeout_sec = 9000
+
+[verifier]
+timeout_sec = 2400
+
+[verifier.env]
+# The judge calls the workspace LLM Gateway with the eval key.
+ROSETTA_EVAL_KEY = "${ROSETTA_EVAL_KEY}"
+
+[environment]
+cpus = 4
+memory_mb = 8192
+storage_mb = 32768
