@@ -838,6 +838,33 @@ jobs:
           set -o pipefail
           # An empty workspace id must not reach the plugin.
           [[ -n "${LANGSMITH_WORKSPACE_ID:-}" ]] || unset LANGSMITH_WORKSPACE_ID
+          # Metadata that LangSmith adds to every run of the agent session. It is built here, not in
+          # curiocity.json, because the label holds the start date and time and the CI run id (envSet
+          # does not expand variables). run_label is the readable name of this run in dashboards:
+          # time last, so two runs on one day differ. Local runs must export CC_LANGSMITH_METADATA
+          # themselves. run_date is a separate key so dashboards can group runs by day;
+          # The benchmark id and the plugin come from the case itself (setup.mjs --plan reads the task file
+          # and lib/shell.mjs), so nothing is typed twice: the benchmark id is the task's runId, the
+          # plugin folder is saleor-<method>-<commit>, and rosetta_version is read from its plugin.json.
+          # Only "role" is a literal: it marks these runs as the agent under test.
+          plan="$(node "$CASE_DIR/setup.mjs" --plan)"
+          benchmark="$(jq -er '.run_id' <<< "$plan")"
+          rosetta_dir="$(jq -er '.plugin' <<< "$plan")"
+          [[ "$(basename "$rosetta_dir")" =~ ^saleor-(.+)-([0-9a-f]{7,40})$ ]] \
+            || { echo "::error::Unexpected plugin folder name: $(basename "$rosetta_dir")"; exit 1; }
+          method="${BASH_REMATCH[1]}"
+          plugin_commit="${BASH_REMATCH[2]}"
+          rosetta_version="$(jq -er '.version' "$rosetta_dir/.claude-plugin/plugin.json")"
+          run_date="$(date -u +%F)"
+          run_time="$(date -u +%H:%M)"
+          CC_LANGSMITH_METADATA="$(jq -nc \
+            --arg benchmark "$benchmark" --arg test "$(basename "$CASE_DIR")" \
+            --arg plugin_commit "$plugin_commit" --arg rosetta_version "$rosetta_version" \
+            --arg label "$benchmark | $method | $run_date | $run_time UTC" --arg run_date "$run_date" \
+            --arg run_id "$GITHUB_RUN_ID" --arg run_attempt "$GITHUB_RUN_ATTEMPT" \
+            '{benchmark: $benchmark, test: $test, role: "agent", plugin_commit: $plugin_commit, rosetta_version: $rosetta_version, run_label: $label, run_date: $run_date, run_id: $run_id, run_attempt: $run_attempt}')"
+          export CC_LANGSMITH_METADATA
+          echo "LangSmith metadata: $CC_LANGSMITH_METADATA"
           # Every 2 minutes: elapsed time, log size, files written in the last 3 minutes, containers
           # and agent processes. Started here, stopped by pid when the step ends.
           heartbeat() {
