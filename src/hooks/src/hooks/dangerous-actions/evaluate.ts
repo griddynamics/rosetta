@@ -240,11 +240,12 @@ function matchShortNameCandidates(canonicalPath: string): DangerPattern | null {
 }
 
 /**
- * A Windows-style path starts with a drive letter (`C:`), a UNC prefix (`\\host`), `~\`, or
- * `%USERPROFILE%` followed by a separator. A relative Windows path (`.aws\credentials`), `~/`
- * with a backslash after it, and other variables (`%HOME%`, `%APPDATA%`) are not Windows-style.
+ * A Windows-style path starts with a drive letter and a separator (`C:\`, `C:/`), a UNC prefix
+ * (`\\host`), `~\`, or `%USERPROFILE%` followed by a separator. A relative Windows path
+ * (`.aws\credentials`), a drive-relative path (`C:.aws\credentials`), `~/` with a backslash after
+ * it, and other variables (`%HOME%`, `%APPDATA%`) are not Windows-style.
  */
-const WINDOWS_STYLE_RE = /^(?:[A-Za-z]:|\\\\|~\\|%userprofile%[\\/])/i;
+const WINDOWS_STYLE_RE = /^(?:[A-Za-z]:[\\/]|\\\\|~\\|%userprofile%[\\/])/i;
 
 /**
  * DANGEROUS_PATHS patterns are written with `/` separators. Windows paths

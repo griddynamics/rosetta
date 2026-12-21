@@ -113,7 +113,11 @@ describe('home-relative Windows paths', () => {
     String.raw`~/.ssh\id_rsa`,
     String.raw`%HOME%\.aws\credentials`,
     String.raw`%APPDATA%\.aws\credentials`,
-  ])('relative or other-variable path %s is not folded → null', (p) => {
+    String.raw`C:.aws\credentials`,
+    String.raw`C:.ssh\id_rsa`,
+    String.raw`C:foo\.aws\credentials`,
+    String.raw`C:.netrc`,
+  ])('relative, drive-relative or other-variable path %s is not folded → null', (p) => {
     expect(mcpRule(p)).toBeNull();
   });
 
@@ -131,6 +135,27 @@ describe('home-relative Windows paths', () => {
 // SHORT_NAME_LEAVES lists the leaf names an 8.3 short name may stand for, each tied to the
 // DANGEROUS_PATHS rule that matches it. These tests fail when the list and the rules drift.
 describe('SHORT_NAME_LEAVES stays in step with DANGEROUS_PATHS', () => {
+  const legal83 = (n: string): boolean => /^[^.]{1,8}(\.[^.]{0,3})?$/.test(n);
+  // gpg-private matches a directory and a `.key` suffix, not a literal leaf name.
+  const NO_LITERAL_LEAF = new Set(['gpg-private']);
+  // Literal leaf names in a rule: each `(?:a|b)` alternative, or the whole pattern, with
+  // `^`/`$` and escapes removed, one-character classes expanded, and the last path segment
+  // kept for an alternative that is a path.
+  const literalLeaves = (re: RegExp): string[] => {
+    const src = re.source.replace(/^\^/, '').replace(/\$$/, '');
+    const groups = [...src.matchAll(/\(\?:([^()]*)\)/g)].map(m => m[1].split('|'));
+    const alternatives = groups.length > 0 ? groups.flat() : [src];
+    const leaves: string[] = [];
+    for (const alternative of alternatives) {
+      const cls = /\[([^\]]+)\]/.exec(alternative);
+      const variants = cls ? [...cls[1]].map(c => alternative.replace(cls[0], c)) : [alternative];
+      for (const variant of variants) {
+        const literal = variant.replace(/\\(.)/g, '$1').split('/').pop() ?? '';
+        if (literal !== '' && !/[\\^$*+?()[\]{}|]/.test(literal)) leaves.push(literal);
+      }
+    }
+    return leaves;
+  };
   // Rules with no leaf name to shorten: gpg-private matches a directory and a `.key` suffix;
   // the only leaf of kube-config is `config`, which is a legal 8.3 name and gets no short name.
   const NO_SHORT_NAME_LEAF = new Set(['gpg-private', 'kube-config']);
@@ -159,7 +184,20 @@ describe('SHORT_NAME_LEAVES stays in step with DANGEROUS_PATHS', () => {
   });
 
   test('only names that are not legal 8.3 names are listed (a legal name gets no short name)', () => {
-    const legal83 = (n: string): boolean => /^[^.]{1,8}(\.[^.]{0,3})?$/.test(n);
     for (const { name } of SHORT_NAME_LEAVES) expect(legal83(name), name).toBe(false);
+  });
+
+  test('every literal leaf a rule names that is not a legal 8.3 name is listed', () => {
+    expect(literalLeaves(DANGEROUS_PATHS.find(p => p.id === 'ssh-private-key')!.re)).toContain('id_ed25519');
+    for (const p of DANGEROUS_PATHS) {
+      if (NO_LITERAL_LEAF.has(p.id)) continue;
+      for (const leaf of literalLeaves(p.re)) {
+        if (legal83(leaf)) continue;
+        expect(
+          SHORT_NAME_LEAVES.some(l => l.name === leaf && l.ruleId === p.id),
+          `${p.id}: ${leaf} is missing from SHORT_NAME_LEAVES`,
+        ).toBe(true);
+      }
+    }
   });
 });
