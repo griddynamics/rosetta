@@ -2,189 +2,77 @@
 
 *[← Start here](README.md) · Next: [Workflow cheat sheet →](WORKFLOWS.md)*
 
-**Who is this for?** Anyone who wants to know what the twelve skills Rosetta uses most do, and when to call one yourself.
+**Who is this for?** Anyone who wants to know what the twelve core skills do, and when to call one yourself.
 
-A **skill** is a piece of know-how for one kind of work. You call it yourself, in the form shown in the [README](README.md#the-idea-in-three-words). You choose the skills and their order, and the result is yours. Use skills when the task is small or medium, or needs only specific steps. A workflow covers all the work and costs more, so keep it for large tasks.
-
-## How skills get used
-
-- **Inside a workflow.** A step names the skills it needs.
-- **By you.** You type the skill name as a command, for example the `testing` skill.
-- **By the agent's own choice.** The bootstrap rule tells the top agent to use `hitl`, `orchestration` (unless the task is trivial), `questioning`, `risk-assessment` and `load-project-context` when needed. `hitl` and `load-project-context` also run at session start.
-
-## The twelve at a glance
-
-| Skill | What it gives you | Details |
-|---|---|---|
-| `discovery` | What is already there | [README](instructions/r3/core/skills/discovery/README.md) |
-| `design` | What to build | [README](instructions/r3/core/skills/design/README.md) |
-| `reasoning` | Think harder on a hard choice | [README](instructions/r3/core/skills/reasoning/README.md) |
-| `questioning` | Ask before guessing | [README](instructions/r3/core/skills/questioning/README.md) |
-| `tech-specs` | What the result must satisfy | [README](instructions/r3/core/skills/tech-specs/README.md) |
-| `planning` | A plan the agent can follow | [README](instructions/r3/core/skills/planning/README.md) |
-| `hitl` | You stay in control | [README](instructions/r3/core/skills/hitl/README.md) |
-| `orchestration` | Who does the work | [README](instructions/r3/core/skills/orchestration/README.md) |
-| `coding` | Write the change, only the change | [README](instructions/r3/core/skills/coding/README.md) |
-| `debugging` | Root cause before fix | [README](instructions/r3/core/skills/debugging/README.md) |
-| `testing` | Tests you can trust | [README](instructions/r3/core/skills/testing/README.md) |
-| `security` | Review with evidence | [README](instructions/r3/core/skills/security/README.md) |
+A **skill** is know-how for one kind of work. You call it yourself, in the form shown in the [README](README.md#the-idea-in-three-words), and you choose the skills and their order. Use skills for small or medium tasks. A workflow covers all the work and costs more, so keep it for large tasks. A workflow calls its own skills, so do not call `coding`, `testing` or `debugging` by hand for work a workflow is already doing. The agent also picks a skill by its description, and `hitl` and `load-project-context` run at session start.
 
 ## Understand and decide
 
-### `discovery`: what is already there
+### `discovery` · [Learn more](instructions/r3/core/skills/discovery/README.md)
 
-**What it is.** Finds out what exists before anything changes: affected areas, current behavior, earlier attempts, dependencies.
+Use it to find out what already exists before you change anything. Left alone, a model takes the first matching file as the answer and misses that someone already tried this. You get a report where every finding is cited, whether an earlier attempt exists and works, and what is still unknown. It changes nothing. No core workflow step names it, so you are the one who calls it.
 
-**You get** facts with their sources, what is still unknown, and whether that is enough to go on. It decides nothing.
+### `design` · [Learn more](instructions/r3/core/skills/design/README.md)
 
-**Example.** What discovery reported about a small sample HTTP service before any change:
+Use it when you have to choose an approach, such as a new system, a change to something running, an integration, or a technology. A model on its own settles on the first plausible answer. You get one decision with the alternatives it rejected and why, and a list of the open choices that are yours. It stops at the decision, with no task breakdown or code. No core workflow step names it, so you are the one who calls it. For one hard question that needs a confidence number, use `reasoning`.
 
-> `app.py` has one file and one handler. `do_GET` returns `200 ok`. The server listens on port 8080 and uses `HTTPServer`, which runs one request at a time. There are no tests, no dependencies, no git repository and no project docs.
+### `reasoning` · [Learn more](instructions/r3/core/skills/reasoning/README.md)
 
-### `design`: what to build
+Use it for a hard question with many tradeoffs, such as which of several suspects causes a bug, or whether a risky change is worth it. A model otherwise jumps to a plausible answer and never tests the strongest alternative. You get the answer, a confidence number and the main caveats. Skip it for simple, low-risk questions.
 
-**What it is.** Chooses the approach: the alternatives, the tradeoffs, one committed decision and the reason. For risky areas it brings in a playbook (payments, multi-tenancy, migration cutover, and others).
+### `questioning` · [Learn more](instructions/r3/core/skills/questioning/README.md)
 
-**You get** a decision, and what was rejected and why.
-
-*Real run (A is a fixed-window counter, C a sliding-window log, D a proxy or Redis):*
-
-> I recommend an in-process token bucket per client IP, with the standard library only [...]. I rejected A because of the 2x boundary burst. I rejected C because its extra accuracy costs memory for no clear gain. I rejected D because it is out of scope for a toy service. I'd revisit D if you run several instances.
-
-### `reasoning`: think harder on a hard choice
-
-**What it is.** Works a hard choice through in eight steps and ends with an answer, a confidence number and caveats. If the confidence is below 0.8 it goes around again. It is not for simple, low-risk work.
-
-**You get** a reasoned answer that says how sure it is and what would change it.
-
-*Real run (the skill was loaded):*
-
-> Confidence in the design is 0.8. It would drop if Q2 or Q4 show a proxy or multi-instance setup.
-
-### `questioning`: ask before guessing
-
-**What it is.** Asks a few targeted questions when an unknown blocks safe progress. Scope comes first, each question has a recommended answer and an alternative, and the agent stops while a critical blocker remains.
-
-**You get** questions you can answer in one line each.
-
-*Real run (the skill was loaded):*
-
-> Reply with the number and your choice. "Defaults ok" accepts all my recommendations.
->
-> 4. **Deployment.** Does one process run the service?
->    - Recommended: yes, so in-memory state is enough.
->    - If you run several instances, each one limits on its own, and the real limit is the number of instances times the setting.
+Use it when unknowns in scope, security, UX or delivery block safe progress. A model otherwise assumes silently and goes ahead. You get a few questions, most important first, each with why it matters and a recommended answer, so you can approve quickly. It repeats until no gaps remain. The agent also asks on its own when it needs to; call the skill to start the interview early.
 
 ## Specify and plan
 
-### `tech-specs`: what the result must satisfy
+### `tech-specs` · [Learn more](instructions/r3/core/skills/tech-specs/README.md)
 
-**What it is.** Turns the decision into a spec you can test: contracts, interfaces, data model. The spec is sized to the task: a message of up to 100 lines for a small task, 100-200 for medium, 200-500 for large.
+Use it to turn requirements into a spec of the target state. It covers interfaces, API contracts, data models and security. A model asked for a spec tends to explain standard patterns and over-specify the implementation. You get a short, testable spec with a TLDR on top, grounded in the real code. The spec says what to build and the plan says how. Run `discovery` first, because the skill requires it. A small task gets the spec as a message, not a file.
 
-**You get** a target state where every line can be checked.
+### `planning` · [Learn more](instructions/r3/core/skills/planning/README.md)
 
-*Real run (specs shown at the first gate):*
-
-> If no token is available, the server returns `429` with `Retry-After: <whole seconds, minimum 1>`, `Content-Length` and a short text body. The request does not reach the normal handler.
-
-### `planning`: a plan the agent can follow
-
-**What it is.** Builds a plan for the work: intent, acceptance criteria, a final checklist, the order of dependencies, and approval gates. It says what to do, not how, and points to the specs instead of copying them. For a small or trivial request the skill does nothing.
-
-**You get** a plan you can read in a few minutes before any code exists.
-
-*Real run (plan shown at the first gate):*
-
-> 1. **Implementation** (`engineer` subagent, `coding` skill). Add a `RateLimiter` class to `app.py` [...]
-> 2. **Code review** (`reviewer` subagent) [...]
-> 4. **Tests** (`engineer` subagent, `testing` skill, stdlib `unittest`, with a fake clock so there are no sleeps).
+Use it for a multi-session modernization plan that an AI executor will run. A model's plan tends to restate the docs or turn into code. You get one plan file per session, with what to do, when it is done and a checklist, ordered by dependency, plus a handoff file with status and blockers. For a small request it does nothing. For a human work breakdown use `backlog`. It pairs with `tech-specs`.
 
 ## Control and delegate
 
-### `hitl`: you stay in control
+### `hitl` · [Learn more](instructions/r3/core/skills/hitl/README.md)
 
-**What it is.** Human in the loop: it is how approval works. It is loaded at session start. For a small task there is one gate after the specs, a medium task adds phase gates, a large one adds major decisions.
+You get it without calling it, because it loads at session start. A model treats a neutral reply or a review comment as permission to go on, so this skill asks for your explicit approval at the specs, before implementation and before closing. A short "ok" or a thumbs up does not count. To turn it off for one session, say exactly `fully autonomous` or `No HITL`. The guardrails for dangerous actions and sensitive data stay on.
 
-**You get** a stop before anything is built. An approval is an exact sentence, for example "Yes, I reviewed the design" or "Approve, the plan and specs were reviewed". "ok" and questions are never approval. Say exactly `fully autonomous` or `No HITL` to skip the gates; the safety checks (sensitive data, dangerous actions, risk assessment) stay on.
+### `orchestration` · [Learn more](instructions/r3/core/skills/orchestration/README.md)
 
-*Real run (the first answer approved only the design):*
-
-> Your reply counts as approval of the design only. It does not cover the plan and specs, so I'm holding the gate. [...]
-> To start Phase 7, type one of these exact sentences:
-> - "Yes, I reviewed the plan."
-> - "Approve, the plan and specs were reviewed."
-> [...] I will wait for the sentence before I change any code.
-
-### `orchestration`: who does the work
-
-**What it is.** Sizes the task and decides who works on it. Small, under 200 lines in one area: the main agent, with subagents only for review. Medium, under 2000 lines and up to 3 areas: subagents where the context is separate. Large: the agent delegates and manages the team, briefing each subagent. Using several agents pays off on large tasks, not on small ones.
-
-**You get** the right amount of help for the size of the work.
-
-*Real run, small task (an `engineer` subagent wrote the code, a `reviewer` checked it, a test engineer wrote the tests):*
-
-> A separate reviewer read the code and found no correctness bugs. It could not execute anything, so the review was static only.
+Use it for large work, which the skill defines as more than about 2000 lines or more than three areas. A strong model tends to do everything itself and let subagents check their own work. The top agent sizes the request first. Small work stays with the main agent. Large work goes to a team of subagents with a fixed brief, and a separate reviewer checks the results. Workflows require it for all work except small, so you rarely call it.
 
 ## Build and verify
 
-### `coding`: write the change, only the change
+### `coding` · [Learn more](instructions/r3/core/skills/coding/README.md)
 
-**What it is.** Writes the change: features, fixes, refactors, including pipelines and infrastructure code. It does only what was requested, with no extra features or side refactors, and keeps the change small. The bar: all tests pass and the code compiles, with no warnings or errors, unless you ask to skip.
+Use it to implement a feature, fix a bug, refactor, or change DevOps and infrastructure. A model skips the impact check on small changes, adds refactors nobody asked for, and treats passing tests as done. You get minimal changes that apply only what was requested, with no compile errors or warnings and all tests passing, checked in dependency order. Infrastructure changes get extra checks, and deletions need your approval. If you do not yet know why something fails, start with `debugging`. Workflows call it themselves.
 
-**You get** a change that stays inside the request.
+### `debugging` · [Learn more](instructions/r3/core/skills/debugging/README.md)
 
-*Real run (the skill was loaded in this run):*
+Use it for an error, a failing test, or a problem that survives a fix. A model under time pressure patches the symptom and stacks speculative fixes. This skill confirms a root cause with evidence before any fix, tests one hypothesis at a time, and after three failed fixes stops and questions the design. Name a specific artifact and a limit, for example a stack trace file and "find the root cause only, do not propose fixes". A vague "investigate this" gets a vague result.
 
-> The file grew from 10 to 78 lines, against my estimate of 25-40 lines added. Most of the extra is `load_config`, the 429 branch and docstrings. I left it as is. Do you want it trimmed?
+### `testing` · [Learn more](instructions/r3/core/skills/testing/README.md)
 
-### `debugging`: root cause before fix
-
-**What it is.** Investigates an error, a failing test or unexpected behavior. For each issue it gives the root cause with evidence, a specific fix, how to test it and how to prevent it. A fix that only hides the symptom counts as a failure.
-
-**You get** a fix you can trace back to its cause.
-
-*Real run, a bug fix (the run found the cause itself; the debugging skill was not loaded in that run):*
-
-> `add_tax` in `pricing.py` returns only the tax amount, not price plus tax, so checkout totals come out far too low. The fix is one line. [...]
-> **Rejected:** change `cart.py` to compute `subtotal + add_tax(...)`. This leaves a misleadingly named `add_tax` that returns only the tax, and any other caller would stay wrong.
-
-### `testing`: tests you can trust
-
-**What it is.** Writes tests that are isolated and repeatable, with at least 80% coverage, all passing. Only external calls (HTTP, API, SQL, message queues) are mocked, and each test has a one-second timeout so an accidental real call shows up. Complex scenarios get sequence diagrams.
-
-**You get** tests that fail when the code is wrong and nothing else.
-
-*Real run (the skill was loaded in this run):*
-
-> `test_app.py`: 11 `unittest` tests: limit and window boundaries; `Retry-After` value; IP isolation; expired-entry cleanup; a thread-safety check; config parsing; an in-process HTTP test over real sockets [...]
-> I ran `python3 -B -m unittest -v test_app` and got 11 tests OK in 1.02 s. [...]
-> **Not measured:** test coverage percentage. The stdlib has no tool for it, so the 80% target is unchecked.
+Use it to write or update tests, check that an implementation is correct, or set up test infrastructure. A model treats passing tests as enough, mocks everything or nothing, and leaves state between runs. You get isolated, repeatable tests with at least 80% coverage that mock only external calls. Each test has a one-second limit, which catches an accidental real call. A complex scenario starts from a sequence diagram. Only the tests you asked for are added.
 
 ## Review for security
 
-### `security`: review with evidence
+### `security` · [Learn more](instructions/r3/core/skills/security/README.md)
 
-**What it is.** Runs an authorized security review of software, infrastructure or an interface, and prepares inputs for fixing what it finds. It treats everything it inspects as untrusted data and works only inside the authorized scope. It is the core skill that belongs to one workflow.
+Use it to review software, infrastructure, hosts or AI systems for security. A model asked to do this improvises. It reads whole repositories, so secrets reach its context, and it drifts from review into fixing. Here a scan of filenames only runs before any file is read. Work is local and read-only by default, active testing happens only on targets you approved, and you approve the scope. You get findings and task inputs for a later coding session. It does not fix code. For a run with ordered phases and approval gates, use `security-flow`.
 
-**Takes part in:** `security-flow`, all eight steps: readiness, authorize, deterministic gates, model and select, inspect and test, normalize and triage, independent review, report and package. For active testing the flow also uses `dangerous-actions` and `risk-assessment`.
+## In what order
 
-**You get** findings with the evidence preserved, and inputs for remediation tasks.
+For one feature the usual order follows the coding workflow, and `hitl` is active through all of it. Start with `discovery`, then `questioning`, then `design` (or `reasoning` for one hard question), then `tech-specs` and `planning`, then `coding` with `debugging` and `testing`. In large work, `orchestration` splits the work among subagents. Use `security` when you need a review; it is not a fixed step of that workflow. Facts come first, because `tech-specs` requires discovery before it writes.
 
-*Real run, `security-flow` (the run stopped at the first step because the test session did not let the helper run commands):*
-
-> I am not running the gate myself. The workflow requires a subagent, and the gate has to pass before any model reads the file. [...] Even with Bash allowed, the review stops if the environment cannot be shown to be dev or QA. An above-QA or unclear environment is a stop you cannot override.
-
-## A small task needs two of them
-
-For a small, clear task the useful pair is `hitl` plus `tech-specs`: a short spec as a message, your explicit approval, then code. The light coding workflow does exactly this with one gate.
-
-## Facts, then decision, then spec
-
-`discovery`, `design` and `tech-specs` are separate steps on purpose. Facts first (what exists), then the decision (what to build and what was rejected), then the spec (what the result must satisfy). A spec written before the facts is a guess.
+For a small, clear task, `hitl` plus `tech-specs` is enough. You get a short spec as a message, you approve it explicitly, and then the code follows. The light coding workflow does the same in one pass, with one review gate and one approval gate before implementation.
 
 ## Next
 
-See which workflow fits other kinds of work, with a command for each and a link to its steps: [Workflow cheat sheet →](WORKFLOWS.md).
+See which workflow fits other kinds of work, with a command for each and a link to its steps, in the [Workflow cheat sheet →](WORKFLOWS.md).
 
 ## Sources
-`instructions/r3/core/skills/<name>/SKILL.md` for the twelve skills; Real runs on 2026-12-08: `rosetta@rosetta` 3.1.34, Sonnet 5.5, `claude -p`, a nine-line sample HTTP service and two small pricing programs.
+`instructions/r3/core/skills/<name>/README.md` and `SKILL.md` of each skill, the bootstrap rule, and the core workflows.
