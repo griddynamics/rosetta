@@ -26,7 +26,7 @@ Start a new session afterwards. Cursor, GitHub Copilot, Codex, Antigravity and O
 
 ## 2. Initialize the repository (once)
 
-Run:
+Do this before your first task, because it writes the project files that the agent reads at the start of every session. Run:
 
 ```text
 /rosetta:init-workspace-flow
@@ -78,7 +78,7 @@ Mention Rosetta in the request, as in the line above. Replace `XYZ` with your ta
 
 ## Next
 
-See what the twelve core skills do and which workflows use them: [Core skills →](CORE_SKILLS.md).
+See when and why to use each of the twelve core skills: [Core skills →](CORE_SKILLS.md).
 
 ## Sources
 The initialization report comes from a real run of `rosetta@rosetta` 3.1.34 on a sample service (2026-12-08); `QUICKSTART.md`. The request in step 3 was tried in two test runs (2026-12-14).
