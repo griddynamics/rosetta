@@ -123,11 +123,16 @@ function shortNameParts(name: string): { stem: string; ext: string } {
   return { stem: base.slice(0, 6).toLowerCase(), ext: ext.slice(0, 3).toLowerCase() };
 }
 
+/** `value` without its trailing run of `/`; an all-`/` string becomes `''`. */
+export function trimTrailingSlashes(value: string): string {
+  return value.replace(/\/+$/, '');
+}
+
 /** Trailing dots and spaces are ignored by Windows (`config.` is `config`). A segment made only
  *  of dots (`.`, `..`) is a real relative reference and is left unchanged. A segment made of
  *  dots and spaces (`.. `, `. `) is the same reference once its spaces are dropped, so it
  *  resolves as `..` or `.`. Any other all-dot or all-space segment is left unchanged. */
-function stripTrailingDotsAndSpaces(segment: string): string {
+export function stripTrailingDotsAndSpaces(segment: string): string {
   const stripped = segment.replace(/[. ]+$/, '');
   if (stripped !== '') return stripped;
   const dotsOnly = segment.replace(/ +/g, '');
@@ -188,9 +193,7 @@ function resolveWindowsDotSegments(canonicalPath: string): string {
  * letter is kept as the first segment.
  */
 function canonicalizeWindowsPath(filePath: string): string {
-  const segments = filePath
-    .replace(/\\/g, '/')
-    .replace(/\/+$/, '')
+  const segments = trimTrailingSlashes(filePath.replace(/\\/g, '/'))
     .split('/')
     .map((segment, index) => {
       if (index === 0 && DRIVE_SEGMENT_RE.test(segment)) return segment;
@@ -249,7 +252,7 @@ const WINDOWS_STYLE_RE = /^(?:[A-Za-z]:|\\\\|~\\|%userprofile%[\\/])/i;
  */
 function matchDangerousPath(filePath: string): DangerPattern | null {
   const isWindowsStyle = WINDOWS_STYLE_RE.test(filePath);
-  if (!isWindowsStyle) return matchNormalizedPath(filePath.replace(/\/+$/, ''));
+  if (!isWindowsStyle) return matchNormalizedPath(trimTrailingSlashes(filePath));
   const canonical = canonicalizeWindowsPath(filePath);
   return matchNormalizedPath(canonical) ?? matchShortNameCandidates(canonical);
 }
