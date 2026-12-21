@@ -291,7 +291,7 @@ Plugins are the primary delivery mechanism for Rosetta. They deliver instruction
 
 The `rosetta` plugin contains the `core` set (43 skills, 17 workflows, 10 agents, 5 rules).
 
-Plugin folders are named `<plugin>-<ide>`. `plugins.json` declares two published plugins, `rosetta` and `rosetta-light`, both built from `core`. Two plugins times seven IDE targets gives 14 folders. `--publish <name>[,<name>...]` limits writing to the named plugins (FR-CLI-0036). `scripts/pre_commit.py` passes `--publish rosetta,rosetta-light`, so only those 14 folders are written. Catalogs may declare more sets and more folders; the split catalog is in [plugins.split.json](https://github.com/griddynamics/rosetta/blob/main/docs/REQUIREMENTS/plugin-generator/assets/plugins.split.json). The content is identical across IDEs; only the format differs. Users install one plugin.
+Plugin folders are named `<plugin>-<ide>`. `plugins.json` declares two published plugins, `rosetta` and `rosetta-light`, both built from `core`. Two plugins times eight IDE targets gives 16 folders. `--publish <name>[,<name>...]` limits writing to the named plugins (FR-CLI-0036). `scripts/pre_commit.py` passes `--publish rosetta,rosetta-light`, so only those 16 folders are written. Catalogs may declare more sets and more folders; the split catalog is in [plugins.split.json](https://github.com/griddynamics/rosetta/blob/main/docs/REQUIREMENTS/plugin-generator/assets/plugins.split.json). The content is identical across IDEs; only the format differs. Users install one plugin.
 
 | Plugin folder prefix | Contains |
 | -------------------- | -------- |
@@ -300,7 +300,7 @@ Plugin folders are named `<plugin>-<ide>`. `plugins.json` declares two published
 
 The generator also supports several plugin sets (a catalog with more than one set, built with `--domain`). A split of `core` into several folders is kept as an inactive layout, see `docs/REQUIREMENTS/plugin-generator/assets/plugin-sets-split.md`.
 
-The seven IDE targets and how each is delivered:
+The eight IDE targets and how each is delivered:
 
 | IDE suffix             | IDE                                               | Mode                                                              |
 | ---------------------- | ------------------------------------------------- | ----------------------------------------------------------------- |
@@ -311,6 +311,7 @@ The seven IDE targets and how each is delivered:
 | `-antigravity`         | Antigravity 2.0, Antigravity CLI, Antigravity IDE | Direct extraction into plugin folder (`.agents/plugins/rosetta/`) |
 | `-cursor-standalone`   | Cursor                                            | Direct extraction into repo (`.cursor/`)                          |
 | `-copilot-standalone`  | VS Code Copilot, JetBrains Copilot                | Direct extraction into repo (`.github/`)                          |
+| `-opencode`            | OpenCode (v2)                                     | Direct extraction of `.opencode/` into the project or global config (`~/.config/opencode/`) |
 
 Bootstrap and the advisory hooks ship in every plugin.
 
@@ -322,7 +323,7 @@ All plugins are generated from the release-selected source tree (`instructions/<
 - **Directory layout** — restructures output to match IDE conventions (`.agents/` and `.codex/` for Codex, runtime configs at root for Copilot). Each target exposes workflows by one of three mechanisms, and reference rewriting differs accordingly:
   - **Manifest pointer (Claude)** — the folder stays `workflows/` on disk; `.claude-plugin/plugin.json` declares `"commands": "./workflows/"`, so Claude Code reads slash commands straight out of it. Nothing is renamed, so no rewrite pair is produced or needed.
   - **Pure folder relocation (Cursor, Copilot)** — Cursor renames `workflows/` → `commands/`; Copilot renames it to `prompts/` with files `*.md` → `*.prompt.md`. Documents keep their identity as one path segment inside the new folder, so both exact references (`workflows/coding-flow.md` → `commands/coding-flow.md`) and bare folder tokens (`workflows/` → `commands/`) are rewritten.
-  - **Restructuring into skills (Codex, Antigravity)** — main doc → `<base>/skills/<name>/SKILL.md` (`.agents/skills` for Codex, `skills` for Antigravity), phase files → `<base>/skills/<name>/phases/<phase>.md` with frontmatter stripped; no `workflows/` folder or index exists for either. Because a document lands deeper than one segment, a bare folder token carries no document identity: **only exact document references are rewritten** (`workflows/coding-flow.md` → `skills/coding-flow/SKILL.md`) and bare `workflows/` is left alone (FR-ARCH-0049). Rewriting it would yield a nonexistent path and corrupt prose and glob mentions such as `` WORKFLOW/COMMAND `workflows/*.md` ``.
+  - **Restructuring into skills (Codex, Antigravity, OpenCode)** — main doc → `<base>/skills/<name>/SKILL.md` (`.agents/skills` for Codex, `skills` for Antigravity, `.opencode/skills` for OpenCode), phase files → `<base>/skills/<name>/phases/<phase>.md` with frontmatter stripped; no `workflows/` folder or index exists for any of them. Because a document lands deeper than one segment, a bare folder token carries no document identity: **only exact document references are rewritten** (`workflows/coding-flow.md` → `skills/coding-flow/SKILL.md`) and bare `workflows/` is left alone (FR-ARCH-0049). Rewriting it would yield a nonexistent path and corrupt prose and glob mentions such as `` WORKFLOW/COMMAND `workflows/*.md` ``.
 
   All rewriting uses complete boundary-delimited path tokens to avoid accidental partial-word matches.
 - **Index generation** — retained in the generator but not wired into any output. Shipped plugins contain no `INDEX.md` files; nothing consumed them.

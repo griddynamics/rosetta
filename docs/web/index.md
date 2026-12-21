@@ -237,8 +237,8 @@ permalink: /
               <button class="qs-tab" data-tab="copilot" data-mode="plugin" role="tab">Copilot</button>
               <button class="qs-tab" data-tab="codex" data-mode="plugin" role="tab">Codex</button>
               <button class="qs-tab" data-tab="antigravity" data-mode="plugin" role="tab">Antigravity</button>
+              <button class="qs-tab" data-tab="opencode" data-mode="plugin" role="tab">OpenCode</button>
               <button class="qs-tab" data-tab="windsurf" data-mode="mcp" role="tab">Windsurf/Devin</button>
-              <button class="qs-tab" data-tab="opencode" data-mode="mcp" role="tab">OpenCode</button>
               <button class="qs-tab" data-tab="junie" data-mode="mcp" role="tab">JetBrains Junie</button>
               <button class="qs-tab" data-tab="other-mcp" data-mode="mcp" role="tab">Other MCP Client</button>
             </div>
@@ -324,21 +324,13 @@ Bootstrap rule destination:
 
           <!-- Tab: OpenCode -->
           <div class="qs-content" data-tab-content="opencode">
-            <p class="qs-content-hint">Add Rosetta MCP to OpenCode, then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#step-1-connect-rosetta-mcp' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport-mcp-optional' | relative_url }}">Installation</a>.</p>
+            <p class="qs-content-hint">Copy the <code>.opencode/</code> folder from the OpenCode plugin package into your project, then restart OpenCode. Requires OpenCode v2. Start a workflow by naming its skill, for example <code>@coding-flow</code>; there are no <code>/</code> commands. Deep links: <a href="{{ '/docs/plugins/#opencode' | relative_url }}">Plugins</a>, <a href="{{ '/docs/installation/#plugin-based-installation' | relative_url }}">Installation</a>.</p>
             <div class="qs-code-wrap">
-              <pre class="qs-code">{
-  "mcp": {
-    "Rosetta": {
-      "type": "http",
-      "url": "https://mcp.rosetta.griddynamics.net/mcp",
-      "enabled": true
-    }
-  }
-}
+              <pre class="qs-code">Download rosetta-opencode-&lt;version&gt;-&lt;date&gt;.zip from the <a href="https://github.com/griddynamics/rosetta/releases/latest">latest release</a>, extract it, and copy its .opencode/ folder into your project root.
 
-Bootstrap rule destination:
-AGENTS.md</pre>
-              <button class="qs-copy" data-copy='{"mcp":{"Rosetta":{"type":"http","url":"https://mcp.rosetta.griddynamics.net/mcp","enabled":true}}}'>Copy</button>
+<span class="qs-comment"># All projects instead of one</span>
+~/.config/opencode/</pre>
+              <button class="qs-copy" data-copy=".opencode/">Copy</button>
             </div>
           </div>
 

@@ -29,7 +29,7 @@ permalink: /docs/quickstart/
 
 | Option                              | Best for                                                                       |
 | ----------------------------------- | ------------------------------------------------------------------------------ |
-| **[Plugins](/rosetta/docs/plugins/)** — recommended | Everyone with a supported IDE (Claude Code · Cursor · Copilot · Codex · Antigravity). Files install locally — no server, no live connection needed. Install `rosetta` for everything; see [which plugin](/rosetta/docs/plugins/#which-plugin-do-i-install) if you want a smaller footprint. |
+| **[Plugins](/rosetta/docs/plugins/)** — recommended | Everyone with a supported IDE (Claude Code · Cursor · Copilot · Codex · Antigravity · OpenCode). Files install locally — no server, no live connection needed. Install `rosetta` for everything; see [which plugin](/rosetta/docs/plugins/#which-plugin-do-i-install) if you want a smaller footprint. |
 | **[Hosted MCP](/rosetta/docs/mcps/)** — evaluation only | Try Rosetta with zero setup, or use any other MCP-compatible agent (Devin/Windsurf · Junie · OpenCode). Public demo endpoint — do not point production or sensitive repos at it. |
 | **[Self-hosted MCP](/rosetta/docs/deployment/)** — optional | MCP in production: your own MCP server and RAGFlow inside your perimeter. Only needed if you specifically require centrally-managed, always-fresh instructions with nothing copied into repos — most teams don't. |
 
