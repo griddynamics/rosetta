@@ -11,14 +11,24 @@ OpenCode: Terminal-based AI coding assistant with workspace config files, agents
 
 **⚠️ CRITICAL: `AGENTS.md` = ROOT CORE RULES FILE**
 
+**Version:** This guide is for OpenCode V2. Evidence levels:
+- **Checked** - OpenCode 2.5.1, macOS, `opencode run --standalone`, mock model server: plural folders `agents/`, `skills/`, `plugins/*.js`; V2 plugin export; `context` hook; global folder; agent `model` format.
+- **Docs** - OpenCode docs (opencode.ai/docs), read 2026-12-21, not checked live.
+- **Design note** - stated in the Rosetta OpenCode plugin design, not in the 2.5.1 check list.
+- **Not marked** - older guide content. Not checked on V2.
+
 **Workspace Config Locations:**
 - `AGENTS.md` - ROOT INSTRUCTIONS (bootstrap, always applied)
 - `opencode.json` - Project settings/config
-- `.opencode/agent/` - Custom agents
-- `.opencode/command/` - Custom commands
-- `.opencode/skill/<name>/SKILL.md` - Agent skills
-- `.opencode/tool/` - Custom tools (TS/JS)
-- `.opencode/plugins/` - Plugins (TS/JS)
+- `.opencode/agents/` - Custom agents (checked)
+- `.opencode/commands/` - Custom commands (docs)
+- `.opencode/skills/<name>/SKILL.md` - Agent skills (checked)
+- `.opencode/plugins/` - Plugins, V2 API (`*.js` checked)
+- Global folder: `$XDG_CONFIG_HOME/opencode/`, default `~/.config/opencode/`. Same layout without `.opencode/` (checked for agents, skills, `plugins/*.js`).
+
+**Legacy singular folders (docs, migrate-v1):** V2 still discovers `agent/`, `command/`, `skill/`, `plugin/` (also `mode/`, `modes/` for agents). Use the plural names for new files.
+
+**Not a native folder (design note):** OpenCode does not load `.opencode/rules/` by itself. To use files there, point to them from a plugin (checked: a `context` hook can announce their path) or from the `instructions` field (not checked).
 
 **Architecture:** Two-level agent hierarchy
 - **Primary agents** - Main assistants (Build, Plan, custom)
@@ -81,9 +91,9 @@ OpenCode: Terminal-based AI coding assistant with workspace config files, agents
 
 ## Custom Agents
 
-**Location:** `.opencode/agent/`
+**Location:** `.opencode/agents/<name>.md` (checked); global `~/.config/opencode/agents/` (checked)
 
-**Format:** Markdown with YAML frontmatter
+**Format:** Markdown with YAML frontmatter; the body is the agent's system prompt (docs)
 
 **Types:**
 - `mode: primary` - Main assistants
@@ -93,20 +103,13 @@ OpenCode: Terminal-based AI coding assistant with workspace config files, agents
 - Primary: **Build** (default, all tools), **Plan** (restricted, analysis)
 - Subagent: **General** (research), **Explore** (fast codebase)
 
-**Example:** `.opencode/agent/code-reviewer.md`
+**Example:** `.opencode/agents/code-reviewer.md`
 
 ```markdown
 ---
 description: Reviews code for best practices, security, maintainability
 mode: subagent
 model: anthropic/claude-sonnet-5-5
-temperature: 0.1
-tools:
-  write: false
-  edit: false
-  bash: false
-permission:
-  edit: deny
 ---
 
 Senior code reviewer. Focus on:
@@ -118,18 +121,11 @@ Senior code reviewer. Focus on:
 Provide severity levels (Critical/High/Medium/Low) with line numbers and actionable fixes.
 ```
 
-**Config fields:**
-- `description` - Required. Brief purpose.
-- `mode` - Required: primary/subagent/all
-- `model` - Override model
-- `temperature` - 0.0-1.0 (0.1=focused, 0.7=creative)
-- `maxSteps` - Max iterations
-- `prompt` - Custom prompt file
-- `tools` - Tool availability
-- `permission` - Permission overrides
-- `disable` - Disable agent
-- `hidden` - Hide from @ menu (subagents only)
-- Additional provider options passed through
+**Config fields (V2, docs):** `name` (optional; overrides the path-derived ID), `description`, `mode` (`primary`/`subagent`/`all`), `model`, `permissions`, `steps`, `hidden`, `color`, `disabled`, `request`.
+
+**`model` (checked):** MUST be `provider/model` (docs: optional `#variant`). Otherwise OpenCode does not load the agent and shows no error. With `provider/model` for a provider that is not configured, the agent is listed, but a call to it reports success and sends no model request. Omit `model` to use the session model.
+
+**V1 fields (docs, migrate-v1):** `temperature`, `top_p`, `prompt`, `permission`, `tools`, `disable`, `maxSteps` are deprecated. A file with only V1 fields is still read as V1. A file with any of `permissions`, `request`, `system`, `disabled` is read as V2, and its V1 fields are ignored with a log warning. Do not mix the two formats in one file.
 
 **Invocation:**
 - Primary: Tab cycles between primary agents
@@ -139,13 +135,13 @@ Provide severity levels (Critical/High/Medium/Low) with line numbers and actiona
 
 ## Custom Commands
 
-**Location:** `.opencode/command/`
+**Location:** `.opencode/commands/` (docs); global `~/.config/opencode/commands/` (docs)
 
 **Format:** Markdown with YAML frontmatter
 
 **Invocation:** `/command-name`
 
-**Example:** `.opencode/command/test.md`
+**Example:** `.opencode/commands/test.md`
 
 ```markdown
 ---
@@ -156,7 +152,7 @@ agent: build
 Run full test suite with coverage. Show failures and suggest fixes.
 ```
 
-**Features Example:** `.opencode/command/review-changes.md`
+**Features Example:** `.opencode/commands/review-changes.md`
 
 ```markdown
 ---
@@ -194,11 +190,15 @@ Analyze: $ARGUMENTS
 
 ## Agent Skills
 
-**Location:** `.opencode/skill/<name>/SKILL.md` or `.claude/skills/<name>/SKILL.md` (Claude-compatible)
+**Location:** `.opencode/skills/<name>/SKILL.md` (checked); global `~/.config/opencode/skills/` (checked)
+- Compatibility (docs): `.claude/skills/`, `.agents/skills/`; global `~/.claude/skills/`, `~/.agents/skills/`. Project sources are searched from the current folder up to the filesystem root.
+- Same skill ID in project and global (docs): the project skill loads.
 
-**Invocation:** Automatic (agent decides)
+**Invocation:**
+- Automatic: the model calls the `skill` tool with the exact, case-sensitive ID (checked: the next model request carries the skill body).
+- Manual: mention `@skill-id` in the prompt (docs; not checked in the TUI; `opencode run` sends `@skill-id` and `/skill-id` to the model as plain text).
 
-**Example:** `.opencode/skill/git-release/SKILL.md`
+**Example:** `.opencode/skills/git-release/SKILL.md`
 
 ```markdown
 ---
@@ -215,69 +215,56 @@ description: Create consistent releases and changelogs
 Preparing tagged release. Ask if versioning unclear.
 ```
 
-**Config fields:**
-- `name` - Required, lowercase alphanumeric with hyphens, < 64 chars, must match dir
-- `description` - Required, < 1024 chars
-- `license` - Optional
-- `compatibility` - Optional
-- `metadata` - Optional key-value map
+**Config fields (V2, docs):**
+- Skill ID comes from the folder path. `name` is an optional display label.
+- `description` - needed for discovery; a skill without it is not listed to the model.
+- `metadata.opencode/autoinvoke: false` or `disable-model-invocation: true` - hide the skill from the model's list (`opencode/autoinvoke` wins if both are set).
+- Recommended ID: lowercase kebab-case, 1-64 chars. V2 does not enforce this pattern, a `name`/folder match, or a description length limit.
 
-**Permissions:** Pattern-based with `allow`, `ask`, `deny`. Per-agent override via `permission.skill`. Disable with `tools.skill: false`.
+**Permissions:** Pattern-based with `allow`, `ask`, `deny`. Per-agent override via `permission.skill`. Disable with `tools.skill: false`. (In agent configuration, `permission` and `tools` are V1 fields; see Tools & Permissions.)
 
 ---
 
 ## Custom Tools
 
-**Location:** `.opencode/tool/`
+**V2 (docs):** A plugin registers, updates, and removes tools in its `setup` with `ctx.tool.transform`. Not checked.
 
-**Format:** TypeScript/JavaScript (can invoke any language)
-
-**Example:** `.opencode/tool/database.ts`
-
-```typescript
-import { tool } from "@opencode-ai/plugin"
-
-export default tool({
-  description: "Query project database",
-  args: {
-    query: tool.schema.string().describe("SQL query"),
-  },
-  async execute(args, context) {
-    // DB logic
-    return `Executed: ${args.query}`
-  },
-})
-```
-
-**Multiple tools:** Export named functions (creates `filename_exportname` tools)
+**V1 (not verified on V2):** file tools in `.opencode/tool/` built with `tool()` from `@opencode-ai/plugin`. The V2 docs pages `custom-tools` and `migrate-v1` do not mention this folder.
 
 ---
 
 ## Plugins
 
-**Location:** `.opencode/plugins/`
+**Location:** `.opencode/plugins/` (checked: `*.js`); global `~/.config/opencode/plugins/` (checked)
 
-**Format:** TypeScript/JavaScript
+**API:** V2 only. A V1 plugin is rejected by the V2 loader (checked). Docs: "V1 plugin implementations do not run in V2"; port them (migrate-v1). The V1 form is a named export of an async function that returns a hook map (for example `"tool.execute.before"`); do not use it.
 
-**Purpose:** Extend OpenCode via event hooks (session, tool, message, file, permission events)
+**Shape (checked):** default export of an object with `id` and `setup(ctx)`. `ctx.session.hook("context", fn)` runs `fn` before every agent-loop model request, also in subagent child sessions, and not before title requests. Text pushed to `event.system` reaches the model once per request.
 
-**Dependencies:** `.opencode/package.json` (auto-installed at startup)
+**Example (checked shape):** `.opencode/plugins/example.js`
 
-**Example:** `.opencode/plugins/example.ts`
-
-```typescript
-export const MyPlugin = async ({ project, client, $, directory, worktree }) => {
-  return {
-    "tool.execute.before": async (input, output) => {
-      // Hook implementation
-    },
-  }
-}
+```javascript
+export default {
+  id: 'example',
+  async setup(ctx) {
+    await ctx.session.hook('context', (event) => {
+      event.system.push({ type: 'text', text: 'Extra system context.' });
+    });
+  },
+};
 ```
+
+**Notes:**
+- `import.meta.url` is the plugin's real file location (checked). Use it to find files next to the plugin; the same file then works in a project and in the global folder.
+- A plugin that imports only `node:` built-ins needs no install step (design note). Package dependencies: not checked on V2.
+- Docs also show TypeScript plugins in a folder (`.opencode/plugins/example/index.ts`, `Plugin.define({ id, setup })` from `@opencode/plugin`). Not checked.
+- Not checked: other V2 hooks, behavior after `/clear` or compaction, Windows.
 
 ---
 
 ## Tools & Permissions
+
+**V1 form below.** In agent configuration, the V2 docs list `permission` and `tools` as legacy fields, and list `permissions` as a V2 field. The config pattern below is V1 form and is not checked on V2.
 
 **Built-in tools:** `bash`, `edit`, `write`, `read`, `grep`, `glob`, `list`, `lsp`, `patch`, `skill`, `todowrite`, `todoread`, `webfetch`, `question`, `multiedit`
 
@@ -384,21 +371,17 @@ your-project/
 ├── AGENTS.md                     # ⚠️ ROOT (bootstrap)
 ├── opencode.json                 # Config
 ├── .opencode/
-│   ├── agent/
+│   ├── agents/
 │   │   ├── code-reviewer.md
 │   │   └── test-generator.md
-│   ├── command/
+│   ├── commands/
 │   │   ├── test.md
 │   │   └── review.md
-│   ├── skill/
+│   ├── skills/
 │   │   └── git-release/
 │   │       └── SKILL.md
-│   ├── tool/
-│   │   ├── database.ts
-│   │   └── math.ts
-│   ├── plugins/
-│   │   └── example.ts
-│   └── package.json              # Plugin dependencies
+│   └── plugins/
+│       └── example.js            # V2 plugin
 ├── src/
 └── tests/
 ```
@@ -417,3 +400,4 @@ your-project/
 - [Rules (AGENTS.md)](https://opencode.ai/docs/rules)
 - [MCP Servers](https://opencode.ai/docs/mcp-servers)
 - [Config](https://opencode.ai/docs/config)
+- [Migrate from V1](https://opencode.ai/docs/migrate-v1)
