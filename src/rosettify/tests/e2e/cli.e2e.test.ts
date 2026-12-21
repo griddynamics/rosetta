@@ -668,8 +668,9 @@ describe("CLI — output and startup", () => {
     expect(plan.phases.every((phase) => phase.steps.length === 10)).toBe(true);
   });
 
-  it("a CLI invocation loads no MCP SDK module (NFR-PERF-0001)", () => {
-    const loadLog = path.join(tmpDir, "loaded.txt");
+  // Records the URL of every module the entry point resolves while it runs `args`.
+  function loadedModules(args: string[], input?: string): { status: number | null; stderr: string; loaded: string[] } {
+    const loadLog = path.join(tmpDir, `loaded-${args.join("-")}.txt`);
     const hook = path.join(tmpDir, "record-loads.mjs");
     fs.writeFileSync(
       hook,
@@ -685,15 +686,28 @@ describe("CLI — output and startup", () => {
         "});",
       ].join("\n"),
     );
-    const result = spawnSync(NODE, ["--import", pathToFileURL(hook).href, BIN, "help", "plan"], {
+    const result = spawnSync(NODE, ["--import", pathToFileURL(hook).href, BIN, ...args], {
       env: { ...process.env, LOAD_LOG: loadLog },
       encoding: "utf8",
+      input,
       timeout: 15000,
     });
-    expect(result.status, result.stderr).toBe(0);
-    const loaded = fs.readFileSync(loadLog, "utf8").split("\n").filter(Boolean);
+    const loaded = fs.existsSync(loadLog) ? fs.readFileSync(loadLog, "utf8").split("\n").filter(Boolean) : [];
+    return { status: result.status, stderr: result.stderr, loaded };
+  }
+
+  it("a CLI invocation loads no MCP SDK module (NFR-PERF-0001)", () => {
+    const { status, stderr, loaded } = loadedModules(["help", "plan"]);
+    expect(status, stderr).toBe(0);
     expect(loaded.some((url) => url.endsWith("/frontends/cli.js"))).toBe(true);
     expect(loaded.filter((url) => url.includes("@modelcontextprotocol") || url.endsWith("/frontends/mcp.js"))).toEqual([]);
+  });
+
+  it("--mcp loads no CLI frontend module (NFR-PERF-0001)", () => {
+    // stdin ends at once, so the stdio server shuts down after it has been loaded
+    const { stderr, loaded } = loadedModules(["--mcp"], "");
+    expect(loaded.some((url) => url.endsWith("/frontends/mcp.js")), stderr).toBe(true);
+    expect(loaded.filter((url) => url.endsWith("/frontends/cli.js"))).toEqual([]);
   });
 });
 
