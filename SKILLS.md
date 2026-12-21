@@ -4,7 +4,7 @@
 
 All 43 skills in alphabetical order, with when and why to use each one. The 12 core skills have more detail in [Core skills](CORE_SKILLS.md).
 
-Use skills if the task is small or medium, or needs only specific steps. You choose the skills and their order. Workflows (names that end in `-flow`) are expensive because they include all the work, so keep them for large tasks: see the [Workflow cheat sheet](WORKFLOWS.md). The [README](README.md#the-idea-in-three-words) shows how to type a skill name.
+Use skills if the task is small or medium, or needs only specific steps. They are cheaper, and you choose the skills and their order. Workflows (names that end in `-flow`) are expensive because they include all the work, so run one for a large task or when you want the work done end to end: see the [Workflow cheat sheet](WORKFLOWS.md). The [README](README.md#the-idea-in-three-words) shows how to type a skill name.
 
 A skill marked "No" cannot be called with a command. The agent loads it itself when the work needs it.
 

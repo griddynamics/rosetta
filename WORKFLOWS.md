@@ -6,7 +6,7 @@
 
 **How workflows get used.**
 
-- **By you.** You type the workflow name as a command, in the form shown in the [README](README.md#the-idea-in-three-words). A name that ends in `-flow` is a workflow. Workflows are expensive because they include all the work, so use them for large tasks.
+- **By you.** You type the workflow name as a command, in the form shown in the [README](README.md#the-idea-in-three-words). A name that ends in `-flow` is a workflow. Workflows are expensive because they include all the work, so use one for a large task or when you want the work done end to end. For smaller or specific work, skills are cheaper.
 - **Through the router.** `/rosetta:rosetta <request>` sorts your request and picks the matching workflow.
 - **With your approvals.** The workflow runs its phases in order and stops at the gates. You reply with an explicit approval sentence. "ok" is never approval.
 - **Without extra skill calls.** A workflow calls the skills it needs. Do not call `coding`, `testing` or `debugging` yourself for work that the workflow does.
@@ -42,7 +42,7 @@ Use it for a clear coding request (a feature, a fix, a refactor, unit tests), be
 /rosetta:coding-light-flow Rename the --out flag to --output and update the README
 ```
 
-Approval must be exact: "Yes, I reviewed the design" or "Approve, the design was reviewed". Any other reply counts as review feedback, and the agent revises the design. If you set a `/goal`, implementation, review and tests repeat until the goal is met. The final validation runs after that.
+Approval must be exact: "Yes, I reviewed the design" or "Approve, the design was reviewed". Any other reply counts as review feedback, and the agent revises the design. If you set a goal with the built-in `/goal` command of your coding agent, implementation, review and tests repeat until the goal is met. The final validation runs after that.
 
 #### A small task, step by step
 
@@ -79,7 +79,7 @@ Use it for the same kinds of work when the change is large, risky or unclear, be
 /rosetta:coding-flow Improve unit test coverage to 85% for the billing module
 ```
 
-Approval must be exact, for example "Yes, I reviewed the plan". Any other reply counts as review feedback, and the agent revises that phase. If you set a `/goal`, implementation, review and tests repeat until the goal is met. Your approval of the implementation and the final validation come after that.
+Approval must be exact, for example "Yes, I reviewed the plan". Any other reply counts as review feedback, and the agent revises that phase. If you set a goal with the built-in `/goal` command, implementation, review and tests repeat until the goal is met. Your approval of the implementation and the final validation come after that.
 
 #### A big task, step by step
 
@@ -137,7 +137,7 @@ Use it to turn an existing codebase into architecture documents, because it link
 /rosetta:code-analysis-flow Reverse-engineer the billing module into architecture docs
 ```
 
-A large codebase (100 files or more, or 4 modules or more) is analyzed module by module, then summarized. You review the result at the end. Any reply that is not an approval counts as feedback, and the agent reworks the affected document. If you set a `/goal`, analysis and review repeat until the goal is met.
+A large codebase (100 files or more, or 4 modules or more) is analyzed module by module, then summarized. You review the result at the end. Any reply that is not an approval counts as feedback, and the agent reworks the affected document. If you set a goal with the built-in `/goal` command, analysis and review repeat until the goal is met.
 
 [Workflow Overview](docs/web/docs/code-analysis-flow.md#workflow-overview)
 
@@ -148,7 +148,7 @@ Use it to draft, review or validate requirements and specifications, because eve
 /rosetta:requirements-authoring-flow Extract business and technical requirements from docs/spec.pdf using subagents.
 ```
 
-This workflow needs a model of the Fable, Opus or GPT-6.2-Sol class, or newer. On a smaller model it stops before any work and asks you to switch. The agent drafts in small batches, walks you through the drafts, and waits for your explicit approval of each requirement. If you set a `/goal`, drafting and validation repeat until the goal is met.
+This workflow needs a model of the Fable, Opus or GPT-6.2-Sol class, or newer. On a smaller model it stops before any work and asks you to switch. The agent drafts in small batches, walks you through the drafts, and waits for your explicit approval of each requirement. If you set a goal with the built-in `/goal` command, drafting and validation repeat until the goal is met.
 
 [Workflow Overview](docs/web/docs/requirements-authoring-flow.md#workflow-overview)
 
@@ -159,7 +159,7 @@ Use it for a question that needs deep research, because it first writes a resear
 /rosetta:research-flow Investigate OAuth 2.0 implementation options for our stack
 ```
 
-If you set a `/goal`, the research repeats until the goal is met.
+If you set a goal with the built-in `/goal` command, the research repeats until the goal is met.
 
 [Workflow Overview](docs/web/docs/research-flow.md#workflow-overview)
 

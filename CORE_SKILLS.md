@@ -4,7 +4,7 @@
 
 **Who is this for?** You have a task and want to know which of the twelve core skills to use for it, and why.
 
-Use skills if the task is small or medium, or needs only specific steps. Workflows are expensive because they include all the work, so keep them for large tasks. The [README](README.md#the-idea-in-three-words) shows how to type a skill name. In your request, name the target, say what you want back, and say where to stop.
+Use skills if the task is small or medium, or needs only specific steps. They are cheaper. Workflows are expensive because they include all the work, so run one for a large task or when you want the work done end to end. The [README](README.md#the-idea-in-three-words) shows how to type a skill name. In your request, name the target, say what you want back, and say where to stop.
 
 ## Understand and decide
 

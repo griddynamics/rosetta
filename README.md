@@ -39,15 +39,15 @@ Rosetta gives your agent a **route**, **tools** and **gates**.
 
 How to type the command depends on the tool:
 
-| Tool | Form |
+| Form | Where |
 |---|---|
-| Claude Code | `/rosetta:<name> <request>` |
-| Codex | `$<name> <request>` |
-| Other tools | Type `/` and pick the name from the list the tool shows, then write your request |
+| `/<name> <request>` | Most tools. In Claude Code the plugin name comes first: `/rosetta:<name> <request>` |
+| `$<name> <request>` | Codex |
+| `<request> /<skill1> /<skill2> ...` | To use several skills in one request |
 
 The examples in these pages use the Claude Code form. A name that ends in `-flow` is a workflow. A name without it is a skill. If you are not sure which workflow fits, `/rosetta:rosetta <request>` sorts a request into one of fifteen request types and picks the matching workflow.
 
-The size of the task picks the route: a small, clear change takes the light route with one approval gate before code; a large or unclear one takes the full route with three gates. A real run of each, step by step, is in the **[Workflow cheat sheet](WORKFLOWS.md#change-code)**.
+The size of the task picks the route. A small, clear change takes the light route with one approval gate before code. A large or unclear one takes the full route: you approve the design and the plan before code, and the implementation after it. On a large task these are three separate gates. On a small or medium task you approve the design and the plan together. A real run of each, step by step, is in the **[Workflow cheat sheet](WORKFLOWS.md#change-code)**.
 
 ## Start in four steps
 
