@@ -901,6 +901,24 @@ jobs:
               echo "--- trial.json ---"; head -c 3000 "$trial_dir/trial.json" 2>&1
               echo; echo "--- screen.log, last 80 lines ---"; tail -n 80 "$trial_dir/screen.log" 2>&1; } | annotate "Agent screen"
           fi
+      # A finished run that Curiocity still reports as launch-error ends in the child's cleanup. The
+      # runner user cannot delete files a container created as root in the bind-mounted repositories.
+      # What is left of the trial workspace and the free disk space show whether that is the case.
+      - name: Show the leftovers of the trial workspace
+        if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''
+        run: |
+          shopt -s nullglob
+          tmp="${TMPDIR:-/tmp}"
+          me="$(id -un)"
+          echo "runner user: $(id)"
+          df -h "$tmp" "$RUNNER_TEMP" 2>&1 || true
+          ls -ld "$tmp"/curiocity-ws-* "$tmp"/curiocity-ctrl-* "$tmp"/curiocity-src-* 2>&1 | head -20 || true
+          for ws in "$tmp"/curiocity-ws-*; do
+            echo "--- $ws: entries not owned by $me ---"
+            echo "count: $(find "$ws" -not -user "$me" 2>/dev/null | wc -l)"
+            find "$ws" -not -user "$me" 2>/dev/null | head -30
+          done
+          docker ps -a --format 'container {{.Names}} {{.Status}}' 2>&1 | head -12 || true
       - name: Verify the run and stage its evidence
         id: verify
         if: always() && steps.trial.outcome != 'skipped' && steps.trial.outcome != ''

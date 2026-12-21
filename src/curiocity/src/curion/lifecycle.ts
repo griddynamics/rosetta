@@ -33,8 +33,8 @@ import {
   copySource,
   createCtrlDir,
   createWorkspace,
-  removeDir,
   snapshotSource,
+  tryRemoveDir,
   unzipSource,
 } from './workspace';
 
@@ -146,7 +146,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
       else if (spec.srcDir) copySource(spec.srcDir, workspace, spec.sourceDiff);
     } catch (err) {
       status = 'launch-error';
-      log('workspace prep failed', { error: (err as Error).message });
+      log(`workspace prep failed: ${(err as Error).stack ?? (err as Error).message}`, { error: (err as Error).message });
       throw new LifecycleHandled();
     }
     snapshot = snapshotSource(workspace, spec.sourceDiff);
@@ -158,7 +158,10 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     phases.setupMs = Date.now() - setupStart;
     if (!setupRes.ok) {
       status = 'setup-error';
-      log('setup-error', { script: setupRes.failure.script, exitCode: setupRes.failure.exitCode });
+      log(`setup-error: ${setupRes.failure.script} exited ${setupRes.failure.exitCode}`, {
+        script: setupRes.failure.script,
+        exitCode: setupRes.failure.exitCode,
+      });
       throw new LifecycleHandled();
     }
 
@@ -212,7 +215,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
       phases.launchMs = Date.now() - launchStart;
     } catch (err) {
       status = 'launch-error';
-      log('launch-error', { error: (err as Error).message });
+      log(`launch-error: ${(err as Error).stack ?? (err as Error).message}`, { error: (err as Error).message });
       throw new LifecycleHandled();
     }
 
@@ -349,7 +352,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     if (!(err instanceof LifecycleHandled)) {
       // Truly unexpected error inside the lifecycle → treat as launch/infra error.
       status = 'launch-error';
-      log('lifecycle fatal', { error: (err as Error).message });
+      log(`lifecycle fatal: ${(err as Error).stack ?? (err as Error).message}`, { error: (err as Error).message });
     }
   } finally {
     // --- Step 8: teardown (ALWAYS) ------------------------------------------
@@ -376,11 +379,11 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     if (shouldKeepWorkspace(status, spec.keepWorkspace)) {
       workspacePath = workspace;
     } else {
-      removeDir(workspace);
+      tryRemoveDir(workspace, log);
     }
   }
-  if (snapshot) removeDir(snapshot);
-  if (ctrlDir && !workspacePath) removeDir(ctrlDir);
+  if (snapshot) tryRemoveDir(snapshot, log);
+  if (ctrlDir && !workspacePath) tryRemoveDir(ctrlDir, log);
   phases.teardownMs += Date.now() - retentionStart;
 
   // Cost block (§12): agent usage + harness usage itemized per role, each keyed to a
