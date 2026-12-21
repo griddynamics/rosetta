@@ -22,6 +22,10 @@ Four reader types. Every doc serves one primary profile. README is the shared fr
 | `CONFIGURATION.md` | Post-install workspace setup (includes refsrc examples). | A user asking "now what?". | User |
 | `USAGE_GUIDE.md` | How to run the workflows day to day. | A configured user doing real work. | User |
 | `docs/MODERNIZATION.md` | Migration methodology: principles, red flags, process, start prompt templates. | A user running modernization/migration work. | User |
+| `FIRST_TASK.md` | Install, initialize, and pick skills or workflows for the first task, with every step shown. | Someone new to Rosetta. | User |
+| `CORE_SKILLS.md` | Which core skill to use for a task, and why. | A user with a task. | User |
+| `WORKFLOWS.md` | The right workflow fast, with its command and gates. | People already using Rosetta. | User |
+| `SKILLS.md` | Every skill, with when and why to use it. | A user choosing a skill. | User |
 | `FAQ.md` | Fast answers to recurring real questions. | Anyone scanning before a full guide. | User |
 | `TROUBLESHOOTING.md` | Recover when setup or runtime breaks. | A user who hit an error. | User |
 | `CHANGELOG.md` | Release history. | Existing users checking what moved. | User |
@@ -152,6 +156,12 @@ Practice guides for high-stakes work. Distinct from workflow pages (how Rosetta 
 - **Structure:** key principles → red flags → process → start prompt templates (0 stage rule → 1 mandate → 2 archetype mapping → 3 test strategy → 4 session plans).
 - **Excludes:** workspace file setup steps (→ CONFIGURATION modernization section), Rosetta `/modernization-flow` phase mechanics and artifacts (→ modernization-flow workflow doc / web page), ordinary coding how-to (→ USAGE_GUIDE / coding-flow).
 - **Sources:** field modernization practice, `docs/prompts/modernization-prompts-raw.md`, CONFIGURATION modernization setup, modernization-flow workflow.
+
+#### FIRST_TASK.md, CORE_SKILLS.md, WORKFLOWS.md, SKILLS.md
+- **Profile:** User. Reached from README ("Start in four steps", "Where to go next").
+- **Audience:** as each page's opening lines state ("Who is this for?" on the first three; SKILLS.md has no such line).
+- **Web:** mirrored word for word to `docs/web/docs/{first-task,core-skills,workflows,skills}.md` (`/docs/<slug>/`; sidebar Getting Started → "Your First Task", Guides → "Core Skills", "Workflow Cheat Sheet", "Skills Guide"). Only links change: root `*.md` → site permalinks, `instructions/**` → GitHub blob URLs.
+- **Sources:** each page's own `## Sources` line.
 
 ### FAQ.md
 - **Profile:** User.
