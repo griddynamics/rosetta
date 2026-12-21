@@ -16,7 +16,7 @@
 ## Set up
 
 ### `init-workspace-flow`
-Use it once in every repository before other work, and again when you upgrade, because it writes the project files that the agent reads at the start of every session. Then start a new session.
+Use it once in every repository before other work, and again to upgrade a repository from an earlier Rosetta release, because it writes the project files that the agent reads at the start of every session. Then start a new session.
 
 ```text
 /rosetta:init-workspace-flow
@@ -73,7 +73,7 @@ That is the `hitl` plus `tech-specs` minimum: a short spec, your approval, then 
 [Workflow Overview](docs/web/docs/coding-light-flow.md#workflow-overview)
 
 ### `coding-flow`
-Use it for the same kinds of work when the change is large, risky or unclear, because you approve three times: the design, the plan with the specs, and the implementation.
+Use it for the same kinds of work when the change is large, risky or unclear, because you approve the design and the plan with the specs before any code, and the implementation after it.
 
 ```text
 /rosetta:coding-flow Improve unit test coverage to 85% for the billing module
@@ -109,7 +109,7 @@ Before it starts, you approve which phases apply to your target. A small or in-p
 [Workflow Overview](docs/web/docs/modernization-flow.md#workflow-overview)
 
 ### `external-lib-flow`
-Use it to onboard a private library, because the agent can then use the library in projects that do not have its source. It packs the library into a compressed file and a short guide in `refsrc/`.
+Use it to onboard a private library, because the agent can then use the library in projects that do not have its source. It packs the library code into one compressed XML file and a short guide in `refsrc/`.
 
 ```text
 /rosetta:external-lib-flow Onboard the internal payments SDK so the agent can use it without its source
@@ -120,7 +120,7 @@ Name, version and tech stack are detected from the project files, so the project
 [Workflow Overview](docs/web/docs/external-lib-flow.md#workflow-overview)
 
 ### `adhoc-flow`
-Use it for work that fits no other workflow, such as light documentation, a build, tracking or a sync, because it builds a plan for your request from standard building blocks, reviews the plan, and executes it with tracking.
+Use it for work that fits no other workflow, such as light documentation, a build, tracking or a sync, because it builds a plan for your request from standard building blocks and executes it with tracking. A medium or large plan is reviewed first.
 
 ```text
 /rosetta:adhoc-flow Sync the changelog with this week's merged changes
@@ -131,7 +131,7 @@ Use it for work that fits no other workflow, such as light documentation, a buil
 ## Understand and specify
 
 ### `code-analysis-flow`
-Use it to turn an existing codebase into architecture documents, and into requirements when you ask for them, because every claim in the result links to the code, and unknowns are written down as questions, not assumed. It suggests no code changes.
+Use it to turn an existing codebase into architecture documents, and into requirements when you ask for them, because it asks you about the critical unknowns first, links its claims to the code or the docs, and records what stays open as an assumption. It suggests no code changes.
 
 ```text
 /rosetta:code-analysis-flow Reverse-engineer the billing module into architecture docs
@@ -148,12 +148,12 @@ Use it to draft, review or validate requirements and specifications, because eve
 /rosetta:requirements-authoring-flow Extract business and technical requirements from docs/spec.pdf using subagents.
 ```
 
-This workflow needs a model of the Fable, Opus or GPT-6.2-Sol class, or newer. On a smaller model it stops before any work and asks you to switch. The agent writes drafts to `docs/REQUIREMENTS/` in batches, shows a walk-through of each batch, and waits for your explicit approval before the next one. If you set a `/goal`, drafting and validation repeat until the goal is met.
+This workflow needs a model of the Fable, Opus or GPT-6.2-Sol class, or newer. On a smaller model it stops before any work and asks you to switch. The agent drafts in small batches and waits for your explicit approval of each requirement. If you set a `/goal`, drafting and validation repeat until the goal is met.
 
 [Workflow Overview](docs/web/docs/requirements-authoring-flow.md#workflow-overview)
 
 ### `research-flow`
-Use it for a question that needs deep research, because it first writes a research prompt for your question, then runs it in a separate subagent and gives you findings with references.
+Use it for a question that needs deep research, because it first writes a research prompt for your question and asks you to approve it. A separate subagent then runs it and gives you findings with references.
 
 ```text
 /rosetta:research-flow Investigate OAuth 2.0 implementation options for our stack
@@ -172,12 +172,12 @@ Use it to turn requirements from an issue tracker or a wiki into test cases, bec
 /rosetta:testgen-flow Generate test cases for the checkout requirements and export them to the TMS
 ```
 
-It pauses for your confirmation after every phase. Two steps always need you: your answers to its questions, and the export target with your confirmation.
+It pauses for your confirmation after every phase. Two steps always need you: your answers to its questions and, if you export, the export target with your confirmation.
 
 [Workflow Overview](docs/web/docs/testgen-flow.md#workflow-overview)
 
 ### `api-aqa-flow`
-Use it to turn test cases into automated backend API tests, because it ends with passing test files in your repository: you approve the test specification, you run the tests, and it corrects them from your results.
+Use it to turn test cases into automated backend API tests, because it works toward passing tests in your repository: you approve the test specification, you run the tests, and it corrects them from your results.
 
 ```text
 /rosetta:api-aqa-flow Automate backend API tests for TC-1234 with Swagger: https://api.example.com/swagger.json
@@ -243,4 +243,4 @@ At the end it asks if you want more detail. That is a question, not an approval 
 See every skill, with when and why to use it: [Skills guide →](SKILLS.md).
 
 ## Sources
-The workflow list, commands and examples come from `instructions/r3/core/workflows/<flow>.md` and its phase files (17 workflows), extracted on 2026-12-08 and checked against the sources again on 2026-12-14. The "Use it ..., because ..." lines follow the description and purpose text of each workflow file. Examples for six workflows are adapted from a real `help-flow` run of `rosetta@rosetta` 3.1.34, with the `rosetta:` prefix added to the command; the others are illustrative requests written for this page. The small-task example under `coding-light-flow` comes from a real run on a sample HTTP service (2026-12-08). The big-task description under `coding-flow` follows the workflow files, not a recorded run. The approval sentences come from `instructions/r3/core/workflows/{coding-light-flow,coding-flow}.md`.
+The workflow list, commands and examples come from `instructions/r3/core/workflows/<flow>.md` and its phase files (17 workflows), extracted on 2026-12-08 and checked against the sources again on 2026-12-14. The "Use it ..., because ..." lines follow the description and purpose text of each workflow file (2026-12-21). Examples for six workflows are adapted from a real `help-flow` run of `rosetta@rosetta` 3.1.34, with the `rosetta:` prefix added to the command; the others are illustrative requests written for this page. The small-task example under `coding-light-flow` comes from a real run on a sample HTTP service (2026-12-08). The big-task description under `coding-flow` follows the workflow files, not a recorded run. The approval sentences come from `instructions/r3/core/workflows/{coding-light-flow,coding-flow}.md`.

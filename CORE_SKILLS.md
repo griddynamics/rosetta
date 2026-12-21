@@ -18,17 +18,17 @@ Use it when you must choose an approach, such as a new system, a change to a run
 
 ### `reasoning` · [Learn more](instructions/r3/core/skills/reasoning/README.md)
 
-Use it for one hard problem with many dependencies or trade-offs, because it takes the strongest alternative answers to their end before it picks one, and it tells you how confident it is. It runs only on an explicit request, so ask for it by name.
+Use it for one hard problem with many dependencies or trade-offs, because it takes the strongest alternative answers to their end before it picks one, and it tells you how confident it is. The agent is told to use it only on an explicit request, so ask for it by name.
 
 ### `questioning` · [Learn more](instructions/r3/core/skills/questioning/README.md)
 
-Use it when the task still has open points in scope, security, UX or technical delivery, because the agent then asks you before it assumes. It asks a few questions at a time, the most important first, each with why it matters and a recommended answer.
+Use it when important points in scope, security, UX or technical delivery are still open, because the agent then asks you before it assumes. It asks a few questions at a time, the most important first, each with why it matters and a recommended answer.
 
 ## Specify and plan
 
 ### `tech-specs` · [Learn more](instructions/r3/core/skills/tech-specs/README.md)
 
-Use it to turn requirements into a spec, because the spec states the target (interfaces, API contracts, data models) in a short, testable form that is clear enough to implement without more questions. It says what to build, and `planning` says how.
+Use it to turn requirements into a spec, because the spec states the target (interfaces, API contracts, data models) in a short, testable form, with the aim that an engineer can implement it without more questions. It says what to build, and `planning` says how. Discovery must be complete before it writes the spec.
 
 ### `planning` · [Learn more](instructions/r3/core/skills/planning/README.md)
 
@@ -38,7 +38,7 @@ Use it for work that needs a plan before it starts, because it writes a plan tha
 
 ### `hitl` · [Learn more](instructions/r3/core/skills/hitl/README.md)
 
-You do not need to call it. It is on from the start of every session, because assumptions are the main cause of costly mistakes. The agent asks before it assumes and waits for your approval in an explicit sentence such as `Yes, I approve`. `ok` is not approval. To work without it for one session, write exactly `fully autonomous` or `No HITL`.
+You do not need to call it. It is on from the start of every session, because assumptions are the main cause of costly mistakes. The agent asks before it assumes and waits for your approval in an explicit sentence such as `Yes, I approve`. `ok` is not approval. To work without it for one session, write exactly `fully autonomous` or `No HITL`. The guardrails for dangerous actions and sensitive data stay on.
 
 ### `orchestration` · [Learn more](instructions/r3/core/skills/orchestration/README.md)
 
@@ -48,11 +48,11 @@ Use it for larger tasks, because that is where several agents pay off: separate 
 
 ### `coding` · [Learn more](instructions/r3/core/skills/coding/README.md)
 
-Use it for any code change (a feature, a bug fix, a refactor, a pipeline, infrastructure code), because it keeps the change to what you asked for and requires a clean result: no errors, no warnings, and all tests pass, unless you tell it to skip that.
+Use it to change code (a feature, a bug fix, a refactor, a pipeline, infrastructure code), because it keeps the change to what you asked for and requires a clean result: no errors, no warnings, and all tests pass, unless you tell it to skip that.
 
 ### `debugging` · [Learn more](instructions/r3/core/skills/debugging/README.md)
 
-Use it for an error, a failing test, unexpected behavior, or a problem that is still there after a fix, because it finds the root cause with evidence before it changes anything. It tests one hypothesis at a time, and after three failed fixes it stops and questions the design with you.
+Use it for an error, a failing test, unexpected behavior, or a problem that is still there after a fix, because it finds the root cause with evidence before it tries a fix. It tests one hypothesis at a time, and after three failed fixes it stops and questions the design with you.
 
 ### `testing` · [Learn more](instructions/r3/core/skills/testing/README.md)
 
