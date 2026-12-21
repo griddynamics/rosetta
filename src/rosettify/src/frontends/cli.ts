@@ -159,7 +159,7 @@ export async function runCli(args: string[]): Promise<void> {
       };
       const envelope = await dispatch(planToolDef, input);
       writeResult(planToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     });
 
   // plan next <plan_file> [limit] [--target <id>]
@@ -181,7 +181,7 @@ export async function runCli(args: string[]): Promise<void> {
       };
       const envelope = await dispatch(planToolDef, input);
       writeResult(planToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     });
 
   // plan update_status <plan_file> <target_id> <new_status>
@@ -200,7 +200,7 @@ export async function runCli(args: string[]): Promise<void> {
       };
       const envelope = await dispatch(planToolDef, input);
       writeResult(planToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     });
 
   // plan show_status <plan_file> [target_id]
@@ -217,7 +217,7 @@ export async function runCli(args: string[]): Promise<void> {
       };
       const envelope = await dispatch(planToolDef, input);
       writeResult(planToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     });
 
   // plan query <plan_file> [target_id]
@@ -234,7 +234,7 @@ export async function runCli(args: string[]): Promise<void> {
       };
       const envelope = await dispatch(planToolDef, input);
       writeResult(planToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     });
 
   // plan upsert <plan_file> <target_id> '<json>'
@@ -263,7 +263,7 @@ export async function runCli(args: string[]): Promise<void> {
         };
         const envelope = await dispatch(planToolDef, input);
         writeResult(planToolDef.name, envelope);
-        process.exit(envelope.ok ? 0 : 1);
+        await exitFlushed(envelope.ok ? 0 : 1);
       },
     );
 
@@ -288,7 +288,7 @@ export async function runCli(args: string[]): Promise<void> {
       };
       const envelope = await dispatch(planToolDef, input);
       writeResult(planToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     });
 
   // FR-PLAN-0031 — plan upsert-with-template <plan_file> <phase-id> <template> <phase-name> <phase-description> <phase-steps>
@@ -314,7 +314,7 @@ export async function runCli(args: string[]): Promise<void> {
       };
       const envelope = await dispatch(planToolDef, input);
       writeResult(planToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     });
 
   // FR-PLAN-0045 — plan move <plan_file> <id> --before <anchor> | --after <anchor>
@@ -336,7 +336,7 @@ export async function runCli(args: string[]): Promise<void> {
       };
       const envelope = await dispatch(planToolDef, input);
       writeResult(planToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     });
 
   // FR-PLAN-0032 — plan list-templates
@@ -349,7 +349,7 @@ export async function runCli(args: string[]): Promise<void> {
       };
       const envelope = await dispatch(planToolDef, input);
       writeResult(planToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     });
 
   // Handle plan with no subcommand, --help, or unknown subcommand
@@ -357,18 +357,18 @@ export async function runCli(args: string[]): Promise<void> {
     if (opts.help) {
       const envelope = await dispatch(helpToolDef, { subcommand: "plan" });
       writeResult(helpToolDef.name, envelope);
-      process.exit(0);
+      await exitFlushed(0);
     } else if (cmd.args.length > 0) {
       // Unknown subcommand — pass to plan run delegate which returns structured error
       const input: PlanInput = { subcommand: cmd.args[0] };
       const envelope = await dispatch(planToolDef, input);
       writeResult(planToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     } else {
       // No subcommand -> plan help
       const envelope = await dispatch(planToolDef, {});
       writeResult(planToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     }
   });
 
@@ -546,7 +546,7 @@ export async function runCli(args: string[]): Promise<void> {
       const input = row.buildInput(specsFile, rest, opts);
       const envelope = await dispatch(specsToolDef, input);
       writeResult(specsToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     });
   }
 
@@ -566,18 +566,18 @@ export async function runCli(args: string[]): Promise<void> {
     if (opts.help) {
       const envelope = await dispatch(helpToolDef, { subcommand: "specs" });
       writeResult(helpToolDef.name, envelope);
-      process.exit(0);
+      await exitFlushed(0);
     } else if (cmd.args.length > 0) {
       // Unknown subcommand — pass to specs run delegate, which returns a structured error
       const input: SpecInput = { subcommand: cmd.args[0] };
       const envelope = await dispatch(specsToolDef, input);
       writeResult(specsToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     } else {
       // No subcommand -> specs help
       const envelope = await dispatch(specsToolDef, {});
       writeResult(specsToolDef.name, envelope);
-      process.exit(envelope.ok ? 0 : 1);
+      await exitFlushed(envelope.ok ? 0 : 1);
     }
   });
 
@@ -609,14 +609,14 @@ export async function runCli(args: string[]): Promise<void> {
     .action(async (subcommand: string | undefined, opts: { topic?: string }) => {
       const envelope = await dispatch(helpToolDef, { subcommand, ...(opts.topic !== undefined ? { topic: opts.topic } : {}) });
       writeResult(helpToolDef.name, envelope);
-      process.exit(0);
+      await exitFlushed(0);
     });
 
   // Check for root-level --help before parsing
   if (args.includes("--help") && !args.some((a) => a !== "--help" && !a.startsWith("-"))) {
     const envelope = await dispatch(helpToolDef, {});
     writeResult(helpToolDef.name, envelope);
-    process.exit(0);
+    await exitFlushed(0);
   }
 
   // Check if 'plan --help' is in args
@@ -630,7 +630,7 @@ export async function runCli(args: string[]): Promise<void> {
   ) {
     const envelope = await dispatch(helpToolDef, { subcommand: "plan" });
     writeResult(helpToolDef.name, envelope);
-    process.exit(0);
+    await exitFlushed(0);
   }
 
   // Check if 'specs --help' is in args
@@ -644,7 +644,7 @@ export async function runCli(args: string[]): Promise<void> {
   ) {
     const envelope = await dispatch(helpToolDef, { subcommand: "specs" });
     writeResult(helpToolDef.name, envelope);
-    process.exit(0);
+    await exitFlushed(0);
   }
 
   // Check if 'transcript --help' is in args
