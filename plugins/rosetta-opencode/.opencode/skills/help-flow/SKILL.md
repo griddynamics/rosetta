@@ -47,7 +47,7 @@ WORKFLOWS ARE SELF-CONTAINED — they invoke skills internally:
 
 BAD examples (do NOT show these — they are wrong):
 - `/coding Debug this error in auth.py` — wrong skill and too vague: an error with unknown cause is `/debugging`; no specific artifact, no expected output, no constraint
-- `/debugging Investigate why payment tests fail` — too vague: no specific artifact, no expected output, no constraint; and if a fix is needed afterward, this belongs in `coding-flow` entirely
+- `/debugging Investigate why payment tests fail` — too vague: no specific artifact, no expected output, no constraint; for the fix afterward, choose skill or workflow by the CHOICE RULE below
 
 GOOD examples:
 - `/natural-writing Rewrite the executive summary in docs/CONTEXT.md — remove AI clichés, max 4 sentences, audience is a new engineer joining the project`
