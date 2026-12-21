@@ -49,6 +49,10 @@ ROOT_TO_WEB = {
     'PLUGINS.md': '/rosetta/docs/plugins/',
     'QUICKSTART.md': '/rosetta/docs/quickstart/',
     'MCPs.md': '/rosetta/docs/mcps/',
+    'FIRST_TASK.md': '/rosetta/docs/first-task/',
+    'CORE_SKILLS.md': '/rosetta/docs/core-skills/',
+    'WORKFLOWS.md': '/rosetta/docs/workflows/',
+    'SKILLS.md': '/rosetta/docs/skills/',
 }
 
 
