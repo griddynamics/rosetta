@@ -1,0 +1,54 @@
+# Building r4
+
+Local experiment on top of r3 `4df64f66`. The [strategic review](../../docs/reviews/R4-STRATEGIC-REVIEW.md) records the original proposal. Here is what changed while implementing it.
+
+## I tried to delete the first meeting
+
+R3's router committed the user to a whole workflow before knowing whether the workflow would help. Even a small task could inherit orchestration, three design alternatives and an approval sentence.
+
+I gave [the entry skill](skills/rosetta/SKILL.md) permission to finish the job itself. The six other commands are shortcuts. Keep just the main folder if you want to test the smallest menu.
+
+The entry file is 623 words. The seven skills and fourteen references together are 5,456 words, including Markdown and metadata. For comparison, ten r3 files on one light coding path through design total 7,417 words. These are source counts. An agent may spend much more on reading the project, tools and retries. The experiment has to measure that separately.
+
+## A missing finish line is usually our problem
+
+Quick has no discovery phase to catch a vague request. It gets one explicit check. Can we tell whether the result worked? A test, a real example or an existing contract often answers this without involving the user.
+
+When evidence runs out, offer a concrete choice and explain its consequence. A user who asks to fix a confusing page can choose what it should do. They shouldn't have to design a test suite. An answer can keep the task on Quick.
+
+Standard and Thorough do this inside discovery. Carry the answer forward. A plan describes future proof. A verification request needs actual proof. Confusing the two would turn a planning request into unauthorized implementation.
+
+## Some rules have to arrive before the first tool call
+
+A hidden security preflight is useless if the agent has already read the target. The entry skill names the situations where the [guardrails](skills/rosetta/references/guardrails.md) and [security review](skills/rosetta/references/security.md) apply. R3's blanket restriction on direct access to higher environments survives, including read-only requests. Security review requires a clean scan for its scope. This package supplies no scanner.
+
+Human approval stays attached to consequences and existing governance. Editing an isolated file within scope can proceed. Publishing the same file, changing an approved requirement or touching shared data is a separate decision. A preference cannot grant authority.
+
+## Thorough can still be cheap
+
+A prior contract test can challenge a change independently. A second model reading the first model's verdict can inherit the same mistake. Where a genuinely independent reviewer is required, the result stays pending until one is available.
+
+I chose experimental defaults of zero helpers on Quick, at most one bounded helper on other routes without an expanded allowance, and a pause to diagnose after two failed attempts. Host permissions still apply. The counts cover the entire task. The [budget rules](skills/rosetta/references/budget.md) cannot meter a subscription or force a host to change models.
+
+## Where the r3 rules went
+
+| Concern | What survived |
+|---|---|
+| Questioning, HITL, deviation | Check evidence first. Ask about material choices. Hold the affected action. Preserve explicit approvals and scope. |
+| Orchestration, personas, checklist | One writer per file, bounded briefs, unprimed independent review, evidence per outcome, recovery after interruption. |
+| Coding, debugging, testing | Reproduction, cause before fix, isolated tests, external-only mocks, flag states, baseline evidence, validation on the affected surface. Project thresholds take precedence over default test targets. |
+| Requirements, backlog, reverse engineering | Stable IDs, approval history, traceability, inferred rules separated from accepted ones. |
+| QA, modernization, dependencies | Assertion-level gaps, real selectors, safe export retries, parity on identical fixtures, rollback and version checks. |
+| Workspace, knowledge, self-improvement | Respect existing records. Save preferences on request where supported. Turn repeated mistakes into checks with failing and passing controls. |
+
+I left out automatic setup, fixed staffing, template catalogs, vendor-specific procedures and the full Solr example library. R3 remains intact. No r4 instruction loads r3. If an omitted detail causes a failure, capture the case before adding the smallest relevant rule.
+
+## First trials
+
+I gave fresh agents explicit skill paths and temporary projects. The first fixed shipping at exactly $50 on Quick. It used the entry file and three project files. Five boundary checks passed. I separately checked all 10,000 integer-cent amounts from 0 through 9,999.
+
+The second used the creator shortcut to build a project verifier. It rejected duplicate IDs, accepted equal amounts with distinct IDs and treated missing, empty, malformed and invalid-ID inputs as incomplete. I reran all six checks successfully.
+
+Four conversations were simulated. The agent asked one material question about expired invites, reused an existing 200-basket parity check, offered a smaller premium review and refused direct staging access. I clarified the planning boundary and retry rule during editing.
+
+These trials exercised selected instructions. They did not test native skill discovery, model switching, real billing or the entire r3 catalog. [Trial prompts](TRIALS.md) cover the next comparisons.
