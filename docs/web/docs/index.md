@@ -15,6 +15,11 @@ Rosetta is an open-source governance and context layer for AI coding agents. The
     <p class="docs-index-card-title">Introduction</p>
     <p class="docs-index-card-desc">What Rosetta is, why it exists, and how to get started in minutes.</p>
   </a>
+  <a href="/rosetta/docs/first-task/" class="docs-index-card">
+    <p class="docs-index-card-cat">Getting Started</p>
+    <p class="docs-index-card-title">Your First Task</p>
+    <p class="docs-index-card-desc">Go from nothing to a finished change, once, with every step shown.</p>
+  </a>
   <a href="/rosetta/docs/quickstart/" class="docs-index-card">
     <p class="docs-index-card-cat">Getting Started</p>
     <p class="docs-index-card-title">Quick Start</p>
@@ -59,6 +64,21 @@ Rosetta is an open-source governance and context layer for AI coding agents. The
     <p class="docs-index-card-cat">Core Concepts</p>
     <p class="docs-index-card-title">Context</p>
     <p class="docs-index-card-desc">Business requirements, design philosophy, and target state.</p>
+  </a>
+  <a href="/rosetta/docs/core-skills/" class="docs-index-card">
+    <p class="docs-index-card-cat">Guides</p>
+    <p class="docs-index-card-title">Core Skills</p>
+    <p class="docs-index-card-desc">Which core skill to use for a task, and why.</p>
+  </a>
+  <a href="/rosetta/docs/workflows/" class="docs-index-card">
+    <p class="docs-index-card-cat">Guides</p>
+    <p class="docs-index-card-title">Workflow Cheat Sheet</p>
+    <p class="docs-index-card-desc">The right workflow fast, with the command to start it.</p>
+  </a>
+  <a href="/rosetta/docs/skills/" class="docs-index-card">
+    <p class="docs-index-card-cat">Guides</p>
+    <p class="docs-index-card-title">Skills Guide</p>
+    <p class="docs-index-card-desc">Every skill, with when and why to use it.</p>
   </a>
   <a href="/rosetta/docs/usage-guide/" class="docs-index-card">
     <p class="docs-index-card-cat">Guides</p>
