@@ -217,14 +217,14 @@
   <priority>Must</priority>
   <status>Draft</status>
   <approved_by></approved_by>
-  <changed>2026-12-18</changed>
+  <changed>2026-12-21</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: the `claude`, `codex` or `copilot` target of a set that declares the bootstrap flag When: assembled Then: every subagent-start entry, the plugin-path entry included, embeds `hookEventName` `SubagentStart`, and none embeds `SessionStart`.</criteria>
     <criteria>Given: the same targets When: assembled Then: every session-start entry embeds `hookEventName` `SessionStart`.</criteria>
     <criteria>Given: any target When: assembled Then: the subagent-start payload carries the same entry count and document order as the session-start payload.</criteria>
     <criteria>Given: `cursor`, `cursor-standalone`, `antigravity` or `opencode` When: assembled Then: the subagent-start payload equals the session-start payload.</criteria>
-    <criteria>Given: a target whose hook configuration template carries no subagent-start placeholder (both Cursor forms, Copilot standalone, Antigravity) When: generated Then: its subagent-start payload is assembled and size-checked and appears in no output document.</criteria>
+    <criteria>Given: a target whose hook configuration template carries no subagent-start placeholder (both Cursor forms, Copilot standalone, Antigravity, OpenCode) When: generated Then: its subagent-start payload is assembled and size-checked and appears in no output document.</criteria>
     <criteria>Given: a bootstrap document over 10000 characters When: a target is assembled Then: exactly one size violation is reported for that document and target.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>

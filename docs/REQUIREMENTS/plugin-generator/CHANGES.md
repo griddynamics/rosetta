@@ -1,5 +1,14 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-21 — Antigravity light description, OpenCode subagent placeholder
+
+**Files:** `FR-HOOK.md`, `plugins.json`
+
+- `FR-HOOK-0010` AC5 names OpenCode among the targets whose hook template carries no subagent-start placeholder (`rosetta.js.tmpl` renders only `bootstrap_hooks`). Status stays `Draft`; `changed` -> `2026-12-21`.
+- `DATA-CFG-0007` catalog: `manifestDescriptionSuffixByTarget` now also names `antigravity`, so `rosetta-antigravity-light` says "simpler coding workflow": its agents carry no model, and it differs from `rosetta-antigravity` only in `coding-flow`. Notes only, status unchanged.
+
+---
+
 ## 2026-12-18 — OpenCode target, second follow-up to PR #556 (#153)
 
 **Files:** `FR-PROF.md`, `FR-ARCH.md`, `FR-COPY.md`, `FR-HOOK.md`, `FR-VAR.md`, `MODEL.md`, `STRUCTURES.md`, `ASSUMPTIONS.md`, `REFERENCES.md`, `INDEX.md`
