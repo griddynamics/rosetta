@@ -1,10 +1,37 @@
 # rosetta-air experiment
 
-Start with [one skill](skills/rosetta/SKILL.md) and a real task. No initialization, plugin, hook or generated files.
+Start with [one skill](skills/rosetta/SKILL.md) and a real task. Both local plugins use this same skills directory.
 
 Open [the interactive visualizer](rosetta-shapes.html) locally in a browser to compare Rosetta r3 and rosetta-air with pstack, Centimane and Superpowers. Each example uses the same export task. The source links identify the versions and routes shown.
 
-## Try it now
+## Local install
+
+Run one command from the root of the `rosetta` checkout on `r4-adam`. Each host manages its own plugin cache. Start a fresh session with the r3 bootstrap disabled.
+
+**Codex**
+
+```sh
+codex plugin marketplace add "$PWD/instructions" && codex plugin add rosetta-air@rosetta-air-local
+```
+
+**Claude Code**
+
+```sh
+claude plugin install rosetta-air --marketplace "$PWD/instructions"
+```
+
+For one Claude Code session directly from the checkout, use `claude --plugin-dir "$PWD/instructions/r4"` instead. Try `/rosetta-air:rosetta-help`.
+
+### Remove the plugin and its local marketplace
+
+Run only the line for the host you used.
+
+```sh
+codex plugin remove rosetta-air@rosetta-air-local && codex plugin marketplace remove rosetta-air-local
+claude plugin uninstall rosetta-air@rosetta-air-local && claude plugin marketplace remove rosetta-air-local
+```
+
+## Try without installing
 
 In a fresh session in your target project, give the agent the absolute path to this checkout’s `instructions/r4/skills/rosetta/SKILL.md` and ask it to follow the file. The agent needs read access to that directory. Use a session without the r3 bootstrap so the two instruction sets don't compete.
 
@@ -12,8 +39,6 @@ In a fresh session in your target project, give the agent the absolute path to t
 Read <absolute path to SKILL.md> as Rosetta instructions for this task.
 A $50 order is being charged shipping. Fix it. Include a trace.
 ```
-
-For native skill discovery, place the [rosetta directory](skills/rosetta) with its references in your host's project skills folder. The other six folders are optional shortcuts. Keep them alongside `rosetta`, with their original names. Do not overwrite another installation. Hosts vary in command prefix, skill visibility and access to siblings. If shortcuts are isolated, give the task directly to the main skill.
 
 ## What to ask
 

@@ -1,0 +1,12 @@
+{
+  "name": "rosetta-air-local",
+  "interface": { "displayName": "rosetta-air (local)" },
+  "plugins": [
+    {
+      "name": "rosetta-air",
+      "source": { "source": "local", "path": "./r4" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

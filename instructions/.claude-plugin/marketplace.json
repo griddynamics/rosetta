@@ -1,0 +1,12 @@
+{
+  "name": "rosetta-air-local",
+  "owner": { "name": "Grid Dynamics" },
+  "metadata": { "description": "Try rosetta-air from this checkout." },
+  "plugins": [
+    {
+      "name": "rosetta-air",
+      "source": "./r4",
+      "description": "Local rosetta-air skills for software development and verification."
+    }
+  ]
+}
