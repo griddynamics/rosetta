@@ -22,7 +22,7 @@ claude plugin marketplace add griddynamics/rosetta
 claude plugin install rosetta@rosetta
 ```
 
-Start a new session afterwards. Cursor, GitHub Copilot, Codex and Antigravity have their own steps: [Plugins: Step 1, Install Plugin](PLUGINS.md#step-1-install-plugin). When the install is done, come back here and continue with step 2.
+Start a new session afterwards. Cursor, GitHub Copilot, Codex, Antigravity and OpenCode have their own steps: [Plugins: Step 1, Install Plugin](PLUGINS.md#step-1-install-plugin). When the install is done, come back here and continue with step 2.
 
 ## 2. Initialize the repository (once)
 

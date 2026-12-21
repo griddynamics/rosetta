@@ -1,6 +1,7 @@
 // FR-ARCH-0040 — gray-matter frontmatter read + model-line rewrite preserving layout
 
 import matter from 'gray-matter';
+import { escapeRegExp } from '../escaping/regexp.js';
 import type { Frontmatter } from '../types.js';
 
 export interface ParsedContent {
@@ -82,6 +83,7 @@ export function reduceFrontmatterToNameDescription(content: string): string {
 /**
  * Reduce YAML frontmatter to the given top-level keys, in the given order. Keys the document does
  * not have are skipped; the body is untouched; no frontmatter → content returned unchanged.
+ * A key is matched literally, as a whole top-level key.
  * Each kept key must be a single-line value: a block scalar (`key: |`) would lose its continuation
  * lines, so it throws instead.
  */
@@ -96,7 +98,7 @@ export function reduceFrontmatterToKeys(content: string, keys: readonly string[]
 
   const kept: string[] = [];
   for (const key of keys) {
-    const line = yamlBody.match(new RegExp(`^${key}:\\s*.*$`, 'm'))?.[0];
+    const line = yamlBody.match(new RegExp(`^${escapeRegExp(key)}:\\s*.*$`, 'm'))?.[0];
     if (line === undefined) continue;
     // The single-line capture above would silently truncate a YAML block scalar (`key: |` / `>`),
     // dropping its continuation lines. Fail loud instead — the kept fields are single-line by

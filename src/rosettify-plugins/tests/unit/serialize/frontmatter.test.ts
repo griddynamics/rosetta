@@ -110,6 +110,11 @@ describe('reduceFrontmatterToKeys', () => {
     expect(reduceFrontmatterToKeys(DOC, ['mode'])).toBe('---\nmode: subagent\n---\n\nbody\n');
   });
 
+  it('matches a key literally, not as a regex pattern', () => {
+    const doc = '---\naxb: wrong\na.b: right\n---\nbody';
+    expect(reduceFrontmatterToKeys(doc, ['a.b'])).toBe('---\na.b: right\n---\nbody');
+  });
+
   it('returns content unchanged without frontmatter, and when already reduced', () => {
     expect(reduceFrontmatterToKeys('no frontmatter', ['name'])).toBe('no frontmatter');
     const reduced = '---\nname: n\n---\nbody';

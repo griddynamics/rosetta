@@ -1,6 +1,6 @@
-// FR-COPY-0082 — Antigravity subagent_required_model → inherit (any value, idempotent)
+// FR-COPY-0082, FR-COPY-0091 — subagent_required_model → inherit on Antigravity and OpenCode (any value, idempotent)
 import { describe, it, expect } from 'vitest';
-import { pluginAntigravitySubagentModel } from '../../../src/plugin-processors/plugin-antigravity-subagent-model.js';
+import { pluginInheritSubagentModel } from '../../../src/plugin-processors/plugin-inherit-subagent-model.js';
 import type { FileProcessingFrame, PluginProcessingFrame, PluginSpec } from '../../../src/types.js';
 
 function makeFrame(target: string, content: string, verbatim = false): FileProcessingFrame {
@@ -24,14 +24,14 @@ function makePluginFrame(frames: FileProcessingFrame[]): PluginProcessingFrame {
   };
 }
 
-describe('pluginAntigravitySubagentModel — any value → inherit', () => {
+describe('pluginInheritSubagentModel — any value → inherit', () => {
   it('rewrites a multi-token subagent_required_model value to "inherit"', () => {
     const frame = makeFrame(
       'agents/orchestrator.md',
       'subagent_required_model="claude-opus-4-8, gpt-5.5-high, gemini-3.1-pro-high, gpt-5.6-sol"',
     );
     const p = makePluginFrame([frame]);
-    const result = pluginAntigravitySubagentModel(p);
+    const result = pluginInheritSubagentModel(p);
     expect(result.frames[0].target_contents).toBe('subagent_required_model="inherit"');
   });
 
@@ -41,7 +41,7 @@ describe('pluginAntigravitySubagentModel — any value → inherit', () => {
       'First: subagent_required_model="claude-opus-4-8"\nSecond: subagent_required_model="gpt-5.5-high"',
     );
     const p = makePluginFrame([frame]);
-    const result = pluginAntigravitySubagentModel(p);
+    const result = pluginInheritSubagentModel(p);
     expect(result.frames[0].target_contents).toBe(
       'First: subagent_required_model="inherit"\nSecond: subagent_required_model="inherit"',
     );
@@ -50,23 +50,23 @@ describe('pluginAntigravitySubagentModel — any value → inherit', () => {
   it('leaves content with no subagent_required_model attribute unchanged (no-op, same references)', () => {
     const frame = makeFrame('rules/plain.md', 'Nothing to see here.');
     const p = makePluginFrame([frame]);
-    const result = pluginAntigravitySubagentModel(p);
+    const result = pluginInheritSubagentModel(p);
     expect(result).toBe(p);
     expect(result.frames[0]).toBe(frame);
   });
 });
 
-describe('pluginAntigravitySubagentModel — idempotent', () => {
+describe('pluginInheritSubagentModel — idempotent', () => {
   it('a value already "inherit" remains "inherit" and the frame is left as-is (no-op)', () => {
     const frame = makeFrame('agents/x.md', 'subagent_required_model="inherit"');
     const p = makePluginFrame([frame]);
-    const result = pluginAntigravitySubagentModel(p);
+    const result = pluginInheritSubagentModel(p);
     expect(result).toBe(p);
     expect(result.frames[0].target_contents).toBe('subagent_required_model="inherit"');
   });
 });
 
-describe('pluginAntigravitySubagentModel — pass-through cases', () => {
+describe('pluginInheritSubagentModel — pass-through cases', () => {
   it('skips binary frames', () => {
     const frame: FileProcessingFrame = {
       sourcePath: 'agents/icon.png',
@@ -76,7 +76,7 @@ describe('pluginAntigravitySubagentModel — pass-through cases', () => {
       source: [],
     };
     const p = makePluginFrame([frame]);
-    const result = pluginAntigravitySubagentModel(p);
+    const result = pluginInheritSubagentModel(p);
     expect(result).toBe(p);
   });
 
@@ -89,14 +89,14 @@ describe('pluginAntigravitySubagentModel — pass-through cases', () => {
       source: [],
     };
     const p = makePluginFrame([frame]);
-    const result = pluginAntigravitySubagentModel(p);
+    const result = pluginInheritSubagentModel(p);
     expect(result).toBe(p);
   });
 
   it('skips verbatim frames (e.g. configure/) even when they contain the attribute', () => {
     const frame = makeFrame('configure/guide.md', 'subagent_required_model="claude-opus-4-8"', true);
     const p = makePluginFrame([frame]);
-    const result = pluginAntigravitySubagentModel(p);
+    const result = pluginInheritSubagentModel(p);
     expect(result).toBe(p);
     expect(result.frames[0].target_contents).toBe('subagent_required_model="claude-opus-4-8"');
   });

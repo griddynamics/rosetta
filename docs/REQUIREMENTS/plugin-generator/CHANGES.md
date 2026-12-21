@@ -1,5 +1,22 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-18 — OpenCode target, second follow-up to PR #556 (#153)
+
+**Files:** `FR-PROF.md`, `FR-ARCH.md`, `FR-COPY.md`, `FR-HOOK.md`, `FR-VAR.md`, `MODEL.md`, `STRUCTURES.md`, `ASSUMPTIONS.md`, `REFERENCES.md`, `INDEX.md`
+
+**Source:** review of PR #556 by isolomatov-gd, 2026-12-18 ("Starting a workflow is stated as observed, but it is not verified"; "Target lists still miss OpenCode"), and by awrobel-gd, 2026-12-18 (unescaped RegExp key in `reduceFrontmatterToKeys`; the name `pluginAntigravitySubagentModel` is stale). The units below named Antigravity alone where the code also covers OpenCode.
+
+- `Approved` -> `Draft`, pending approval (`approved_by` cleared), `changed` -> `2026-12-18`: `FR-ARCH-0020` (the criterion lists `opencode` among the target names), `FR-COPY-0081` (the criterion excludes OpenCode, which has its own reduction, `FR-COPY-0090`), `FR-COPY-0083` (statement, AC1, AC6, rationale and implementationNotes exclude OpenCode, which keeps the `inherit` rewrite of `FR-COPY-0091`; `depends` adds `FR-COPY-0091`), `FR-HOOK-0010` (rationale, AC4 and implementationNotes name OpenCode).
+- `FR-HOOK-0010` AC4 showed a code gap: the OpenCode assembler wrote only `bootstrap_hooks`. It now writes the same string to `subagent_bootstrap_hooks`, as Cursor and Antigravity do; the equality test (T6) and the one-size-error test (T7, NFR-0004) cover `opencode`. The generated `rosetta.js` is unchanged: its template renders only `bootstrap_hooks`.
+- `FR-ARCH-0058` (`Draft` since 2026-12-15): its composition criterion (the last one) said the `cursor`, `copilot` and both standalone pipelines do not compose `pluginReplaceLiterals`; the code and the composition test say they do. That criterion and the implementationNotes now match the code, and the test also checks `opencode`. `changed` -> `2026-12-18`.
+- `FR-PROF-0001` (`Draft` since the entry below): the statement says "a target that has no model vocabulary", and the implementationNotes name `NO_VOCABULARY_TARGETS` (antigravity, opencode).
+- Notes only, status kept, `changed` -> `2026-12-18`: `FR-ARCH-0055` and `FR-VAR-0070` (OpenCode assembler and template listed), `FR-VAR-0042` (which specs compose the Antigravity reduction and the `inherit` rewrite), `FR-COPY-0080` (composed in the opencode workflow entry too), `FR-COPY-0082` and `FR-COPY-0091` (processor renamed `pluginAntigravitySubagentModel` -> `pluginInheritSubagentModel`, file `plugin-inherit-subagent-model.ts`; earlier entries in this log keep the old name), `FR-VAR-0091` (starting a workflow with `@coding-flow` is expected behavior per the OpenCode skills docs, not checked in the TUI), `FR-VAR-0092` (subagent payload key).
+- `DATA-CFG-0005` and `FR-HOOK-0020`: `changed` -> `2026-12-15`, the date of their notes change in the 2026-12-15 entry, which left `changed` at `2026-09-01`. Status kept.
+- ASSUMPTIONS `OC-6` quotes the OpenCode skills docs and says the install docs give `@coding-flow <task>` as expected behavior per those docs, not as checked. INDEX.md and the FR-VAR OpenCode section cite OC-1..OC-6; INDEX.md and REFERENCES.md name `opencode` where they list targets. The STRUCTURES.md `antigravity` note no longer says that its adaptations apply only to `antigravity`.
+- `FR-COPY-0090` code: `reduceFrontmatterToKeys` matches each key literally, with the RegExp escaping helper that `fileWorkflowToSkill` and `pluginRewriteReferences` also use. The keys in use (`name`, `description`, `mode`) have no special characters, so generated output is unchanged.
+
+---
+
 ## 2026-12-18 — OpenCode target, follow-up (PR #556)
 
 **Files:** `FR-PROF.md`, `FR-SET.md`

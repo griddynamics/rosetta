@@ -354,7 +354,7 @@ The files a plugin keeps but never generates — the IDE manifest, hook template
   <priority>Must</priority>
   <status>Draft</status>
   <approved_by></approved_by>
-  <changed>2026-12-15</changed>
+  <changed>2026-12-18</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: the Rosetta workflow `coding-flow` and the `codex` target When: the generator processes the workflow Then: `.agents/skills/coding-flow/SKILL.md` exists and each phase appears under `.agents/skills/coding-flow/phases/`.</criteria>
@@ -373,8 +373,8 @@ The files a plugin keeps but never generates — the IDE manifest, hook template
   file-antigravity-workflow-to-skill.ts) derives its target base from the frame target set by
   computeTargetPath, so SpecEntry.target owns placement; shortest hyphen-bounded prefix phase ownership
   and the two-pass reference rewrite are unchanged, phase documents pass through stripFrontmatter while
-  SKILL.md retains frontmatter. Composed only in the codex and antigravity workflow entries in
-  src/rosettify-plugins/src/spec/targets.ts.</implementationNotes>
+  SKILL.md retains frontmatter. Composed only in the codex, antigravity and opencode workflow entries
+  in src/rosettify-plugins/src/spec/targets.ts.</implementationNotes>
   <depends>FR-ARCH-0043</depends>
 </req>
 
@@ -388,14 +388,14 @@ These transforms apply to the `antigravity` target only; every other IDE target 
   <rationale>Antigravity agents and skills expect a minimal `name` + `description` frontmatter contract. Antigravity currently maps its selectable model tiers (flash_lite, flash, pro) to extremely old models, so any explicitly specified model is worse than none — the agent should use Antigravity's own current default. Every non-essential field, model foremost, is therefore dropped. This is the "drop" half of the model-handling rule; the "inherit" half is FR-COPY-0082.</rationale>
   <source>User</source>
   <priority>Must</priority>
-  <status>Approved</status>
-  <approved_by>isolomatov-gd</approved_by>
-  <changed>2026-09-01</changed>
+  <status>Draft</status>
+  <approved_by></approved_by>
+  <changed>2026-12-18</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: an agent file with frontmatter `name`, `description`, `model`, `mode`, `readonly`, `baseSchema` When: generated for Antigravity Then: only `name` and `description` remain and the body is unchanged.</criteria>
     <criteria>Given: a skill `SKILL.md` carrying a `model:` field When: generated for Antigravity Then: `model:` is removed and only `name` and `description` remain.</criteria>
-    <criteria>Given: a target other than Antigravity When: generated Then: frontmatter is not reduced.</criteria>
+    <criteria>Given: a target other than Antigravity and OpenCode (which has its own reduction, FR-COPY-0090) When: generated Then: frontmatter is not reduced.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
   <implementationNotes>Implemented: src/rosettify-plugins/src/plugin-processors/plugin-antigravity-reduce-frontmatter.ts
@@ -413,7 +413,7 @@ These transforms apply to the `antigravity` target only; every other IDE target 
   <priority>Must</priority>
   <status>Draft</status>
   <approved_by></approved_by>
-  <changed>2026-12-15</changed>
+  <changed>2026-12-18</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: `subagent_required_model="claude-opus-4-8, gpt-5.5-high, gemini-3.1-pro-high, gpt-5.6-sol"` When: generated for Antigravity Then: it becomes `subagent_required_model="inherit"`.</criteria>
@@ -421,8 +421,9 @@ These transforms apply to the `antigravity` target only; every other IDE target 
     <criteria>Given: `subagent_required_model="inherit"` already present When: generated for Antigravity Then: it remains `subagent_required_model="inherit"` (idempotent).</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
-  <implementationNotes>Implemented: src/rosettify-plugins/src/plugin-processors/plugin-antigravity-subagent-model.ts rewrites
-  every subagent_required_model occurrence to 'inherit' over non-binary, non-verbatim frames,
+  <implementationNotes>Implemented: pluginInheritSubagentModel
+  (src/rosettify-plugins/src/plugin-processors/plugin-inherit-subagent-model.ts) rewrites every
+  subagent_required_model occurrence to 'inherit' over non-binary, non-verbatim frames,
   idempotently, and is composed in the Antigravity and OpenCode pipelines.</implementationNotes>
   <depends>FR-ARCH-0049</depends>
 </req>
@@ -462,15 +463,15 @@ These transforms apply to the `opencode` target only.
   <priority>Should</priority>
   <status>Draft</status>
   <approved_by></approved_by>
-  <changed>2026-12-15</changed>
+  <changed>2026-12-18</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: `subagent_required_model="claude-opus-4-8, gpt-5.5-high"` When: generated for OpenCode Then: it becomes `subagent_required_model="inherit"`.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
-  <implementationNotes>Implemented: the opencode pipeline composes pluginAntigravitySubagentModel
-  (src/rosettify-plugins/src/plugin-processors/plugin-antigravity-subagent-model.ts). Test:
-  tests/unit/spec/targets-opencode-output.test.ts.</implementationNotes>
+  <implementationNotes>Implemented: the opencode pipeline composes pluginInheritSubagentModel
+  (src/rosettify-plugins/src/plugin-processors/plugin-inherit-subagent-model.ts), the same processor
+  as the antigravity pipeline. Test: tests/unit/spec/targets-opencode-output.test.ts.</implementationNotes>
   <depends>FR-COPY-0082</depends>
 </req>
 
@@ -480,19 +481,19 @@ These transforms apply to the `opencode` target only.
      ticketId="315" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-10"
-     depends="FR-COPY-0020, FR-COPY-0021, FR-COPY-0022, FR-COPY-0082"
+     status="Draft" approved_by="" changed="2026-12-18"
+     depends="FR-COPY-0020, FR-COPY-0021, FR-COPY-0022, FR-COPY-0082, FR-COPY-0091"
      implementation="Implemented">
   <title>subagent_required_model list normalization (always-on)</title>
-  <statement>For every target except Antigravity, and independently of whether a profile is active, the generator shall normalize each `subagent_required_model="<comma-separated tokens>"` attribute in generated content by applying that target's own per-IDE model-selection logic to every token in the list — Claude keeps tokens its two-tier lookup resolves (exact source token, else `opus`/`sonnet`/`haiku` family key, per FR-COPY-0021), Cursor and Copilot keep tokens present in the target's effective map, Codex keeps `gpt-*` tokens — mapping each surviving token through that target's effective `ModelVocabulary` to its IDE-native value, de-duplicating survivors while keeping the first occurrence, preserving source order, and re-emitting the result as a comma-separated list. This attribute is instruction guidance read by the agent executing the workflow, not a machine-parsed configuration field, so a surviving token shall be emitted whole — including any reasoning-effort qualifier, which is authored guidance rather than a separable field (`gpt-5.5-high` emits whole as `gpt-6.2-sol-high`; `gpt-5.4-low`, a terra-tier token, emits whole as `gpt-6.1-terra-low`, FR-ARCH-0057). This differs deliberately from the frontmatter `model:` field, where Codex splits a token into a model field and a separate reasoning-effort field because that field IS a parsed configuration contract. Where a per-target override block is in force for the target, that block is the whole allowed vocabulary, so a token absent from it shall be dropped from the list rather than passed through — including a Codex `gpt-`-prefixed token, which is otherwise kept. Without such a block the target's built-in behavior applies. When no token survives, the attribute value shall become `inherit`. This normalization is always applied, with or without a profile; it is a second model-emission surface alongside the frontmatter `model:` value and closes a pre-existing leak in which the raw multi-vendor list ships unnormalized. Antigravity is excluded: it retains its existing unconditional rewrite of the attribute to `inherit` (FR-COPY-0082).</statement>
-  <rationale>The `subagent_required_model` attribute is a model-emission surface distinct from the frontmatter `model:` value, and it was omitted from the original normalization requirements. The raw comma-separated multi-vendor list ships byte-for-byte unnormalized into every IDE target that has a model vocabulary — `claude`, `cursor`, `copilot` and `codex` — in workflow documents such as `requirements-authoring-flow.md`, `api-aqa-flow.md` and `security-flow`; only Antigravity rewrites it to `inherit`. Consequently a frontmatter-only fix cannot satisfy "a disallowed model appears nowhere in a shipped plugin": a client with no Opus access would still receive `claude-opus-4-8` in the plain body text of every one of those targets. Reusing each target's existing selection logic and effective map keeps this behavior identical to frontmatter normalization. The behavior is always-on because the leak exists today regardless of profiles; the map merely differs when a profile is active.</rationale>
+  <statement>For every target except Antigravity and OpenCode, and independently of whether a profile is active, the generator shall normalize each `subagent_required_model="<comma-separated tokens>"` attribute in generated content by applying that target's own per-IDE model-selection logic to every token in the list — Claude keeps tokens its two-tier lookup resolves (exact source token, else `opus`/`sonnet`/`haiku` family key, per FR-COPY-0021), Cursor and Copilot keep tokens present in the target's effective map, Codex keeps `gpt-*` tokens — mapping each surviving token through that target's effective `ModelVocabulary` to its IDE-native value, de-duplicating survivors while keeping the first occurrence, preserving source order, and re-emitting the result as a comma-separated list. This attribute is instruction guidance read by the agent executing the workflow, not a machine-parsed configuration field, so a surviving token shall be emitted whole — including any reasoning-effort qualifier, which is authored guidance rather than a separable field (`gpt-5.5-high` emits whole as `gpt-6.2-sol-high`; `gpt-5.4-low`, a terra-tier token, emits whole as `gpt-6.1-terra-low`, FR-ARCH-0057). This differs deliberately from the frontmatter `model:` field, where Codex splits a token into a model field and a separate reasoning-effort field because that field IS a parsed configuration contract. Where a per-target override block is in force for the target, that block is the whole allowed vocabulary, so a token absent from it shall be dropped from the list rather than passed through — including a Codex `gpt-`-prefixed token, which is otherwise kept. Without such a block the target's built-in behavior applies. When no token survives, the attribute value shall become `inherit`. This normalization is always applied, with or without a profile; it is a second model-emission surface alongside the frontmatter `model:` value and closes a pre-existing leak in which the raw multi-vendor list ships unnormalized. Antigravity and OpenCode are excluded: they keep the unconditional rewrite of the attribute to `inherit` (FR-COPY-0082, FR-COPY-0091).</statement>
+  <rationale>The `subagent_required_model` attribute is a model-emission surface distinct from the frontmatter `model:` value, and it was omitted from the original normalization requirements. The raw comma-separated multi-vendor list ships byte-for-byte unnormalized into every IDE target that has a model vocabulary — `claude`, `cursor`, `copilot` and `codex` — in workflow documents such as `requirements-authoring-flow.md`, `api-aqa-flow.md` and `security-flow`; only Antigravity and OpenCode rewrite it to `inherit`. Consequently a frontmatter-only fix cannot satisfy "a disallowed model appears nowhere in a shipped plugin": a client with no Opus access would still receive `claude-opus-4-8` in the plain body text of every one of those targets. Reusing each target's existing selection logic and effective map keeps this behavior identical to frontmatter normalization. The behavior is always-on because the leak exists today regardless of profiles; the map merely differs when a profile is active.</rationale>
   <acceptance>
-    <criteria id="FR-COPY-0083.AC1" ears="ubiquitous" system="the generator" shall="apply, for every target except Antigravity and whether or not a profile is active, that target's per-IDE model-selection logic to each token of a `subagent_required_model` list before re-emitting the list"/>
+    <criteria id="FR-COPY-0083.AC1" ears="ubiquitous" system="the generator" shall="apply, for every target except Antigravity and OpenCode, whether or not a profile is active, that target's per-IDE model-selection logic to each token of a `subagent_required_model` list before re-emitting the list"/>
     <criteria id="FR-COPY-0083.AC2" ears="event" when="a `subagent_required_model` list `claude-opus-4-8, gpt-5.5-high, gemini-3.1-pro-high, claude-sonnet-5` is normalized for Claude with the built-in map" system="the generator" shall="rewrite the list to `claude-opus-5-5, claude-sonnet-5-5` — non-claude tokens dropped, survivors mapped and kept in source order"/>
     <criteria id="FR-COPY-0083.AC3" ears="event" when="a `subagent_required_model` list `gpt-5.4, claude-opus-4-8, gpt-5.4` is normalized for Codex" system="the generator" shall="rewrite the list to `gpt-6.1-terra` — non-gpt token dropped, both `gpt-5.4` tokens mapped to `gpt-6.1-terra` and the duplicate collapsed keeping the first occurrence, source order preserved"/>
     <criteria id="FR-COPY-0083.AC4" ears="state" while="a profile supplies a `cursor` override block mapping `claude-opus-4-8`→`gpt-5.4` with no entry for `claude-sonnet-5`" system="the generator" shall="normalize the Cursor `subagent_required_model` list `claude-opus-4-8, claude-sonnet-5` to `gpt-5.4` — survivor mapped through the effective block, token absent from the block dropped"/>
     <criteria id="FR-COPY-0083.AC5" ears="unwanted" if="no token in the list survives the target's selection and effective-map filtering" system="the generator" shall="set the attribute value to `inherit`"/>
-    <criteria id="FR-COPY-0083.AC6" ears="optional" where="the target is Antigravity" system="the generator" shall="retain the existing unconditional rewrite of the attribute to `inherit` and not apply this list normalization (FR-COPY-0082)"/>
+    <criteria id="FR-COPY-0083.AC6" ears="optional" where="the target is Antigravity or OpenCode" system="the generator" shall="retain the existing unconditional rewrite of the attribute to `inherit` and not apply this list normalization (FR-COPY-0082, FR-COPY-0091)"/>
     <criteria id="FR-COPY-0083.AC7" ears="event" when="a Codex `subagent_required_model` list `gpt-5.5-high, gpt-5.4-low` is normalized with the built-in map" system="the generator" shall="rewrite the list to `gpt-6.2-sol-high, gpt-6.1-terra-low` — each surviving token mapped through the effective map and emitted whole; the reasoning-effort qualifier is retained as authored guidance for both tokens (FR-ARCH-0057)"/>
   </acceptance>
   <implementationNotes>Implemented: src/rosettify-plugins/src/plugin-processors/plugin-normalize-subagent-model.ts
@@ -500,8 +501,8 @@ These transforms apply to the `opencode` target only.
   claudeLookup so both model surfaces resolve a token identically) performs per-IDE token filtering,
   effective-map mapping, whole-token emission retaining the Codex reasoning-effort qualifier,
   exhaustive-block drop, de-duplication keeping the first occurrence, and an 'inherit' fallback when no
-  token survives. Composed at exactly the 6 non-Antigravity call sites; Antigravity keeps its
-  unconditional rewrite instead (FR-COPY-0082).</implementationNotes>
+  token survives. Composed at exactly the 6 call sites other than Antigravity and OpenCode; those two
+  keep the unconditional rewrite instead (FR-COPY-0082, FR-COPY-0091).</implementationNotes>
   <notes>Deliberate defect fix: changes the CONTENT of currently-shipped plugins (attribute values only), not their file or path sets, so structural parity (NFR-0001) is unaffected.</notes>
 </req>
 

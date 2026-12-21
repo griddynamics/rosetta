@@ -2,6 +2,7 @@
 // Complete boundary-delimited path token replacement only (FR-ARCH-0037)
 // FR-ARCH-0004: no hardcoded target/release/folder names; lookup built entirely from frames + specEntries.
 
+import { escapeRegExp } from '../escaping/regexp.js';
 import { updatePluginFrame } from '../frames.js';
 import type { FileProcessingFrame, PluginProcessingFrame } from '../types.js';
 
@@ -224,7 +225,7 @@ function applyRenamePairs(content: string, pairs: Array<[string, string]>): stri
  *      underscore, or hyphen.
  */
 function rewritePathToken(content: string, from: string, to: string): string {
-  const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escaped = escapeRegExp(from);
   // Block dot-directory prefixes (.windsurf/, .cursor/, .github/, etc.) AND word-like prefixes
   const regex = new RegExp('(?<!\\.[A-Za-z][A-Za-z0-9_-]*/)(?<![A-Za-z0-9_-])' + escaped, 'g');
   return content.replace(regex, to);

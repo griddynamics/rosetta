@@ -17,6 +17,7 @@ import { pluginAssembleCodexBootstrap } from '../../../src/plugin-processors/plu
 import { pluginAssembleCopilotBootstrap } from '../../../src/plugin-processors/plugin-assemble-copilot-bootstrap.js';
 import { pluginAssembleCursorBootstrap } from '../../../src/plugin-processors/plugin-assemble-cursor-bootstrap.js';
 import { pluginAssembleAntigravityBootstrap } from '../../../src/plugin-processors/plugin-assemble-antigravity-bootstrap.js';
+import { pluginAssembleOpencodeBootstrap } from '../../../src/plugin-processors/plugin-assemble-opencode-bootstrap.js';
 import type { FileProcessingFrame, PluginProcessingFrame, PluginSpec } from '../../../src/types.js';
 import { BOOTSTRAP_MANIFEST_ORDER } from '../../../src/spec/bootstrap-manifest.js';
 import {
@@ -148,6 +149,7 @@ describe('copilot — merged additionalContext in every subagent entry (T5, FR-H
 describe.each([
   ['cursor', pluginAssembleCursorBootstrap],
   ['antigravity', pluginAssembleAntigravityBootstrap],
+  ['opencode', pluginAssembleOpencodeBootstrap],
 ] as const)('%s — subagent_bootstrap_hooks equals bootstrap_hooks (T6, FR-HOOK-0010)', (_ide, assemble) => {
   it('same string, non-empty', () => {
     const c = assemble(makePluginFrame(THREE_DOCS())).templateContext;
@@ -160,6 +162,7 @@ describe.each([
 describe.each([
   ['cursor', pluginAssembleCursorBootstrap],
   ['antigravity', pluginAssembleAntigravityBootstrap],
+  ['opencode', pluginAssembleOpencodeBootstrap],
 ] as const)('%s — NFR-0004 one soft error for an 11000-char body (T7)', (_ide, assemble) => {
   it('errors has length 1', () => {
     const r = assemble(makePluginFrame([makeDocFrame('plugin-files-mode', '\n' + 'A'.repeat(11000))]));

@@ -96,11 +96,11 @@ describe('loadProfile — V-parse: unparseable JSON', () => {
   });
 });
 
-describe('loadProfile — V1: modelOverrides outer key not one of the seven target names', () => {
+describe('loadProfile — V1: modelOverrides outer key not one of the target names', () => {
   // 'core-cursor' is the RETIRED spelling: target ids are bare IDE identities now, so the old
   // `core-`-prefixed names must be rejected rather than silently matching nothing.
   it.each(['core-cursor', 'cursr', 'windsurf'])(
-    'throws naming the offending key "%s" and listing the seven accepted names',
+    'throws naming the offending key "%s" and listing the accepted names',
     (badKey) => {
       withTempProfileDir((dir) => {
         writeProfile(dir, 'bad-outer', {

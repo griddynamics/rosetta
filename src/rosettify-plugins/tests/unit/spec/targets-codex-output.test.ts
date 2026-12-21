@@ -223,8 +223,8 @@ describe('core-codex — generated output shape (FR-VAR-0041, FR-VAR-0042, FR-ST
     expect(fs.existsSync(agentToml)).toBe(true);
     const content = fs.readFileSync(agentToml, 'utf-8');
     // FR-COPY-0083 overturns the old "Codex retains the spawn string verbatim" invariant: the
-    // subagent-list normalizer is always-on for all six non-Antigravity targets, Codex included
-    // (pluginAntigravitySubagentModel remains core-antigravity-only and unconditionally rewrites
+    // subagent-list normalizer is always-on for every target but Antigravity and OpenCode, Codex
+    // included (pluginInheritSubagentModel, composed for those two only, unconditionally rewrites
     // to "inherit" — a DIFFERENT processor, not exercised here). For Codex the source list
     // "claude-opus-4-8, gpt-5.5-high" is filtered to gpt- tokens only (claude-opus-4-8 dropped);
     // the survivor is mapped through the effective map, which upgrades the superseded gpt-5.5-high

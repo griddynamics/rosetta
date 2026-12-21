@@ -14,7 +14,7 @@ The generator assembles the bootstrap context values uniformly for every target 
   <priority>Must</priority>
   <status>Approved</status>
   <approved_by>isolomatov-gd</approved_by>
-  <changed>2026-12-07</changed>
+  <changed>2026-12-18</changed>
   <verification>Inspection</verification>
   <acceptance>
     <criteria>Given: any target When: generated Then: its bootstrap entries are assembled and size-checked, independent of delivery mechanism.</criteria>
@@ -25,7 +25,7 @@ The generator assembles the bootstrap context values uniformly for every target 
     <criteria>Given: both Cursor hook templates, the Copilot standalone-form template and the Antigravity template When: generated Then: none registers a subagent-start bootstrap entry.</criteria>
   </acceptance>
   <implementation>Implemented</implementation>
-  <implementationNotes>Implemented: the per-IDE assemblers src/rosettify-plugins/src/plugin-processors/plugin-assemble-{claude,cursor,copilot,codex,antigravity}-bootstrap.ts always assemble and size-check the full payloads regardless of delivery, writing the templateContext keys `bootstrap_hooks` (session-start) and `subagent_bootstrap_hooks` (subagent-start); baseTemplateContext in src/rosettify-plugins/src/generate.ts seeds both keys. The delivery decision is the presence of a placeholder in the target's hook configuration template: `{{{bootstrap_hooks}}}` for session-start, `{{{subagent_bootstrap_hooks}}}` for subagent-start. A payload reaches the output only where its placeholder exists and the set's bootstrap flag is set, and rendering it into a template that has none is a no-op. src/rosettify-plugins/plugins/template-claude/hooks/hooks.json.tmpl and src/rosettify-plugins/plugins/template-codex/.codex-plugin/hooks.json.tmpl register one `SubagentStart` group with matcher `""` after the `SessionStart` group; src/rosettify-plugins/plugins/template-copilot/.github/plugin/hooks.json.tmpl registers a flat camelCase `subagentStart` array and no PascalCase key. The Cursor templates, the Copilot standalone template and the Antigravity template carry no subagent placeholder. No delivery-strategy field exists on PluginSpec and no processor branches on a delivery mechanism. Tests: src/rosettify-plugins/tests/hook-schema/claude-codex.schema.test.ts, copilot.schema.test.ts and antigravity.schema.test.ts (rendered template shapes and absence of subagent keys); src/rosettify-plugins/tests/e2e/bootstrap-session-start.e2e.test.ts (SubagentStart group matcher and no subagent event in the standalone, Cursor and Antigravity outputs); src/rosettify-plugins/tests/unit/plugin-processors/plugin-assemble-subagent-bootstrap.test.ts. Verify: scripts/verify/ac_hooks_content.py check I (check_subagent).</implementationNotes>
+  <implementationNotes>Implemented: the per-IDE assemblers src/rosettify-plugins/src/plugin-processors/plugin-assemble-{claude,cursor,copilot,codex,antigravity,opencode}-bootstrap.ts always assemble and size-check the full payloads regardless of delivery, writing the templateContext keys `bootstrap_hooks` (session-start) and `subagent_bootstrap_hooks` (subagent-start); baseTemplateContext in src/rosettify-plugins/src/generate.ts seeds both keys. The delivery decision is the presence of a placeholder in the target's hook configuration template: `{{{bootstrap_hooks}}}` for session-start, `{{{subagent_bootstrap_hooks}}}` for subagent-start. A payload reaches the output only where its placeholder exists and the set's bootstrap flag is set, and rendering it into a template that has none is a no-op. src/rosettify-plugins/plugins/template-claude/hooks/hooks.json.tmpl and src/rosettify-plugins/plugins/template-codex/.codex-plugin/hooks.json.tmpl register one `SubagentStart` group with matcher `""` after the `SessionStart` group; src/rosettify-plugins/plugins/template-copilot/.github/plugin/hooks.json.tmpl registers a flat camelCase `subagentStart` array and no PascalCase key. The Cursor templates, the Copilot standalone template, the Antigravity template and the OpenCode rosetta.js.tmpl carry no subagent placeholder. No delivery-strategy field exists on PluginSpec and no processor branches on a delivery mechanism. Tests: src/rosettify-plugins/tests/hook-schema/claude-codex.schema.test.ts, copilot.schema.test.ts and antigravity.schema.test.ts (rendered template shapes and absence of subagent keys); src/rosettify-plugins/tests/e2e/bootstrap-session-start.e2e.test.ts (SubagentStart group matcher and no subagent event in the standalone, Cursor and Antigravity outputs); src/rosettify-plugins/tests/unit/plugin-processors/plugin-assemble-subagent-bootstrap.test.ts. Verify: scripts/verify/ac_hooks_content.py check I (check_subagent).</implementationNotes>
   <depends>INT-IDE-0002, FR-HOOK-0001, FR-HOOK-0004, FR-HOOK-0010, FR-ARCH-0004, FR-GEN-0011</depends>
   <notes>Five consequences of this conjunction are by design and are recorded here so they are not
   re-raised as defects. (1) Copilot's plugin-form template registers its session-start block under the
@@ -263,7 +263,7 @@ Agents → TOML subagents; instruction folders under the Codex agent-config root
   <priority>Must</priority>
   <status>Approved</status>
   <approved_by>isolomatov-gd</approved_by>
-  <changed>2026-09-01</changed>
+  <changed>2026-12-18</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: a source workflow, its phase files, and the `codex` target When: the generator processes the workflow Then: the workflow exists at `.agents/skills/<name>/SKILL.md` and its phases exist under `.agents/skills/<name>/phases/`.</criteria>
@@ -275,8 +275,9 @@ Agents → TOML subagents; instruction folders under the Codex agent-config root
   <implementationNotes>Implemented: the codex workflow SpecEntry targets .agents/skills with fileNormalizeCodexModels and
   fileWorkflowToSkill in its processor list (src/rosettify-plugins/src/spec/targets.ts). Verified on
   generated core-codex: .agents/skills/<name>/SKILL.md plus phases/*.md exist, no .agents/workflows folder
-  remains, and subagent_required_model tokens are Codex-mapped. The Antigravity-only processors stay wired
-  solely to the antigravity spec.</implementationNotes>
+  remains, and subagent_required_model tokens are Codex-mapped. The Antigravity frontmatter reduction
+  stays wired to the antigravity spec only, and the subagent-model rewrite (pluginInheritSubagentModel)
+  to the antigravity and opencode specs only.</implementationNotes>
   <depends>FR-COPY-0080, FR-COPY-0022</depends>
 </req>
 
@@ -461,7 +462,7 @@ One combined plugin serves all three Antigravity products (Antigravity, Antigrav
 
 ## OpenCode (`opencode`) — `.opencode/` folder, project or global
 
-One folder per set variant, laid out as an OpenCode configuration folder. OpenCode reads agents, skills and local plugins from a project's `.opencode/` folder and from its global configuration folder (`~/.config/opencode` by default), so the user copies `.opencode/` into a project, or copies its contents into the global folder. Bootstrap rides a generated OpenCode plugin's `context` hook; no session-start hook is used. Facts and decisions: ASSUMPTIONS.md OC-1..OC-5.
+One folder per set variant, laid out as an OpenCode configuration folder. OpenCode reads agents, skills and local plugins from a project's `.opencode/` folder and from its global configuration folder (`~/.config/opencode` by default), so the user copies `.opencode/` into a project, or copies its contents into the global folder. Bootstrap rides a generated OpenCode plugin's `context` hook; no session-start hook is used. Facts and decisions: ASSUMPTIONS.md OC-1..OC-6.
 
 <req id="FR-VAR-0090" type="FR" level="System" ticketId="153" classification="technical">
   <title>OpenCode output</title>
@@ -492,7 +493,7 @@ One folder per set variant, laid out as an OpenCode configuration folder. OpenCo
   <priority>Should</priority>
   <status>Draft</status>
   <approved_by></approved_by>
-  <changed>2026-12-15</changed>
+  <changed>2026-12-18</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: a Rosetta workflow `coding-flow` When: generated for OpenCode Then: `.opencode/skills/coding-flow/SKILL.md` exists and its phases appear under `.opencode/skills/coding-flow/phases/` without frontmatter.</criteria>
@@ -503,7 +504,7 @@ One folder per set variant, laid out as an OpenCode configuration folder. OpenCo
   <implementationNotes>Implemented: specEntries of the opencode builder in src/rosettify-plugins/src/spec/targets.ts
   (RULES_EXCLUDES, fileWorkflowToSkill, verbatimPaths as for the other targets). Tests:
   tests/unit/spec/targets-opencode-output.test.ts and the opencode case of tests/e2e/parity-derive-structure.ts.</implementationNotes>
-  <notes>A user starts a workflow by naming its skill in the prompt (`@coding-flow <task>`); the agent loads it with the `skill` tool (ASSUMPTIONS OC-6). The #153 proposal also listed `.opencode/commands/`; it was dropped because each command would repeat a workflow that already ships as a skill, the same choice as Codex and Antigravity. If `/` commands are wanted, they are a separate change.</notes>
+  <notes>A user starts a workflow by mentioning its skill in the prompt (`@coding-flow <task>`). That this loads the skill is the expected behavior per the OpenCode skills docs; it was not checked in the TUI. What was checked: a `skill` tool call for `coding-flow` loads the `coding-flow` body (ASSUMPTIONS OC-6). The #153 proposal also listed `.opencode/commands/`; it was dropped because each command would repeat a workflow that already ships as a skill, the same choice as Codex and Antigravity. If `/` commands are wanted, they are a separate change.</notes>
   <depends>FR-COPY-0080, FR-VAR-0090</depends>
 </req>
 
@@ -515,7 +516,7 @@ One folder per set variant, laid out as an OpenCode configuration folder. OpenCo
   <priority>Should</priority>
   <status>Draft</status>
   <approved_by></approved_by>
-  <changed>2026-12-15</changed>
+  <changed>2026-12-18</changed>
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: the generated `rosetta.js` When: its `setup` runs against a context whose `session.hook("context", …)` is captured and the hook is called Then: the system context gains the plugin-files-mode body, the always-on bootstrap body and `Rosetta Plugin Path: <plugin root>/.opencode`, in that order, after any text already present.</criteria>
@@ -525,7 +526,8 @@ One folder per set variant, laid out as an OpenCode configuration folder. OpenCo
   <implementation>Implemented</implementation>
   <implementationNotes>Implemented: src/rosettify-plugins/src/plugin-processors/plugin-assemble-opencode-bootstrap.ts
   (assembleBootstrapPayload with buildOpencodeBootstrapEntry = JSON.stringify per text, into
-  bootstrap_hooks); template plugins/template-opencode/.opencode/plugins/rosetta.js.tmpl. Test:
+  bootstrap_hooks; the same string goes to subagent_bootstrap_hooks per FR-HOOK-0010 and is not
+  rendered); template plugins/template-opencode/.opencode/plugins/rosetta.js.tmpl. Test:
   tests/unit/spec/targets-opencode-output.test.ts imports the generated file and runs the hook.
   Live check on OpenCode 2.5.1 with a local mock model server, project and global install: see CHANGES.md.</implementationNotes>
   <depends>FR-VAR-0070, FR-VAR-0090</depends>

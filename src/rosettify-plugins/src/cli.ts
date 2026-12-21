@@ -152,11 +152,12 @@ Build profiles (--profile, --profileSource):
 Processor catalog:
   fileRead, fileApplyOverrides, fileBundle,
   fileNormalizeClaudeModels, fileNormalizeCursorModels, fileNormalizeCopilotModels, fileNormalizeCodexModels,
-  fileRename, fileCodexAgentFormat, fileWorkflowToSkill, fileAntigravityReduceFrontmatter
+  fileRename, fileCodexAgentFormat, fileWorkflowToSkill,
   pluginCleanup, pluginCopy, pluginProcessSpecEntries, pluginRewriteReferences,
   pluginGenerateIndexes, pluginEmitDistributionRoot,
-  pluginAssembleClaudeBootstrap, pluginAssembleCursorBootstrap, pluginAssembleCopilotBootstrap, pluginAssembleCodexBootstrap, pluginAssembleAntigravityBootstrap,
-  pluginAntigravitySubagentModel,
+  pluginAssembleClaudeBootstrap, pluginAssembleCursorBootstrap, pluginAssembleCopilotBootstrap, pluginAssembleCodexBootstrap, pluginAssembleAntigravityBootstrap, pluginAssembleOpencodeBootstrap,
+  pluginAntigravityReduceFrontmatter, pluginOpencodeReduceFrontmatter, pluginInheritSubagentModel,
+  pluginNormalizeSubagentRequiredModel, pluginReplaceLiterals, pluginMirrorFiles,
   pluginRenderTemplates, pluginSyncBundles, pluginWrite
 
 Spec model:

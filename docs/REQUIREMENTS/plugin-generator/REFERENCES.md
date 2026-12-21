@@ -15,7 +15,7 @@ Any coding agent working on, or consuming, these requirements must treat the per
 | OpenCode | `instructions/r3/core/skills/harness/references/configure/opencode.md` | IDE configuration conventions |
 | Windsurf | `instructions/r3/core/skills/harness/references/configure/windsurf.md` | IDE configuration conventions |
 
-The generator produces targets for a subset of these IDEs — `claude`, `cursor`, `copilot`, `codex`, their two standalones, and `antigravity`; the guides cover the broader set of IDEs Rosetta intends to support. The guides are reference material of the `harness` skill and ship inside whichever plugin set owns that skill; they are not a plugin folder of their own. They must be emitted verbatim, never reference-rewritten, because each documents another IDE's on-disk layout (FR-ARCH-0049).
+The generator produces targets for a subset of these IDEs — `claude`, `cursor`, `copilot`, `codex`, their two standalones, `antigravity` and `opencode`; the guides cover the broader set of IDEs Rosetta intends to support. The guides are reference material of the `harness` skill and ship inside whichever plugin set owns that skill; they are not a plugin folder of their own. They must be emitted verbatim, never reference-rewritten, because each documents another IDE's on-disk layout (FR-ARCH-0049).
 
 ## Requirements
 
