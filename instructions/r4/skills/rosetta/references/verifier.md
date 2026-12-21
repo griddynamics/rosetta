@@ -15,6 +15,8 @@ For a requested skill, match the target agent's installed format. In a skill dir
 
 For other playbooks, define the outcome, local pitfalls, decision criteria, authority limits and finish evidence. Fix the order only where changing it would break correctness.
 
+Connect the verifier to the existing task or test entry point within the requested scope. Name the trigger, exact command, pass signal, failure output and when to rerun after a repair. Keep opt-in CI changes separate. If the check needs interactive control, use [QA](qa.md). Confirm the next agent can find the check from the project's normal instructions.
+
 ## Prove and maintain
 
 Exercise the normal case, a near miss that should bypass the skill and an unavailable dependency. Where possible confirm the host actually selected the new file in a fresh context. Separate execution evidence from a manual walkthrough. Report the invocation, results and any untested layer.

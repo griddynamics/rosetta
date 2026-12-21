@@ -1,10 +1,9 @@
 ---
 name: rosetta-help
-description: Get a first example, diagnose a setup gap or explain a costly session.
-disable-model-invocation: true
+description: Explain how to use rosetta-air, assess project readiness, find missing verification tools or diagnose an expensive run.
 license: Apache-2.0
 ---
 
-Read [Rosetta](../rosetta/SKILL.md) as instructions before acting. Resolve its links from its directory. Apply it once to the original request. If missing, stop and request the complete skill set.
+Apply [rosetta-air](../rosetta/SKILL.md) once to the request. Resolve its links from its directory. If unavailable, report the missing entry skill. Advice alone starts no implementation.
 
-For a cost question use [usage](../rosetta/references/usage.md). For setup use [workspace](../rosetta/references/workspace.md). With no target, give one usable example and ask what the user wants to accomplish. Advice alone starts no work.
+For “help me” or a readiness check use [workspace](../rosetta/references/workspace.md). Show what can run, what can be verified and the smallest useful missing tool. Include a concrete request the user can try. For session or cost questions use [usage](../rosetta/references/usage.md). If the user forbids tools, answer from available evidence only.

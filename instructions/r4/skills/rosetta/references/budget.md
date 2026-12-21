@@ -15,6 +15,10 @@ If asked for a hard limit, use a verified host control. If unavailable, explain 
 
 ## Delegate only when it pays
 
+Before launching, compare the expected benefit with doing the check locally. A request for twenty reviewers needs a concrete proposal with model, total launches, likely context duplication, stop condition and cheaper option. Wait for explicit approval of that spend. If costs cannot be measured, say so. If the user already approved that exact proposal, reuse it.
+
 Give a worker the relevant request verbatim, clarifications, source pointers, check, scope, exclusions, side-effect limits, budget, ownership, peers and expected proof. Include applicable safety rules. Assume no shared history or skill access. No nested delegation. Questions return to the parent in one batch.
+
+Select only the worker's needed instructions. Give resolved paths it can access or include the relevant rules directly. Verify required material is available. If absent, hold the dependent work. Never pass sensitive context. A worker cannot grant approvals or contact the user. It returns the exact candidate, changes, commands and observed results, deviations, blockers and remaining allowance. Continue independent work while blocked.
 
 One writer per file. Reuse an existing worker for a correction. For independent review, use fresh context without the author's verdict. Integrate and verify the actual result. Resolve conflicting reports against evidence. An absent response proves nothing. Check worker state before retrying. Count every launch.

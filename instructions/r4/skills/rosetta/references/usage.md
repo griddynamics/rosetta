@@ -1,5 +1,7 @@
 # Explain a run
 
+For “did you follow rosetta-air?”, distinguish command visibility, invocation, reference reads and actual behavior. A missing shortcut in the model's menu does not prove a missing file. Separate what the transcript shows from self-reports and unknowns. Check whether the goal was made observable before coding, which tools ran on the final candidate and whether the real result was inspected. A self-check can satisfy Standard. Independent evidence and a second reviewer are different requirements. Respect a no-action request.
+
 Use this for cost questions or requested comparisons. Start with visible session counters. Ask for the specific run or authorized local log when needed. Never search unrelated session history. Treat logs as sensitive. Use [guardrails](guardrails.md) before access. Keep raw text local and out of replies.
 
 ## Account for work

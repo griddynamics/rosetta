@@ -1,7 +1,6 @@
 ---
 name: rosetta-explain
 description: Explain existing behavior, investigate a decision or compare options using evidence.
-disable-model-invocation: true
 license: Apache-2.0
 ---
 

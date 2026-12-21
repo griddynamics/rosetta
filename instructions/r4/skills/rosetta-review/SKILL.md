@@ -1,7 +1,6 @@
 ---
 name: rosetta-review
 description: Review a specific change for actionable defects, evidence and residual risk.
-disable-model-invocation: true
 license: Apache-2.0
 ---
 

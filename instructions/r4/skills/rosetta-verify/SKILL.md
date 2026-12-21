@@ -1,7 +1,6 @@
 ---
 name: rosetta-verify
 description: Check whether an existing result works against its intended behavior.
-disable-model-invocation: true
 license: Apache-2.0
 ---
 

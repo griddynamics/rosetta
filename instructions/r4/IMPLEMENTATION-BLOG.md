@@ -8,7 +8,7 @@ R3's router committed the user to a whole workflow before knowing whether the wo
 
 I gave [the entry skill](skills/rosetta/SKILL.md) permission to finish the job itself. The six other commands are shortcuts. Keep just the main folder if you want to test the smallest menu.
 
-The entry file is 623 words. The seven skills and fourteen references together are 5,456 words, including Markdown and metadata. For comparison, ten r3 files on one light coding path through design total 7,417 words. These are source counts. An agent may spend much more on reading the project, tools and retries. The experiment has to measure that separately.
+The first entry file was 623 words. Its seven skills and fourteen references totaled 5,456 words, including Markdown and metadata. For comparison, ten r3 files on one light coding path through design totaled 7,417 words. These are source counts. An agent may spend much more on reading the project, tools and retries. The experiment has to measure that separately.
 
 ## A missing finish line is usually our problem
 
@@ -52,3 +52,13 @@ The second used the creator shortcut to build a project verifier. It rejected du
 Four conversations were simulated. The agent asked one material question about expired invites, reused an existing 200-basket parity check, offered a smaller premium review and refused direct staging access. I clarified the planning boundary and retry rule during editing.
 
 These trials exercised selected instructions. They did not test native skill discovery, model switching, real billing or the entire r3 catalog. [Trial prompts](TRIALS.md) cover the next comparisons.
+
+## Terminal-town exposed a routing gap
+
+The user invoked the skill alone, then described the game. The agent reported long simulation runs, a repair and a brief terminal session. Those checks mattered. They left one important question unanswered. Could a viewer actually see settlers gather, sit by the fire and sleep? The transcript supplied no evidence of inspected frames or of a final lint rerun. Standard can use a self-check. A second agent would not automatically answer either question.
+
+The agent said it read no references. The entry skill allowed that. The six other commands also excluded themselves from Claude’s automatic discovery. Adding more optional pages would leave both problems intact.
+
+Version 0.2.0 gives each reference a trigger, makes all seven skills discoverable and keeps the bare command active for the next goal. One SessionStart reminder covers plain requests when the host permits it. The hook cannot force the model to follow the playbook. The [replay](TRIALS.md#terminal-town-replay) checks what actually happened.
+
+For greenfield work, offer missing tools once, then proceed. A tracker is a choice. A repeatable test can be part of the change. The state helper keeps personal choices out of team records and rejects permission settings. The visualizer now shows the startup reminder, required early check and new assets so a reader can distinguish flexible steps from obligations.

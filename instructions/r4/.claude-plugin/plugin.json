@@ -1,6 +1,6 @@
 {
   "name": "rosetta-air",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Choose the effort for a software task and verify the outcome.",
   "author": { "name": "Grid Dynamics" },
   "license": "Apache-2.0"

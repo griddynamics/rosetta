@@ -1,7 +1,6 @@
 ---
 name: rosetta-plan
 description: Turn a goal into a testable requirement, design or plan without starting implementation.
-disable-model-invocation: true
 license: Apache-2.0
 ---
 

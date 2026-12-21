@@ -1,7 +1,6 @@
 ---
 name: rosetta-create
 description: Create or maintain a reusable project verifier, skill or playbook from an example.
-disable-model-invocation: true
 license: Apache-2.0
 ---
 

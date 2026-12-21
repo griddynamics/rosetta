@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' \"rosetta-air is available. For software tasks, even without /rosetta, use the rosetta-air:rosetta skill before acting (or read ${CLAUDE_PLUGIN_ROOT}/skills/rosetta/SKILL.md). Keep it active when the goal follows a bare invocation. Reuse loaded instructions. Honor opt-outs and assigned worker scope. No project initialization. For new apps, state the done check and check for missing tools before coding.\""
+          }
+        ]
+      }
+    ]
+  }
+}
