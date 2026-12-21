@@ -189,13 +189,13 @@ The hypothetical `modelOverrides` example in `docs/REQUIREMENTS/plugin-generator
 
 **What:** Draft after #556, #562 and follow-ups: FR-PROF-0001, FR-SET-0060, FR-CLI-0036, DATA-CFG-0003/0006/0007, FR-COPY-0080..0083, FR-COPY-0090/0091, FR-ARCH-0020/0058, FR-HOOK-0010, FR-VAR-0090..0093, FR-STRUCT-0040 (`docs/REQUIREMENTS/plugin-generator/`). NFR-0013 when #532 merges.
 
-## TODO: explainer skill — leftovers after #545 review fixes
+## TODO: explainer skill — after #545 follow-up fixes (153fd28d)
 
-**What:** `.claude/skills/explainer/references/page-profiles.md` keeps User guide / How-to / Project documentation profiles although pages now split to the `documentation` skill. Not live-tested: triggering, the one-stop video flow, ElevenLabs `voice_settings.speed`.
+**What:** not live-tested: triggering (run the "Triggering round" in `.claude/skills/explainer/evals/tasks.md`), the one-stop video flow, ElevenLabs `voice_settings.speed` (0.7-1.2 per the ElevenLabs guides; the API reference states no bounds). The description (57 words) is still over the ~25-token budget in `docs/schemas/skill.md`; a shorter variant is in the PR thread.
 
 ## TODO: open PRs — follow-ups owed (2026-12-21)
 
-- #524 tutorial: author owes a Codex or Cursor live run; re-bump plugins past 3.1.38 before merge.
+- #524 tutorial: author owes a Codex or Cursor live run; re-bump plugins past 3.1.40 before merge.
 - #532 generator speed-up: author to end at compile-once (166b388b), rebase on #562, re-bump past 3.5.10.
 - #564 LangSmith evals: author to answer on Harbor and cloud sandboxes; asked for real `plugins_exactly_two`, pinned tracing plugins, least-privilege key, narrower `REPLY_REQUEST`, `codexHomeSeed` docs. Overlap with draft #527 not raised yet.
-- #545 explainer: omaiesh to re-review and re-run the trigger round.
+- #545 explainer: follow-up review fixed in 153fd28d; omaiesh to re-review and run the triggering round.

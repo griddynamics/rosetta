@@ -203,7 +203,7 @@ IMPLEMENTATION.md MEMORY.md init-workspace-flow-state.md TEMP/
 
 ## scripts/ — developer tooling
 
-pre_commit.py bump_versions.sh sync_user_guide_web.py
+pre_commit.py bump_versions.sh sync_user_guide_web.py sync_guides_web.py
 
 ## test-library/ — integration test scenarios
 
