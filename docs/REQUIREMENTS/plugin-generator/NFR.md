@@ -259,9 +259,9 @@ ISO/IEC 25010 buckets. Metrics and conditions stated.
 
 <req id="NFR-0013" type="NFR" level="System" ticketId="" classification="technical">
   <title>Single source read per generation run</title>
-  <statement>Within one generation run, the generator shall read each source file's content from disk at most once. A cached read shall never be served to a different run: a separate `generate()` call in the same process reads the disk again. Callers shall never receive a shared mutable byte buffer, and a failed read shall not be remembered.</statement>
+  <statement>Within one generation run, `fileRead` shall read each `SourceFile`'s content from disk at most once; reads that do not go through `fileRead` (`plugin-copy`, the `fileBundle` fallback) are not covered. A cached read shall never be served to a different run: a separate `generate()` call in the same process reads the disk again. Callers shall never receive a shared mutable byte buffer, and a failed read shall not be remembered.</statement>
   <rationale>Efficiency: a full r3 run read 643 source files 8,074 times (98 MB). The saving must not change output (NFR-0002) or the single-ingress rule (FR-ARCH-0033).</rationale>
-  <source>User</source>
+  <source>Inferred</source>
   <priority>Should</priority>
   <status>Draft</status>
   <approved_by></approved_by>

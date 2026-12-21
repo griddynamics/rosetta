@@ -105,7 +105,7 @@
 
 **Files:** `NFR.md`
 
-- `NFR-0013` (new): within one generation run each source file is read from disk at most once; the cache is per run, never shared across `generate()` calls, hands out no shared byte buffer, and does not remember failed reads. Draft, pending approval.
+- `NFR-0013` (new): within one generation run `fileRead` reads each `SourceFile` from disk at most once (`plugin-copy` and the `fileBundle` fallback read directly and are not covered); `<source>` is `Inferred`; the cache is per run, never shared across `generate()` calls, hands out no shared byte buffer, and does not remember failed reads. Draft, pending approval.
 
 ---
 
