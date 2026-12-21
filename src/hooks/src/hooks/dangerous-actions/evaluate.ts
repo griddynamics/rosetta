@@ -123,9 +123,12 @@ function shortNameParts(name: string): { stem: string; ext: string } {
   return { stem: base.slice(0, 6).toLowerCase(), ext: ext.slice(0, 3).toLowerCase() };
 }
 
-/** `value` without its trailing run of `/`; an all-`/` string becomes `''`. */
+/** `value` without its trailing run of `/`; an all-`/` string becomes `''`. Linear: no
+ *  backtracking regex. */
 export function trimTrailingSlashes(value: string): string {
-  return value.replace(/\/+$/, '');
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1;
+  return end === value.length ? value : value.slice(0, end);
 }
 
 /** Trailing dots and spaces are ignored by Windows (`config.` is `config`). A segment made only
@@ -133,7 +136,9 @@ export function trimTrailingSlashes(value: string): string {
  *  dots and spaces (`.. `, `. `) is the same reference once its spaces are dropped, so it
  *  resolves as `..` or `.`. Any other all-dot or all-space segment is left unchanged. */
 export function stripTrailingDotsAndSpaces(segment: string): string {
-  const stripped = segment.replace(/[. ]+$/, '');
+  let end = segment.length;
+  while (end > 0 && (segment.charCodeAt(end - 1) === 46 || segment.charCodeAt(end - 1) === 32)) end -= 1;
+  const stripped = segment.slice(0, end);
   if (stripped !== '') return stripped;
   const dotsOnly = segment.replace(/ +/g, '');
   return /^\.{1,2}$/.test(dotsOnly) ? dotsOnly : segment;
