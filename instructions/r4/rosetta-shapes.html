@@ -166,7 +166,11 @@ nav button{font-size:14px;gap:6px}nav svg{width:25px}
 
 /* Comparison first. Detailed routing, feedback and examples stay available on demand. */
 main{padding-top:26px}
-header{margin-bottom:20px;align-items:center}
+header{margin-bottom:13px;align-items:center}
+.taskBrief{margin:0 0 19px 59px;color:#354b55;font-size:15px;line-height:1.45}
+.taskBrief strong{color:var(--ink)}
+.taskBrief .sample{color:#00674e;margin:0 0 4px}
+@media(max-width:760px){.taskBrief{margin:0 6px 15px;font-size:14px}}
 h1{font-size:clamp(23px,2.55vw,34px)}
 #tab-r4{border:1.5px solid #26997b;color:#00674e;background:#e5f7ef}
 #tab-r4[aria-selected=true]{background:#006c53;color:white}
@@ -260,17 +264,21 @@ h1{font-size:clamp(23px,2.55vw,34px)}
 </style></head>
 <body><main id="viewer">
 <header><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#192735"/><path d="M12 14H23Q28 14 28 20V28Q28 34 35 34M12 34H18Q23 34 23 28V20Q23 14 29 14H35" fill="none" stroke="#fff" stroke-width="2.3"/><g fill="#88e3c9"><circle cx="12" cy="14" r="3.5"/><circle cx="35" cy="34" r="3.5"/></g><g fill="#ffc676"><circle cx="12" cy="34" r="3.5"/><circle cx="35" cy="14" r="3.5"/></g></svg><h1>Rosetta r4 · Start small, verify the result</h1></header>
+<section class="taskBrief" aria-label="Example coding task">
+<div class="sample">Example · Full-stack coding task · Order management web app</div>
+<p>Add an <strong>Export CSV</strong> button to the Orders page and connect it to the backend’s filtered order query.</p>
+<p>The page shows <strong>100 orders</strong> at a time. The download must include <strong>all 125 matching orders</strong> exactly once.</p>
+</section>
 <nav role="tablist" aria-label="Frameworks" id="tabs"></nav>
 <div class="viewbar"><div id="views" role="group" aria-label="Diagram view"><button id="overviewView">Overview</button><button id="accessView">Entry &amp; routing</button><button id="loopsView">SDLC loops</button></div><div class="costKey"><span class="keyCoin">$</span> Potential extra token use · select a marker for details</div></div>
 <article id="panel" role="tabpanel">
 <section id="summaryPane">
 <div class="summaryTop"><div><h2 id="proposalTitle"></h2><p id="difference"></p></div><button id="openExample">Follow the example ↓</button></div>
-<div class="sample">Same task · Export 125 filtered orders to CSV</div>
 <div id="paths"></div>
 <div class="strategy">
 <div><strong>Start with one agent</strong><span>Reuse existing code when the goal is clear.</span></div>
 <div><strong>Ask before expanding</strong><span>Get approval for a premium model or parallel reviews.</span></div>
-<div><strong>Keep the proof</strong><span>Check all 125 IDs, even on the shortest route.</span></div>
+<div><strong>Keep the proof</strong><span>Check for missing or duplicate orders.</span></div>
 </div>
 <p class="fineprint">Illustrative routes. Each $ flags a possible source of extra tokens. No usage or savings were measured.</p>
 </section>
@@ -294,7 +302,7 @@ h1{font-size:clamp(23px,2.55vw,34px)}
 <section id="walkthrough" class="worked" aria-labelledby="runTitle">
 <div class="traceHeader"><div class="kicker"><span>03 · Worked example</span></div><button id="walkToggle" aria-controls="stepDetails" aria-expanded="false">Show step by step +</button><a href="#entryBox" id="returnTop" class="back">Back to entry ↑</a></div>
 <details id="stepDetails"><summary>Worked example</summary><h2 id="runTitle">One request, two ways to get there</h2>
-<p class="explain">These are illustrative runs. The Orders screen shows 100 of 125 matching rows. The CSV must contain all 125. Follow each example from top to bottom. Change the first download to see which steps repeat.</p>
+<p class="explain">Change the first download from 125 orders to 100 to see how each framework handles the missing 25.</p>
 <div class="runControls"><label class="filter">Compare with <select id="compare"></select></label>
 <div class="filter" role="group" aria-label="First download"><span>First download</span><div class="toggle"><button id="allRows">125 rows · pass</button><button id="shortFile">100 rows · fail</button></div></div></div>
 <div class="key"><span class="phase"><i class="dot"></i>Required on this route</span><span class="choice"><i class="dot"></i>Agent choice</span><span class="gate"><i class="dot"></i>Wait for user</span><span class="failure"><i class="dot"></i>Failed check</span><span class="result"><i class="dot"></i>Passed check</span></div>
@@ -721,7 +729,7 @@ const viewRows=[
   path:[['Load context','prep'],['Design','designs',1],['Plan','plan',1],['Build'],['Review','review',1],['Test'],['Verify','checks']]},
  {route:'Standard playbook',badge:'Proposed',summary:'Dashed steps are the agent’s choice. Verifying the result is required.',
   compare:'On a clear task, one agent can go straight to the work and prove it succeeded.',
-  path:[['Inspect'],['Test first'],['Reuse export code'],['✓ Verify 125 IDs','checks']]},
+  path:[['Inspect'],['Test first'],['Reuse export code'],['✓ Verify all 125 orders','checks']]},
  {route:'Feature playbook',badge:'',summary:'A lead directs the work and delegates implementation.',
   compare:'pstack delegates feature work. R4 can keep the same change with a single agent.',
   path:[['Trace code'],['Design'],['Split work'],['Delegate','worker'],['Lead verifies','checks']]},
