@@ -51,7 +51,7 @@ A skill marked "No" cannot be called with a command. The agent loads it itself w
 | `solr-semantic-search` | Use it to build semantic search on Solr with phrase tagging: concept tagging, taxonomy, graph paths, ambiguity resolution. It is lexical, not vector. For vector search, use `solr-query`. | Yes | [README](instructions/r3/core/skills/solr-semantic-search/README.md) |
 | `specflow-use` | Use it only if you work with Grid Dynamics SpecFlow and its MCP is installed. It connects your workspace to SpecFlow through that MCP. | Yes | [README](instructions/r3/core/skills/specflow-use/README.md) |
 | `subagent-directives` | The orchestrator gives it to every subagent. It keeps the subagent in scope, makes it stop and report when it is blocked, and makes it prove each claim with links and line ranges. | No. The agent loads it | [README](instructions/r3/core/skills/subagent-directives/README.md) |
-| `tech-specs` | Use it to turn requirements into a spec, because the spec states the target in a short, testable form, with the aim that an engineer can implement it without more questions. | Yes | [Core skills](CORE_SKILLS.md), [README](instructions/r3/core/skills/tech-specs/README.md) |
+| `tech-specs` | Use it to turn requirements into a spec, because the spec states the target in a short form that can be tested. | Yes | [Core skills](CORE_SKILLS.md), [README](instructions/r3/core/skills/tech-specs/README.md) |
 | `testing` | Use it to write or update tests, because it keeps tests isolated and repeatable and mocks only external calls. | Yes | [Core skills](CORE_SKILLS.md), [README](instructions/r3/core/skills/testing/README.md) |
 
 ## Sources

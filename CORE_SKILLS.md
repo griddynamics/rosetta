@@ -4,7 +4,7 @@
 
 **Who is this for?** You have a task and want to know which of the twelve core skills to use for it, and why.
 
-Use skills if the task is small or medium, or needs only specific steps. You choose the skills and their order. Workflows are expensive because they include all the work, so keep them for large tasks. The [README](README.md#the-idea-in-three-words) shows how to type a skill name. In your request, name the target, say what you want back, and say where to stop.
+Use skills if the task is small or medium, or needs only specific steps. Workflows are expensive because they include all the work, so keep them for large tasks. The [README](README.md#the-idea-in-three-words) shows how to type a skill name. In your request, name the target, say what you want back, and say where to stop.
 
 ## Understand and decide
 
@@ -28,7 +28,7 @@ Use it when important points in scope, security, UX or technical delivery are st
 
 ### `tech-specs` · [Learn more](instructions/r3/core/skills/tech-specs/README.md)
 
-Use it to turn requirements into a spec, because the spec states the target (interfaces, API contracts, data models) in a short, testable form, with the aim that an engineer can implement it without more questions. It says what to build, and `planning` says how. Discovery must be complete before it writes the spec.
+Use it to turn requirements into a spec, because the spec states the target (interfaces, API contracts, data models) in a short form that can be tested. It says what to build, and `planning` says how. Discovery must be complete before it writes the spec.
 
 ### `planning` · [Learn more](instructions/r3/core/skills/planning/README.md)
 
