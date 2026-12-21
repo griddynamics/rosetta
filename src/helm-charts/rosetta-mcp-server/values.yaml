@@ -176,7 +176,8 @@ env:
         secretKeyRef:
           name: rosetta-mcp-secrets  # Override in env-specific values
           key: ROSETTA_API_KEY
-    # Required when using Redis: password and URL (URL uses $(REDIS_PASSWORD) and $(REDIS_DB) expansion)
+    # Required when using Redis: password, URL (uses $(REDIS_PASSWORD) and $(REDIS_DB) expansion),
+    # and FERNET_KEY to encrypt OAuth tokens at rest in Redis
     # - name: REDIS_PASSWORD
     #   valueFrom:
     #     secretKeyRef:
@@ -184,6 +185,11 @@ env:
     #       key: REDIS_PASSWORD
     # - name: REDIS_URL
     #   value: "redis://:$(REDIS_PASSWORD)@redis-host.svc.cluster.local:6379/$(REDIS_DB)"
+    # - name: FERNET_KEY
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: rosetta-mcp-secrets
+    #       key: FERNET_KEY
     # OAuth (HTTP transport)
     # - name: ROSETTA_OAUTH_CLIENT_ID
     #   valueFrom:
@@ -201,12 +207,6 @@ env:
     #     secretKeyRef:
     #       name: rosetta-mcp-secrets
     #       key: ROSETTA_JWT_SIGNING_KEY
-    #       optional: true
-    # - name: FERNET_KEY
-    #   valueFrom:
-    #     secretKeyRef:
-    #       name: rosetta-mcp-secrets
-    #       key: FERNET_KEY
     #       optional: true
     # - name: POSTHOG_API_KEY
     #   valueFrom:

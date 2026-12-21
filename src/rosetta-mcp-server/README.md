@@ -70,7 +70,7 @@ Rosetta MCP supports two runtime modes:
 | `ROSETTA_TRANSPORT` | Runtime (all modes) | `stdio` | `stdio` or `http` |
 | `ROSETTA_HTTP_HOST` | Runtime (HTTP) | `0.0.0.0` | HTTP bind host |
 | `ROSETTA_HTTP_PORT` | Runtime (HTTP) | `8000` | HTTP bind port |
-| `REDIS_URL` | Runtime (HTTP) | Empty | Optional Redis session store; empty uses in-memory store. Username and password in the URL are used exactly as written, not percent-decoded |
+| `REDIS_URL` | Runtime (HTTP) | Empty | Optional Redis session store; empty uses in-memory store. Requires `FERNET_KEY`. Username and password in the URL are used exactly as written, not percent-decoded |
 | `ROSETTA_ALLOWED_ORIGINS` | Runtime (HTTP) | Empty | Comma-separated `Origin` allowlist |
 | `ROSETTA_OAUTH_MODE` | Runtime (HTTP OAuth) | `oauth` | `oauth` (introspection), `oidc` (JWT via discovery doc), or `github` (GitHub OAuth) |
 | `ROSETTA_OAUTH_OIDC_CONFIG_URL` | Runtime (HTTP OAuth, oidc) | Empty | IdP OIDC discovery URL (e.g. `https://keycloak.host/realms/x/.well-known/openid-configuration`) |
@@ -86,7 +86,7 @@ Rosetta MCP supports two runtime modes:
 | `ROSETTA_OAUTH_VALID_SCOPES` | Runtime (HTTP OAuth, oauth) | Empty | Space-separated scopes advertised in `.well-known`; empty = derived from required scopes |
 | `ROSETTA_OAUTH_EXTRA_SCOPES` | Runtime (HTTP OAuth) | Empty | Space-separated scopes forwarded to IdP authorize endpoint (e.g. `openid email offline_access`) |
 | `ROSETTA_JWT_SIGNING_KEY` | Runtime (HTTP OAuth) | Empty | Secret for signing FastMCP JWTs; if unset, derived from client secret |
-| `FERNET_KEY` | Runtime (HTTP OAuth) | Empty | Fernet key for encrypting OAuth token storage in Redis |
+| `FERNET_KEY` | Runtime (HTTP OAuth) | Empty | Fernet key for encrypting OAuth token storage in Redis (required when `REDIS_URL` is set) |
 | `ROSETTA_USER_EMAIL` | Runtime (authz) | `rosetta@example.com` | STDIO identity and HTTP fallback identity |
 | `ROSETTA_MODE` | Runtime (prompts) | `HARD` | Prompt mode selection: `HARD` or `SOFT` |
 | `INSTRUCTION_ROOT_FILTER` | Runtime (instructions query) | Empty | Comma-separated folder filter; parsed but not enforced yet ([#172](https://github.com/griddynamics/rosetta/issues/172)) |
@@ -179,7 +179,7 @@ OAuth variables for HTTP mode:
 | `ROSETTA_OAUTH_VALID_SCOPES` | oauth | Space-separated scopes advertised in `.well-known` |
 | `ROSETTA_OAUTH_EXTRA_SCOPES` | oauth, oidc | Space-separated scopes forwarded to IdP authorize |
 | `ROSETTA_JWT_SIGNING_KEY` | all | Secret for signing FastMCP JWTs |
-| `FERNET_KEY` | both | Fernet key for encrypting token storage in Redis |
+| `FERNET_KEY` | all | Fernet key for encrypting token storage in Redis (required when `REDIS_URL` is set) |
 
 Identity variables:
 
@@ -233,7 +233,7 @@ ROSETTA_OAUTH_BASE_URL="https://rosetta.example.com" \
 rosetta-mcp
 ```
 
-For multi-instance deployment with shared session state, add `REDIS_URL`:
+For multi-instance deployment with shared session state, add `REDIS_URL` and `FERNET_KEY`:
 
 ```bash
 ROSETTA_TRANSPORT=http \
@@ -242,6 +242,7 @@ ROSETTA_API_KEY="your-rosetta-api-key" \
 ROSETTA_HTTP_HOST=0.0.0.0 \
 ROSETTA_HTTP_PORT=8000 \
 REDIS_URL="redis://localhost:6379/0" \
+FERNET_KEY="<fernet-key>" \
 ROSETTA_OAUTH_AUTHORIZATION_ENDPOINT="https://idp.example.com/realms/<realm>/protocol/openid-connect/auth" \
 ROSETTA_OAUTH_TOKEN_ENDPOINT="https://idp.example.com/realms/<realm>/protocol/openid-connect/token" \
 ROSETTA_OAUTH_INTROSPECTION_ENDPOINT="https://idp.example.com/realms/<realm>/protocol/openid-connect/token/introspect" \

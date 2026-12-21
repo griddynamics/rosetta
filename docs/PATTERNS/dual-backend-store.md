@@ -24,12 +24,12 @@ def _build_redis_store() -> AsyncKeyValue | None:
     from key_value.aio.stores.redis import RedisStore
     return RedisStore(url=redis_url)
 
-# OAuth client storage: optionally Fernet-encrypted wrapper over the Redis store, else None
+# OAuth client storage: Fernet-encrypted wrapper over the Redis store, else None
 def _build_oauth_client_storage() -> AsyncKeyValue | None:
     if _REDIS_STORE is None:
         return None
     from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
-    return FernetEncryptionWrapper(key_value=_REDIS_STORE, ...)  # when FERNET_KEY + cryptography available
+    return FernetEncryptionWrapper(key_value=_REDIS_STORE, ...)  # FERNET_KEY required; startup fails without it
 ```
 
 ## Occurrences

@@ -90,10 +90,10 @@ env:
           name: rosetta-mcp-secrets
           key: ROSETTA_JWT_SIGNING_KEY
           optional: true
+    # Required when REDIS_URL is set (encrypts OAuth tokens at rest in Redis):
     - name: FERNET_KEY
       valueFrom:
         secretKeyRef:
           name: rosetta-mcp-secrets
           key: FERNET_KEY
-          optional: true
 

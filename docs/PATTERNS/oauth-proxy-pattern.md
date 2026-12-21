@@ -39,7 +39,7 @@ MCP Client → FastMCP JWT → OAuthProxy/OIDCProxy → upstream IdP token (Redi
 | `ROSETTA_OAUTH_INTROSPECTION_ENDPOINT` | oauth mode | Token validation |
 | `ROSETTA_OAUTH_OIDC_CONFIG_URL` | oidc mode | IdP discovery URL |
 | `ROSETTA_JWT_SIGNING_KEY` | Yes (HTTP) | FastMCP JWT signing |
-| `FERNET_KEY` | Yes (HTTP) | Redis token encryption |
+| `FERNET_KEY` | Yes (HTTP with `REDIS_URL`) | Redis token encryption |
 
 ## Occurrences
 

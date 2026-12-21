@@ -188,6 +188,7 @@ services:
       ROSETTA_API_KEY: "${ROSETTA_API_KEY}"
       ROSETTA_SERVER_URL: "${ROSETTA_SERVER_URL}"
       REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379/2"
+      FERNET_KEY: "${FERNET_KEY}"
       ROSETTA_TRANSPORT: http
       ROSETTA_MODE: "${ROSETTA_MODE:-HARD}"
     depends_on: [redis]
@@ -196,7 +197,7 @@ services:
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
 ```
 
-Required env vars: `ROSETTA_API_KEY`, `ROSETTA_SERVER_URL`, `REDIS_PASSWORD`.
+Required env vars: `ROSETTA_API_KEY`, `ROSETTA_SERVER_URL`, `REDIS_PASSWORD`, `FERNET_KEY`.
 
 ### Kubernetes / Helm
 
@@ -400,13 +401,20 @@ Rosetta MCP uses Redis for OAuth token storage, session state, and `execution_co
 
 **Database isolation:** Use `REDIS_DB` to select a logical database within a shared Redis instance. Set different values per environment to avoid key collisions.
 
-**Data invalidation:** Redis data is not schema-versioned and requires no migration scripts. However, existing sessions and stored plans become inaccessible after:
+**Data invalidation:** the server runs Redis schema migrations at startup (see [MCP Architecture — Redis Schema Migrations](../MCP-ARCHITECTURE.md#redis-schema-migrations)). Existing sessions and stored plans become inaccessible after:
 
 - Rotating `FERNET_KEY` (tokens can no longer be decrypted)
 - Changing `REDIS_DB` (data is in a different logical database)
 - Flushing the Redis database (`redis-cli -n <db> FLUSHDB`)
 
 Users must re-authenticate and in-flight plans are lost after any of these. Plan key rotations accordingly in production.
+
+**Upgrade to rosetta-mcp 3.0.9: `FERNET_KEY` is required with `REDIS_URL`.** In HTTP mode, the server does not start when `REDIS_URL` is set and `FERNET_KEY` is empty or invalid. Generate a key with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+
+1. Add `FERNET_KEY` and restart your current version first. Versions before 3.0.9 already encrypt OAuth records when the key is set. Helm: add the key to the `rosetta-mcp-secrets` secret and the `FERNET_KEY` env entry (see `values-prod.example.yaml`); without the secret key the pod does not start.
+2. Then upgrade. At the first start, migration 3 deletes the OAuth records that were stored without encryption; users whose tokens were stored that way sign in again. The migration runs once: plain-text records that an instance without the key writes after it are not deleted, so do step 1 on every instance before the upgrade.
+
+Deployments on the `latest` image tag get this change the next time the image is pulled (the chart default is `pullPolicy: IfNotPresent`).
 
 ### Security
 
@@ -466,7 +474,7 @@ GitHub endpoints are hardcoded. Create a GitHub OAuth App at [github.com/setting
 | `ROSETTA_OAUTH_CLIENT_ID` | OAuth client identifier |
 | `ROSETTA_OAUTH_CLIENT_SECRET` | OAuth client secret |
 | `ROSETTA_JWT_SIGNING_KEY` | JWT token signing. Required for production. |
-| `FERNET_KEY` | Encrypts OAuth tokens stored in Redis. Required for production. |
+| `FERNET_KEY` | Encrypts OAuth tokens stored in Redis. Required in HTTP mode when `REDIS_URL` is set; the server does not start without it. |
 | `POSTHOG_API_KEY` | Usage analytics — your PostHog project API key (opt-in, disabled by default) |
 | `POSTHOG_HOST` | PostHog instance URL, e.g. `https://posthog.internal.company.com` (defaults to `https://eu.i.posthog.com`) |
 
