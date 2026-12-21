@@ -151,7 +151,8 @@
   <verification>Test</verification>
   <acceptance>
     <criteria>Given: rosettify help. When: timed. Then: completes in under 500ms.
-Given: any CLI invocation. When: executed. Then: no module of @modelcontextprotocol/sdk is loaded.</criteria>
+Given: any CLI invocation. When: executed. Then: no module of @modelcontextprotocol/sdk is loaded.
+Given: rosettify --mcp. When: executed. Then: no CLI frontend module is loaded.</criteria>
   </acceptance>
 </req>
 
