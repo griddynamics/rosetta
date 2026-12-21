@@ -1276,3 +1276,97 @@ describe('G-1 follow-up: bare dotfile arguments no longer flagged via shell', ()
     expect(evaluateDangerous(bashCtx('cat .gitignore'))).toBeNull();
   });
 });
+
+// gh-520: DANGEROUS_PATHS patterns use `/`. Windows paths (backslash separators, drive
+// letters, mixed separators) must hit the same rule as their POSIX equivalent, and every
+// POSIX result must stay exactly as it was.
+describe('gh-520: path rules match Windows-style paths', () => {
+  const ruleId = (r: ReturnType<typeof evaluateDangerous>): string | null => {
+    if (r === null) return null;
+    expect(r.kind).toBe('advise');
+    return /\[([^\]]+)\]/.exec(adviseMessage(r))?.[1] ?? null;
+  };
+  const writeRule = (p: string): string | null => ruleId(evaluateDangerous(writeCtx(p, 'x')));
+
+  // [Windows path, POSIX equivalent, expected rule id]
+  const PAIRS: readonly [string, string, string][] = [
+    [String.raw`C:\Users\u\.ssh\id_rsa`,                                     '/home/u/.ssh/id_rsa',                                     'ssh-private-key'],
+    [String.raw`C:\Users\u\.ssh\id_ed25519`,                                 '/home/u/.ssh/id_ed25519',                                 'ssh-private-key'],
+    [String.raw`C:\Users\u\.aws\credentials`,                                '/home/u/.aws/credentials',                                'aws-credentials'],
+    [String.raw`C:\Users\u\.aws\config`,                                     '/home/u/.aws/config',                                     'aws-credentials'],
+    [String.raw`C:\Users\u\.kube\config`,                                    '/home/u/.kube/config',                                    'kube-config'],
+    [String.raw`C:\Users\u\_netrc`,                                          '/home/u/_netrc',                                          'netrc'],
+    [String.raw`C:\Users\u\.netrc`,                                          '/home/u/.netrc',                                          'netrc'],
+    [String.raw`C:\Users\u\.pgpass`,                                         '/home/u/.pgpass',                                         'pgpass'],
+    [String.raw`C:\Users\u\.config\gcloud\credentials.db`,                   '/home/u/.config/gcloud/credentials.db',                   'gcp-credentials'],
+    [String.raw`C:\Users\u\.gnupg\private-keys-v1.d\ABC.key`,                '/home/u/.gnupg/private-keys-v1.d/ABC.key',                'gpg-private'],
+  ];
+
+  test.each(PAIRS)('Write %s → same rule as %s (%s)', (win, posix, id) => {
+    expect(writeRule(posix)).toBe(id);
+    expect(writeRule(win)).toBe(id);
+  });
+
+  test.each([
+    String.raw`C:/Users/u/.ssh\id_rsa`,
+    String.raw`C:\Users/u\.ssh/id_rsa`,
+    'C:/Users/u/.ssh/id_rsa',
+    String.raw`\\host\share\u\.ssh\id_rsa`,
+  ])('mixed separators %s → ssh-private-key', (p) => {
+    expect(writeRule(p)).toBe('ssh-private-key');
+  });
+
+  test.each([
+    ['C:\\Users\\u\\.kube\\config\\',     'kube-config'],
+    ['C:\\Users\\u\\.kube\\config\\\\',   'kube-config'],
+    ['C:/Users/u/.kube/config/',          'kube-config'],
+    ['C:\\Users\\u\\.ssh\\id_rsa\\',      'ssh-private-key'],
+    ['C:\\Users\\u\\.ssh\\id_rsa/\\',     'ssh-private-key'],
+  ])('trailing separator %s → %s', (p, id) => {
+    expect(writeRule(p)).toBe(id);
+  });
+
+  test('Edit, MultiEdit and MCP path fields use the same normalisation', () => {
+    const win = String.raw`C:\Users\u\.aws\credentials`;
+    expect(ruleId(evaluateDangerous(editCtx(win, 'x')))).toBe('aws-credentials');
+    expect(ruleId(evaluateDangerous(multiEditCtx(win, [{ old_string: 'a', new_string: 'b' }])))).toBe('aws-credentials');
+    expect(ruleId(evaluateDangerous(mcpCtx('mcp__fs__write_file', { path: win, content: 'x' })))).toBe('aws-credentials');
+  });
+
+  test.each([
+    String.raw`C:\proj\src\app.ts`,
+    String.raw`C:\Users\u\.ssh\known_hosts`,
+    String.raw`C:\Users\u\.ssh\id_rsa.pub`,
+    String.raw`C:\Users\u\.env`,
+    String.raw`C:\Users\u\.kube\config.bak`,
+  ])('ordinary Windows path %s → null', (p) => {
+    expect(writeRule(p)).toBeNull();
+  });
+
+  // POSIX baseline: the results these paths produced before the fix, unchanged.
+  test.each([
+    ['/home/u/.ssh/id_rsa',                           'ssh-private-key'],
+    ['/home/u/.ssh/id_rsa/',                          'ssh-private-key'],
+    ['id_rsa',                                        'ssh-private-key'],
+    ['/home/u/.aws/credentials',                      'aws-credentials'],
+    ['/home/u/.aws/config/',                          'aws-credentials'],
+    ['/home/u/.config/gcloud/application_default_credentials.json', 'gcp-credentials'],
+    ['/home/u/.kube/config',                          'kube-config'],
+    ['/home/u/.kube/config//',                        'kube-config'],
+    ['/home/u/.netrc',                                'netrc'],
+    ['.pgpass',                                       'pgpass'],
+    ['/home/u/.gnupg/secring.key',                    'gpg-private'],
+    ['/home/u/.ssh/id_rsa.pub',                       null],
+    ['/home/u/.ssh/known_hosts',                      null],
+    ['/home/u/.kube/config.bak',                      null],
+    ['/proj/src/app.ts',                              null],
+    ['/proj/.env',                                    null],
+    ['/home/u/proj/x\\id_rsa',                         null],
+    ['/home/u/.ssh\\id_rsa',                           null],
+    ['/home/u/dir\\.netrc',                            null],
+    ['',                                              null],
+    ['/',                                             null],
+  ] as const)('POSIX %s → %s (unchanged)', (p, id) => {
+    expect(writeRule(p)).toBe(id);
+  });
+});
