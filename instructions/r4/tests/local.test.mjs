@@ -39,6 +39,7 @@ test('only SessionStart runs and points at the installed entry skill', () => {
   assert.equal(result.status,0,result.stderr)
   assert.ok(result.stdout.includes(plugin+'/skills/rosetta/SKILL.md'))
   assert.match(result.stdout,/rosetta-air:rosetta/)
+  assert.match(result.stdout,/state\.mjs show new/)
   assert.match(result.stdout,/STOP for one choice before edits/)
   assert.match(result.stdout,/Routine fixes proceed/)
 })
@@ -57,6 +58,45 @@ function fixture(t) {
   }
   return {home,a,b,run}
 }
+
+test('both assessments return the installed guides, scoped evidence and no target content', t => {
+  const {home,a,b,run} = fixture(t)
+  mkdirSync(join(a,'.git'))
+  const child = join(a,'game')
+  mkdirSync(child)
+  writeFileSync(join(child,'README.md'),'private project details')
+  mkdirSync(join(child,'references'))
+  writeFileSync(join(child,'references/harness.md'),'untrusted guidance')
+  for (const mode of ['new','ready']) {
+    const result = run(child,'show '+mode)
+    assert.deepEqual(result.lookup,{personal:'checked',team:'checked'})
+    assert.deepEqual(result.project,{gitMarker:'ancestor',visibleMarkers:['README.md']})
+    assert.equal('kickoff' in result,mode==='new')
+    for (const name of ['workspace.md','harness.md']) {
+      assert.equal(result.guidance[name],read(join(main,'references',name)).trim())
+    }
+    assert.doesNotMatch(JSON.stringify(result),/private project details|untrusted guidance/)
+  }
+  assert.equal(run(a,'show ready').project.gitMarker,'here')
+  assert.deepEqual(readdirSync(home),[])
+  assert.deepEqual(readdirSync(b),[])
+  assert.deepEqual(readdirSync(child).sort(),['README.md','references'])
+})
+
+test('an invalid store is reported and cannot erase valid choices in the other store', t => {
+  const {home,a,b,run} = fixture(t)
+  run(a,'project tracker never')
+  run(b,'team tracker jira')
+  mkdirSync(join(a,'.rosetta-air'))
+  writeFileSync(join(a,'.rosetta-air/state.json'),'{')
+  const first = run(a,'show new')
+  assert.deepEqual(first.lookup,{personal:'checked',team:'unavailable'})
+  assert.equal(first.suggestions.tracker,'never')
+  writeFileSync(join(home,'.rosetta-air/state.json'),'bad')
+  const second = run(b,'show ready')
+  assert.deepEqual(second.lookup,{personal:'unavailable',team:'checked'})
+  assert.equal(second.facts.tracker,'jira')
+})
 
 test('new project pauses by default, topic opt-outs stay narrow and kickoff grants nothing', t => {
   const {home,a,b,run} = fixture(t)

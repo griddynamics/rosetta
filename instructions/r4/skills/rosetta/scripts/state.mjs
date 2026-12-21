@@ -1,7 +1,7 @@
 // Run from the target project root. Reads need no setup. Writes require an explicit choice.
 import { lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
 const topics = ['kickoff', 'git', 'tracker', 'harness', 'debug', 'spec', 'plan', 'automation']
@@ -48,18 +48,62 @@ function save(dir, data) {
   requireValid(readFileSync(file(dir),'utf8') === body)
 }
 
+// Return bounded observations only. Never run project commands or echo file contents.
+function marker(dir, name) {
+  try {
+    const info = lstatSync(join(dir,name), {throwIfNoEntry:false})
+    if (!info) return false
+    return info.isDirectory() || info.isFile() ? true : null
+  } catch { return null }
+}
+
+function inspectProject() {
+  let dir = root
+  while (marker(dir,'.git') === false && dirname(dir) !== dir) dir = dirname(dir)
+  const git = marker(dir,'.git')
+  const markers = ['package.json','Makefile','pyproject.toml','tests','test','README.md','AGENTS.md','CLAUDE.md','gain.json']
+  return {
+    gitMarker: git === null ? 'unknown' : !git ? 'not found' : dir === root ? 'here' : 'ancestor',
+    visibleMarkers: markers.filter(name => marker(root,name) === true)
+  }
+}
+
+function assess(mode) {
+  const result = {project:inspectProject(), suggestions:{}, facts:{}, lookup:{}}
+  // An unreadable team file must not erase a private opt-out, or vice versa.
+  for (const [label,dir] of [['personal',home],['team',root]]) {
+    try {
+      const data = read(dir)
+      if (label === 'personal') result.suggestions = {...data.suggestions, ...data.projects?.[root]}
+      else result.facts = data.facts ?? {}
+      result.lookup[label] = 'checked'
+    } catch { result.lookup[label] = 'unavailable' }
+  }
+  if (mode === 'new') {
+    result.kickoff = result.suggestions.kickoff === 'never'
+      ? 'Skip optional setup. No added permissions.'
+      : 'For open project choices, recommend a low-cost path and wait before edits unless the user asked to proceed immediately.'
+  }
+  // Ship the instructions in the same tool result as the lookup, resolved from this plugin.
+  result.guidance = {}
+  for (const name of ['workspace.md','harness.md']) {
+    const body = readFileSync(new URL('../references/'+name,import.meta.url),'utf8').trim()
+    requireValid(body.length > 0)
+    result.guidance[name] = body
+  }
+  return result
+}
+
 function main([scope, key, value, ...extra]) {
   requireValid(root !== home && extra.length === 0)
-  if (scope === 'show' && (!key || key === 'new') && !value) {
+  if (scope === 'show' && !value && ['new','ready'].includes(key)) {
+    console.log(JSON.stringify(assess(key)))
+    return
+  }
+  if (scope === 'show' && !key && !value) {
     const user = read(home)
     const suggestions = {...user.suggestions, ...user.projects?.[root]}
-    const result = {suggestions, facts:read(root).facts ?? {}}
-    if (key === 'new') {
-      result.kickoff = suggestions.kickoff === 'never'
-        ? 'Skip optional setup. No added permissions.'
-        : 'For open project choices, recommend a low-cost path and wait before edits unless the user asked to proceed immediately.'
-    }
-    console.log(JSON.stringify(result))
+    console.log(JSON.stringify({suggestions, facts:read(root).facts ?? {}}))
     return
   }
   if (scope === 'team') {

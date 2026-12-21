@@ -1,30 +1,38 @@
-# Help the user choose
+# Project readiness playbook
 
-A new project gets one short decision before edits. For an existing project bring up only real gaps. Help, setup advice and planning requests end at the requested answer. When asked for help, lead with a usable example tied to the user's goal.
+Apply the [harness guide](harness.md) now, before setup advice. The entry skill's helper returns both texts together. Do not run it twice. Keep discovery local and read-only. Reuse relevant instructions and inspect only enough to confirm the project's actual practices. A marker is a clue. A remote cannot establish tracker use. No visible marker means unknown unless verified.
 
-## Readiness, depth and budget
+## Assess all six, recommend selectively
 
-Use one bounded local inspection. Reuse session evidence and [preferences](preferences.md). Run the bundled helper with `show new` for a new app when available. Check root files, relevant instructions, Git status, documented run/test commands, existing verifiers and evidence of issue tracking. Respect custom paths in `gain.json`. A remote alone establishes no tracker. Inaccessible means unknown. No network discovery, dependency installation or workspace initialization.
+| Capability | Decision to explain |
+|---|---|
+| Git | Can the user undo an experiment? Offer local Git only outside a worktree. No automatic commits. |
+| Spec | Would a short record of agreed behavior prevent drift next session? A README example may suffice. |
+| Plan | What should work first? Show the smallest useful sequence. Keep it in chat unless a handoff needs a file. |
+| Verification harness | Name the repeatable test and real output check. Which failure would one alone miss? |
+| Debug controls | Which seed, clock, fixture or capture lets the agent reproduce a problem without asking the user to replay it? |
+| Issue tracking | How will unfinished work survive? For a prototype defer tickets until handoffs matter. Reuse an existing tracker where appropriate. |
 
-Decide independently:
+## Respond
 
-- **Readiness.** Can we run it, control inputs, observe the result and repeat the check? What can go wrong unnoticed? Suggest the smallest missing [control](harness.md). Prefer an executable assertion over repeated prompting.
-- **Depth.** What will the first usable version do? Describe a concrete example and one revealing failure. Recommend a short spec for several behaviors, shared expectations or ambiguity. Suggest a short in-session plan for dependent work. Keep both inline unless a lasting record earns its cost or the user requests one.
-- **Spend.** Default to one agent and a focused local check. Explain what extra work buys before offering it. No fabricated time, token or price estimates. Apply [budget](budget.md) before expanding.
+For an open new app use about 120 words. Name depth, staffing and one observable result. Give a short evidence line from actual observations, including preference lookup status. Use six compact rows or bullets with a decision and practical reason each. Include deferred items. Combine related rows if helpful. Omit suppressed prompts. No software shopping list. Do not imply proposed checks already passed.
 
-## Make the choice easy
+Example only, assuming an empty directory and a successful lookup:
 
-Name useful practices even when the user has never heard of them. Explain the benefit in their terms. For missing Git offer local rollback. For tracking, recommend a local list or defer tickets on a prototype. Offer an existing tracker for team handoffs. Cover the useful checks, spec and plan together. Omit declined or already covered items. Do not ask the user to select libraries, write tests or design a workflow.
-
-For a new app with open choices, give one recommendation and a lean alternative in about 100 words. Ask and **stop before edits**. A third option to discuss uncertain behavior is useful only when consequential. If the goal itself is unclear, fold that choice into the same question. Use the user's language.
-
-> Standard, solo. I suggest a village you can watch for a full day. Settlers should visibly gather, sit at the fire, sleep and wake. A simulation can pass while the screen stays blank.
+> **Standard · solo.** Watch a full day of gathering, fire visits, sleep and waking.
 >
-> I’d write those rules in a short file, build the simulation then the display, and add a repeatable day test plus a screen check. I’d use local Git for rollback and defer tickets.
+> Checked an empty folder outside Git. No saved setup choices.
 >
-> Should I do that, or build just the game with the checks and no extra setup?
+> - Git — initialize locally so you can roll back experiments.
+> - Spec — keep the daily rules in the README for next time.
+> - Plan — simulate a day first, then draw it.
+> - Harness — test a day and inspect the screen. A passing simulation can still show a blank village.
+> - Debug — jump to nighttime to reproduce sleep bugs.
+> - Tracking — defer tickets until someone else needs to pick up work.
+>
+> Recommended, lean (game and checks only), or customize?
 
-Adapt to evidence. Never suggest initializing Git inside an existing worktree. A lighter alternative keeps essential checks. A choice of the explicitly described local package covers only those reversible steps. Silence, a vague reaction or a stored preference grants no approval. If someone says “just build it”, keep setup out, state the check and proceed. Never silently add commits, services, paid calls or notifications.
+Wait for the answer. Preserve essential checks on every route. The choice covers only the described, authorized reversible steps. Never silently add commits, paid services or notifications. For immediate execution or settled choices, skip the menu. For existing projects show only actionable gaps. For help alone give one usable example and stop.
 
 ## After the choice
 

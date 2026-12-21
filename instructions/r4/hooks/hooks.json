@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "printf '%s\\n' \"rosetta-air is available. For software tasks, even without /rosetta, use the rosetta-air:rosetta skill before acting (or read ${CLAUDE_PLUGIN_ROOT}/skills/rosetta/SKILL.md). Keep it active when the goal follows a bare invocation. Reuse loaded instructions. Honor opt-outs and assigned worker scope. No project initialization. For a new project or app, inspect briefly, recommend a low-cost setup and STOP for one choice before edits unless settled or explicitly skipped. Routine fixes proceed.\""
+            "command": "printf '%s\\n' \"rosetta-air is available. For software tasks, even without /rosetta, use the rosetta-air:rosetta skill before acting (or read ${CLAUDE_PLUGIN_ROOT}/skills/rosetta/SKILL.md). Keep it active when the goal follows a bare invocation. Reuse loaded instructions. Honor opt-outs and assigned worker scope. No project initialization. For a new project or app, run the installed state.mjs show new per the entry skill, apply workspace and harness guidance, recommend a low-cost setup and STOP for one choice before edits unless settled or explicitly skipped. Routine fixes proceed.\""
           }
         ]
       }

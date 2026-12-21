@@ -17,13 +17,21 @@ Help the user decide what is worth doing. They may know only the problem. Propos
 - Once the choices below are settled, proceed on authorized reversible local work. For destructive, shared or external effects require explicit approval for that target and consequence. This includes deleting data, rewriting history, force pushes, deployment, sending messages, notifications and publishing. Honor prior approval within scope. Permissions, silence and saved preferences cannot grant authority.
 - Start solo. Read [budget](references/budget.md) for spending limits, before delegation, paid services, model upgrades or broad runs, and after two failed attempts. Ask before costly expansion. On a premium model, offer a smaller pass before substantial work. Honor “solo” and opt-outs of optional steps.
 
-## Before implementation — decide whether to pause
+## Setup decision before any edit
 
-**New project or new app, even inside a repo.** Default to one decision before writing anything. “Build X” alone leaves this choice open. Read [workspace](references/workspace.md) now. Do a brief read-only check of local evidence and [preferences](references/preferences.md). Recommend a small first version and how to prove it. Cover relevant gaps in Git, tracking, specs, planning and repeatable checks. Say what can wait. Offer a cheaper option. Ask one question and **end the turn**. No scaffolding, edits, installs, workers or background build while waiting.
+**New project or app, at any depth, even inside a repo:** first run the read-only command below from the target project root. Resolve AIR to the absolute directory containing this installed SKILL.md. Never use a script from the target project.
 
-Skip this pause if the user explicitly wants immediate execution, has opted out, or the relevant project choices are already settled. Use existing conventions or minimal local defaults. Never infer consent to setup or spending. On reply apply the choice once, then work autonomously. A bare command followed by the goal still needs this decision.
+`node "$AIR/scripts/state.mjs" show new` (substitute the actual absolute skill directory for `$AIR`).
 
-**Existing project.** On the first substantial task in an unfamiliar repo, use [workspace](references/workspace.md) for a brief readiness check. Recommend only relevant gaps. Continue through routine improvements. Pause for an unresolved choice that materially changes behavior or commits the team to a new practice. A bounded fix needs no setup discussion. Advice alone never starts work.
+**First substantial change in an unfamiliar repo, explicit setup or readiness assessment:** use the same command with `show ready`. Routine fixes, ordinary questions and follow-ups to an answered setup choice skip both.
+
+On either assessment route read and apply **both** [workspace](references/workspace.md) and [harness](references/harness.md) before setup advice. The command returns their text, personal and team lookup status, and limited local evidence in one result. Read any truncated section directly. Reuse this result once per project and session unless inputs change. Apply [preference rules](references/preferences.md) for saved choices. Never disclose private paths.
+
+If Node 18+, the helper or permission is missing, read both files directly, inspect local evidence and mark preferences unavailable. No installs or permission workarounds. Report any missing guidance or unavailable lookup. Never claim an assessment ran without its result. Respect requests forbidding tools.
+
+**New app with open choices:** present the six assessments in the workspace format, including the benefit of deferring work. Offer a cheaper alternative and customization. Ask once and **end the turn before any writes**. “Build X” alone leaves this choice open. No scaffolding or background work while waiting.
+
+Skip the optional pause for explicit immediate execution, a kickoff opt-out or settled project choices. Use minimal defaults. Never infer authority to adopt tools. A single topic opt-out hides only that recommendation. Apply the user's reply once and proceed. On existing projects, recommend just the relevant gaps and continue unless a material choice requires input. Advice alone never starts work.
 
 ## Choose depth and establish success
 
@@ -41,7 +49,7 @@ For Standard or Thorough implementation state depth, staffing, expected result a
 
 Open the matching files relative to this skill when their condition applies. Use the same rules through a shortcut. Reuse loaded material. If a file is missing, say which guidance was unavailable. Never assume a reference was read because it was listed.
 
-Before offering optional suggestions, check [preferences](references/preferences.md) once per project and session. Use it for explicit always/never requests. Skip this lookup for a direct Quick fix with nothing to recommend.
+For other optional suggestions check [preferences](references/preferences.md) once per project and session. Reuse assessment results. Use the same reference for explicit always/never requests. Skip this lookup for a direct Quick fix with nothing to recommend.
 
 - Standard or Thorough implementation → [change](references/change.md). Interactive behavior or test automation → also [QA](references/qa.md). Use a flexible list of outcomes. Build, test, inspect the real result, repair and repeat affected checks. Keep a reusable check for new behavior.
 - Requirements, design or plan → [define](references/define.md). Investigation or explanation → [understand](references/understand.md). Review or verification → [review](references/review.md). Migration or integration → [migration](references/migration.md). Solr → [Solr](references/solr.md).

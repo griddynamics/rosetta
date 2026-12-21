@@ -72,3 +72,13 @@ For a new app with open choices, the first deliverable is now a brief recommenda
 Readiness, depth and spend answer different questions. A missing screen check can matter even for a small fix. A detailed plan can stay in one session. The [harness guide](skills/rosetta/references/harness.md) helps find the cheapest missing control. The visualizer marks the new-app question separately because the existing Orders example should still move directly to work.
 
 The startup reminder and preference helper reinforce the decision. Neither intercepts writes. The [repeat trial](TRIALS.md#terminal-town-replay) must verify that the agent actually waits.
+
+## 0.4.0 · One lookup delivers both guides
+
+The third terminal-town run paused as intended. It suggested real screen checks but skipped the harness guide and preference lookup. A relevant link alone was too easy to overlook.
+
+The entry skill now selects a read-only assessment before setup advice at any depth. The installed helper loads the workspace playbook and harness guide in the same call that checks preferences. It reports personal and team lookup failures separately. A broken team file must not erase a personal opt-out. The helper only looks for local markers. It cannot prove a harness works or that a team uses a tracker.
+
+The six assessments are required. The recommendations depend on evidence. Deferring a tracker is useful advice when the user can see what would make tracking worthwhile. A short evidence line makes skipped lookups easier to spot. Routine fixes do not pay for this bundle.
+
+The visualizer keeps the same decision point. Only the version label changed. Tests prove what the command returns when invoked. The live replay still needs to show whether the agent chooses that command and uses the guidance.

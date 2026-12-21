@@ -1,6 +1,6 @@
 # Make a result independently checkable
 
-Use when the agent cannot tell whether a change worked, the same defect returns or a manual instruction keeps recurring. Start at the first missing capability. Explain the risk and cheapest useful improvement. Reuse what works.
+Use before setup recommendations at every depth. Also use when the agent cannot tell whether a change worked, the same defect returns or a manual instruction keeps recurring. Start at the first missing capability. Explain the risk and cheapest useful improvement. Reuse what works.
 
 | Gap | Smallest useful control | Proof |
 |---|---|---|
@@ -11,7 +11,7 @@ Use when the agent cannot tell whether a change worked, the same defect returns 
 | Cannot decide | Compare against a known example, invariant or independent contract | A broken control fails for the expected reason |
 | Cannot repeat | Keep a test, lint rule, script or [verifier](verifier.md) | Fresh invocation rejects the bad case and accepts the good case |
 
-Use the same entry point as the user. For an interactive app follow [QA](qa.md). With a village simulation, freeze time at night and compare the expected sleepers with the rendered houses. A missing sleep marker must fail even when the simulation reports sleep. Exercise startup, a transition, a boundary and cleanup. Avoid fixed sleeps where an observable event will do.
+Use the same entry point as the user. When implementing an interactive app follow [QA](qa.md). With a village simulation, freeze time at night and compare the expected sleepers with the rendered houses. A missing sleep marker must fail even when the simulation reports sleep. Exercise startup, a transition, a boundary and cleanup. Avoid fixed sleeps where an observable event will do.
 
 When a failure repeats, trace the first divergence from request to code to observation. Separate product errors from broken fixtures, missing controls and environment failures. Repair the narrowest cause. After two failed attempts follow [budget](budget.md). Never expand into a platform rebuild to close one gap.
 
