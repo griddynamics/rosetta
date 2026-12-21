@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five ways to guide a coding agent</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#17232e;--muted:#526374;--edge:#d7dfe3;--faint:#f1f5f6;--paper:#fff;--line:#79909f;--gold:#a85c0b;--warm:#fff1d8;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{margin:0;color:var(--ink);background:#f3f5f5;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{width:min(1210px,94%);margin:0 auto;padding:clamp(20px,4vh,50px) 0}
+h1,h2,h3,p{margin:0}header{display:flex;align-items:center;gap:15px;margin-bottom:24px}
+header svg{width:44px;height:44px;flex-shrink:0}
+h1{font-size:clamp(24px,3vw,36px);line-height:1.13;letter-spacing:-.045em;font-weight:680}
+button{color:inherit;font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #228dd4;outline-offset:3px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:14px}
+nav button{background:transparent;display:flex;gap:10px;justify-content:center;align-items:center;font-size:15px;border:1px solid var(--edge);padding:13px 6px;border-radius:10px;font-weight:600;white-space:nowrap}
+nav button:hover,.drawer:hover{background:#e8edef}
+nav svg{width:31px;height:21px;color:var(--accent)}
+nav button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:white}
+nav button[aria-selected=true] svg{color:var(--light)}
+#panel{border:1px solid var(--edge);border-radius:16px;background:var(--paper);overflow:hidden;box-shadow:0 6px 24px #17232e05}
+.overview{display:grid;grid-template-columns:minmax(0,1fr) 31%;align-items:stretch}
+.drawing{display:flex;flex-direction:column;justify-content:center;padding:8px 14px 0;background-image:radial-gradient(#253e5410 1px,transparent 1.15px);background-size:17px 17px}
+#graph{width:100%;display:block;overflow:visible}
+#graph text{font-family:inherit;text-anchor:middle;fill:var(--ink);font-weight:620;font-size:15px;letter-spacing:-.2px}
+#graph .sub{font-size:13px;fill:var(--muted);font-weight:450;letter-spacing:0}
+#graph .mono{font:600 14px var(--mono);letter-spacing:-.2px}
+#graph .cap{font:600 11px var(--mono);letter-spacing:1.25px;text-anchor:start;fill:var(--muted)}
+#graph .hot{fill:var(--accent)}
+#graph .inverse{fill:white}
+#graph .gold{fill:var(--gold);font-size:12px;letter-spacing:.1px}
+#graph .path{fill:none;stroke:var(--line);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#graph .strong{stroke:var(--accent);stroke-width:2}
+#graph .dash{stroke-dasharray:5 5}
+.legend{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 22px;padding:13px 0 16px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:21px;border-top:2px solid var(--line)}
+.legend .dotted{border-top-style:dashed}
+.legend .accent{width:12px;height:12px;background:var(--accent);border:0;border-radius:3px}
+.legend .diamond{width:10px;height:10px;border:1.4px solid var(--gold);background:var(--warm);transform:rotate(45deg);margin-right:2px}
+aside{background:linear-gradient(150deg,var(--wash),#fff 94%);border-left:1px solid var(--edge);padding:clamp(21px,2.4vw,36px);display:flex;flex-direction:column;justify-content:center}
+.meta,.label,h3,.kicker{font:650 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:1.25px;color:var(--muted)}
+.meta{color:var(--accent);display:flex;justify-content:space-between;align-items:center}
+h2{font-size:clamp(25px,2.4vw,32px);line-height:1.09;letter-spacing:-.045em;margin:10px 0 12px;text-wrap:balance}
+aside p{font-size:14.5px;line-height:1.48;color:#394b5a}
+aside .lead{color:var(--ink);font-size:16px;line-height:1.42}
+h3{margin:20px 0 5px}
+.assets{border-top:1px solid var(--edge);padding:19px 25px 22px}
+.shelf{display:flex;align-items:center;gap:15px 24px;flex-wrap:wrap}
+.label{white-space:nowrap}
+#groups{display:flex;flex:1;flex-wrap:wrap;gap:8px}
+.drawer{border:1px solid var(--edge);background:#fff;display:flex;align-items:center;gap:10px;min-height:44px;flex:1 1 auto;padding:8px 14px;border-radius:9px;font-size:14px;font-weight:500;white-space:nowrap}
+.drawer[aria-expanded=true]{background:var(--wash);border-color:var(--accent)}
+.drawer b{font:600 17px var(--mono);color:var(--accent)}
+.drawer em{font-size:20px;font-style:normal;line-height:1;margin-left:auto;color:var(--muted);font-weight:400}
+#details{margin-top:17px;padding-top:14px;border-top:1px solid var(--edge)}
+#details p{font-size:14px;color:var(--muted);margin-bottom:11px}
+ul{list-style:none;padding:0;display:flex;gap:6px;flex-wrap:wrap;margin:0}
+li{font:12.5px/1.45 var(--mono);background:var(--faint);border-radius:5px;padding:5px 8px;overflow-wrap:anywhere;max-width:100%}
+footer{display:flex;justify-content:space-between;align-items:baseline;color:var(--muted);gap:10px 20px;flex-wrap:wrap;font-size:12.5px;padding:14px 2px}
+a{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9cabb4}
+a:hover{color:var(--accent)}
+#refs{display:flex;flex-wrap:wrap;gap:12px}
+#compact{display:none}
+@media(max-width:1020px){
+.overview{grid-template-columns:1fr}
+aside{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:22px;border-left:none;border-top:1px solid var(--edge)}
+aside h3{margin:0 0 8px}aside .lead{font-size:14.5px}h2{font-size:24px}
+nav button{font-size:14px;gap:6px}nav svg{width:25px}
+.drawing{padding:5px 20px 0}#graph{max-height:460px}
+}
+@media(max-width:760px){nav button{flex-direction:column;gap:5px;font-size:13px;padding:8px 2px}main{width:96%}header{padding-left:6px;gap:9px;margin-bottom:16px}header svg{width:35px}aside{grid-template-columns:1fr 1fr;gap:16px}aside section:first-child{grid-column:1/-1}h2{margin:5px 0 8px}.shelf{display:block}.label{margin-bottom:10px}.assets{padding:17px}.drawing{padding:5px 5px 0}.legend{gap:7px 15px}}
+@media(max-width:630px){main{width:94%}nav{display:flex;flex-wrap:wrap;gap:5px}nav button{flex:1 1 29%;min-width:0;font-size:12.5px}#graph,.legend{display:none}#compact{display:block;padding:13px}.mobileRows{display:grid;gap:5px}.mobileRows>div{display:flex;justify-content:center;gap:6px}.mobileRows span{border:1px solid var(--edge);padding:9px 5px;background:white;border-radius:7px;font-size:13px;text-align:center;flex:1;min-width:0;overflow-wrap:anywhere}.mobileRows .emphasis{color:var(--accent);border-color:var(--accent);background:var(--wash);font-weight:600}.mobileRows .approve{color:var(--gold);background:var(--warm);border-color:#e0bb86}.mobileRows .connector{color:var(--muted);font:13px/1.2 var(--mono)}aside{display:block}aside h3{margin:16px 0 4px}#groups{display:grid;grid-template-columns:1fr 1fr}.drawer{padding:8px;font-size:13px;gap:6px;white-space:normal;text-align:left}.drawer b{font-size:15px}}
+@media print{body{background:white}main{width:100%}nav button:not([aria-selected=true]){display:none}nav{display:flex}nav button{padding:4px 14px}.overview{display:block}aside{display:flex;gap:10px}#graph{max-height:390px}.drawer em{display:none}}
+</style></head>
+<body><main id="viewer">
+<header><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#192735"/><path d="M12 14H23Q28 14 28 20V28Q28 34 35 34M12 34H18Q23 34 23 28V20Q23 14 29 14H35" fill="none" stroke="#fff" stroke-width="2.3"/><g fill="#88e3c9"><circle cx="12" cy="14" r="3.5"/><circle cx="35" cy="34" r="3.5"/></g><g fill="#ffc676"><circle cx="12" cy="34" r="3.5"/><circle cx="35" cy="14" r="3.5"/></g></svg><h1>Five ways to guide a coding agent</h1></header>
+<nav role="tablist" aria-label="Frameworks" id="tabs"></nav>
+<article id="panel" role="tabpanel">
+<div class="overview">
+<div class="drawing">
+<svg id="graph" role="img" viewBox="0 0 816 432" aria-labelledby="graphTitle graphDesc"></svg>
+<div id="compact"></div>
+<div class="legend"><span><i class="accent"></i>Key step</span><span><i></i>Flow</span><span><i class="dotted"></i>Conditional path</span><span id="gateKey"><i class="diamond"></i>User decision</span></div>
+</div>
+<aside aria-live="polite"><section><div class="meta"><span id="name"></span><span id="num"></span></div><h2 id="title"></h2><p class="lead" id="lead"></p></section>
+<section><h3>Who decides?</h3><p id="control"></p></section>
+<section><h3>Example · Add CSV export</h3><p id="example"></p></section></aside>
+</div>
+<div class="assets"><div class="shelf"><div class="label">Explore the assets</div><div id="groups"></div></div><div id="details" hidden></div></div>
+</article><footer><span>Illustrative paths from the source files. Asset counts describe what ships, not what loads per task.</span><span id="refs"></span></footer>
+</main><script>
+"use strict";
+const $=id=>document.getElementById(id);
+const hiddenSkills=new Set('codemap dangerous-actions data-collection deviation load-project-context qa-structure risk-assessment self-learning self-organization sensitive-data subagent-directives'.split(' '));
+const inventory=[["backlog","checklist","codemap","coding","coding-agents-farm","coding-agents-hooks-authoring","coding-agents-prompt-authoring","dangerous-actions","data-collection","debugging","design","deviation","discovery","harness","hitl","large-workspace-handling","load-project-context","natural-writing","orchestration","planning","post-mortem","qa-knowledge","qa-structure","questioning","reasoning","requirements-authoring","requirements-use","research","reverse-engineering","risk-assessment","rosetta","security","self-learning","self-organization","sensitive-data","solr-extending","solr-query","solr-schema","solr-semantic-search","specflow-use","subagent-directives","tech-specs","testing"],["adhoc-flow","api-aqa-flow","aqa-flow","arrange-workspace-flow","code-analysis-flow","coding-agents-prompting-flow","coding-flow","coding-light-flow","external-lib-flow","help-flow","init-workspace-flow","modernization-flow","requirements-authoring-flow","research-flow","security-flow","testgen-flow","ui-aqa-flow"],["architect","discoverer","engineer","executor","planner","prompt-engineer","requirements-engineer","researcher","reviewer","validator"],["bootstrap-alwayson","local-files-mode","mcp-files-mode","plugin-files-mode","speckit-integration-policy"],["rosetta","rosetta-create","rosetta-explain","rosetta-help","rosetta-plan","rosetta-review","rosetta-verify"],["budget","change","define","delivery","guardrails","migration","qa","review","security","solr","understand","usage","verifier","workspace"],["architect","arena","automate-me","benchmark-checklist","blast-radius","bro","correct","create-formal-verification-skill","create-verification-skill","figure-it-out","how","in-your-own-words","interrogate","ketchup","ketchup-video","maintain-formal-verification-skill","maintain-verification-skill","make-bot-ui","no-comments","no-prose","poteto-help","poteto-mode","principle-attack-the-premise","principle-boundary-discipline","principle-build-the-lever","principle-encode-lessons-in-structure","principle-exhaust-the-design-space","principle-experience-first","principle-explain-the-number","principle-fix-root-causes","principle-foundational-thinking","principle-guard-the-context-window","principle-laziness-protocol","principle-make-operations-idempotent","principle-migrate-callers-then-delete-legacy-apis","principle-minimize-reader-load","principle-model-the-domain","principle-never-block-on-the-human","principle-outcome-oriented-execution","principle-prove-it-works","principle-redesign-from-first-principles","principle-separate-before-serializing-shared-state","principle-sequence-verifiable-units","principle-subtract-before-you-add","principle-test-behavior-not-implementation","principle-type-system-discipline","recall","reflect","reframe","setup-pstack","sharpen","show-me-your-work","statechart","swarm","tdd","teach","technical-writing","typescript-best-practices","unslop","why"],["authoring-a-skill","autonomous-run","autopilot-full","autopilot-stack","babysit","bug-fix","eval","feature","hillclimb","investigation","multi-phase-plan","opening-a-pr","pause-safely","perf-issue","prototype","refactoring","runtime-forensics","session-pickup","shipping","trace-forensics","visual-parity","worktree-cleanup"],["comment-sicko","poteto-agent"],["adopt","advise","build","calibrate","close","elicit","explore","ingest","knowledge-organization","okf-feedback","orchestrate","plan-work","refine","review-sessions","survey","sync","verify"],["advisor","analyst","architect","builder","explorer","librarian","orchestrator","planner","surveyor","verifier"],["brainstorming","diagnosing-superpowers","dispatching-parallel-agents","executing-plans","finishing-a-development-branch","receiving-code-review","requesting-code-review","subagent-driven-development","systematic-debugging","test-driven-development","using-git-worktrees","using-superpowers","verification-before-completion","writing-plans","writing-skills"]];
+const sp='https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195', ps='https://github.com/cursor/plugins/tree/6e5454d3122958dd6a90e7299668a37cf2440ec3/pstack',cm='https://github.com/briareus-io/centimane/tree/2bb783609a37d903ac3572e2bc4bb173c814430e';
+const models=[
+{key:'r3',name:'Rosetta r3',accent:'#305ca5',wash:'#eef4ff',light:'#a1c7ff',icon:'M3 11H31 M6 7V15 M17 7V15 M28 7V15',
+title:'Gated workflows',lead:'The user can choose a skill, name a workflow or let the router pick one. A selected workflow prescribes the phases.',
+control:'Task size changes who does the work and which reviews combine. The large coding route below the router has three user decisions. Plain requests can stay lean.',
+example:'On the full route, you review the export design, the implementation plan and the finished feature. The light route combines preparation into one approval before coding.',
+groups:[['Skills',0,'32 skills are directly invocable in the source. 11 support the agent behind the scenes. The host controls actual visibility.'],['Workflows',1,'Entry files call phase instructions. The coding and light coding flows have different approval schedules.'],['Agent roles',2,'The orchestrator can assign a specialist to a phase. Lightweight model variants share these roles.'],['Rules',3,'The bootstrap and one access mode establish session behavior. Other rules apply in specific contexts.']],
+sources:[['r3 · 4df64f66','../r3/core/skills/rosetta/SKILL.md'],['Coding flow','../r3/core/workflows/coding-flow.md']],
+mobile:['/rosetta|Named flow|Plain request','↓ full coding example','*Workflow router','↓','Design','!Approve design','Plan','!Approve plan','Build + review','!Approve implementation','Test + validate']},
+{key:'r4',name:'Rosetta r4',accent:'#06735f',wash:'#e8f7f1',light:'#81e3c2',icon:'M3 11H11Q15 11 15 7V5H31M11 11H31M11 11Q15 11 15 15V17H31',
+title:'Adaptive routing',lead:'One entry skill can finish a small job itself. Six optional shortcuts share the same instructions and references.',
+control:'The agent chooses the lightest credible route. Quick checks for a clear outcome up front. Longer routes resolve it during discovery. Risk and spend can still require approval.',
+example:'An existing local export pattern may need only a small change and a file check. If the audience is unclear, the agent asks which fields recipients may see.',
+groups:[['Entry skill',[inventory[4][0]],'The core skill handles routing, approval boundaries, the definition of done and the final evidence. No project initialization is required.'],['Shortcuts',inventory[4].slice(1),'Optional commands load the main skill and direct it toward a particular deliverable.'],['References',5,'Read by path when relevant. Quick can skip all fourteen on ordinary local work. Risk, security and spending rules still apply.']],
+sources:[['r4 · 2af69847','./skills/rosetta/SKILL.md'],['Implementation notes','./IMPLEMENTATION-BLOG.md']],
+mobile:['/rosetta|6 shortcuts','↓','*Choose depth','↙      ↓      ↘','*Quick|Standard|Thorough','Check directly|Discover + adapt|Plan + verify','↓','*Evidence against the goal']},
+{key:'pstack',name:'pstack',accent:'#7540a5',wash:'#f5effd',light:'#d7adff',icon:'M3 11H12L19 4H31M12 11H31M12 11L19 18H31',
+title:'A library of playbooks',lead:'Start the main mode or call a skill yourself. The mode matches the task to a playbook and turns its steps into a working list.',
+control:'The lead picks relevant principles and adjusts effort. Individual playbooks can require delegation. Unusual work gets a custom plan. Irreversible actions normally pause.',
+example:'The lead designs the export and gives coding to a worker. If several designs fit, workers can try alternatives in parallel for comparison.',
+groups:[['Skills',6,'Includes the entry mode, setup, 24 principle skills and specialized tools. 59 of 60 skill files disable automatic model invocation. The mode can still read them by path.'],['Playbooks',7,'These are the 22 files inside poteto-mode/playbooks in this snapshot. Custom planning is a separate skill.'],['Agent files',8,'The lead briefs a worker with targeted context. Some specialized skills coordinate their own worker groups.']],
+sources:[['pstack · 0.15.51',ps],['Mode and playbooks',ps+'/skills/poteto-mode']],
+mobile:['/poteto-mode|Direct skill','↓','*Match the task','↙      ↓      ↘','Bug fix|*Feature|Custom plan','↓ feature example','Design → Delegate → Verify','↺ Fix and recheck when needed']},
+{key:'centimane',name:'Centimane',accent:'#9e4d1f',wash:'#fff2e8',light:'#ffbb8e',icon:'M5 11Q5 3 17 3Q29 3 29 11Q29 19 17 19Q5 19 5 11Z M14 11H20',
+title:'A shared knowledge loop',lead:'People describe outcomes. An orchestrator connects each assignment to project knowledge, a responsible role and an independent check.',
+control:'Roles have different authority. A verifier checks the candidate. When a decision changes, the team updates the shared records and revisits affected work.',
+example:'An export exposes a missing permissions rule. The owner resolves it, the rule reaches related work items, and the verifier checks the revised behavior.',
+groups:[['Skills',9,'The user can request a particular stage. Orchestration also routes plain-language requests and separates building from verification.'],['Roles',10,'Each role has defined responsibilities and authority. A single assignment uses the roles that apply.'],['Knowledge areas',['Product','Planning','Guidance'],'OKF bundles preserve product intent and design, linked assignments, and team rules. One area may span multiple bundles.']],
+sources:[['Centimane · 2bb7836',cm],['Orchestration',cm+'/plugins/centimane/skills/orchestrate']],
+mobile:['Plain request|Named stage','↓','*Orchestrator','↓','Elicit → Refine → Plan','↓','Build → Verify → Sync','↺ Update dependent work','*Product · Planning · Guidance','↓ Close when accepted']},
+{key:'superpowers',name:'Superpowers',accent:'#ae364f',wash:'#fcedf1',light:'#ffa7b5',icon:'M3 11H12L19 4H23L30 11L23 18H19L12 11M30 11H33',
+title:'A method with nested loops',lead:'A plain request triggers skill selection. For a substantial feature, the agent develops the design with you before planning the work.',
+control:'Design approval unlocks planning. Execution can run inline or use workers per task. Tests and reviews feed corrections back into implementation. Clear small edits can go directly to work.',
+example:'You agree on export behavior first. The agent plans the change, writes a failing test, implements it, then reviews the result before offering branch options.',
+groups:[['Skills',11,'The library mixes process instructions, direct techniques and maintenance skills. The entry skill prompts the agent to check which ones apply.'],['Execution paths',['executing-plans','subagent-driven-development'],'Two skills from the same library. One runs tasks inline with a final fresh review. The other assigns workers and reviews individual tasks.'],['Test steps',['Failing test','Passing implementation','Refactor'],'Three recurring activities inside development. The test should fail for the intended reason before a fix makes it pass.']],
+sources:[['Superpowers · 522986d',sp],['Design guidance',sp+'/skills/brainstorming']],
+mobile:['Plain request','↓','*Match skills','↓ feature path','Design together','!Approve design','Plan + isolate work','↙           ↘','Inline|Worker per task','↺ Test → Implement → Refactor','Review → Branch decision']}
+];
+const svgDefs='<defs>'+['base','active'].map((m,i)=>'<marker id="'+m+'" viewBox="0 0 10 10" refX="8.3" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path fill="var(--'+(i?'accent':'line')+')" d="M0 0L10 5L0 10Z"/></marker>').join('')+'</defs>';
+function text(x,y,t,cls=''){return '<text x="'+x+'" y="'+y+'" class="'+cls+'">'+t+'</text>'}
+function line(d,c='',end=true){return '<path d="'+d+'" class="path '+c+'" '+(end?'marker-end="url(#'+(c.includes('strong')?'active':'base')+')"':'')+'/>'}
+function node(x,y,w,t,s='',k=''){
+ const h=s?57:42,hot=k.includes('hot'),full=k.includes('full'),simple=k.includes('mono'),round=k.includes('pill');
+ const color=full||hot?'var(--accent)':'#b5c3cb',bg=full?'var(--accent)':hot?'var(--wash)':'var(--paper)';
+ return '<rect x="'+(x-w/2)+'" y="'+(y-h/2)+'" width="'+w+'" height="'+h+'" rx="'+(round?h/2:10)+'" fill="'+bg+'" stroke="'+color+'" stroke-width="'+(hot?1.6:1.2)+'"/>'+text(x,y+(s?-3:5),t,(simple?'mono ':'')+(full?'inverse':hot?'hot':''))+(s?text(x,y+16,s,full?'sub inverse':'sub'):'')
+}
+function gate(x,y,what,below=true){
+ return '<path d="M'+x+' '+(y-17)+' l17 17 -17 17 -17 -17Z" fill="var(--warm)" stroke="var(--gold)" stroke-width="1.5"/><path d="M'+(x-6)+' '+y+'l4 4 8 -9" fill="none" stroke="var(--gold)" stroke-width="2"/>'+text(x,y+(below?37:-26),what,'gold')
+}
+function head(label){return text(18,23,'01   USER ENTRY','cap')+'<line x1="18" x2="798" y1="110" y2="110" stroke="#ccd7dd" stroke-dasharray="3 5"/>'+text(18,134,'02   '+label,'cap')}
+function frame(x,y,w,h){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="15" fill="var(--wash)" stroke="var(--accent)" stroke-opacity=".35" stroke-dasharray="4 4"/>'}
+const draw=[
+()=>head('LARGE CODING WORKFLOW')+
+line('M408 89V150','strong')+line('M683 89V145Q683 171 657 171H526')+
+line('M133 89V96H44Q8 96 8 108V198Q8 214 24 214H79','dash')+
+node(133,62,200,'Plain request','Skills as needed')+node(408,62,212,'/rosetta','Pick a workflow','mono hot')+node(683,62,209,'Named workflow','Start directly')+
+node(408,171,230,'Coding workflow','','full')+text(171,218,'Can bypass the workflow','sub')+
+line('M408 193V208Q408 231 385 231H107Q87 231 87 251V258','strong')+
+node(87,280,130,'Design')+line('M153 280H225')+gate(244,280,'Design approval')+
+line('M263 280H340')+node(408,280,132,'Plan')+line('M476 280H555')+gate(574,280,'Plan approval')+
+line('M593 280H660')+node(728,280,132,'Build')+line('M728 302V346')+node(728,377,132,'Review','Check the code')+
+line('M660 377H593')+gate(574,377,'Accept change')+line('M555 377H476')+node(408,377,132,'Test')+
+line('M340 377H156','strong')+node(87,377,134,'Validate','','hot pill'),
+()=>head('DEPTH SELECTION')+
+node(245,62,273,'/rosetta  +  goal','Plain language','hot mono')+node(571,62,256,'Six shortcuts','Plan, verify, review and more')+
+line('M245 91V145Q245 171 271 171H295','strong')+line('M571 91V145Q571 171 545 171H521')+
+node(408,171,220,'Choose effort','','full')+
+line('M378 194V203Q378 217 364 217H155Q137 217 137 235V248','strong')+
+line('M408 194V248')+line('M438 194V203Q438 217 452 217H661Q679 217 679 235V248')+
+node(137,278,225,'Quick','Infer the check and act','hot')+
+node(408,278,225,'Standard','Discover and adapt')+
+node(679,278,225,'Thorough','Plan and verify independently')+
+line('M137 308V371Q137 388 154 388H286','strong')+
+line('M408 308V364')+line('M679 308V371Q679 388 662 388H530')+
+line('M137 332H229','dash')+gate(248,332,'Clarify if needed')+
+node(408,388,238,'Evidence of success','','hot pill')+
+text(554,337,'Read guidance as needed','sub'),
+()=>head('PLAYBOOK SELECTION')+
+node(280,62,238,'/poteto-mode','Start with the index','hot mono')+node(654,62,240,'Call a skill directly','Choose a specific technique')+
+line('M280 91V146','strong')+node(280,169,208,'Match the task','','full')+
+line('M654 91V146','dash')+node(654,169,236,'Specialized skill','','pill')+
+line('M254 192V201Q254 214 241 214H122Q103 214 103 233V247')+
+line('M306 192V201Q306 214 319 214H378Q397 214 397 233V247','strong')+
+line('M370 192V196Q370 205 379 205H685Q704 205 704 224V247','dash')+
+node(113,277,187,'Bug fix','Reproduce and isolate')+
+node(397,277,200,'Feature','Design and delegate','hot')+
+node(704,277,192,'Custom plan','No playbook fits')+
+line('M397 307V318Q397 336 379 336H124Q106 336 106 354V360','strong')+
+text(575,337,'Example feature playbook','sub')+
+node(106,383,163,'Lead designs')+line('M190 383H293')+node(397,383,202,'Worker implements','','hot')+
+line('M500 383H605')+node(704,383,192,'Lead verifies')+
+line('M704 406V409Q704 423 690 423H411Q397 423 397 409V406','dash'),
+()=>head('ROLE HANDOFFS')+
+node(200,62,268,'Plain request or stage','After project adoption')+line('M337 62H458','strong')+node(585,62,248,'Orchestrator','Assign by responsibility','full')+
+line('M585 92V109Q585 124 570 124H230Q204 124 204 150V158','strong')+
+node(204,188,183,'Elicit + refine','Analyst and architect')+
+line('M298 188H516')+node(611,188,184,'Plan','Planner')+
+line('M705 188H730Q750 188 750 208V244')+
+node(720,274,151,'Build','Builder')+
+line('M720 304V345Q720 373 692 373H669')+
+node(573,373,188,'Verify','Independent verifier')+
+line('M477 373H322')+node(225,373,189,'Sync + close','Librarian and owner')+
+line('M129 373H66Q36 373 36 343V218Q36 188 66 188H110','dash strong')+
+text(127,264,'Revisit affected','sub')+text(127,282,'decisions','sub')+
+node(408,275,309,'Shared OKF knowledge','Product · Planning · Guidance','hot')+
+line('M225 343Q225 275 251 275','strong')+
+line('M345 245Q345 226 322 226H270Q251 226 251 218','dash')+line('M611 218V250Q611 275 586 275H565','dash',false)+
+line('M502 305L545 343','dash',false),
+()=>head('FEATURE WITH OPEN DESIGN QUESTIONS')+
+node(181,62,235,'Plain request','Describe the desired change')+line('M301 62H403','strong')+
+node(536,62,259,'Check applicable skills','','full')+
+line('M503 85V90Q503 101 492 101H34Q9 101 9 126V176Q9 194 24 194H38','strong')+
+line('M666 62H752Q785 62 785 95V133Q785 149 769 149H725','dash')+text(631,153,'Clear edit can go direct','sub')+
+node(131,194,182,'Explore + design')+line('M224 194H280')+gate(299,194,'Approve design')+
+line('M318 194H376')+node(448,194,140,'Write plan')+line('M520 194H599')+node(689,194,174,'Isolate work')+
+frame(24,261,534,151)+text(37,283,'IMPLEMENTATION','cap')+
+line('M688 217V241Q688 251 678 251H174Q157 251 157 268V302')+
+node(157,325,194,'Inline or worker','','hot')+line('M256 325H307','strong')+
+node(424,325,228,'Test → Code → Refine','','hot')+
+line('M424 348V358Q424 383 399 383H182Q157 383 157 358V348','strong')+
+text(291,375,'Repeat for each task','sub')+line('M540 325H614')+
+node(698,325,163,'Review')+line('M698 348V370')+node(698,393,193,'Branch options','','pill')+
+line('M614 307Q588 302 588 323V385Q588 400 573 400H477Q463 400 463 386V349','dash')
+];
+function expand(i){
+ const buttons=Array.from($('groups').children);
+ const open=buttons[i].getAttribute('aria-expanded')!=='true';
+ buttons.forEach((b,j)=>{const a=open&&i===j;b.setAttribute('aria-expanded',a);b.lastElementChild.textContent=a?'−':'+'});
+ $('details').hidden=!open;
+ if(open){
+ const [,items,explanation]=models[current].groups[i];
+ const list=typeof items==='number'?inventory[items].slice():items;
+ if(items===0)list.sort((a,b)=>Number(hiddenSkills.has(a))-Number(hiddenSkills.has(b)));
+ $('details').innerHTML='<p>'+explanation+'</p><ul>'+list.map(x=>'<li>'+x+(items===0&&hiddenSkills.has(x)?' <strong>· hidden</strong>':'')+'</li>').join('')+'</ul>';
+ }
+}
+let current=0;
+function select(i){
+ current=i;
+ const m=models[i];
+ for(let k of ['accent','wash','light'])$('viewer').style.setProperty('--'+k,m[k]);
+ Array.from($('tabs').children).forEach((b,n)=>{b.setAttribute('aria-selected',n===i);b.tabIndex=n===i?0:-1});
+ $('panel').setAttribute('aria-labelledby','tab-'+m.key);
+ for(let k of ['name','title','lead','control','example'])$(k).textContent=m[k];
+ $('num').textContent='0'+(i+1)+' / 05';
+ $('graph').innerHTML='<title id="graphTitle">'+m.name+' — '+m.title+'</title><desc id="graphDesc">'+m.mobile.join('. ').replace(/[*!]/g,'').replaceAll('|',', ')+'</desc>'+svgDefs+draw[i]();
+ $('gateKey').hidden=![0,1,4].includes(i);
+ $('gateKey').style.display=$('gateKey').hidden?'none':'inline-flex';
+ $('compact').innerHTML='<div class="label">From request to result</div><div class="mobileRows">'+m.mobile.map(row=>/^[↙↓↺]/.test(row)?'<div class="connector">'+row+'</div>':'<div>'+row.split('|').map(x=>'<span class="'+(x.startsWith('*')?'emphasis':x.startsWith('!')?'approve':'')+'">'+x.replace(/^[*!]/,'')+'</span>').join('')+'</div>').join('')+'</div>';
+ $('details').hidden=true;$('details').innerHTML='';
+ $('groups').innerHTML=m.groups.map(([label,items])=>'<button class="drawer" aria-expanded="false" aria-controls="details"><b>'+(typeof items==='number'?inventory[items]:items).length+'</b>'+label+'<em aria-hidden="true">+</em></button>').join('');
+ Array.from($('groups').children).forEach((b,n)=>b.onclick=()=>expand(n));
+ $('refs').innerHTML=m.sources.map(([label,url])=>'<a href="'+url+'" rel="noopener noreferrer" target="_blank">'+label+' ↗</a>').join('');
+}
+models.forEach((m,i)=>{
+ const b=document.createElement('button');b.type='button';b.id='tab-'+m.key;
+ b.style.setProperty('--light',m.light);b.style.setProperty('--accent',m.accent);
+ b.setAttribute('role','tab');b.setAttribute('aria-controls','panel');
+ b.innerHTML='<svg viewBox="0 0 34 22" aria-hidden="true"><path d="'+m.icon+'" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'+m.name;
+ b.onclick=()=>activate(i);$('tabs').appendChild(b)
+});
+function activate(i){select(i);try{history.replaceState(null,'','#'+models[i].key)}catch{}}
+$('tabs').onkeydown=e=>{
+ let next={ArrowRight:(current+1)%5,ArrowLeft:(current+4)%5,Home:0,End:4}[e.key];
+ if(next===undefined)return;e.preventDefault();activate(next);$('tabs').children[next].focus()
+};
+function fromHash(){select(Math.max(0,models.findIndex(m=>location.hash==='#'+m.key)))}
+window.addEventListener('hashchange',fromHash);fromHash();
+</script></body></html>

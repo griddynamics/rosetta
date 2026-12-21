@@ -2,6 +2,8 @@
 
 Start with [one skill](skills/rosetta/SKILL.md) and a real task. No initialization, plugin, hook or generated files.
 
+Open [the interactive visualizer](rosetta-shapes.html) locally in a browser to compare Rosetta r3 and r4 with pstack, Centimane and Superpowers.
+
 ## Try it now
 
 In a fresh session in your target project, give the agent the absolute path to this checkout’s `instructions/r4/skills/rosetta/SKILL.md` and ask it to follow the file. The agent needs read access to that directory. Use a session without the r3 bootstrap so the two instruction sets don't compete.
