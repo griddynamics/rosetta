@@ -25,7 +25,7 @@ export interface SetVariant {
   manifestDescriptionSuffix: string;
   /**
    * Replaces manifestDescriptionSuffix for the IDE targets it names, for a variant whose
-   * description is not true on every target (light on OpenCode has no smaller models, OC-2).
+   * description is not true on every target (light on Antigravity and OpenCode has no smaller models).
    * Absent or empty: every target uses manifestDescriptionSuffix.
    */
   manifestDescriptionSuffixByTarget?: Partial<Record<TargetName, string>>;

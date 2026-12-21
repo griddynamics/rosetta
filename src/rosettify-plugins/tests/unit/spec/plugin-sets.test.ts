@@ -281,9 +281,9 @@ describe('the committed plugins.json', () => {
     expect(r2.length * r2[0].variants.length * catalog.targets.length).toBe(8);
   });
 
-  // OC-2: OpenCode agents carry no model, so rosetta-light there has no smaller models; its
-  // manifest must not claim them, while every other target keeps the shared suffix.
-  it('rosetta-light describes smaller models on every target except OpenCode', async () => {
+  // Antigravity and OpenCode agents carry no model (OC-2), so rosetta-light there has no smaller
+  // models; their manifests must not claim them, while every other target keeps the shared suffix.
+  it('rosetta-light describes smaller models on every target except Antigravity and OpenCode', async () => {
     const { buildSpecsForSet } = await import('../../../src/spec/targets.js');
     const catalog = loadPluginCatalog(REPO_CONFIG);
     const set = catalog.sets.find((s) => s.name === 'rosetta')!;
@@ -295,7 +295,7 @@ describe('the committed plugins.json', () => {
       hookModules: [], hookSupportModules: catalog.hookSupportModules,
     });
     for (const spec of specs) {
-      expect(spec.manifest.description.includes('smaller models'), spec.name).toBe(spec.name !== 'opencode');
+      expect(spec.manifest.description.includes('smaller models'), spec.name).toBe(!['antigravity', 'opencode'].includes(spec.name));
     }
   });
 

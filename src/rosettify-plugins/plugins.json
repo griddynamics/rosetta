@@ -49,6 +49,7 @@
           "manifestNameSuffix": "-light",
           "manifestDescriptionSuffix": " (lightweight: simpler workflows, smaller models)",
           "manifestDescriptionSuffixByTarget": {
+            "antigravity": " (lightweight: simpler coding workflow)",
             "opencode": " (lightweight: simpler coding workflow)"
           }
         }
