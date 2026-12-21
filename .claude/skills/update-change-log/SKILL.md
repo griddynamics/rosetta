@@ -219,7 +219,7 @@ If you learned something new which is reusable, there are process efficiency imp
 - **<key action item, less then 7 words>** <concise/terse: what happened, why, root cause, reasoning, less then 25 words>.
 - **Verify asymmetric changes before flagging** Model/effort differences across similar items (e.g. one role restored, others not) can be deliberate tuning, not a gap; confirm with the user before calling it out.
 - **Resolve a bare git-log name via `gh pr view`** `gh pr view <n> --json author` returns the contributor's real GitHub display name, avoiding a needless ask when git log shows only a short name.
-- **`.claude/skills/*` changes get a highlight, not a tagged section** Maintainer-internal skill edits (checklist, maintain-repo) have only ever appeared as one `(maintainer-internal)` highlight bullet, never a bracket-tagged detailed section.
+- **Judge `.claude/skills/*` by impact** Routine maintainer skill edits get one `(maintainer-internal)` highlight. `optimize-harness` produced the week's results and needed its own detailed section; weigh what a change enabled, not where it lives.
 - **Effect first, mechanics after** Wrote chronology ("moved forward twice"), size ("larger model"), tallies ("two tiers instead of three"). Say what readers get or where their work runs now, and why. Every highlight carries its reason.
 - **Diff every file, not commit messages** Messages and a deduped line scan hid role-level model changes and a subagent-reporting rule. Compare before/after per file, then check each claim against it.
 - **User wording is an example, not text** Copying a user's sample phrases overstated scope ("Argon for most tasks"). Verify each claim against the diff and write it fresh.
@@ -246,3 +246,9 @@ If you learned something new which is reusable, there are process efficiency imp
 - **Ask full name and Slack handle** `gh pr view` gave only "Serghei"; user later named Serghei Hmeli, Slack `@shmeli`. Credit "Full Name, gh-id"; unknown → first name plus id. Thank GD contributors in Slack by handle.
 - **Readers are Grid Dynamics; customizers are clients** Wrote "Your organization's instructions"; every reader works at Grid Dynamics. Customization serves client organizations: say "client organizations", never "your organization".
 - **Frame improvements positively, never negatively** Wrote "No more lossy compression", "loses meaning"; user: we are improving. Lead with what the AI now does better; no contrast words (no more, lossy, loses, dropped).
+- **Find the PR's aim first** Analysed #546 line by line and left "why" open; its aim was cost. Read title, body and eval table first; tie each line to that aim.
+- **New model is not a re-add** Wrote GPT-6.1 Terra "re-added"; it is new, GPT-5.6 Terra was only a tier name. Check exact model ids in the base.
+- **Use the headline before/after numbers** Quoted a mid-loop baseline and one intermediate run; the PR table said $14-28 → $6.6-7.7. Take the first "Was" and final "Became".
+- **State the capability, not the incident** Listed which runtime failed in one run, and run durations. Next time another fails; write what the change does on any runtime.
+- **Derive "why", ask only real gaps** Asked the user for reasons derivable from PR intent and consequences. Derive them, label inference, ask only what evidence cannot show.
+- **Check cost direction against run evidence** Called the subagent bootstrap a cost increase; `optimize-harness` evidence showed subagents without it reread instructions and cost more. Verify each cost claim's sign.
