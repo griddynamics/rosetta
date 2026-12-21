@@ -97,7 +97,7 @@ R3 advances Rosetta from governed assistance to deterministic, self-guarding exe
 #### Leaner Bootstrap and Modular Skills
 
 - **Roughly 57% smaller bootstrap.** Bootstrap rules were refactored — JSON schemas pulled into skills and templates, duplicated orchestration rules merged, and HITL questioning moved entirely into the on demand `hitl` skill. The per session `bootstrap-*.md` payload dropped from 31,711 to 13,510 bytes, a 57.4% reduction (the MCP mode `bootstrap.md` entry is excluded — still being optimized).
-- **Strengthened, self-initializing prep.** Preparation enforcement was tightened and workflow selection was folded into the orchestrator contract, so orchestrators and subagents self-initialize — load context, select the workflow, and commit to phases before acting.
+- **Strengthened, self-initializing prep.** Preparation enforcement was tightened and workflow selection was folded into the orchestrator contract, so orchestrators self-initialize: load context, select the workflow, and commit to phases before acting. Subagents start with the bootstrap and load project context when their task needs it.
 - **Explicit context loading.** `load-project-context` makes context loading and workflow selection explicit, reliable steps rather than implicit expectations.
 
 #### Release Model and Upcoming Work
@@ -117,6 +117,57 @@ R3 advances Rosetta from governed assistance to deterministic, self-guarding exe
 ## Weekly Change Log
 
 *Release scope: **R3** is the live, served release. **R2** is the previous release, receiving backports only. Other tags are release-agnostic: **Tooling** (plugin generator, rosettify), **Server** (MCP server, Helm), **Hooks**, **CI**, **Docs**.*
+
+### Week Mon 14.12 – Sun 20.12
+
+Rosetta costs less per task. The AI now optimizes Rosetta's own workflows, skills and agents fully autonomously. It finds where a run wastes cost and time and which instructions agents do not follow, fixes them, and keeps a change only when real runs prove it. `init-workspace-flow` went first: a run costs $6.6-7.7 instead of $14-28, takes 13-16 min instead of 33-50, and writes more accurate docs.
+
+Subagents now start with the Rosetta rules and load project context only when their task needs it. The AI starts subagents only when they pay off, and medium coding tasks run in one agent with an architect review. GPT now has a model for every tier, as Anthropic does. OpenCode gets a Rosetta plugin. Plugins v3.1.36 and v3.1.37.
+
+**Highlights**
+
+- `[Tooling]` `optimize-harness`: the AI optimizes Rosetta instructions for cost, speed and instruction following, fully autonomously, and keeps only the changes real runs prove. `rosettify transcript` (3.4.0) reads Claude Code, Codex, Copilot and Cursor session logs for it (Igor Solomatov, isolomatov-gd, #546)
+- `[R3]` `init-workspace-flow`: $6.6-7.7 per run instead of $14-28, 13-16 min instead of 33-50, more accurate docs; 7 phases; `CODEMAP.md` at most 200 lines (v3.1.36, #546)
+- `[R3]` Subagents get the Rosetta bootstrap on Claude Code, Codex and the Copilot marketplace plugin. The orchestrator decides per subagent whether it loads project context (v3.1.36, #546)
+- `[R3]` `orchestration`: subagents only when they pay off; they start without the parent's history; one long wait instead of polling; review per batch, not per change (v3.1.36)
+- `[R3]` `coding-flow`, `coding-light-flow`: small and medium tasks run in the current agent; medium adds an architect review. Options such as `size=LARGE` change the routing but never remove a gate (v3.1.36)
+- `[R3]` GPT-6.1 Terra added as the Sonnet-tier model, so GPT has every tier (Luna, Terra, Sol, Astra) as Anthropic does; GPT-6.1 Sol replaced with GPT-6.2 Sol (v3.1.36)
+- `[R3]` Workflow state files start with a short intent brief (goal, scope, acceptance), so a resumed session knows what done means (v3.1.36)
+- `[R3]` `arrange-workspace-flow`: the old-to-target pattern mapping of a modernization goes to one file, `docs/MIGRATION.md` (v3.1.36)
+- `[R3]` OpenCode plugin: the bootstrap reaches every request, subagents included; start a workflow with `@coding-flow` (v3.1.37, Arayik Harutyunyan, araharutyunyan-code, #556)
+- `[CI]` A merge that changes instructions builds the plugin release; publishing to Rosetta Servers runs on manual dispatch only. Pull requests waiting on their author close after 30 days plus a 14-day warning (Olha Maiesh, omaiesh, #549)
+- `[Docs]` New entry path: a short README, then Your first task, Core skills, Workflow cheat sheet and Skills guide (Olha Maiesh, omaiesh, #551)
+- Routine: plugins 3.1.34 → 3.1.37, rosettify 3.4.0, rosettify-plugins 3.5.8; curiocity 0.2.16 gives each run its own folder when two runs start in the same second (Arayik Harutyunyan, araharutyunyan-code, #555); CODEOWNERS updated; last week's entry landed; stats refreshed
+
+#### The AI optimizes Rosetta on its own
+
+- **What you get.** `[Tooling]` Rosetta runs get cheaper and faster with the same or better results. Before, the team tuned instructions by reading them and trying single runs. Now the AI runs the whole loop on its own: it runs real sessions, finds where cost and time go and which instruction lines agents do not follow, changes only those lines, and keeps a change only when the runs prove it. `init-workspace-flow` was first, in 20 iterations. The same loop works for every workflow, skill and agent, on any coding agent.
+- **What changed.** The new maintainer skill `optimize-harness` sets the rules. Cost, tokens, time and quality are measured together, and quality is scored blind on a fixed task set. Each changed line gets a check: a line agents follow without effect is reverted, a line they do not follow is made stronger and run again. `rosettify transcript extract|dig|lookup` (3.4.0, npm) reads one session with all its subagents. It reports tokens, turns, time, waits, rereads and instruction loads per agent, and anyone can run it on their own session logs. (Igor Solomatov, isolomatov-gd, #546)
+
+#### Repository setup: cheaper, faster, more accurate
+
+- **What you get.** `[R3]` In the team's runs, `init-workspace-flow` costs $6.6-7.7 instead of $14-28 and takes 13-16 min instead of 33-50. The docs it writes are more accurate: they answer 35-37.5 of 42 test questions instead of 31.5, with no wrong claims. `CODEMAP.md` stays at 200 lines or fewer, so every later session loads less. With `No HITL` the AI asks nothing, fills `gain.json` from evidence and skips the questions phase.
+- **What changed.** Cheap reader subagents read the source in balanced parts, and the architects write the docs from their reports. The AI waits once for its subagents instead of polling. Dependencies are checked against the module manifests, and each discovery doc states its own purpose. The reviewer reports all 22 checkpoints; one fresh engineer fixes the failures, then the reviewer checks again. The patterns phase is removed, and `load-project-context` no longer reads `docs/PATTERNS/`. (Igor Solomatov, isolomatov-gd, #546)
+
+#### Subagents start with the rules
+
+- **What you get.** `[R3]` Every subagent follows the same Rosetta rules and guardrails as the main agent. Before, on Claude Code no subagent got them, and subagents read instruction files to orient themselves, which cost more. A subagent loads project context only when its task needs it. It finishes all the work it can, then sends its questions in one batch, and it never tries to ask a user it cannot see.
+- **What changed.** The Claude Code, Codex and Copilot marketplace plugins register a `SubagentStart` hook that delivers the session bootstrap (rosettify-plugins 3.5.7). The subagent prompt has a new field, `Rosetta Prep Steps: full | skip`, and the orchestrator sets `skip` by default. `subagent-directives` adds: batch the questions, resolve your own area, report blocked or stopped with the reason. `self-learning` stops only on failures that matter; the AI fixes a trivial tool error and goes on. (Igor Solomatov, isolomatov-gd, #546)
+
+#### Fewer subagents, one agent for medium tasks
+
+- **What you get.** `[R3]` The AI starts a subagent only when it pays off: a separate context, independent parallel areas, or a fresh-eye review. In `coding-flow` and `coding-light-flow`, small and medium tasks run in the current agent. A medium task adds an architect who reviews the design, specs and plan without editing them. Large tasks keep the full team. You can change the routing with options such as `size=LARGE` or `engineer=<model>`; options never remove a phase or an approval gate.
+- **What changed.** `orchestration`: split work by large independent areas, review per batch instead of per change, re-check only claims without evidence, start subagents without the parent's history, wait with long timeouts instead of polling. The coding workflows get a routing table by size and phase, with a model tier per subagent type. The executor subagent runs only for verbose output. The architect is consulted only for large or high-impact decisions. (Igor Solomatov, isolomatov-gd, #546)
+
+#### GPT has a model for every tier
+
+- **What you get.** `[R3]` GPT now has a model for every tier Rosetta uses, as Anthropic does: Luna (Haiku tier), Terra (Sonnet), Sol (Opus), Astra (Fable). Each role on GPT runs on the model of its tier, which gives better cost per task. Before, GPT had no Sonnet-tier model, so that work ran on Luna at a higher effort.
+- **What changed.** GPT-6.1 Terra joins the engineer, reviewer and validator lists and the workflow model lists, at the same effort as Sonnet. Luna stays as the next choice. GPT-6.2 Sol replaces GPT-6.1 Sol everywhere. CI runs the Sonnet tier on Terra for Codex. (Igor Solomatov, isolomatov-gd, #546)
+
+#### OpenCode plugin
+
+- **What you get.** `[R3]` OpenCode users can run Rosetta as a local plugin instead of an MCP connection. The bootstrap reaches every model request, subagents included. You start a workflow by naming it, for example `@coding-flow add password reset`.
+- **What changed.** The plugin generator has an `opencode` target with `rosetta-opencode` and `rosetta-opencode-light` (OpenCode v2). You install it by copying `.opencode/` into the project or into `~/.config/opencode/`. Workflows ship as skills. Agents carry no model and use the session's model. (Arayik Harutyunyan, araharutyunyan-code, #556)
 
 ### Week Mon 30.11 – Sun 06.12
 
