@@ -16,3 +16,5 @@ Use the same entry point as the user. When implementing an interactive app follo
 When a failure repeats, trace the first divergence from request to code to observation. Separate product errors from broken fixtures, missing controls and environment failures. Repair the narrowest cause. After two failed attempts follow [budget](budget.md). Never expand into a platform rebuild to close one gap.
 
 A focused test belongs with an authorized change. For wider instrumentation, dependencies, shared CI or new services, recommend the benefit and ask before expanding scope. If blocked, give the exact missing observation and one manual check. At handoff report what ran, what it rules out and what remains unknown. Skip redundant suggestions.
+
+For a requested implementation beyond a focused check, use the [harness playbook](../playbooks/harness.md).

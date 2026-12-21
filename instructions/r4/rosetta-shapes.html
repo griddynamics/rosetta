@@ -271,6 +271,19 @@ h1{font-size:clamp(23px,2.55vw,34px)}
 }
 @media(max-width:630px){.step.hasCost{grid-template-columns:22px 1fr 26px}.step.hasCost>span:nth-child(3){grid-column:2}.step.hasCost .money{grid-column:3;grid-row:1/3}.step.hasCost strong{grid-row:1}.rowLabel>span{max-width:49%}.step.hasCost .dot{grid-row:1}.step.hasCost>span:nth-child(3){grid-row:2}.entryHeading a{font-size:11px}#tab-rosetta-air:after{font-size:8px}}
 
+
+#airLens{padding:18px 24px;border-top:1px solid var(--edge);background:#f4faf7}
+#airLens[hidden]{display:none}
+#airLens h3{margin:0;font:650 16px/1.35 var(--sans,system-ui);letter-spacing:0;text-transform:none;color:#16483c}
+#airChoices,.airHeading,#airRoute{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.airHeading{justify-content:space-between;gap:12px}
+#airChoices button{font:600 13px/1.3 system-ui;border:1px solid #bdd6cd;border-radius:20px;padding:7px 12px;color:#24534a;background:white}
+#airChoices button[aria-pressed=true]{background:#006c53;color:white;border-color:#006c53}
+#airRoute{margin-top:14px;font:600 13px/1.4 system-ui;color:#236654}
+#airRoute a,#airRoute b{padding:6px 10px;border-radius:6px;background:#d9efe5;color:#005542}
+#airRoute span{font-weight:500;color:#526960;margin-left:auto}
+#airNote{margin:8px 0 0;font:14px/1.5 system-ui;color:#34534b}
+@media(max-width:650px){#airLens{padding:14px}#airRoute span{width:100%}#airChoices button{font-size:12px;padding:6px 9px}}
 </style></head>
 <body><main id="viewer">
 <header><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#192735"/><path d="M12 14H23Q28 14 28 20V28Q28 34 35 34M12 34H18Q23 34 23 28V20Q23 14 29 14H35" fill="none" stroke="#fff" stroke-width="2.3"/><g fill="#88e3c9"><circle cx="12" cy="14" r="3.5"/><circle cx="35" cy="34" r="3.5"/></g><g fill="#ffc676"><circle cx="12" cy="34" r="3.5"/><circle cx="35" cy="14" r="3.5"/></g></svg><h1>rosetta-air · Choose the effort, prove the result</h1></header>
@@ -311,6 +324,13 @@ h1{font-size:clamp(23px,2.55vw,34px)}
 <section id="oldInfo"><h3>Who decides?</h3><p id="control"></p></section>
 <section id="oldExample"><h3>Example · Add CSV export</h3><p id="example"></p></section></aside>
 </div>
+<section id="airLens" hidden>
+<div class="airHeading"><h3>Which playbooks open?</h3>
+<div id="airChoices" role="group" aria-label="Example task variation">
+<button>Label fix</button><button>CSV export</button><button>Missing rows</button><button>+ API tests</button>
+</div></div>
+<div aria-live="polite"><div id="airRoute"></div><p id="airNote"></p></div>
+</section>
 <section id="walkthrough" class="worked" aria-labelledby="runTitle">
 <div class="traceHeader"><div class="kicker"><span>03 · Worked example</span></div><button id="walkToggle" aria-controls="stepDetails" aria-expanded="false">Show step by step +</button><a href="#entryBox" id="returnTop" class="back">Back to entry ↑</a></div>
 <details id="stepDetails"><summary>Worked example</summary><h2 id="runTitle">One request, two ways to get there</h2>
@@ -330,6 +350,8 @@ const $=id=>document.getElementById(id);
 const hiddenSkills=new Set('codemap dangerous-actions data-collection deviation load-project-context qa-structure risk-assessment self-learning self-organization sensitive-data subagent-directives'.split(' '));
 const inventory=[["backlog","checklist","codemap","coding","coding-agents-farm","coding-agents-hooks-authoring","coding-agents-prompt-authoring","dangerous-actions","data-collection","debugging","design","deviation","discovery","harness","hitl","large-workspace-handling","load-project-context","natural-writing","orchestration","planning","post-mortem","qa-knowledge","qa-structure","questioning","reasoning","requirements-authoring","requirements-use","research","reverse-engineering","risk-assessment","rosetta","security","self-learning","self-organization","sensitive-data","solr-extending","solr-query","solr-schema","solr-semantic-search","specflow-use","subagent-directives","tech-specs","testing"],["adhoc-flow","api-aqa-flow","aqa-flow","arrange-workspace-flow","code-analysis-flow","coding-agents-prompting-flow","coding-flow","coding-light-flow","external-lib-flow","help-flow","init-workspace-flow","modernization-flow","requirements-authoring-flow","research-flow","security-flow","testgen-flow","ui-aqa-flow"],["architect","discoverer","engineer","executor","planner","prompt-engineer","requirements-engineer","researcher","reviewer","validator"],["bootstrap-alwayson","local-files-mode","mcp-files-mode","plugin-files-mode","speckit-integration-policy"],["rosetta","rosetta-create","rosetta-explain","rosetta-help","rosetta-plan","rosetta-review","rosetta-verify"],["budget","change","define","delivery","guardrails","harness","migration","preferences","qa","review","security","solr","understand","usage","verifier","workspace"],["architect","arena","automate-me","benchmark-checklist","blast-radius","bro","correct","create-formal-verification-skill","create-verification-skill","figure-it-out","how","in-your-own-words","interrogate","ketchup","ketchup-video","maintain-formal-verification-skill","maintain-verification-skill","make-bot-ui","no-comments","no-prose","poteto-help","poteto-mode","principle-attack-the-premise","principle-boundary-discipline","principle-build-the-lever","principle-encode-lessons-in-structure","principle-exhaust-the-design-space","principle-experience-first","principle-explain-the-number","principle-fix-root-causes","principle-foundational-thinking","principle-guard-the-context-window","principle-laziness-protocol","principle-make-operations-idempotent","principle-migrate-callers-then-delete-legacy-apis","principle-minimize-reader-load","principle-model-the-domain","principle-never-block-on-the-human","principle-outcome-oriented-execution","principle-prove-it-works","principle-redesign-from-first-principles","principle-separate-before-serializing-shared-state","principle-sequence-verifiable-units","principle-subtract-before-you-add","principle-test-behavior-not-implementation","principle-type-system-discipline","recall","reflect","reframe","setup-pstack","sharpen","show-me-your-work","statechart","swarm","tdd","teach","technical-writing","typescript-best-practices","unslop","why"],["authoring-a-skill","autonomous-run","autopilot-full","autopilot-stack","babysit","bug-fix","eval","feature","hillclimb","investigation","multi-phase-plan","opening-a-pr","pause-safely","perf-issue","prototype","refactoring","runtime-forensics","session-pickup","shipping","trace-forensics","visual-parity","worktree-cleanup"],["comment-sicko","poteto-agent"],["adopt","advise","build","calibrate","close","elicit","explore","ingest","knowledge-organization","okf-feedback","orchestrate","plan-work","refine","review-sessions","survey","sync","verify"],["advisor","analyst","architect","builder","explorer","librarian","orchestrator","planner","surveyor","verifier"],["brainstorming","diagnosing-superpowers","dispatching-parallel-agents","executing-plans","finishing-a-development-branch","receiving-code-review","requesting-code-review","subagent-driven-development","systematic-debugging","test-driven-development","using-git-worktrees","using-superpowers","verification-before-completion","writing-plans","writing-skills"]];
 const sp='https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195', ps='https://github.com/cursor/plugins/tree/6e5454d3122958dd6a90e7299668a37cf2440ec3/pstack',cm='https://github.com/briareus-io/centimane/tree/2bb783609a37d903ac3572e2bc4bb173c814430e';
+const airPlays=["analyze","api-automation","configure","create","debug","dependency","design","diagnose","feature","harness","modernize","onboard","orchestrate","plan","prototype","refactor","requirements","research","review","security","test-design","ui-automation","verify"];
+const airExperts=["authoring","controls","eng-codemap","eng-discovery","eng-infrastructure","eng-isolation","eng-library","eng-parity","eng-recovery","eng-research","eng-scenarios","farm","hooks","learning","orchestration","product-ai-features","product-backlog","product-classic-ml","product-contracts","product-data-platform","product-discovery","product-distributed-systems","product-domains","product-ecommerce","product-iac","product-identity-access","product-layout","product-migration-cutover","product-mobile","product-multi-tenancy","product-payments","product-records","product-regulated-data","product-sessions","product-spec","product-specflow","product-web-app","qa-api","qa-cases","qa-export","qa-sources","qa-triage","qa-ui","reasoning","recovery","security-coverage","security-evidence","solr-extending","solr-extending/01-search-component","solr-extending/02-doc-transformer","solr-extending/03-query-parser","solr-extending/04-update-processor","solr-extending/05-value-source-parser","solr-extending/06-plugin-wiring","solr-query","solr-query/01-lucene-syntax","solr-query/02-local-params","solr-query/03-edismax","solr-query/04-block-join","solr-query/05-json-facets","solr-query/06-tag-exclude","solr-query/07-knn","solr-query/08-explain","solr-query/09-function-spatial","solr-query/10-common-errors","solr-query/11-doc-transformers","solr-query/12-relevancy","solr-schema","solr-schema/01-field-types","solr-schema/02-analyzer-asymmetry","solr-schema/03-docvalues-stored-indexed","solr-schema/04-synonyms","solr-schema/05-solrconfig-review","solr-schema/06-anti-patterns","solr-schema/07-live-inspection","solr-schema/08-schemaless-managed-api","solr-semantic-search","solr-semantic-search/01-architecture","solr-semantic-search/02-concept-indexing","solr-semantic-search/03-tagging","solr-semantic-search/04-graph-paths","solr-semantic-search/05-ambiguity-resolution","solr-semantic-search/06-query-building","solr-semantic-search/07-applying-to-domain","solr-semantic-search/08-query-model-implementation","worker","writing"];
 const models=[
 {key:'r3',routeSource:1,name:'Rosetta r3',accent:'#305ca5',wash:'#eef4ff',light:'#a1c7ff',icon:'M3 11H31 M6 7V15 M17 7V15 M28 7V15',
 title:'A choice of entry points',lead:'Choose a skill, name a workflow or let /rosetta pick one. A selected workflow prescribes the phases.',
@@ -339,11 +361,11 @@ groups:[['Skills',0,'32 skills are directly invocable in the source. 11 support 
 sources:[['r3 · 4df64f66','../r3/core/skills/rosetta/SKILL.md'],['Coding flow','../r3/core/workflows/coding-flow.md'],['Light flow','../r3/core/workflows/coding-light-flow.md'],['Human review','../r3/core/skills/hitl/SKILL.md']],
 mobile:['/rosetta|Named flow|Plain request','↓ medium coding example','*Coding workflow','↓','Design','Plan','!Approve design + plan','Build + review','!Approve implementation','Test + validate']},
 {key:'rosetta-air',routeSource:0,name:'rosetta-air',accent:'#06735f',wash:'#e8f7f1',light:'#81e3c2',icon:'M3 11H11Q15 11 15 7V5H31M11 11H31M11 11Q15 11 15 15V17H31',
-title:'One choice for a new app',lead:'If project choices are open, the agent recommends a small first version and a cheaper alternative, then waits. Skip this if you already chose or asked to start immediately.',
+title:'One goal, selective playbooks',lead:'Describe the result or name a playbook. For an open new app, choose once between a recommended setup and a cheaper start. Settled projects can proceed directly.',
 control:'Quick stays solo. Standard and Thorough start solo and can use one permitted helper across the request. More helpers need explicit budget approval. After two failed attempts, try a cheaper diagnostic.',
 example:'Orders already exists. The agent can state the check and build without a setup question. For a new app it would recommend how to test, track work and recover changes first.',
-groups:[['Entry skill',[inventory[4][0]],'The core skill checks readiness, depth and budget separately. One optional setup decision can cover Git, tracking, a short spec, a plan and repeatable checks.'],['Shortcuts',inventory[4].slice(1),'Optional commands load the main skill and direct it toward a particular deliverable.'],['References',5,'Load by task. A new interactive app uses workspace, change and QA guidance. A routine Quick fix can skip extra references.'],['Support files',['hooks/hooks.json','skills/rosetta/scripts/state.mjs'],'SessionStart supplies a reminder where enabled. The optional helper stores personal suggestions privately and confirmed team facts in the project. Neither grants permission to spend or publish.']],
-sources:[['rosetta-air · 0.4.0','./skills/rosetta/SKILL.md'],['Budget','./skills/rosetta/references/budget.md'],['Delivery','./skills/rosetta/references/delivery.md']],
+groups:[['Entry skill',[inventory[4][0]],'The core skill checks readiness, depth and budget separately. One optional setup decision can cover Git, tracking, a short spec, a plan and repeatable checks.'],['Shortcuts',inventory[4].slice(1),'Optional commands load the main skill and direct it toward a particular deliverable.'],['Playbooks',airPlays,'Describe your goal or name a playbook. Combine only the parts that help. Browse with /rosetta-help.'],['Expertise',airExperts,'Specialist guides and examples. A payment design can use ledger checks without loading the Solr library.'],['Shared guides',5,'Readiness, implementation, budget and verification guidance load by need.'],['Support files',['hooks/hooks.json','skills/rosetta/scripts/state.mjs','skills/rosetta/catalog.md','skills/rosetta/policies/decisions.md'],'SessionStart supplies a reminder where enabled. The optional helper stores personal suggestions privately and confirmed team facts in the project. Neither grants permission to spend or publish.']],
+sources:[['rosetta-air · 0.5.0','./skills/rosetta/SKILL.md'],['Budget','./skills/rosetta/references/budget.md'],['Playbooks','./skills/rosetta/catalog.md'],['Feature','./skills/rosetta/playbooks/feature.md'],['Debug','./skills/rosetta/playbooks/debug.md']],
 mobile:['Plain request|/rosetta|6 shortcuts','↓ if a new app has open choices','!Recommend and wait once','↓ otherwise go directly to depth','*Choose depth','↙      ↓      ↘','Quick|*Standard|Thorough','Check directly|State the check|Plan + verify','↓','*Evidence against the goal']},
 {key:'pstack',routeSource:2,name:'pstack',accent:'#7540a5',wash:'#f5effd',light:'#d7adff',icon:'M3 11H12L19 4H31M12 11H31M12 11L19 18H31',
 title:'A library of playbooks',lead:'Start the main mode or call a skill yourself. The mode selects a playbook and tracks its steps. A direct skill can be used on its own.',
@@ -467,8 +489,8 @@ const cycles=[
   ],initial:1,source:['Coding phases','../r3/core/workflows/coding-flow.md']
 },
 {
-  entry:['Plain request or skill','Choose the effort','State the check before coding'],
-  title:'Five possible loops',note:'The agent can revisit the goal, design or plan when evidence changes. Quick can go straight to a fix and check. After two failed attempts, stop repeating and try a cheaper diagnostic.',
+  entry:['Goal or shortcut','Choose effort and check','Use only relevant guidance'],
+  title:'Five possible loops',note:'Feature can borrow Debug when a download loses rows. Both use the same 125-order check. After two failed attempts, try a cheaper diagnostic.',
   stages:['Done check','Approach','Slices','Change','Regression','User result'],gates:[],
   loops:[
     [1,0,'Clarify',-1,'The request already says every filtered row. If that detail were missing, look for a precedent. Ask which rows to include only if the evidence leaves a consequential choice.'],
@@ -621,7 +643,7 @@ const examples=[
 },
 {
  command:'/rosetta',first:'Standard, solo. I’ll reuse the Orders filters, then check the downloaded file for exactly 125 matching orders across two pages, with no extras or duplicates.',
- route:'Standard · agent chooses the steps',summary:'One agent uses a test dataset and checks the result. Standard requires evidence. Project rules can still require a reviewer.',
+ route:'Standard · Feature',summary:'Feature connects the button and query. If the file is short, borrow Debug and reuse the same fixture.',
  start:[
  ['choice','Inspect','Check the existing export helper and how Orders applies filters.'],
  ['phase','State check','Before coding, describe the expected download and how to verify it.'],
@@ -629,7 +651,7 @@ const examples=[
  ['choice','Build','Reuse the helper. Connect it to the filtered query.'],
  ['choice','Test','Check pagination and filtering with the fixture.'],
  ['phase','Verify','Compare the downloaded order numbers with the 125 expected matches. Check for duplicates and extra rows.']],
- fix:[['choice','Diagnose','The helper reads only the visible page. Trace the limit to the query.'],
+ fix:[['choice','Debug','Trace the 25 missing rows to the page limit. Keep the existing fixture.'],
  ['choice','Repair','Fetch the remaining pages and rerun the regression check.']],
  end:[['phase','Report','Report the result and any limits on the check.']],
  foot:'If the request left out “every filtered row”, the agent could ask which rows belong before editing. Here the answer is already in the request.'
@@ -746,8 +768,8 @@ const viewRows=[
  {route:'Medium coding flow',badge:'Current',summary:'Medium combines design and plan approval. Large separates them. Plain requests can skip the workflow.',
   compare:'In r3, /rosetta selects a workflow. In rosetta-air, /rosetta can finish the job itself.',
   path:[['Design','designs'],['Plan','plan','Approval'],['Build + review','review','Approval'],['Test','testCycle'],['Validate CSV','checks']]},
- {route:'Standard · solo',badge:'Proposed',summary:'The agent states the check and chooses how to implement it. Existing project conventions settle the setup.',
-  compare:'For a new app, choose the setup once. For this existing app, the agent can proceed. Extra spending needs separate approval.',
+ {route:'Standard · solo',badge:'Proposed',summary:'Feature uses the existing setup. Bring in Debug only if the export loses rows.',
+  compare:'Seven commands lead to 23 playbooks. Small fixes can go straight to the check. A new app gets one setup choice unless already settled or skipped.',
   path:[['Inspect helper','prep','',true],['State the check'],['Connect export',null,'',true],['Test paging','testCycle','',true],['✓ Verify all 125 orders','checks']]},
  {route:'Feature playbook',badge:'',summary:'One worker fits the settled design. Users can choose a reasoning budget and configure models by role.',
   compare:'On this pstack route the lead delegates coding and verifies the result. In rosetta-air one agent can do both.',
@@ -826,9 +848,25 @@ function setWalkthrough(open){
 $('walkToggle').onclick=()=>setWalkthrough(!$('stepDetails').open);
 $('openExample').onclick=()=>{$('compare').value=current===1?0:1;$('compare').onchange();setWalkthrough(true);$('walkthrough').scrollIntoView();$('compare').focus({preventScroll:true})};
 
+const airCases=[
+ ['Quick',[],'Check the label','Rename the button. Inspect the displayed text directly.'],
+ ['Standard',['feature'],'Check the CSV','Reuse the existing helper. Compare all 125 order numbers with the fixture.'],
+ ['Standard',['feature','debug'],'Retest 125 orders','Only 100 rows arrived. Trace pagination and rerun the same check without restarting setup.'],
+ ['Standard',['feature','api-automation'],'Check both paths','If API tests are requested too, share the fixture. Check invalid filters and the actual download.']
+];
+function airCase(index){
+ const [depth,plays,result,note]=airCases[index];
+ Array.from($('airChoices').children).forEach((el,i)=>el.setAttribute('aria-pressed',i===index));
+ const links=plays.map(p=>'<a href="./skills/rosetta/playbooks/'+p+'.md" target="_blank" rel="noopener">'+({feature:'Feature',debug:'Debug','api-automation':'API automation'})[p]+'</a>');
+ $('airRoute').innerHTML=depth+' → '+(links.length?links.join(' + ')+' → ':'')+'<b>'+result+'</b><span>'+plays.length+' of '+airPlays.length+' playbooks · illustrative</span>';
+ $('airNote').textContent=note;
+}
+Array.from($('airChoices').children).forEach((el,i)=>el.onclick=()=>airCase(i));
+airCase(1);
 let current=0;
 function select(i){
  current=i;
+ $('airLens').hidden=i!==1;
  const m=models[i];
  for(let k of ['accent','wash','light'])$('viewer').style.setProperty('--'+k,m[k]);
  Array.from($('tabs').children).forEach((b,n)=>{b.setAttribute('aria-selected',n===i);b.tabIndex=n===i?0:-1});

@@ -146,3 +146,59 @@ test('state rejects permissions, unknown fields, malformed data and symlinks', t
   run(b,'team tracker jira',false)
   assert.deepEqual(readdirSync(home),[])
 })
+
+function documents(folder) {
+  return readdirSync(folder,{withFileTypes:true}).flatMap(item=>{
+    const file = join(folder,item.name)
+    return item.isDirectory() ? documents(file) : file.endsWith('.md') ? [file] : []
+  })
+}
+
+test('the installed library is self-contained and reachable from the entry skill', () => {
+  const reached = new Set([join(main,'SKILL.md')])
+  const missing = []
+  for (const file of reached) {
+    for (const [,path] of read(file).replace(/^```[^\n]*\n[\s\S]*?^```/gm, '').replace(/`[^`\n]*`/g, '').matchAll(/\]\(([^)#]+)(?:#[^)]+)?\)/g)) {
+      if (path.includes('://')) continue
+      const target = resolve(dirname(file),path)
+      if (!target.startsWith(main+'/') || !existsSync(target)) missing.push([file,path])
+      else if (target.endsWith('.md')) reached.add(target)
+    }
+  }
+  assert.deepEqual(missing,[])
+  assert.deepEqual(documents(main).filter(path=>!reached.has(path)),[])
+})
+
+test('the catalog, direct routes and visualizer agree with the installed library', () => {
+  const html = read(join(root,'rosetta-shapes.html'))
+  const entry = read(join(main,'SKILL.md'))
+  const catalog = read(join(main,'catalog.md'))
+  const version = JSON.parse(read(join(root,'.claude-plugin/plugin.json'))).version
+  assert.ok(html.includes('rosetta-air · '+version))
+  for (const [dir,key] of [['playbooks','airPlays'],['expertise','airExperts']]) {
+    const folder = join(main,dir)
+    const actual = documents(folder).map(p=>p.slice(folder.length+1,-3)).sort()
+    const list = html.split('const '+key+'=')[1].split(';')[0]
+    assert.deepEqual(JSON.parse(list),actual)
+    if (dir==='playbooks') {
+      assert.deepEqual([...catalog.matchAll(/\]\(playbooks\/(.*?)\.md\)/g)].map(m=>m[1]).sort(),actual)
+      const routes = entry.split('## Select work')[1].split('Start with one')[0]
+      for (const name of actual) assert.ok(routes.split(/[^a-z-]+/).includes(name),name)
+    }
+  }
+})
+
+test('migration index covers each r3 entry, phase, role variant and policy with a real destination', () => {
+  const notes = join(root,'migration-notes')
+  const index = read(join(notes,'README.md'))
+  const r3 = join(root,'../r3/core')
+  const sources = ['agents','skills','rules','workflows'].flatMap(dir=>
+    readdirSync(join(r3,dir)).map(name=>dir+'/'+name+(dir==='skills'?'/SKILL.md':'')))
+  const mapped = [...index.matchAll(/\]\(\.\.\/\.\.\/r3\/core\/(.*?)\) \| \[.*?\]\((.*?)\)/g)]
+  assert.deepEqual(mapped.map(m=>m[1]).sort(),sources.sort())
+  for (const file of documents(notes)) {
+    for (const [,path] of read(file).matchAll(/\]\(([^)#]+)(?:#[^)]+)?\)/g)) {
+      assert.ok(existsSync(resolve(dirname(file),path)),path)
+    }
+  }
+})

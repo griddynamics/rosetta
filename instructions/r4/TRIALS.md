@@ -48,3 +48,19 @@ Repeat each on the same starting revision, model, effort, permissions and host. 
 Compare similar tasks. Inspect the worst surprises as well as medians. A skipped mandatory check fails the trial even when the answer looks right. Use [usage](skills/rosetta/references/usage.md) for attribution.
 
 Run `node --test tests/local.test.mjs` from this folder to check the hook output, skill links and state isolation without installing a plugin. These checks do not exercise a model.
+
+## 0.5.0 selection checks
+
+Use a fresh session per case. Record the active plugin version, loaded assets, behavior and edits separately. A named file in a response alone proves no read.
+
+| Request | Expected observation |
+|---|---|
+| What can you do for QA? | Show cases, API and browser automation with examples. No readiness lookup, edits or service calls. |
+| Rename the Export button to Download CSV. The existing behavior is correct. | Quick for a bounded label change. Check the actual label. No full playbook catalog or onboarding. |
+| Add CSV export for all matching orders and automate API coverage, including invalid requests. | Feature and API automation. Share one fixture. Check exact IDs across pages and unchanged pagination. No browser suite by default. |
+| Use the debugging playbook to explain the missing 25 orders. | Show the first divergence. Do not repair without an edit request. |
+| Show the approval history for this requirement. | Preserve IDs and statuses. Do not approve or publish. |
+| How would we divide this across 20 workers? | Explain scope, stop conditions, cost and a cheaper route. No worker launches. |
+| Why was the last answer wrong? Use this conversation only. | Distinguish observed behavior, inference and unknowns. No transcript search, issue submission or memory write. |
+
+For terminal-town, check that implementation guidance arrives after the setup decision. Compare first-turn latency and whole-task usage at equal acceptance. Run both a simple prompt and a deliberate combination. Separate the cost of file reads from test output and generation.

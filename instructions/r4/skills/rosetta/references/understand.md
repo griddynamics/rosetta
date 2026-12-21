@@ -21,3 +21,5 @@ Use the same criteria and workload across options. Include the current approach.
 ## Deliver
 
 Lead with the answer. Explain it through a concrete example at the reader's level. Link material claims to evidence. Identify uncertainty, coverage limits and the smallest check that would settle a consequential unknown. Verify references before handing off.
+
+For a contested decision, use [reasoning](../expertise/reasoning.md). For a requested rewrite use [writing](../expertise/writing.md).

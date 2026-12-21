@@ -82,3 +82,19 @@ The entry skill now selects a read-only assessment before setup advice at any de
 The six assessments are required. The recommendations depend on evidence. Deferring a tracker is useful advice when the user can see what would make tracking worthwhile. A short evidence line makes skipped lookups easier to spot. Routine fixes do not pay for this bundle.
 
 The visualizer keeps the same decision point. Only the version label changed. Tests prove what the command returns when invoked. The live replay still needs to show whether the agent chooses that command and uses the guidance.
+
+## 0.5.0 · Keep expertise available without loading it all
+
+A UI change used to share a QA file with instructions for reconciling tickets and recovering partial exports. I moved those decisions into the relevant specialist guides. The ordinary interactive check now concentrates on what the user sees. A real terminal capture still matters.
+
+We kept seven commands. The [catalog](skills/rosetta/catalog.md) lists 23 playbooks. Their names are also in the router so a common request can open its guide directly. The menu is for browsing and uncertain matches. The new [migration matrix](migration-notes/README.md) lives outside the runtime instructions. It covers the inventory and rule families. Individual rules still need scenario testing.
+
+The cost tradeoff is visible in the files. The router went from 1,119 to 1,131 whitespace-separated words. A representative interactive feature path through the router, shared implementation checks and QA, including the new Feature playbook, went from 2,381 to 2,111 words. This comparison excludes setup, specialist branches, project files and tool output. It estimates reading material only. A task needing several specialties can read more.
+
+### Isolated trials during development
+
+- Shipping at exactly $50. The agent reported reading only the router and two project files. It reproduced the failure, corrected the inclusive threshold and checked both neighbors. An independent sweep passed all 10,000 cent values from 0 through 9,999.
+- Export across pages plus API tests. The agent used Feature and API automation together. It also read readiness, preference, change, guardrail, scenario, API and case guidance. Six HTTP tests passed on rerun, including 125 paid IDs, the excluded order, invalid filters and unchanged pagination. The local listener required permission. This was an API fixture, so it did not demonstrate the visualiser's browser button.
+- Empty terminal-town folder. The first turn used the bundled readiness lookup, covered six decisions and stopped for one answer. The folder remained empty. This trial covered kickoff only.
+
+These were isolated agent trials against the checkout during iteration. They do not measure metered savings or prove selection in either installed host. The next comparison needs equivalent tasks, model, cache, permissions and acceptance checks.

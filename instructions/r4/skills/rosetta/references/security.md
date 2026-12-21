@@ -25,3 +25,5 @@ Keep original IDs, rules, locations, severity and evidence references. Link dupl
 Full sign-off requires independent review of coverage and findings. If unavailable, label the report provisional. Resolve material objections before sign-off.
 
 Return sanitized results. With storage approval use `docs/security/<run-id>/` for report, findings and run metadata. Never commit raw output. Group proposed tasks by shared cause and fix. Confirm grouping before writing individual tasks. Remediation needs a separate request.
+
+Confirm material scope decisions and stop conditions before proceeding. Require separate authority for any new network flow or restricted license. Use installed, verified local read-only checks. Keep unavailable or unverified tools advisory. Never send source to a hosted scanner. After readiness follow the [review playbook](../playbooks/security.md) without repeating unchanged checks.

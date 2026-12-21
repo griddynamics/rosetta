@@ -1,0 +1,8 @@
+# Multiple local coding processes
+
+Only for a deliberately approved multi-worker run. Apply [budget](../references/budget.md) and [guardrails](../references/guardrails.md) first. Describe providers, maximum launches including restarts, scope, isolation, likely duplication, stopping point and cheaper route. Get explicit acceptance of the cost and effects. Validate provider permissions, model availability and data boundaries. Never bypass sandbox, trust or approval controls.
+
+- Record a clean base revision and existing user changes. Isolate independent writers in distinct worktrees or return patches. Check for shared state outside Git such as ports, database names, caches, symlink targets and generated artifacts. If isolation is unavailable, serialize or stop.
+- Use one [brief](worker.md) per owner. Validate a first small batch before scaling. Track job, checkout, revision, PID or host handle, heartbeat, allowance and last evidence. Keep logs private. Check progress at bounded intervals. Detect authentication prompts, token exhaustion and repeated failures even on exit zero.
+- On stall check live state and partial edits before retry. Stop only owned processes within authority. Preserve work and report unresolved effects. A relaunch consumes another allowance. Never let a worker expand the team.
+- Review each diff against base, including untracked files. Resolve overlapping changes explicitly. Integrate in dependency order, repeat interface checks and run one real end-to-end case. Keep failed branches available for recovery. Check clean status and unique commits before requesting any destructive cleanup.

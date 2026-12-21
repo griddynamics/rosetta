@@ -32,3 +32,5 @@ Specs own target contracts, data, errors, compatibility and checks. Plans link t
 ## Deliver
 
 Use the audience's vocabulary. Keep product docs focused on what users can do, with a working example and relevant limits. Walk one real case through the result, including failure. Fix contradictions and identify any decision still needed before acceptance.
+
+Use [writing guidance](../expertise/writing.md) for prose work. For a formal contract or backlog decision, use [requirements](../playbooks/requirements.md). For an explicit technical specification use [design](../playbooks/design.md).

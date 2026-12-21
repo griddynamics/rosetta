@@ -6,7 +6,7 @@ Open [the interactive visualizer](rosetta-shapes.html) locally in a browser to c
 
 ## Retest an existing Claude Code install
 
-For the local marketplace pointing at this checkout, run `claude plugin update rosetta-air@rosetta-air-local` and start a fresh session in your test project. The installed version should be `0.4.0`. Reloading the previous cached copy may leave the old instructions active.
+For the local marketplace pointing at this checkout, run `claude plugin update rosetta-air@rosetta-air-local` and start a fresh session in your test project. The installed version should be `0.5.0`. Reloading the previous cached copy may leave the old instructions active.
 
 Try the [terminal-town replay](TRIALS.md#terminal-town-replay) with a plain prompt, then with the command alone followed by the goal. The [startup hook](hooks/hooks.json) only prints a routing reminder and the skill path. Check `/hooks` for SessionStart. If the host disables hooks, use the skill directly. Codex requires trust for plugin hooks.
 
@@ -65,3 +65,11 @@ A $50 order is being charged shipping. Fix it. Include a trace.
 Use ordinary language. “Quick”, “Standard” and “Thorough” steer depth. “Solo, no paid calls” limits expansion. “Include a trace” shows the route, check and work performed. You need none of these to start. Only host controls can enforce a spending limit.
 
 [Implementation blog](IMPLEMENTATION-BLOG.md) · [Trial prompts](TRIALS.md) · [Original review](../../docs/reviews/R4-STRATEGIC-REVIEW.md)
+
+## Find a capability in 0.5.0
+
+Ask `/rosetta-help What can you do for QA?` to browse without setup. Or just describe the outcome. The seven commands share [23 playbooks](skills/rosetta/catalog.md). A small, clear fix can skip them. A feature with API tests can use two and share one fixture. You can also ask to use a named playbook directly in your request.
+
+The [migration matrix](migration-notes/README.md) records where r3 knowledge went and what changed. The [visualiser](rosetta-shapes.html#rosetta-air/loops) lets you compare the same example with a label fix, a failed download or added API tests. Its counts illustrate playbook selection, not total file reads or cost.
+
+Run `node --test instructions/r4/tests/local.test.mjs` from the checkout for the package, preference, routing inventory and migration checks. Only the maintainer tests and documentation refer back to r3.

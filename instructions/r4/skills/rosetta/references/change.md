@@ -1,10 +1,10 @@
 # Change code
 
-## Build playbook
+## Shared implementation checks
 
 Finish when the requested behavior works through its real entry point, relevant regressions are covered and remaining limits are explicit. Use a short working list of outcomes. Reorder, combine or skip optional work as evidence warrants. Keep it in the session unless a handoff needs a record.
 
-Enter this playbook after the [new project decision](workspace.md) is resolved or skipped. Before building a control the project lacks, check [harness](harness.md). Prefer one action that disproves a likely mistake over a long run that merely exercises code.
+Start after the [new project decision](workspace.md) is resolved or skipped. Before building a control the project lacks, check [harness](harness.md). Prefer one action that disproves a likely mistake over a long run that merely exercises code.
 
 - **Define ↔ design.** Turn the goal into an observable example and a failure case. Check existing interfaces and reusable paths. If a choice changes the outcome, use [define](define.md). Offer a short spec for disputed behavior.
 - **Design ↔ plan.** Test the uncertain assumption cheaply. Plan slices when dependencies warrant it. A new app needs a runnable first slice before embellishment. For a single local change a sentence can be enough.
@@ -15,13 +15,6 @@ Enter this playbook after the [new project decision](workspace.md) is resolved o
 ## Inspect the target
 
 Trace the requested behavior from an entry point to its effects. Check callers, active configuration, contracts, relevant tests and local conventions. Capture the baseline for any failure or performance claim.
-
-## Choose the work that fits
-
-- **Feature.** Reuse an existing path. Connect the smallest complete change through the real entry point. Check defaults, both states of affected flags, error handling and compatibility. Keep mocks and fixture data out of runtime paths.
-- **Bug.** Reproduce the symptom. Compare a working case, recent diffs and configuration. Follow the bad value upstream through component boundaries. Trace event order for races. Use temporary, sanitized diagnostics if necessary. Test one cause at a time. Discard disproved edits. After two failed fixes, revisit assumptions and [budget](budget.md). If reproduction fails, report what would distinguish the remaining causes.
-- **Refactor.** Capture behavior first. Preserve public interfaces, side effects and failure semantics. Separate intentional behavior changes. For cross-project moves see [migration](migration.md).
-- **Infrastructure.** Check actual resources, region, exposure, names and network conflicts. Prefer approved modules, then templates. Use read-only inspection, validation, policy checks and a safe preview. Identify replacements and deletions even in development. Hold affected work if inventory is unavailable. Never apply a plan as a test.
 
 ## Prove the result
 
@@ -34,3 +27,5 @@ Inspect the final diff, including new files. Build and run relevant checks, wide
 Fix regressions in scope. Only call a failure pre-existing with baseline evidence. Report remaining failures and untested behavior explicitly.
 
 If a manual rule keeps recurring, propose one concrete check and explain the future mistake it would catch. If the check already exists, show how to run it. Respect declined suggestions. Never make the user choose the next feature just to close this one.
+
+When a failure resists a local check, borrow [debug](../playbooks/debug.md) for that failure. For a consequential design risk use only the relevant [domain checks](../expertise/product-domains.md).

@@ -1,0 +1,14 @@
+# Product and workspace migration
+
+Sources refer to r3/core. This maps rule families and deliberate changes, without claiming identical process or runtime behavior.
+
+| r3 source | Retained at destination | Changed or retired |
+|---|---|---|
+| requirements-authoring skill and flow, requirements-use | [Requirements](../skills/rosetta/playbooks/requirements.md) and [formal contracts](../skills/rosetta/expertise/product-contracts.md) preserve unit schema, EARS, measurable targets, approval history, traceability, conflict and reverse checks | No forced premium model, universal graph, phase ledger or automatic spec rewrite. Formal approvals remain scoped to governed work. |
+| backlog | [Sprint intake](../skills/rosetta/expertise/product-backlog.md) keeps separate verdicts, evidence, startable scope and approval per tracker change | No mandatory split reviewers, generated task files or fixed report labels |
+| design and 13 specialist assets | [Design](../skills/rosetta/playbooks/design.md) and [domain checks](../skills/rosetta/expertise/product-domains.md) keep tradeoffs, reversibility and the domain library | Domain reads depend on actual risk |
+| tech-specs, planning | [Technical contracts](../skills/rosetta/expertise/product-spec.md) and [session planning](../skills/rosetta/expertise/product-sessions.md) keep ownership, predecessor checks, evidence and resume rules | No universal external lookups, fixed line counts, mandatory diagrams, prompt wrappers or persistent plans |
+| specflow-use | [SpecFlow](../skills/rosetta/expertise/product-specflow.md) keeps remote boundary, compatibility and generation checks | No automatic installation or duplicated server catalog |
+| discovery, load-project-context | [Discovery](../skills/rosetta/expertise/product-discovery.md) keeps configured paths, prior attempts, source checks and unknowns | Relevant sections replace unconditional full reads unless required locally |
+| init-workspace-flow and context, discovery, documentation, questions, codegraph, verification, shells | [Onboarding](../skills/rosetta/playbooks/onboard.md) and [project records](../skills/rosetta/expertise/product-records.md) preserve inventory before writes, human content, composite links, direct dependencies and cross-checks | Plugin skips shell generation. Drop compulsory fan-out, all-file creation, numbered pass report, forced restart and blanket indexing. |
+| arrange-workspace-flow and layout, reference code, business, technical, modernization, ecosystem phases | [Configuration](../skills/rosetta/playbooks/configure.md) and [layout](../skills/rosetta/expertise/product-layout.md) preserve topology choice, exclusion checks, role separation, permission boundaries and parity | No forced interview, vendor shopping list, install or session restart. Verify Git ignore semantics against actual files. |

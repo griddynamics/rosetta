@@ -19,3 +19,5 @@ Work in independently verifiable slices. Respect required project gates. Check c
 Revisit the original request and any agreed changes. Look for an omitted requirement and a plausible failing example. Verify the integrated candidate against independent evidence, such as a prior contract test or a reference implementation. When independent human or agent review is required, a self-check cannot substitute. If unavailable, state what remains pending.
 
 Resolve in-scope defects and recheck affected paths. For a handoff give the next owner the decision, reason, evidence, remaining risks and safe next action. Sharing, release and final acceptance remain separate decisions.
+
+For large contexts or resuming interrupted work use [checkpoint recovery](../expertise/recovery.md). For formal approval or disputed scope use [human decisions](../policies/decisions.md).

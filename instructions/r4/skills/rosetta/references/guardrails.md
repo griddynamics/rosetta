@@ -27,3 +27,7 @@ Require explicit approval covering the target and effect for destructive scripts
 Avoid raw credentials, personal, payment and health data. Use synthetic fixtures, reserved example domains or provider test data. If originals are essential, require explicit approval and an allowed processing path keeping values outside model context.
 
 Filter before display or storage, including stderr, diffs, screenshots, memory and delegated briefs. Check headers, tokens, private keys, connection strings, identifiers and free text. Replace values with `[REDACTED:<type>]`. If filtering fails, withhold the affected output. Report exposure by type and safe location only.
+
+For a connected risk assessment use `AI Risk Assessment: <level>`. A shared QA database with write access is high. A shared higher environment with write access is critical. Resolve unknown scope without probing. Check automatic migrations, triggers, notifications, billing, pipelines and downstream consumers even for a generated command or local test.
+
+For sensitive material require filtering before model access and an actual re-scan before output. Include bearer and authorization headers, JWTs, cloud and repository tokens, messaging tokens, passwords, embedded URL credentials, private keys, payment number patterns, names, email, phone and health identifiers. Include unfamiliar secret-like values. If a safe scan cannot run, withhold the material. Use example.com addresses and documented provider test fixtures.
