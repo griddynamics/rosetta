@@ -32,6 +32,13 @@ def test_voice_name_and_id_share_a_clip():
         N.Narrator("elevenlabs", voice=N.ELEVEN_VOICES["George"]).digest("x")
 
 
+def test_elevenlabs_defaults_are_the_recommended_values():
+    n = N.Narrator("elevenlabs")
+    assert n.voice == "Sarah" and N.ELEVEN_VOICES[n.voice] == "EXAVITQu4vr4xnSDxMaL"
+    assert n.model == "eleven_multilingual_v2" and n.settings["speed"] == 0.98
+    assert N.Narrator("elevenlabs", settings={"speed": 1.0}).settings["speed"] == 1.0
+
+
 def test_cache_dir_env_override(tmp_path):
     assert N.Narrator("elevenlabs").cache_path("x").parent == tmp_path / "tts-cache" / "elevenlabs"
 

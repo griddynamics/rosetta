@@ -37,7 +37,7 @@ PROVIDERS = ("none", "say", "elevenlabs")
 DEFAULT_TTS_JOBS = 3
 
 ELEVEN_VOICES = {
-    "George": "JBFqnCBsd6RMkjVDRZzb",      # warm, measured male narrator (default)
+    "George": "JBFqnCBsd6RMkjVDRZzb",      # warm, measured male narrator
     "Brian": "nPczCjzI2devNBz1zQrb",       # deep, documentary male
     "Daniel": "onwK4e9ZLuTAKqWW03F9",      # British male, news
     "Bill": "pqHfZKP75CvOlQylNhV4",        # older male, authoritative
@@ -45,15 +45,15 @@ ELEVEN_VOICES = {
     "Rachel": "21m00Tcm4TlvDq8ikWAM",      # calm female narrator
     "Alice": "Xb7hH8MSUJpSbSDYk0k2",       # British female, clear
     "Lily": "pFZP5JQG7iQjIQuC4Bku",        # warm British female
-    "Sarah": "EXAVITQu4vr4xnSDxMaL",       # soft female, explainer
+    "Sarah": "EXAVITQu4vr4xnSDxMaL",       # soft female, explainer (default)
     "Matilda": "XrExE9yKIg1WjnnlVkGX",     # friendly female
     "Jessica": "cgSgspJ2msm6clMCkdW9",     # expressive female
     "Charlotte": "XB0fDUnXU5powFXDhCwa",   # even female, e-learning
 }
-ELEVEN_DEFAULT_VOICE = "George"
+ELEVEN_DEFAULT_VOICE = "Sarah"
 ELEVEN_DEFAULT_MODEL = "eleven_multilingual_v2"
 ELEVEN_DEFAULT_SETTINGS = {"stability": 0.5, "similarity_boost": 0.75, "style": 0.25,
-                           "use_speaker_boost": True}
+                           "use_speaker_boost": True, "speed": 0.98}
 
 
 class NoKey(ExplainerError):

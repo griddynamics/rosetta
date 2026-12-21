@@ -1,10 +1,12 @@
 # explainer
 
-Plans and produces explainers from one agreed content page: doc pages, training sessions, narrated videos, per-row recap videos, and animated diagrams, whiteboard and isometric scenes. A repository skill for Rosetta contributors (`.claude/skills/explainer`), not shipped in the Rosetta plugins.
+Plans and produces explainers from one agreed content page: explainer and read-or-watch pages, training sessions, narrated videos, per-row recap videos, and animated diagrams, whiteboard and isometric scenes. A repository skill for Rosetta contributors (`.claude/skills/explainer`), not shipped in the Rosetta plugins.
 
 ## When to use it, what it provides
 
 Use it when something has to be explained to people: a design decision people keep reopening, how a component works, why a system behaves unexpectedly, how to do a task, onboarding or training.
+
+Conflicts: other skills and plugins that cover the same formats (documentation pages, training sessions, explainer videos) can be invoked instead of this one; which one runs depends on what is installed.
 
 It provides:
 - a producer flow: brief → content page → the requested formats → consistency check → delivery, with soft review points;
@@ -22,6 +24,7 @@ In: the request, the repository and the conversation; sources the person names. 
 - Reads context before asking; asks only for real gaps, each with a recommended answer.
 - Writes the content page first; every format is a view of it and adds nothing.
 - Offers review where a mistake is expensive (brief, content page, narration script, stills, delivery); never forces approval gates.
+- Video: one look, at the script, by default.
 - Lays videos out silently first, then adds a voice.
 - Verifies by looking: stills, contact sheets, probes.
 
@@ -30,7 +33,7 @@ In: the request, the repository and the conversation; sources the person names. 
 | Request | What happens |
 |---|---|
 | "Explain to new contributors how a skill reaches the IDE, as a video" | brief → `content.md` → spec + draw.io → silent stills → `say` render → MP4 with captions and chapters (`examples/`) |
-| "A how-to for adding a skill" | brief → `content.md` → `page.md` (how-to profile) |
+| "An explainer page on why skills load on demand" | brief → `content.md` → `page.md` (explainer profile) |
 | "The same explainer as a page people can read or watch" | video first, then a read-or-watch page that links each chapter's time |
 | "A 45-minute onboarding session" | brief → `content.md` → facilitator guide, handout, checks; optional video segment |
 | "Animate the bootstrap flow for the website" | `content.md` (short) → one seekable HTML file → `explainer.py shot` + `sheet` |

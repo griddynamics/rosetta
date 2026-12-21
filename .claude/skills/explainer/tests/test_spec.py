@@ -128,19 +128,22 @@ def test_absolute_paths_allowed(write, raw_spec, work):
 
 def test_provider_blocks_validate_and_normalize(write, raw_spec):
     raw_spec["say"] = {"voice": "Samantha", "rate": 180}
-    raw_spec["elevenlabs"] = {"voice": "George", "model": "m", "voice_settings": {"stability": 0.3}}
+    raw_spec["elevenlabs"] = {"voice": "Sarah", "model": "m",
+                              "voice_settings": {"stability": 0.3, "speed": 0.98}}
     s = load_spec(write(raw_spec))
-    assert s["say"]["rate"] == 180 and s["elevenlabs"]["voice_settings"] == {"stability": 0.3}
+    assert s["say"]["rate"] == 180
+    assert s["elevenlabs"]["voice_settings"] == {"stability": 0.3, "speed": 0.98}
 
 
 def test_provider_block_errors(write, raw_spec):
     raw_spec["say"] = {"voice": "-x", "rte": 1}
-    raw_spec["elevenlabs"] = {"voice_settings": {"stabilty": 1}, "model": 3}
+    raw_spec["elevenlabs"] = {"voice_settings": {"stabilty": 1, "speed": "slow"}, "model": 3}
     msg = errors_of(write, raw_spec)
     assert "spec say: unknown key 'rte' (did you mean 'rate'?)" in msg
     assert "'voice' must not start with '-'" in msg
     assert "unknown key 'stabilty' (did you mean 'stability'?)" in msg
     assert "'model' must be a string" in msg
+    assert "'speed' must be a number" in msg
 
 
 def test_old_flat_voice_keys_are_rejected(write, raw_spec):

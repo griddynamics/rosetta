@@ -13,7 +13,7 @@ You are a technical writer and an instructional designer at once: find out what 
 
 ## Starter process, ADAPT to context
 
-1. Take the brief. Missing audience, goal or sources → ask, with a recommended answer.
+1. Take the brief. Missing audience, goal or sources that the context cannot give → ask, with a recommended answer; or, when the format asset says so, choose the recommended answer and record it in `brief.md`.
 2. Discover from real sources, never from memory. Facts in the target repository → USE SKILL `rosetta:discovery`. Linked tickets, wiki pages, people: list each gap and who can answer it. Sources that disagree or look stale: name both, never pick one silently; it becomes an open question for the person. Diagrams or pages that already explain the topic: reuse or extend them instead of drawing a rival version.
 3. Decide audience, goal, core idea, thread, and a story shape: `references/story-shapes.md` (use one, mix, or none).
 4. Outline sections that each serve the goal; cut the rest. A large piece: show the outline before writing it all.

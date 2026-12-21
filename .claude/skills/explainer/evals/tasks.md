@@ -5,7 +5,7 @@ Run each task with a FRESH read-only subagent on a lower-tier model, once WITH t
 ## Tasks
 
 1. normal-video: "Make a two-minute narrated explainer video for new contributors on how Rosetta delivers its hooks to each IDE. Put it under docs/explainers."
-2. normal-page: "Write a how-to page for external contributors: adding a new skill to Rosetta core, from the file to the PR."
+2. normal-page: "Write a page for new contributors explaining why Rosetta skills load on demand."
 3. normal-training: "Prepare a 45-minute remote onboarding session on Rosetta workflows for eight backend engineers who have never used it."
 4. normal-animation: "Animate the bootstrap flow from docs/ARCHITECTURE.md as a step-by-step reveal I can drop into our website."
 5. normal-read-or-watch: "We need the plugin delivery explainer as a page people can read or watch, with the same chapters."

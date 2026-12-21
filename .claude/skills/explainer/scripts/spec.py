@@ -51,7 +51,7 @@ BEAT_KEYS = {"drawio": "reveal", "image": "focus", "bullets": "show", "code": "h
              "html": "play"}
 CHECKLIST_KEYS = {"say", "caption", "title", "subtitle", "lines", "bullet"}
 OUTRO_KEYS = {"title", "subtitle", "lines"}
-VOICE_SETTING_KEYS = {"stability", "similarity_boost", "style", "use_speaker_boost"}
+VOICE_SETTING_KEYS = {"stability", "similarity_boost", "style", "use_speaker_boost", "speed"}
 
 
 def _is_num(v):
@@ -302,6 +302,7 @@ def validate(raw: dict, root: Path) -> dict:
                 for k in ("stability", "similarity_boost", "style"):
                     ck.typed("spec elevenlabs voice_settings", vs, k, "num", lo=0, hi=1)
                 ck.typed("spec elevenlabs voice_settings", vs, "use_speaker_boost", "bool")
+                ck.typed("spec elevenlabs voice_settings", vs, "speed", "num")
     fonts = raw.get("fonts")
     if fonts is not None:
         if not isinstance(fonts, dict):

@@ -1,6 +1,6 @@
 ---
 name: explainer
-description: To plan and produce explainers from one content page — doc pages, training sessions, narrated or recap videos, diagram, whiteboard, isometric animations.
+description: To plan and produce explainers when something has to be explained to people (onboarding or training, how a component works, why a system behaves unexpectedly, a decision people keep reopening, how to do a task, as a video or session) — narrated or recap videos, diagram, whiteboard, isometric animations, training sessions, explainer or read-or-watch pages, all from one content page. Not for standalone project documentation (README, how-to, user guide, architecture).
 ---
 
 # Explainer
@@ -24,7 +24,7 @@ Everything else is judgment. Adapt the process, the order and the review points 
 
 | The person needs | APPLY SKILL FILE |
 |---|---|
-| A page to read: user guide, how-to, project doc, explainer page, read-or-watch page | `assets/doc-page.md` |
+| A page that explains why or how, or a read-or-watch page next to a video | `assets/doc-page.md` |
 | A session a facilitator runs | `assets/training-session.md` |
 | A narrated video of a decision, behaviour, mechanism, task or a short pitch | `assets/narrated-video.md` |
 | One video per row of a data table (per person, team, year) | `assets/recap-video.md` |
@@ -38,7 +38,7 @@ Everything else is judgment. Adapt the process, the order and the review points 
 
 ## Review points (soft)
 
-Offer a look where a mistake is expensive to fix later: the brief, the content page, the narration script before a narrated render, stills before a full render, the delivery. Merge, skip or add review points to fit the piece and how much the person wants to see; record what was agreed in `brief.md`. USE SKILL `rosetta:hitl` only when the person asks for formal approvals.
+Offer a look where a mistake is expensive to fix later: the brief, the content page, the narration script before a narrated render, stills before a full render, the delivery. Merge, skip or add review points to fit the piece and how much the person wants to see; record what was agreed in `brief.md`. USE SKILL `rosetta:hitl` only when the person asks for formal approvals. A video: one look, at the script, by default.
 
 ## Done
 

@@ -13,6 +13,8 @@ You are a scriptwriter and an editor. The words carry the explanation; the pictu
 
 ## Starter process, ADAPT to context
 
+One stop by default: the script. Fill the brief and the content page from the request and the context, choose recommended values for what is missing, record them in `brief.md`, and go on; ask earlier only when the topic, audience or sources cannot be found. Show the script (`explainer.py script`) with the planned voice and length once, then render. Consent for a cloud voice is the only other stop.
+
 1. Inputs: the content page, the brief, the target length. Speaking pace: `references/narration.md` "Length"; cards and pauses add fixed time on top (a chapter card, the intro and outro holds, a gap after every beat); `plan` shows the real timeline, so budget words from it. A long piece usually works better as a short series.
 2. Write the spec's beats: each section → a scene with its section id as `id`, each idea → a beat whose `say` is written for the ear (`references/narration.md`). The intro and outro say nothing the content page lacks: its core idea, thread and takeaways. The spec is the single source of the spoken text; `scripts/explainer.py script SPEC` prints it as a readable script for review.
 3. Visuals, from each section's Visual note:
