@@ -69,23 +69,60 @@ nav button{font-size:14px;gap:6px}nav svg{width:25px}
 @media(max-width:760px){nav button{flex-direction:column;gap:5px;font-size:13px;padding:8px 2px}main{width:96%}header{padding-left:6px;gap:9px;margin-bottom:16px}header svg{width:35px}aside{grid-template-columns:1fr 1fr;gap:16px}aside section:first-child{grid-column:1/-1}h2{margin:5px 0 8px}.shelf{display:block}.label{margin-bottom:10px}.assets{padding:17px}.drawing{padding:5px 5px 0}.legend{gap:7px 15px}}
 @media(max-width:630px){main{width:94%}nav{display:flex;flex-wrap:wrap;gap:5px}nav button{flex:1 1 29%;min-width:0;font-size:12.5px}#graph,.legend{display:none}#compact{display:block;padding:13px}.mobileRows{display:grid;gap:5px}.mobileRows>div{display:flex;justify-content:center;gap:6px}.mobileRows span{border:1px solid var(--edge);padding:9px 5px;background:white;border-radius:7px;font-size:13px;text-align:center;flex:1;min-width:0;overflow-wrap:anywhere}.mobileRows .emphasis{color:var(--accent);border-color:var(--accent);background:var(--wash);font-weight:600}.mobileRows .approve{color:var(--gold);background:var(--warm);border-color:#e0bb86}.mobileRows .connector{color:var(--muted);font:13px/1.2 var(--mono)}aside{display:block}aside h3{margin:16px 0 4px}#groups{display:grid;grid-template-columns:1fr 1fr}.drawer{padding:8px;font-size:13px;gap:6px;white-space:normal;text-align:left}.drawer b{font-size:15px}}
 @media print{body{background:white}main{width:100%}nav button:not([aria-selected=true]){display:none}nav{display:flex}nav button{padding:4px 14px}.overview{display:block}aside{display:flex;gap:10px}#graph{max-height:390px}.drawer em{display:none}}
+
+.viewbar{display:flex;align-items:center;gap:14px;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap}
+.viewbar>p{font-size:13px;color:var(--muted);max-width:620px}
+#views{display:flex;background:#e4eaec;border:1px solid var(--edge);padding:3px;border-radius:10px;gap:3px}
+#views button{border:0;background:transparent;font-size:14px;font-weight:600;min-height:36px;padding:7px 17px;border-radius:7px;color:var(--muted)}
+#views button[aria-pressed=true]{color:var(--ink);background:#fff;box-shadow:0 1px 3px #162b3c23}
+#loopnav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#loopnav button{font-weight:550;font-size:13px;line-height:1.35;display:flex;gap:6px;align-items:center;min-height:34px;padding:6px 10px 6px 7px;background:white;border:1px solid #becbd2;border-radius:7px}
+#loopnav b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font:600 11px var(--mono);color:var(--accent);background:var(--wash)}
+#loopnav button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+#loopnav button:hover{border-color:var(--accent)}
+#loopnav button[aria-pressed=true] b{background:#fff}
+#returnTitle{color:var(--accent);font-weight:650;font-size:16px;margin:13px 0 5px}
+#graph .arc{cursor:pointer}
+#graph .arc:hover rect{stroke:var(--accent);stroke-width:2}
+#graph .arcText{font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+#graph .activeArc{fill:white}
+#graph .number{font:600 12px var(--mono)}
+.loop .legend{padding-top:2px}
+.loop aside{padding:22px 24px}
+.loop aside h2{font-size:clamp(23px,2.1vw,30px)}
+.loop aside .lead{font-size:14.5px}
+.loop aside h3{margin-top:16px}
+.loop .drawing{padding-left:10px;padding-right:10px}
+.loop #graph{max-height:490px}
+#loopInfo[hidden],.loop #oldInfo,.loop #oldExample{display:none}
+.loop aside{display:flex;gap:0;justify-content:center}
+#loopInfo{display:block}
+#mobileGraph{width:100%;display:block;max-height:410px;font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;text-anchor:middle;fill:var(--ink)}
+#mobileGraph .activeArc{fill:white}
+#mobileGraph .mobileArc{cursor:pointer}
+#mobileGraph .mobileArc text{pointer-events:none}
+@media(max-width:1020px) and (min-width:761px){.loop aside{display:grid;grid-template-columns:1fr 1.4fr;gap:25px}.loop aside h3{margin:0}.loop #loopnav{margin:7px 0}}
+@media(max-width:760px){.viewbar{gap:7px}#views{width:100%}#views button{flex:1;padding:8px 3px}.viewbar>p{font-size:12px}.loop aside{padding:18px}.loop #loopnav button{min-height:40px}}
+@media(max-width:630px){.loop #compact{padding:9px 0}.loop .label{text-align:center}.loop #compact p{text-align:center;font-size:13px;margin:6px 0}.loop .drawing{padding:6px}.loop .legend{display:flex;font-size:11px}}
 </style></head>
 <body><main id="viewer">
 <header><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#192735"/><path d="M12 14H23Q28 14 28 20V28Q28 34 35 34M12 34H18Q23 34 23 28V20Q23 14 29 14H35" fill="none" stroke="#fff" stroke-width="2.3"/><g fill="#88e3c9"><circle cx="12" cy="14" r="3.5"/><circle cx="35" cy="34" r="3.5"/></g><g fill="#ffc676"><circle cx="12" cy="34" r="3.5"/><circle cx="35" cy="14" r="3.5"/></g></svg><h1>Five ways to guide a coding agent</h1></header>
 <nav role="tablist" aria-label="Frameworks" id="tabs"></nav>
+<div class="viewbar"><div id="views" role="group" aria-label="Diagram view"><button id="accessView">Entry &amp; routing</button><button id="loopsView">SDLC loops</button></div><p id="viewNote"></p></div>
 <article id="panel" role="tabpanel">
 <div class="overview">
 <div class="drawing">
 <svg id="graph" role="img" viewBox="0 0 816 432" aria-labelledby="graphTitle graphDesc"></svg>
 <div id="compact"></div>
-<div class="legend"><span><i class="accent"></i>Key step</span><span><i></i>Flow</span><span><i class="dotted"></i>Conditional path</span><span id="gateKey"><i class="diamond"></i>User decision</span></div>
+<div class="legend"><span><i class="accent"></i><span id="legendFirst">Key step</span></span><span><i></i><span id="legendNext">Flow</span></span><span><i class="dotted"></i><span id="legendLast">Conditional path</span></span><span id="gateKey"><i class="diamond"></i>User decision</span></div>
 </div>
 <aside aria-live="polite"><section><div class="meta"><span id="name"></span><span id="num"></span></div><h2 id="title"></h2><p class="lead" id="lead"></p></section>
-<section><h3>Who decides?</h3><p id="control"></p></section>
-<section><h3>Example · Add CSV export</h3><p id="example"></p></section></aside>
+<section id="loopInfo"><h3>Follow a loop · CSV export</h3><div id="loopnav" role="group" aria-label="Feedback paths"></div><div id="returnCaption"><div id="returnTitle"></div><p id="returnDetail"></p></div></section>
+<section id="oldInfo"><h3>Who decides?</h3><p id="control"></p></section>
+<section id="oldExample"><h3>Example · Add CSV export</h3><p id="example"></p></section></aside>
 </div>
 <div class="assets"><div class="shelf"><div class="label">Explore the assets</div><div id="groups"></div></div><div id="details" hidden></div></div>
-</article><footer><span>Illustrative paths from the source files. Asset counts describe what ships, not what loads per task.</span><span id="refs"></span></footer>
+</article><footer><span>Illustrative feature paths. Steps may overlap or be skipped. Counts show the available assets.</span><span id="refs"></span></footer>
 </main><script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -215,6 +252,148 @@ text(291,375,'Repeat for each task','sub')+line('M540 325H614')+
 node(698,325,163,'Review')+line('M698 348V370')+node(698,393,193,'Branch options','','pill')+
 line('M614 307Q588 302 588 323V385Q588 400 573 400H477Q463 400 463 386V349','dash')
 ];
+// Coordinates refer to the displayed stages. Each return describes a possible response to evidence.
+const cycles=[
+{
+  entry:['/rosetta or named flow','Large coding workflow','Phase owners + reviews'],
+  title:'Approval gates',note:'On the large coding route, a person approves design, plan and implementation. Review feedback can reopen the relevant work. The workflow resumes at the gate.',
+  stages:['Request','Approach','Specs','Code review','Test suite','End to end'],gates:[1,2,3],
+  loops:[
+    [1,0,'Scope',-1,'The design includes all customer records. The user meant only the filtered rows. Correct the scope and resubmit the design.'],
+    [2,1,'Plan review',1,'The plan drops a required permission check. Reconcile the plan with the design before requesting approval again.'],
+    [4,3,'Test failure',-1,'A test shows that quoted commas split one column into two. Fix the writer and repeat affected checks.'],
+    [5,3,'Rework',2,'If the downloaded file fails end to end, return to the implementation and repeat the affected checks. With an explicit ongoing goal, r3 can also repeat the build and test phases before final validation.']
+  ],initial:1,source:['Coding phases','../r3/core/workflows/coding-flow.md']
+},
+{
+  entry:['/rosetta or a shortcut','Choose the effort','Use only relevant guidance'],
+  title:'Five possible loops',note:'These five returns illustrate how r4 can adapt. The agent follows evidence. Quick may go straight to a fix and check. Higher risk or cost can still require consent.',
+  stages:['Done check','Approach','Slices','Change','Regression','User result'],gates:[],
+  loops:[
+    [1,0,'Clarify',-1,'The design raises a choice. Should the CSV include the current page or every filtered row? Check existing exports, then ask only if the answer still matters.'],
+    [2,1,'Redesign',1,'The endpoint only serves one page per request. Choose a safe way to fetch all filtered rows. If the intended row set is unclear, follow loop 1 before revising the plan.'],
+    [4,3,'Repair',-1,'A comma in a customer name produces an extra column. Fix escaping and rerun the case. If the file still loses rows, follow loop 4. After two failed attempts, reassess.'],
+    [5,2,'Replan',1,'The file passes unit tests but stops at 100 rows. Add a multi-page check to the plan. If the endpoint only serves one page, follow loop 2.'],
+    [5,0,'Revisit the goal',2,'The export works, but the user needs selected rows across pages. Confirm the changed goal first. Revisit the design with loop 1 and rerun affected checks.']
+  ],initial:2,source:['Delivery guidance','./skills/rosetta/references/delivery.md']
+},
+{
+  entry:['/poteto-mode','Select feature playbook','Lead briefs a worker'],
+  title:'Playbook feedback',note:'The lead picks a playbook and owns the outcome. The feature path delegates implementation. Failed checks, competing designs and additional slices call for different follow-ups.',
+  stages:['Target','Lead','Work split','Worker','Reproduce','Lead checks'],gates:[],
+  loops:[
+    [2,1,'Work split',-1,'Two proposed workers would edit the same exporter. Reconsider the split and give the coupled change to one owner.'],
+    [4,3,'Repair',-1,'A fixture breaks quoting. Give the worker the failing example and a narrow correction. Recheck the resulting file.'],
+    [5,2,'Next slice',1,'After the lead verifies the first slice, reassess the remaining work and assign the next independent part of the export.'],
+    [5,1,'Challenge the design',2,'If the design remains contested, compare the alternatives on a representative export before shipping.']
+  ],initial:2,source:['Feature playbook',ps+'/skills/poteto-mode/playbooks/feature.md']
+},
+{
+  entry:['Plain request or stage','Orchestrator','Assign distinct roles'],
+  title:'Knowledge feedback',note:'A verifier can return an implementation defect to the builder. A changed product decision travels further, through shared OKF records and dependent assignments.',
+  stages:['Intent','Contract','Work item','Builder','Self-check','Verifier'],gates:[],
+  loops:[
+    [2,1,'Dependency',-1,'The planner finds no source for the export permission. Refer the gap to the responsible role and update the work item after the contract is settled.'],
+    [4,3,'Self-check',-1,'A local fixture exposes an escaping bug. The builder fixes it before submitting a candidate for independent verification.'],
+    [5,3,'Return to builder',1,'The verifier sees a missing page. Route the exact failing case back to the builder and verify the corrected candidate independently.'],
+    [5,0,'Sync knowledge',2,'The owner changes which rows may be shared. Update the product rule and affected assignments. Other contributors can now use that decision in a fresh session.']
+  ],initial:3,source:['Development loop',cm+'/docs/tour.md']
+},
+{
+  entry:['Plain request','Match the relevant skills','Design together'],
+  title:'Test-first development',note:'Substantial features start with a design decision. Inside implementation the test comes first. The review can send a task back for correction before the branch is finished.',
+  stages:['Need','Agreement','Tasks','Failing case','Code','Review'],gates:[1],order:['Define','Design','Plan','Test','Build','Verify'],
+  loops:[
+    [1,0,'Clarify',-1,'The proposed export omits the applied filters. Resolve the intended behavior with the user and obtain agreement on the design.'],
+    [4,3,'Red to green',-1,'Write a failing test for a quoted field. Implement the smallest fix, rerun the test and keep it passing as the code is simplified.'],
+    [5,4,'Fix findings',1,'Review identifies an unhandled empty result. Add the missing case, correct the implementation and repeat the review.'],
+    [5,2,'Next task',2,'When one task is accepted, continue with the next planned task. Inline execution can defer the fresh review until the branch is complete.']
+  ],initial:1,source:['Testing guidance',sp+'/skills/test-driven-development']
+}];
+const stageNames=['Define','Design','Plan','Build','Test','Verify'];
+let loopsMode=true;
+const choices=cycles.map(c=>c.initial);
+function loopMap(i){
+ const c=cycles[i], which=choices[i], order=c.order||stageNames;
+ const [start,back]=c.loops[which];
+ const x=n=>73+134*n,y=254;
+ let s=head('SDLC  /  CSV EXPORT');
+ c.entry.forEach((v,j)=>{s+=node(139+j*269,64,243,v,'',j===1?'full':'');if(j<2)s+=line('M'+(262+j*269)+' 64h21','strong')});
+ let labels='',forward='',arcs='';
+ order.forEach((name,n)=>{
+   let cx=x(n);
+   if(n<5){
+     forward+=line('M'+(cx+50)+' '+y+'h33',n>=back&&n<start?'strong':'');
+     if(c.gates.includes(n))forward+='<path d="M'+(cx+65)+' 244l10 10 -10 10 -10 -10Z" fill="var(--warm)" stroke="var(--gold)" stroke-width="1.5"/>';
+   }
+   forward+=node(cx,y,98,name,c.stages[n],n===back||n===start?'hot':'');
+ });
+ const endpoint=(from,to,level)=>x(from)+Math.sign(to-from)*(Math.abs(level)===2?-24:13);
+ const sequence=c.loops.map((l,n)=>n).sort((a,b)=>(a===which)-(b===which));
+ for(let n of sequence){
+   const [a,b,label,level]=c.loops[n],active=n===which,dir=Math.sign(level),cy=level<0?177:level===1?334:400;
+   const sx=endpoint(a,b,level),ex=endpoint(b,a,level),mid=(sx+ex)/2,sy=y+dir*30;
+   const d='M'+sx+' '+sy+' V'+(cy-18*dir)+' Q'+sx+' '+cy+' '+(sx-18)+' '+cy+' H'+(ex+18)+' Q'+ex+' '+cy+' '+ex+' '+(cy-18*dir)+' V'+sy;
+   const w=Math.max(92,Math.ceil(label.length*7+42));
+   arcs+='<g class="arc" data-loop="'+n+'"><path d="'+d+'" stroke="transparent" stroke-width="16" fill="none"/><path d="'+d+'" fill="none" stroke="'+(active?'var(--accent)':'#768c99')+'" stroke-width="'+(active?3:1.55)+'" '+(active?'':'stroke-dasharray="5 4"')+' marker-end="url(#'+(active?'active':'base')+')"/></g>';
+   labels+='<g class="arc" data-loop="'+n+'"><rect x="'+(mid-w/2)+'" y="'+(cy-14)+'" width="'+w+'" height="28" rx="14" fill="'+(active?'var(--accent)':'white')+'" stroke="'+(active?'var(--accent)':'#b8c5cc')+'"/>'+text(mid,cy+4.4,(n+1)+' · '+label,'arcText '+(active?'activeArc':''))+'</g>';
+ }
+ return s+forward+arcs+labels;
+}
+function mobileLoop(i){
+ const c=cycles[i],order=c.order||stageNames;
+ const selected=choices[i], [a,b]=c.loops[selected];
+ let s='<div class="label">Entry</div><p>'+c.entry.join(' → ')+'</p><svg id="mobileGraph" viewBox="0 0 318 354" role="img" aria-label="CSV export stages, with numbered return paths">';
+ const y=n=>25+n*60;
+ order.forEach((name,n)=>{
+   const hot=n===a||n===b;
+   s+='<rect x="108" y="'+(y(n)-18)+'" width="102" height="36" rx="8" fill="'+(hot?'var(--wash)':'white')+'" stroke="'+(hot?'var(--accent)':'#afbdc5')+'"/><text x="159" y="'+(y(n)+5)+'">'+name+'</text>';
+   if(n<5)s+='<text x="159" y="'+(y(n)+35)+'" fill="'+(c.gates.includes(n)?'var(--gold)':'#647787')+'">'+(c.gates.includes(n)?'◇':'↓')+'</text>';
+ });
+ c.loops.forEach(([from,to,label,t],n)=>{
+   const active=n===selected,x=t<0?66:t===1?245:295,edge=t<0?106:212,off=Math.abs(t)===2?9:-6,cy=(y(from)+y(to))/2,arrival= t===1 ? 6 : off;
+   const color=active?'var(--accent)':'#748996';
+   s+='<g class="mobileArc" data-loop="'+n+'"><path d="M'+edge+' '+(y(from)+off)+'H'+x+'V'+(y(to)+arrival)+'H'+edge+'" fill="none" stroke="'+color+'" stroke-width="'+(active?2.8:1.5)+'" '+(active?'':'stroke-dasharray="4 4"')+'/><path d="M'+edge+' '+(y(to)+arrival)+'l'+(t<0?-7:7)+' -5v10Z" fill="'+color+'"/><circle cx="'+x+'" cy="'+cy+'" r="15" fill="'+(active?'var(--accent)':'white')+'" stroke="'+color+'"/><text x="'+x+'" y="'+(cy+5)+'" class="'+(active?'activeArc':'')+'">'+(n+1)+'</text></g>';
+ });
+ return s+'</svg>';
+}
+function showLoop(i,n){
+ choices[i]=n;
+ const c=cycles[i], order=c.order||stageNames;
+ const [from,to,label,level,detail]=c.loops[n];
+ $('graph').innerHTML='<title id="graphTitle">'+models[i].name+' · '+c.title+'</title><desc id="graphDesc">'+c.entry.join(', ')+'. '+order.join(', ')+'. '+c.loops.map(([a,b,l])=>l+' from '+order[a]+' back to '+order[b]).join('. ')+'</desc>'+svgDefs+loopMap(i);
+ $('compact').innerHTML=mobileLoop(i);
+ $('returnTitle').textContent=order[from]+' → '+order[to];
+ $('returnDetail').textContent=detail;
+ Array.from($('loopnav').children).forEach((el,k)=>el.setAttribute('aria-pressed',k===n));
+}
+function changeView(i){
+ const c=cycles[i],m=models[i];
+ $('panel').classList.toggle('loop',loopsMode);
+ $('accessView').setAttribute('aria-pressed',!loopsMode);
+ $('loopsView').setAttribute('aria-pressed',loopsMode);
+ $('viewNote').textContent=loopsMode?'Same feature, different feedback paths. Select a numbered loop to see what sends work back.':'Compare what the user invokes, how tasks are routed and which assets sit underneath.';
+ $('loopInfo').hidden=!loopsMode;
+ $('legendFirst').textContent=loopsMode?'Selected loop':'Key step';
+ $('legendNext').textContent=loopsMode?'Example sequence':'Flow';
+ $('legendLast').textContent=loopsMode?'Other returns':'Conditional path';
+ $('gateKey').style.display=(loopsMode?c.gates.length:[0,1,4].includes(i))?'inline-flex':'none';
+ $('gateKey').hidden=false;
+ if(loopsMode){
+   $('title').textContent=c.title;$('lead').textContent=c.note;
+   $('loopnav').innerHTML=c.loops.map((a,n)=>'<button data-loop="'+n+'" aria-controls="returnCaption"><b>'+(n+1)+'</b>'+a[2]+'</button>').join('');
+   showLoop(i,choices[i]);
+ }
+ const sources=loopsMode?[m.sources[0],c.source]:m.sources;
+ $('refs').innerHTML=sources.map(([label,url])=>'<a href="'+url+'" rel="noopener noreferrer" target="_blank">'+label+' ↗</a>').join('');
+}
+$('panel').addEventListener('click',e=>{
+ const item=e.target.closest('[data-loop]');
+ if(!item||!loopsMode)return;
+ showLoop(current,Number(item.dataset.loop));
+});
+$('accessView').onclick=()=>{loopsMode=false;activate(current)};
+$('loopsView').onclick=()=>{loopsMode=true;activate(current)};
 function expand(i){
  const buttons=Array.from($('groups').children);
  const open=buttons[i].getAttribute('aria-expanded')!=='true';
@@ -237,13 +416,12 @@ function select(i){
  for(let k of ['name','title','lead','control','example'])$(k).textContent=m[k];
  $('num').textContent='0'+(i+1)+' / 05';
  $('graph').innerHTML='<title id="graphTitle">'+m.name+' — '+m.title+'</title><desc id="graphDesc">'+m.mobile.join('. ').replace(/[*!]/g,'').replaceAll('|',', ')+'</desc>'+svgDefs+draw[i]();
- $('gateKey').hidden=![0,1,4].includes(i);
- $('gateKey').style.display=$('gateKey').hidden?'none':'inline-flex';
+
  $('compact').innerHTML='<div class="label">From request to result</div><div class="mobileRows">'+m.mobile.map(row=>/^[↙↓↺]/.test(row)?'<div class="connector">'+row+'</div>':'<div>'+row.split('|').map(x=>'<span class="'+(x.startsWith('*')?'emphasis':x.startsWith('!')?'approve':'')+'">'+x.replace(/^[*!]/,'')+'</span>').join('')+'</div>').join('')+'</div>';
  $('details').hidden=true;$('details').innerHTML='';
  $('groups').innerHTML=m.groups.map(([label,items])=>'<button class="drawer" aria-expanded="false" aria-controls="details"><b>'+(typeof items==='number'?inventory[items]:items).length+'</b>'+label+'<em aria-hidden="true">+</em></button>').join('');
  Array.from($('groups').children).forEach((b,n)=>b.onclick=()=>expand(n));
- $('refs').innerHTML=m.sources.map(([label,url])=>'<a href="'+url+'" rel="noopener noreferrer" target="_blank">'+label+' ↗</a>').join('');
+ changeView(i);
 }
 models.forEach((m,i)=>{
  const b=document.createElement('button');b.type='button';b.id='tab-'+m.key;
@@ -252,11 +430,11 @@ models.forEach((m,i)=>{
  b.innerHTML='<svg viewBox="0 0 34 22" aria-hidden="true"><path d="'+m.icon+'" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'+m.name;
  b.onclick=()=>activate(i);$('tabs').appendChild(b)
 });
-function activate(i){select(i);try{history.replaceState(null,'','#'+models[i].key)}catch{}}
+function activate(i){select(i);try{history.replaceState(null,'','#'+models[i].key+(loopsMode?'/loops':'/entry'))}catch{}}
 $('tabs').onkeydown=e=>{
  let next={ArrowRight:(current+1)%5,ArrowLeft:(current+4)%5,Home:0,End:4}[e.key];
  if(next===undefined)return;e.preventDefault();activate(next);$('tabs').children[next].focus()
 };
-function fromHash(){select(Math.max(0,models.findIndex(m=>location.hash==='#'+m.key)))}
+function fromHash(){const [id,view]=location.hash.slice(1).split('/');loopsMode=view!=='entry';const idx=models.findIndex(m=>m.key===id);select(idx<0?1:idx)}
 window.addEventListener('hashchange',fromHash);fromHash();
 </script></body></html>
