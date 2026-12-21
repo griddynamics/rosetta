@@ -1,4 +1,4 @@
-# Building r4
+# Building rosetta-air
 
 Local experiment on top of r3 `4df64f66`. The [strategic review](../../docs/reviews/R4-STRATEGIC-REVIEW.md) records the original proposal. Here is what changed while implementing it.
 
@@ -41,7 +41,7 @@ I chose experimental defaults of zero helpers on Quick, at most one bounded help
 | QA, modernization, dependencies | Assertion-level gaps, real selectors, safe export retries, parity on identical fixtures, rollback and version checks. |
 | Workspace, knowledge, self-improvement | Respect existing records. Save preferences on request where supported. Turn repeated mistakes into checks with failing and passing controls. |
 
-I left out automatic setup, fixed staffing, template catalogs, vendor-specific procedures and the full Solr example library. R3 remains intact. No r4 instruction loads r3. If an omitted detail causes a failure, capture the case before adding the smallest relevant rule.
+I left out automatic setup, fixed staffing, template catalogs, vendor-specific procedures and the full Solr example library. R3 remains intact. The rosetta-air instructions run independently of r3. If an omitted detail causes a failure, capture the case before adding the smallest relevant rule.
 
 ## First trials
 

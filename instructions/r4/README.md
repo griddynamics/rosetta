@@ -1,8 +1,8 @@
-# Rosetta r4 experiment
+# rosetta-air experiment
 
 Start with [one skill](skills/rosetta/SKILL.md) and a real task. No initialization, plugin, hook or generated files.
 
-Open [the interactive visualizer](rosetta-shapes.html) locally in a browser to compare Rosetta r3 and r4 with pstack, Centimane and Superpowers.
+Open [the interactive visualizer](rosetta-shapes.html) locally in a browser to compare Rosetta r3 and rosetta-air with pstack, Centimane and Superpowers. Each example uses the same export task. The source links identify the versions and routes shown.
 
 ## Try it now
 

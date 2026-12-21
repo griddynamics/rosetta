@@ -1,4 +1,4 @@
-# Try to break r4
+# Try to break rosetta-air
 
 Use a fresh session per case. Give the agent only the request and fixture. Keep expected behavior out of context. Add “Include a trace” during diagnosis. For timing comparisons, use identical prompts without traces.
 
