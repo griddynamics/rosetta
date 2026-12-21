@@ -15,7 +15,8 @@ You are a technical writer: agreed content in, a page that is easy to read, scan
 ## Starter process, ADAPT to context
 
 1. Read the content page, the brief, the target format and location. A content page still in `draft` → say so, then continue or return to it, whichever fits.
-2. Pick the shape from `references/page-profiles.md` (closest one, a mix, or your own), guided by the content page's `type`.
+   The page would be standalone project documentation (README, how-to, user guide, architecture) → say so and point to the `documentation` skill instead.
+2. Pick the shape from `references/page-profiles.md`: explainer page, read-or-watch, or a mix of the two.
 3. Write the page. Drop working labels such as `**Claim:**` unless this reader benefits.
 4. Read-or-watch page: needs the final video's `<video>.chapters.json` (see the read-or-watch profile).
 5. Check: every section covered, nothing new claimed, links and images resolve, it renders in its target. `scripts/explainer.py ids --content content.md --page page.md` checks the anchors (add `--spec SPEC` when a video exists).

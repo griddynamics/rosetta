@@ -302,7 +302,7 @@ def validate(raw: dict, root: Path) -> dict:
                 for k in ("stability", "similarity_boost", "style"):
                     ck.typed("spec elevenlabs voice_settings", vs, k, "num", lo=0, hi=1)
                 ck.typed("spec elevenlabs voice_settings", vs, "use_speaker_boost", "bool")
-                ck.typed("spec elevenlabs voice_settings", vs, "speed", "num")
+                ck.typed("spec elevenlabs voice_settings", vs, "speed", "num", lo=0.7, hi=1.2)
     fonts = raw.get("fonts")
     if fonts is not None:
         if not isinstance(fonts, dict):

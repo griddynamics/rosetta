@@ -146,6 +146,19 @@ def test_provider_block_errors(write, raw_spec):
     assert "'speed' must be a number" in msg
 
 
+@pytest.mark.parametrize("speed", [0.7, 0.98, 1.2])
+def test_speed_in_elevenlabs_range_loads(write, raw_spec, speed):
+    raw_spec["elevenlabs"] = {"voice_settings": {"speed": speed}}
+    assert load_spec(write(raw_spec))["elevenlabs"]["voice_settings"]["speed"] == speed
+
+
+@pytest.mark.parametrize("speed, msg", [(5, "'speed' must be <= 1.2, got 5"),
+                                        (0.5, "'speed' must be >= 0.7, got 0.5")])
+def test_speed_outside_elevenlabs_range_fails(write, raw_spec, speed, msg):
+    raw_spec["elevenlabs"] = {"voice_settings": {"speed": speed}}
+    assert msg in errors_of(write, raw_spec)
+
+
 def test_old_flat_voice_keys_are_rejected(write, raw_spec):
     raw_spec["voice"] = "George"
     raw_spec["say_rate"] = 150

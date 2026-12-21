@@ -16,7 +16,7 @@ One JSON file describes the video. It is validated strictly: an unknown or mispl
 | `theme` | `dark` | `dark` or `light` |
 | `tts` | `none` | `none` or `say`; `elevenlabs` is refused here (command line only) |
 | `say` | system voice | `{voice, rate}`: macOS voice name, words per minute; recommended voice Zoe (Premium) (`voices.md`) |
-| `elevenlabs` | Sarah, `eleven_multilingual_v2`, `speed` 0.98 | `{voice, model, voice_settings: {stability, similarity_boost, style, use_speaker_boost, speed}}`; the defaults are the recommended values (`voices.md`) |
+| `elevenlabs` | Sarah, `eleven_multilingual_v2`, `speed` 0.98 | `{voice, model, voice_settings: {stability, similarity_boost, style, use_speaker_boost, speed}}`, `speed` 0.7–1.2; the defaults are the recommended values (`voices.md`) |
 | `wpm` | 150 | reading speed for estimated timing (no voice); set it near `say.rate` so silent drafts land close to the voiced length |
 | `captions` | `true` | burn captions into frames; `.srt` and `.vtt` are written either way |
 | `width`, `height`, `fps` | 1920, 1080, 24 | even sizes; smaller values draft faster |

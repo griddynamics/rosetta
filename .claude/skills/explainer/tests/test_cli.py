@@ -22,6 +22,12 @@ def run(*args, ok=0):
     return r
 
 
+def test_speed_out_of_range_fails_before_any_voice(write, raw_spec):
+    raw_spec["elevenlabs"] = {"voice_settings": {"speed": 5}}
+    r = run("plan", write(raw_spec), ok=2)
+    assert "'speed' must be <= 1.2, got 5" in r.stderr and "Traceback" not in r.stderr
+
+
 def test_unknown_flag_and_abbreviation_are_errors(spec_path):
     r = run("plan", spec_path, "--bogus", ok=2)
     assert "unrecognized arguments" in r.stderr

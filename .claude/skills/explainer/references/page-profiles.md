@@ -2,30 +2,7 @@
 
 Reader situations and what usually serves them. Start from the closest; combine or adapt.
 
-## User guide
-
-The reader wants to use a product or feature well, over several sessions.
-- What it is for and who it is for, in a sentence or two.
-- Getting started: access, setup, first success.
-- Tasks grouped by what the reader wants to do, not by menu structure.
-- Concepts introduced where they are first needed.
-- Troubleshooting and where to get help.
-
-## How-to
-
-The reader wants one task done now, page open next to the work.
-- Outcome and prerequisites at the top.
-- Numbered steps, one action each, starting with a verb; what they should see when it is not obvious.
-- How to confirm it worked; failures with symptom and fix.
-- The why stays short; link the explainer for it.
-
-## Project documentation
-
-A contributor, reviewer or operator who needs the system or a decision. Follow the project's own conventions when it has them.
-- README: what it is, how to run it, how to contribute, where to find more.
-- Architecture overview: parts, connections, main flows, key decisions with reasons, limits.
-- Decision record: context, options, decision, consequences, what would change it.
-- Runbook: symptoms, checks, actions, escalation.
+Standalone project documentation (README, how-to, user guide, architecture) is not an explainer page: the `documentation` skill covers it.
 
 ## Explainer page
 

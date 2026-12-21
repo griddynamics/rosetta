@@ -1,6 +1,6 @@
 ---
 name: explainer
-description: To plan and produce explainers when something has to be explained to people (onboarding or training, how a component works, why a system behaves unexpectedly, a decision people keep reopening, how to do a task, as a video or session) — narrated or recap videos, diagram, whiteboard, isometric animations, training sessions, explainer or read-or-watch pages, all from one content page. Not for standalone project documentation (README, how-to, user guide, architecture).
+description: To explain something to people (onboarding or training, how a component works, why a system behaves unexpectedly, a decision people keep reopening, how to do a task as a video or session) — narrated or recap videos, diagram, whiteboard, isometric animations, training sessions, explainer or read-or-watch pages. Not for standalone project documentation (README, how-to, user guide, architecture).
 ---
 
 # Explainer

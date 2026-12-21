@@ -23,7 +23,7 @@ Recommended: only Zoe (Premium). Install it from there, then set `say.voice` to 
 - A voice cloned from a real person needs that person's consent; naming a voice is not consent to the cloud step.
 - `elevenlabs.voice`: a name the script knows (Sarah is the default; George, Brian, Daniel, Bill, Chris, Rachel, Alice, Lily, Matilda, Jessica, Charlotte) or any voice id of the account.
 - `elevenlabs.model`: `eleven_multilingual_v2` (default, best), `eleven_turbo_v2_5` (cheaper, a little flatter), `eleven_flash_v2_5` (fastest, cheapest).
-- `elevenlabs.voice_settings`: `stability`, `similarity_boost`, `style`, `use_speaker_boost`, `speed` (1.0 normal, lower is slower). Less stability is livelier but less even; a high `style` turns theatrical, rarely right for teaching.
+- `elevenlabs.voice_settings`: `stability`, `similarity_boost`, `style`, `use_speaker_boost`, `speed` (0.7–1.2, 1.0 normal, lower is slower). Less stability is livelier but less even; a high `style` turns theatrical, rarely right for teaching.
 - Defaults are the recommended values: voice Sarah (`EXAVITQu4vr4xnSDxMaL`), model `eleven_multilingual_v2`, `voice_settings.speed` 0.98.
 - Errors: 401 bad or revoked key · 422 unknown voice or model · 429 too many requests, run again (finished clips are kept) · quota message: characters used up.
 

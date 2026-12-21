@@ -6,7 +6,7 @@ Markdown with YAML frontmatter, readable and editable by people, parsed by every
 
 Required: `title`, `audience` (who, and what they already know), `goal` (what they can do afterwards), `sources` (id, path or link, date when it matters), `status` (`draft` until the person agrees the content, then `approved`; a later change to what the page says sets it back to `draft`).
 
-Useful when they help: `slug`, `type` (user guide, how-to, explainer, decision, training, …), `core_idea`, `thread`, `shape`, `classification` (highest of any source), `assumptions`, `open_questions`, `length`, `version`.
+Useful when they help: `slug`, `type` (explainer, how-to, decision, training, …), `core_idea`, `thread`, `shape`, `classification` (highest of any source), `assumptions`, `open_questions`, `length`, `version`.
 
 ## Body
 
