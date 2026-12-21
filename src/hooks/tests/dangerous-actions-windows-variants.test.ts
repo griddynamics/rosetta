@@ -40,19 +40,36 @@ describe('dangerous-actions: Windows path variants', () => {
     expect(ruleId(p)).toBe(id);
   });
 
+  // A short name is the first six characters of the long name, `~N`, and the first three
+  // characters of its extension. A name that is already a legal 8.3 name (`id_rsa`, `config`,
+  // `id_ecdsa`) gets no short name, so none is expanded.
   test.each([
     [String.raw`C:\Users\u\.aws\CREDEN~1`,        'aws-credentials'],
+    [String.raw`C:\Users\u\.aws\CREDEN~2`,        'aws-credentials'],
     [String.raw`C:\Users\u\.ssh\ID_ED2~1`,        'ssh-private-key'],
-    [String.raw`C:\Users\u\.ssh\ID_ED2~1.KEY`,    'ssh-private-key'],
-    [String.raw`C:\Users\u\.ssh\ID_EC~1`,         'ssh-private-key'],
     [String.raw`C:\Users\u\NETRC~1`,              'netrc'],
-    [String.raw`C:\Users\u\PGPASS~1`,            'pgpass'],
-    [String.raw`C:\Users\u\APPLIC~1.JSO`,        'gcp-credentials'],
-    // The short name's extension is ignored, so ID_RSA~1.PUB expands to id_rsa. This is the
-    // conservative expansion the rule asks for, and it can flag a public key.
-    [String.raw`C:\Users\u\.ssh\ID_RSA~1.PUB`,    'ssh-private-key'],
+    [String.raw`C:\Users\u\PGPASS~1`,             'pgpass'],
+    [String.raw`C:\Users\u\.config\gcloud\APPLIC~1.JSO`, 'gcp-credentials'],
   ])('8.3 short name: %s → %s', (p, id) => {
     expect(ruleId(p)).toBe(id);
+  });
+
+  test.each([
+    String.raw`C:\Users\u\.aws\CRED~1`,              // a prefix of the short name is not the short name
+    String.raw`C:\Users\u\.aws\CREDEN~1.TXT`,        // credentials has no extension
+    String.raw`C:\Users\u\.ssh\ID_ED2~1.KEY`,        // id_ed25519 has no extension
+    String.raw`C:\Users\u\.ssh\ID_ED~1`,
+    String.raw`C:\Users\u\.ssh\ID_EC~1`,
+    String.raw`C:\Users\u\.ssh\ID_ECD~1`,            // id_ecdsa is a legal 8.3 name
+    String.raw`C:\Users\u\.ssh\ID_RSA~1`,            // id_rsa is a legal 8.3 name
+    String.raw`C:\Users\u\.ssh\ID_RSA~1.PUB`,
+    String.raw`C:\Users\u\.kube\CONFIG~1`,           // config is a legal 8.3 name
+    String.raw`C:\Users\u\.kube\CONFIG~1.YAM`,
+    String.raw`C:\Users\u\APPLIC~1`,                  // the extension must match: .json
+    String.raw`C:\Users\u\APPLIC~1.TXT`,
+    String.raw`C:\Users\u\NETRC~1.TXT`,
+  ])('8.3 name that is not the full short name of a credential file %s → null', (p) => {
+    expect(ruleId(p)).toBeNull();
   });
 
   test('a short name expands to the same rule as its long name', () => {

@@ -95,16 +95,22 @@ const SHORT_NAME_RE = /^([^~]{1,6})~\d+(\.[^.]*)?$/;
  * against these, so the expansion stays conservative. Keep in step with the DANGEROUS_PATHS
  * basenames in `patterns.ts`.
  */
-const SHORT_NAME_LEAVES: readonly string[] = [
-  'credentials',
-  'config',
-  'id_rsa',
-  'id_ed25519',
-  'id_ecdsa',
-  'id_dsa',
-  'application_default_credentials.json',
-  '.netrc',
-  '.pgpass',
+export interface ShortNameLeaf {
+  readonly name: string;
+  /** The DANGEROUS_PATHS rule id that matches this leaf. */
+  readonly ruleId: string;
+}
+
+export const SHORT_NAME_LEAVES: readonly ShortNameLeaf[] = [
+  { name: 'credentials',                          ruleId: 'aws-credentials' },
+  { name: 'config',                               ruleId: 'kube-config' },
+  { name: 'id_rsa',                               ruleId: 'ssh-private-key' },
+  { name: 'id_ed25519',                           ruleId: 'ssh-private-key' },
+  { name: 'id_ecdsa',                             ruleId: 'ssh-private-key' },
+  { name: 'id_dsa',                               ruleId: 'ssh-private-key' },
+  { name: 'application_default_credentials.json', ruleId: 'gcp-credentials' },
+  { name: '.netrc',                               ruleId: 'netrc' },
+  { name: '.pgpass',                              ruleId: 'pgpass' },
 ];
 
 /** Leading `.` or `_` are ignored when comparing a leaf name with a short-name prefix. */
@@ -205,7 +211,7 @@ function matchShortNameCandidates(canonicalPath: string): DangerPattern | null {
   if (!short) return null;
   const prefix = stripLeadingDotOrUnderscore(short[1]);
   if (prefix === '') return null;
-  for (const name of SHORT_NAME_LEAVES) {
+  for (const { name } of SHORT_NAME_LEAVES) {
     if (!stripLeadingDotOrUnderscore(name).startsWith(prefix)) continue;
     const hit = matchNormalizedPath(directory + name);
     if (hit) return hit;
