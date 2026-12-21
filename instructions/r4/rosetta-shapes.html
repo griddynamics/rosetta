@@ -104,12 +104,77 @@ nav button{font-size:14px;gap:6px}nav svg{width:25px}
 @media(max-width:1020px) and (min-width:761px){.loop aside{display:grid;grid-template-columns:1fr 1.4fr;gap:25px}.loop aside h3{margin:0}.loop #loopnav{margin:7px 0}}
 @media(max-width:760px){.viewbar{gap:7px}#views{width:100%}#views button{flex:1;padding:8px 3px}.viewbar>p{font-size:12px}.loop aside{padding:18px}.loop #loopnav button{min-height:40px}}
 @media(max-width:630px){.loop #compact{padding:9px 0}.loop .label{text-align:center}.loop #compact p{text-align:center;font-size:13px;margin:6px 0}.loop .drawing{padding:6px}.loop .legend{display:flex;font-size:11px}}
+
+#entryBox,.worked{padding:18px 26px 22px}
+#entryBox{border-bottom:1px solid var(--edge)}
+#entryBox .kicker,.worked .kicker{color:var(--muted)}
+.entryHeading,.traceHeader,.runControls,.filter,.key{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.entryHeading,.traceHeader{justify-content:space-between}
+.entryHeading a,.back{color:var(--accent);font-size:13px;font-weight:600;text-decoration:none}
+#routeStrip{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:center;text-align:center;margin:12px 0 16px}
+#routeStrip span{padding:9px 10px;border:1px solid #bdcbd3;border-radius:9px;font-weight:600;font-size:14px;display:grid;place-items:center;align-self:stretch}
+#routeStrip span:nth-child(3){background:var(--accent);color:white;border-color:var(--accent)}
+#routeStrip i{font:23px/1 var(--mono);color:var(--accent)}
+.exchange{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.exchange section{padding-left:13px;border-left:3px solid #bcc9d0}
+.exchange section+section{border-color:var(--accent)}
+.exchange h3{margin:0 0 4px;font-size:10px}
+.exchange section+section h3{color:var(--accent)}
+.exchange p{font-size:14.5px;line-height:1.48}
+.exchange code{padding:2px 5px;color:var(--accent);border-radius:4px;background:var(--wash);font:600 13px var(--mono);overflow-wrap:anywhere}
+.loop #graph{overflow:hidden;max-height:360px}
+.worked{border-top:1px solid var(--edge);scroll-margin-top:12px}
+.worked h2{font-size:24px;letter-spacing:-.03em;margin:6px 0}
+.worked .explain{color:var(--muted);font-size:14px;line-height:1.5;max-width:860px;margin:2px 0 13px}
+.runControls{justify-content:space-between;gap:12px;margin:15px 0}
+.filter{font-size:13px;font-weight:600;gap:9px}
+.filter select,.filter button{font:500 13px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:var(--ink);border:1px solid #bdcbd3;background:var(--paper);border-radius:7px;padding:8px 11px;min-height:37px;cursor:pointer}
+.filter select{font:inherit;min-width:150px}
+.filter button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.toggle{display:flex;gap:5px}
+.key{gap:9px 19px;font-size:12px;color:var(--muted);margin:14px 0;padding-left:4px}
+.key span{display:inline-flex;gap:8px;align-items:center}
+.dot{display:block;width:11px;height:11px;flex:none;border-radius:2px;background:var(--tone,var(--ink));border:1.6px solid var(--tone,var(--ink))}
+.choice .dot{border-radius:50%;background:white;border-style:dashed}
+.gate .dot{transform:rotate(45deg);border-color:#b67217;background:#ffdea3}
+.failure .dot{border-color:#bd473c;background:#ffdfd9;border-radius:50%}
+.result .dot{border-color:#13785f;background:#13785f;border-radius:50%}
+#runs{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.run{min-width:0;border-top:3px solid var(--tone);background:#fff}
+.runHead{background:var(--tint);padding:14px 16px 15px}
+.rName{font:600 12px var(--mono);color:var(--tone)}
+.run h4{font-size:18px;line-height:1.25;letter-spacing:-.025em;margin:5px 0}
+.runHead p,.footnote{font-size:13.5px;line-height:1.5;color:#394b5a}
+.run ol{padding:10px 0 0;margin:0;list-style:none}
+.step{position:relative;display:grid;grid-template-columns:22px 100px 1fr;gap:5px;padding:9px 10px;align-items:baseline;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:transparent;border-radius:6px}
+.step strong{font-size:13px;color:var(--tone);line-height:1.35}
+.step .dot{align-self:start;margin:5px auto 0;z-index:1}
+.step:before,.step:after{content:"";position:absolute;left:20px;top:0;width:2px;height:14px;background:#d3dfe4}
+.step:after{top:25px;height:calc(100% - 25px)}
+.step:first-child:before,.step:last-child:after{display:none}
+.step.gate{background:#fff4de}
+.step.gate strong{color:#8f5105}
+.step.failure{background:#fff0eb}
+.step.failure strong{color:#aa3428}
+.step.result{background:#e8f7f0}
+.step.result strong{color:#066248}
+.footnote{padding:12px 14px;border:1px dashed var(--tone);border-radius:8px;margin-top:12px}
+.hiddenLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:861px){#runs{grid-template-rows:auto auto}.run{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:0;align-items:stretch}.run ol{align-self:start}}
+@media(max-width:1000px){.step{grid-template-columns:22px 80px 1fr;padding:9px 6px;font-size:13.5px}.step:before,.step:after{left:16px}.step strong{font-size:12.5px}}
+@media(max-width:860px){#runs{grid-template-columns:1fr}.runHead{padding:12px}.step{grid-template-columns:22px 95px 1fr}.exchange{gap:14px}.worked,#entryBox{padding:16px}.worked h2{font-size:22px}}
+@media(max-width:630px){.exchange{grid-template-columns:1fr}#routeStrip{grid-template-columns:1fr 15px 1fr 15px 1fr}#routeStrip span{font-size:12px;line-height:1.35;padding:7px 3px;overflow-wrap:anywhere}#routeStrip i{font-size:14px}.entryHeading a,.back{font-size:12px}.exchange p{font-size:14px}.filter select,.filter button{min-height:43px}.step{grid-template-columns:22px 1fr;gap:2px 6px}.step strong{grid-column:2}.step span:last-child{grid-column:2}.filter{width:100%;justify-content:space-between}.toggle{width:100%}.toggle button{flex:1;font-size:12.5px;padding:6px}.worked .kicker{font-size:10px}.key{gap:7px 14px}.filter select{min-width:0}}
 </style></head>
 <body><main id="viewer">
 <header><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#192735"/><path d="M12 14H23Q28 14 28 20V28Q28 34 35 34M12 34H18Q23 34 23 28V20Q23 14 29 14H35" fill="none" stroke="#fff" stroke-width="2.3"/><g fill="#88e3c9"><circle cx="12" cy="14" r="3.5"/><circle cx="35" cy="34" r="3.5"/></g><g fill="#ffc676"><circle cx="12" cy="34" r="3.5"/><circle cx="35" cy="14" r="3.5"/></g></svg><h1>Five ways to guide a coding agent</h1></header>
 <nav role="tablist" aria-label="Frameworks" id="tabs"></nav>
 <div class="viewbar"><div id="views" role="group" aria-label="Diagram view"><button id="accessView">Entry &amp; routing</button><button id="loopsView">SDLC loops</button></div><p id="viewNote"></p></div>
 <article id="panel" role="tabpanel">
+<section id="entryBox" aria-label="User entry">
+<div class="entryHeading"><div class="kicker">01 · User entry</div><a href="#walkthrough" id="skipToRun">See the example unfold ↓</a></div>
+<div id="routeStrip"></div>
+<div class="exchange"><section><h3>You type</h3><p id="typed"></p></section><section><h3>How the agent might respond</h3><p id="firstReply"></p></section></div>
+</section>
 <div class="overview">
 <div class="drawing">
 <svg id="graph" role="img" viewBox="0 0 816 432" aria-labelledby="graphTitle graphDesc"></svg>
@@ -121,6 +186,15 @@ nav button{font-size:14px;gap:6px}nav svg{width:25px}
 <section id="oldInfo"><h3>Who decides?</h3><p id="control"></p></section>
 <section id="oldExample"><h3>Example · Add CSV export</h3><p id="example"></p></section></aside>
 </div>
+<section id="walkthrough" class="worked" aria-labelledby="runTitle">
+<div class="traceHeader"><div class="kicker">03 · Worked example</div><a href="#entryBox" id="returnTop" class="back">Back to entry ↑</a></div>
+<h2 id="runTitle">One request, two ways to get there</h2>
+<p class="explain">These are illustrative runs. The Orders screen shows 100 of 125 matching rows. The CSV must contain all 125. Follow each example from top to bottom. Change the first download to see which steps repeat.</p>
+<div class="runControls"><label class="filter">Compare with <select id="compare"></select></label>
+<div class="filter" role="group" aria-label="First download"><span>First download</span><div class="toggle"><button id="allRows">125 rows · pass</button><button id="shortFile">100 rows · fail</button></div></div></div>
+<div class="key"><span class="phase"><i class="dot"></i>Required on this route</span><span class="choice"><i class="dot"></i>Agent choice</span><span class="gate"><i class="dot"></i>Wait for user</span><span class="failure"><i class="dot"></i>Failed check</span><span class="result"><i class="dot"></i>Passed check</span></div>
+<div class="hiddenLabel" role="status" id="runStatus"></div><div id="runs"></div>
+</section>
 <div class="assets"><div class="shelf"><div class="label">Explore the assets</div><div id="groups"></div></div><div id="details" hidden></div></div>
 </article><footer><span>Illustrative feature paths. Steps may overlap or be skipped. Counts show the available assets.</span><span id="refs"></span></footer>
 </main><script>
@@ -177,7 +251,7 @@ function node(x,y,w,t,s='',k=''){
 function gate(x,y,what,below=true){
  return '<path d="M'+x+' '+(y-17)+' l17 17 -17 17 -17 -17Z" fill="var(--warm)" stroke="var(--gold)" stroke-width="1.5"/><path d="M'+(x-6)+' '+y+'l4 4 8 -9" fill="none" stroke="var(--gold)" stroke-width="2"/>'+text(x,y+(below?37:-26),what,'gold')
 }
-function head(label){return text(18,23,'01   USER ENTRY','cap')+'<line x1="18" x2="798" y1="110" y2="110" stroke="#ccd7dd" stroke-dasharray="3 5"/>'+text(18,134,'02   '+label,'cap')}
+function head(label){return text(18,23,'02   ENTRY OPTIONS','cap')+'<line x1="18" x2="798" y1="110" y2="110" stroke="#ccd7dd" stroke-dasharray="3 5"/>'+text(18,134,label,'cap')}
 function frame(x,y,w,h){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="15" fill="var(--wash)" stroke="var(--accent)" stroke-opacity=".35" stroke-dasharray="4 4"/>'}
 const draw=[
 ()=>head('LARGE CODING WORKFLOW')+
@@ -317,8 +391,7 @@ function loopMap(i){
  const c=cycles[i], which=choices[i], order=c.order||stageNames;
  const [start,back]=c.loops[which];
  const x=n=>73+134*n,y=254;
- let s=head('SDLC  /  CSV EXPORT');
- c.entry.forEach((v,j)=>{s+=node(139+j*269,64,243,v,'',j===1?'full':'');if(j<2)s+=line('M'+(262+j*269)+' 64h21','strong')});
+ let s=text(18,134,'02   SDLC  /  CSV EXPORT','cap');
  let labels='',forward='',arcs='';
  order.forEach((name,n)=>{
    let cx=x(n);
@@ -343,7 +416,7 @@ function loopMap(i){
 function mobileLoop(i){
  const c=cycles[i],order=c.order||stageNames;
  const selected=choices[i], [a,b]=c.loops[selected];
- let s='<div class="label">Entry</div><p>'+c.entry.join(' → ')+'</p><svg id="mobileGraph" viewBox="0 0 318 354" role="img" aria-label="CSV export stages, with numbered return paths">';
+ let s='<div class="label">02 · SDLC / CSV export</div><svg id="mobileGraph" viewBox="0 0 318 354" role="img" aria-label="CSV export stages, with numbered return paths">';
  const y=n=>25+n*60;
  order.forEach((name,n)=>{
    const hot=n===a||n===b;
@@ -370,6 +443,7 @@ function showLoop(i,n){
 function changeView(i){
  const c=cycles[i],m=models[i];
  $('panel').classList.toggle('loop',loopsMode);
+ $('graph').setAttribute('viewBox',loopsMode?'0 112 816 320':'0 0 816 432');
  $('accessView').setAttribute('aria-pressed',!loopsMode);
  $('loopsView').setAttribute('aria-pressed',loopsMode);
  $('viewNote').textContent=loopsMode?'Same feature, different feedback paths. Select a numbered loop to see what sends work back.':'Compare what the user invokes, how tasks are routed and which assets sit underneath.';
@@ -394,6 +468,112 @@ $('panel').addEventListener('click',e=>{
 });
 $('accessView').onclick=()=>{loopsMode=false;activate(current)};
 $('loopsView').onclick=()=>{loopsMode=true;activate(current)};
+// A worked example. All messages and outcomes below are illustrative.
+const requestText='Add CSV export to Orders. Include every filtered row, even across pages.';
+const examples=[
+{
+ command:'/rosetta:coding-flow size=LARGE',first:'I’ll trace the filters through the UI, API and data layer. I’ll bring you the design options before planning the change.',
+ route:'Large coding workflow',summary:'The user explicitly chose the large route. It fixes the order and requires three approvals. The light route combines preparation into one approval before coding.',
+ start:[
+ ['phase','Discover','Trace the three layers and find the existing paging rule.'],
+ ['phase','Design','Compare three approaches and recommend a server export.'],
+ ['gate','You approve','Review the design before the technical plan starts.'],
+ ['phase','Plan','Write specs and a plan. A reviewer checks both.'],
+ ['gate','You approve','Accept the plan and specs before coding.'],
+ ['phase','Build','Implement the approved path and compile the change.'],
+ ['phase','Review','A reviewer checks the diff. A validator downloads the CSV.']],
+ fix:[['choice','Engineer','Correct the page limit and repeat the affected review.']],
+ end:[
+ ['gate','You approve','Accept the implementation and validation findings.'],
+ ['phase','Test','Write and run tests. Review the coverage.'],
+ ['phase','Validate','Run the complete export from the UI and check the file.']]
+},
+{
+ command:'/rosetta',first:'I’ll reuse the Orders filters and check a 125-row result with a 100-row page size. The download should contain all 125 rows.',
+ route:'Standard · flexible playbook',summary:'The agent chooses what helps. Here it starts with a fixture and reuses an export helper. A separate design document, plan and reviewer are optional.',
+ start:[
+ ['choice','Inspect','Find the existing export helper and the Orders filter contract.'],
+ ['choice','Test first','Set up 125 matching orders and one excluded order.'],
+ ['choice','Build','Reuse the helper. Connect it to the filtered query.'],
+ ['phase','Verify','Evidence is required. Here the agent compares the downloaded IDs with the fixture.']],
+ fix:[['choice','Diagnose','The helper reads only the visible page. Trace the limit to the query.'],
+ ['choice','Repair','Fetch the remaining pages and rerun the regression check.']],
+ end:[['phase','Report','Confirm that no IDs are missing or duplicated and the excluded order is absent.']],
+ foot:'If the request left out “every filtered row”, the agent could ask which rows belong before editing. Here the answer is already in the request.'
+},
+{
+ command:'/poteto-mode',first:'I’ll use the feature playbook. I’ll design the export, assign the implementation to a worker and check the actual download myself.',
+ route:'Feature playbook',summary:'The lead picks a playbook. The feature playbook calls for delegation and verification. The lead can choose how to divide the work.',
+ start:[
+ ['phase','Lead','Trace the Orders query and design the export.'],
+ ['phase','Lead','Check dependencies, shared files and possible work splits.'],
+ ['choice','Lead','Keep the coupled query and button with one owner.'],
+ ['phase','Worker','Implement the export with the supplied acceptance example.'],
+ ['phase','Lead','Review the diff and exercise the real download control.']],
+ fix:[['choice','Worker','Use the failing file to fix pagination. Return a revised patch.'],
+ ['phase','Lead','Repeat the check on the download surface.']],
+ end:[['phase','Lead','Organize the verified change into commits and prepare the PR.']]
+},
+{
+ command:'',first:'I’ll look up the Orders export rule and the linked work item. A builder can implement the change and a separate verifier can check the output.',
+ route:'Coordinated feature work',summary:'The orchestrator uses shared records to assign work. A defect returns to the builder. A disputed rule goes back to its owner.',
+ start:[
+ ['choice','Surveyor','Look up how permissions and filters apply to Orders.'],
+ ['phase','Analyst','Confirm the intended row set in the product record.'],
+ ['phase','Planner','Link the acceptance case to the work item.'],
+ ['phase','Builder','Implement the export and supply self-check evidence.'],
+ ['phase','Verifier','Check the submitted revision against the actual row IDs.']],
+ fix:[['phase','Verifier','Return the missing 25 IDs to the builder as a defect.'],
+ ['phase','Builder','Correct the paging logic and resubmit for independent verification.']],
+ end:[['phase','Sync','Record the evidence and update any affected work items before closing.']]
+},
+{
+ command:'',first:'I suggest reusing the server-side filters and exporting the permitted columns. Does that design cover the download you want?',
+ route:'Substantial feature · inline execution',summary:'The user agrees to the design. This example takes the inline route, with test-first iterations and a fresh review at the end.',
+ start:[
+ ['phase','Design','Discuss columns, filtering and the shape of the download.'],
+ ['gate','You approve','Agree on the proposed design before the plan.'],
+ ['phase','Plan','Split the change into testable tasks and isolate the work.'],
+ ['phase','Test first','Write a failing test for the filtered export.'],
+ ['phase','Build','Make the test pass, then simplify the implementation.'],
+ ['phase','Verify','Exercise the download with the multi-page fixture.']],
+ fix:[['phase','Reproduce','Add a failing regression test for the 100-row cutoff.'],
+ ['phase','Build','Fix the limit, rerun tests and check the integrated download.']],
+ end:[['phase','Review','Get an independent review of the completed branch.'],
+ ['gate','You choose','Choose whether to keep the branch, merge or open a PR.']]
+}];
+let shortFile=true;
+const compareTo=[1,0,1,1,1];
+function drawEntry(i){
+ const e=examples[i];
+ $('routeStrip').innerHTML=cycles[i].entry.map(t=>'<span>'+t+'</span>').join('<i aria-hidden="true">→</i>');
+ $('typed').innerHTML=(e.command?'<code>'+e.command+'</code> ':'')+requestText;
+ $('firstReply').textContent=e.first;
+ $('compare').innerHTML=models.map((m,k)=>i===k?'':'<option value="'+k+'">'+m.name+'</option>').join('');
+ $('compare').value=compareTo[i];
+ drawRuns();
+}
+function runMarkup(i){
+ const m=models[i],e=examples[i];
+ const rows=[...e.start];
+ if(shortFile)rows.push(['failure','100 / 125','The first download stops at the page boundary. 25 rows are missing.'],...e.fix);
+ rows.push(['result','125 / 125',shortFile?'The new download contains every expected ID exactly once.':'The first download contains every expected ID exactly once.'],...e.end);
+ const steps=rows.map(([type,actor,action])=>'<li class="step '+type+'"><span class="dot" aria-hidden="true"></span><strong>'+actor+'</strong><span>'+action+'</span></li>').join('');
+ return '<section class="run" style="--tone:'+m.accent+';--tint:'+m.wash+'"><div class="runHead"><div class="rName">'+m.name+'</div><h4>'+e.route+'</h4><p>'+e.summary+'</p></div><div><ol>'+steps+'</ol>'+(e.foot?'<p class="footnote">'+e.foot+'</p>':'')+'</div></section>';
+}
+function drawRuns(){
+ const other=compareTo[current];
+ const pair=current===1&&other===0?[0,1]:[current,other];
+ $('runs').innerHTML=pair.map(runMarkup).join('');
+ $('shortFile').setAttribute('aria-pressed',shortFile);
+ $('allRows').setAttribute('aria-pressed',!shortFile);
+ $('runStatus').textContent=shortFile?'First download contains 100 of 125 rows. Follow the corrections in both examples.':'First download contains all 125 rows. The correction steps disappear.';
+}
+$('compare').onchange=()=>{compareTo[current]=Number($('compare').value);drawRuns()};
+$('shortFile').onclick=()=>{shortFile=true;drawRuns()};
+$('allRows').onclick=()=>{shortFile=false;drawRuns()};
+$('skipToRun').onclick=e=>{e.preventDefault();$('walkthrough').scrollIntoView();$('compare').focus({preventScroll:true})};
+$('returnTop').onclick=e=>{e.preventDefault();$('viewer').scrollIntoView();$('tabs').children[current].focus({preventScroll:true})};
 function expand(i){
  const buttons=Array.from($('groups').children);
  const open=buttons[i].getAttribute('aria-expanded')!=='true';
@@ -417,11 +597,12 @@ function select(i){
  $('num').textContent='0'+(i+1)+' / 05';
  $('graph').innerHTML='<title id="graphTitle">'+m.name+' — '+m.title+'</title><desc id="graphDesc">'+m.mobile.join('. ').replace(/[*!]/g,'').replaceAll('|',', ')+'</desc>'+svgDefs+draw[i]();
 
- $('compact').innerHTML='<div class="label">From request to result</div><div class="mobileRows">'+m.mobile.map(row=>/^[↙↓↺]/.test(row)?'<div class="connector">'+row+'</div>':'<div>'+row.split('|').map(x=>'<span class="'+(x.startsWith('*')?'emphasis':x.startsWith('!')?'approve':'')+'">'+x.replace(/^[*!]/,'')+'</span>').join('')+'</div>').join('')+'</div>';
+ $('compact').innerHTML='<div class="label">02 · Entry and routing</div><div class="mobileRows">'+m.mobile.map(row=>/^[↙↓↺]/.test(row)?'<div class="connector">'+row+'</div>':'<div>'+row.split('|').map(x=>'<span class="'+(x.startsWith('*')?'emphasis':x.startsWith('!')?'approve':'')+'">'+x.replace(/^[*!]/,'')+'</span>').join('')+'</div>').join('')+'</div>';
  $('details').hidden=true;$('details').innerHTML='';
  $('groups').innerHTML=m.groups.map(([label,items])=>'<button class="drawer" aria-expanded="false" aria-controls="details"><b>'+(typeof items==='number'?inventory[items]:items).length+'</b>'+label+'<em aria-hidden="true">+</em></button>').join('');
  Array.from($('groups').children).forEach((b,n)=>b.onclick=()=>expand(n));
  changeView(i);
+ drawEntry(i);
 }
 models.forEach((m,i)=>{
  const b=document.createElement('button');b.type='button';b.id='tab-'+m.key;
