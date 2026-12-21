@@ -157,3 +157,45 @@ The hypothetical `modelOverrides` example in `docs/REQUIREMENTS/plugin-generator
 
 - Interpreter writes (for example python `open().write`) are not detected: not in `file_write`, `stats.file_scopes` or `rewritten_files`.
 - Cost candidates of FR-TRNS-0067 are not built.
+
+## TODO: CI — `pull_request_target` blocked on public repos (Validate Prompts, PR triage)
+
+**What:** Since 2026-12-03 every `pull_request_target` run of `validate-prompts.yml` and `repo-triage.yml` ends in `startup_failure`. Run page: "GitHub restricts `pull_request_target` on public repositories by default."
+**Fix:** a repo admin enables the trigger in the repository Actions policy, or both workflows move off `pull_request_target`. Decision pending.
+
+## TODO: harness — hook references still out of sync with `docs/hooks`
+
+**What:** `instructions/r3/core/skills/harness/references/hooks/windsurf.md` and `devin-cli.md` differ from `docs/hooks/`. Claude Code, Codex, Copilot, Cursor and Antigravity were synced 2026-12-21 (dde43f82).
+**Also:** a test that diffs `docs/hooks/<ide>.md` against the harness copy after normalizing the deliberate adaptations (`references/hooks/` paths, neutral "the plugin"/"the adapter" wording, GitHub links), so drift fails CI.
+
+## TODO: docs/hooks — Copilot `subagentStart` registration contradicts itself
+
+**What:** `docs/hooks/copilot.md:13` says the marketplace plugin registers camelCase `sessionStart` "only"; `:258` says it registers `subagentStart`. Fix the source, then the harness copy.
+
+## TODO: docs — singular OpenCode folders
+
+**What:** `.opencode/agent/*.md` (singular) in `USAGE_GUIDE.md:463`, `docs/web/docs/usage-guide.md:495`, `docs/web/user-guide/configure.md:86`, `llms-full.txt:329`, `instructions/r2/core/configure/opencode.md`. V2 still discovers singular folders (legacy, not broken); the shipped plugin uses plural `agents/`, `skills/`.
+**Also:** the rest of `harness/references/configure/opencode.md` (opencode.json, permissions, MCP, tools) is V1-era and only flagged; a V2 rewrite needs live checks.
+
+## TODO: hooks — Cursor `preToolUse` context without `permission` not live-verified
+
+**What:** since #519, advise results carry `additional_context` only. On Cursor `preToolUse` that delivery is 📄 (not exercised; `docs/hooks/cursor.md`). Probe with `docs/hooks/tester.js` per `docs/hooks-verify.md` before deterministic hooks ship.
+
+## REVIEW: hooks — dangerous-path rules are case-sensitive on macOS
+
+**What:** Windows paths match case-insensitively since #543; POSIX paths stay case-sensitive. Default APFS is case-insensitive, so `/Users/u/.AWS/credentials` gets no notice. Product decision.
+
+## TODO: requirements — units waiting for re-approval
+
+**What:** Draft after #556, #562 and follow-ups: FR-PROF-0001, FR-SET-0060, FR-CLI-0036, DATA-CFG-0003/0006/0007, FR-COPY-0080..0083, FR-COPY-0090/0091, FR-ARCH-0020/0058, FR-HOOK-0010, FR-VAR-0090..0093, FR-STRUCT-0040 (`docs/REQUIREMENTS/plugin-generator/`). NFR-0013 when #532 merges.
+
+## TODO: explainer skill — leftovers after #545 review fixes
+
+**What:** `.claude/skills/explainer/references/page-profiles.md` keeps User guide / How-to / Project documentation profiles although pages now split to the `documentation` skill. Not live-tested: triggering, the one-stop video flow, ElevenLabs `voice_settings.speed`.
+
+## TODO: open PRs — follow-ups owed (2026-12-21)
+
+- #524 tutorial: author owes a Codex or Cursor live run; re-bump plugins past 3.1.38 before merge.
+- #532 generator speed-up: author to end at compile-once (166b388b), rebase on #562, re-bump past 3.5.10.
+- #564 LangSmith evals: author to answer on Harbor and cloud sandboxes; asked for real `plugins_exactly_two`, pinned tracing plugins, least-privilege key, narrower `REPLY_REQUEST`, `codexHomeSeed` docs. Overlap with draft #527 not raised yet.
+- #545 explainer: omaiesh to re-review and re-run the trigger round.
