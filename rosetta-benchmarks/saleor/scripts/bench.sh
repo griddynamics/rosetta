@@ -377,6 +377,10 @@ case "${1:-}" in
 	dispose-trial)
 		case "$PROJECT" in saleor-curiocity-ctrl-*) ;; *) die "dispose-trial requires a Curiocity trial project" ;; esac
 		cmd_stop_frontends
+		# Commands run in the saleor container (makemigrations, ruff format, pytest caches) write into
+		# the bind-mounted repository as root. Hand it back before the container goes, or the runner
+		# user cannot delete the trial workspace. Best effort: the trial result must not depend on it.
+		compose exec -T -u root saleor chown -R "$(id -u):$(id -g)" /app >/dev/null 2>&1 || true
 		docker rm -f "$API_CONTAINER" >/dev/null 2>&1 || true
 		compose down -v
 		if docker image inspect "$PROJECT-saleor" >/dev/null 2>&1; then docker image rm "$PROJECT-saleor" >/dev/null; fi ;;

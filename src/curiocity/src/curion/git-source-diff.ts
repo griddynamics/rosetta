@@ -60,10 +60,10 @@ function project(source: string, destination: string, names: Set<string>): void 
     if (stat.isSymbolicLink()) {
       symlinkSync(readlinkSync(src), dest);
     } else {
-      try { linkSync(src, dest); } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error;
-        copyFileSync(src, dest);
-      }
+      // A hard link is only a shortcut. It fails across filesystems (EXDEV) and, on Linux with
+      // protected_hardlinks, with EPERM for a file the user owns no part of, such as one a
+      // container wrote as root into the bind-mounted repository. Copying reads the same bytes.
+      try { linkSync(src, dest); } catch { copyFileSync(src, dest); }
     }
   }
 }
