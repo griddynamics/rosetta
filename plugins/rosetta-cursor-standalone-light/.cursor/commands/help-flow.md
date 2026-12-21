@@ -48,9 +48,8 @@ WORKFLOWS ARE SELF-CONTAINED — they invoke skills internally:
 `coding-flow` handles all coding tasks and invokes debugging, testing, and other skills itself as needed. Similarly, every other workflow invokes its own skills internally. Users should never manually invoke `/debugging`, `/testing`, `/coding`, or similar skills for work that belongs inside a workflow — the workflow handles that automatically.
 
 BAD examples (do NOT show these — they are wrong):
-- `/coding Debug this error in auth.py` — `/coding` is an IMPLEMENTATION skill invoked internally by `coding-flow`, not a standalone tool; and `coding-flow` invokes `/debugging` itself when needed
+- `/coding Debug this error in auth.py` — wrong skill and too vague: an error with unknown cause is `/debugging`; no specific artifact, no expected output, no constraint
 - `/debugging Investigate why payment tests fail` — too vague: no specific artifact, no expected output, no constraint; and if a fix is needed afterward, this belongs in `coding-flow` entirely
-- `/research Compare event sourcing vs CRUD for our order service` — this IS what `/research-flow` is for; using the skill directly bypasses the structured research workflow; PRIORITY RULE applies
 
 GOOD examples:
 - `/natural-writing Rewrite the executive summary in docs/CONTEXT.md — remove AI clichés, max 4 sentences, audience is a new engineer joining the project`
@@ -67,10 +66,11 @@ GOOD examples:
 - `/reviewer Check current git changes, understand what was changed and why, validate against AC, find gaps or possible issues according to DoD`
 - `/reviewer Validate implemented changes by actually running the code and using manual QA by AI`
 
-PRIORITY RULE — WORKFLOWS ARE PREFERRED:
-When a workflow and a skill or subagent share a similar name or purpose, always recommend the WORKFLOW.
-Reason: workflows provide the full structured process — discovery, specs, plan, review, HITL gates, subagent delegation, and validation — that open-ended or multi-step requests require.
-Direct skill and subagent invocation is ONLY appropriate for targeted, self-contained, one-pass tasks where the user already knows exactly what they want done and it does not require phases, plan approval, or review by a separate agent.
+CHOICE RULE — SIZE AND END-TO-END DECIDE:
+Large task, or user wants the work done end-to-end → recommend the WORKFLOW: it includes all the work (discovery, specs, plan, review, HITL gates, subagent delegation, validation) and costs more.
+Small or medium task, or only specific steps → recommend SKILLS: cheaper, user chooses the skills and their order.
+Workflow and skill share a name or purpose → choose by this rule, not by name.
+Example: `/research Compare event sourcing vs CRUD for our order service` — fine for a smaller, specific question; for large or end-to-end research recommend `/research-flow`.
 
 </invocation_guidance>
 
