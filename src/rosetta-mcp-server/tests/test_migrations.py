@@ -6,6 +6,7 @@ import pytest
 
 from rosetta_mcp.migrations import (
     CLIENT_COLLECTION_PREFIX,
+    OAUTH_COLLECTIONS,
     RosettaMigrations,
     REDIS_SCHEMA_VERSION_KEY,
 )
@@ -235,3 +236,87 @@ async def test_migration_lock_released_when_get_returns_bytes():
 
     assert RosettaMigrations.LOCK_KEY not in redis._store
     assert int(redis._store[REDIS_SCHEMA_VERSION_KEY]) == RosettaMigrations.LATEST_REDIS_SCHEMA_VERSION
+
+
+# ---------------------------------------------------------------------------
+# _migrate_to_3: delete unencrypted OAuth records (issue #485)
+# ---------------------------------------------------------------------------
+
+async def _stored_records(encrypted: bool) -> dict[str, str]:
+    """Raw Redis values, as RedisStore writes them, for one record per OAuth collection."""
+    from cryptography.fernet import Fernet
+    from key_value.aio.stores.memory import MemoryStore
+    from key_value.aio.stores.redis.store import BasicSerializationAdapter
+    from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
+
+    adapter = BasicSerializationAdapter(date_format="isoformat", value_format="dict")
+    captured: dict[str, str] = {}
+
+    class _Capture(MemoryStore):
+        async def _put_managed_entry(self, *, key, collection, managed_entry):  # type: ignore[override]
+            captured[f"{collection}::{key}"] = adapter.dump_json(entry=managed_entry, key=key, collection=collection)
+
+    store = _Capture()
+    target = (
+        FernetEncryptionWrapper(key_value=store, fernet=Fernet(Fernet.generate_key()), raise_on_decryption_error=False)
+        if encrypted
+        else store
+    )
+    tag = "enc" if encrypted else "plain"
+    for collection in OAUTH_COLLECTIONS:
+        await target.put(key=f"{tag}-key", value={"access_token": "SECRET"}, collection=collection)
+    return captured
+
+
+@pytest.mark.asyncio
+async def test_migrate_to_3_deletes_plain_records_and_keeps_encrypted():
+    plain = await _stored_records(encrypted=False)
+    encrypted = await _stored_records(encrypted=True)
+    unrelated = {"rosetta:session:xyz": "keep-me", "other-collection::k": '{"value": {"a": 1}}'}
+    redis = FakeRedis({**plain, **encrypted, **unrelated})
+
+    await RosettaMigrations(redis_client=redis)._migrate_to_3()
+
+    assert len(plain) == len(OAUTH_COLLECTIONS)
+    assert not any(key in redis._store for key in plain)
+    assert all(redis._store.get(key) == value for key, value in encrypted.items())
+    assert all(redis._store.get(key) == value for key, value in unrelated.items())
+
+
+@pytest.mark.asyncio
+async def test_migrate_to_3_deletes_unparseable_records():
+    redis = FakeRedis({"mcp-upstream-tokens::bad": "not-json", "mcp-refresh-tokens::list": "[1, 2]"})
+
+    await RosettaMigrations(redis_client=redis)._migrate_to_3()
+
+    assert redis._store == {}
+
+
+@pytest.mark.asyncio
+async def test_migrate_to_3_reads_string_form_value():
+    import json
+
+    encrypted = await _stored_records(encrypted=True)
+    key, raw = next(iter(encrypted.items()))
+    record = json.loads(raw)
+    record["value"] = json.dumps(record["value"])
+    plain_key = "mcp-upstream-tokens::plain-str"
+    redis = FakeRedis({key: json.dumps(record), plain_key: json.dumps({"value": json.dumps({"access_token": "SECRET"})})})
+
+    await RosettaMigrations(redis_client=redis)._migrate_to_3()
+
+    assert key in redis._store
+    assert plain_key not in redis._store
+
+
+@pytest.mark.asyncio
+async def test_migrate_to_3_handles_bytes_and_is_idempotent():
+    plain = await _stored_records(encrypted=False)
+    encrypted = await _stored_records(encrypted=True)
+    redis = BytesFakeRedis({**plain, **encrypted})
+    m = RosettaMigrations(redis_client=redis)
+
+    await m._migrate_to_3()
+    await m._migrate_to_3()
+
+    assert set(redis._store) == set(encrypted)

@@ -176,6 +176,7 @@ All three modes issue FastMCP JWTs to MCP clients and store upstream tokens in R
 |---|---|
 | 1 | Baseline no-op — marks pre-migration deployments as version 1 |
 | 2 | Flushes `mcp-oauth-proxy-clients:*` keys so DCR/CIMD clients re-register with correct `required_scopes` |
+| 3 | Deletes OAuth records (`mcp-upstream-tokens`, `mcp-oauth-proxy-clients`, `mcp-oauth-transactions`, `mcp-authorization-codes`, `mcp-jti-mappings`, `mcp-refresh-tokens`) stored without Fernet encryption, before `FERNET_KEY` was required with `REDIS_URL`; encrypted records are kept |
 
 **Adding a migration:** add `_migrate_to_N`, bump `LATEST_REDIS_SCHEMA_VERSION = N`, deploy.
 
@@ -333,7 +334,7 @@ This is for reference purposes only: do not change, do not copy.
 - **Server-controlled VERSION.** `VERSION` is not set by clients. The server decides which release (r2, r3) to serve. Enables managed rollouts and prevents version drift across teams.
 - **Streamable HTTP as default transport.** Stateful connections allow server-to-IDE callbacks and richer interaction. Requires sticky sessions when scaling horizontally. STDIO remains the escape hatch for limited-connectivity or single-user setups.
 - **OAuthProxy over direct provider integration.** Bridges any OAuth provider to MCP's Dynamic Client Registration expectation. Adds a layer, but avoids coupling to a specific identity provider. `offline_access` scope enables authenticate-once behavior via refresh tokens.
-- **FERNET_KEY for token encryption at rest.** OAuth tokens in Redis are encrypted, not stored plain. Adds a required secret for production, but prevents token theft if Redis is compromised.
+- **FERNET_KEY for token encryption at rest.** OAuth tokens in Redis are encrypted, not stored plain. Adds a secret that is required whenever `REDIS_URL` is set in HTTP mode, but prevents token theft if Redis is compromised.
 - **Default model provisioning in RAGFlow.** Model API keys configured server-side via `local.service_conf.yaml`. Users get working models out of the box without individual setup. Centralizes API key management but means the server holds all provider credentials.
 
 Mode-agnostic tradeoffs (release-based versioning, customization roots, command aliases, native plugin format) are documented in [Architecture — Tradeoffs](/rosetta/docs/architecture/#tradeoffs).

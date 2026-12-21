@@ -70,7 +70,7 @@ Rosetta MCP supports two runtime modes:
 | `ROSETTA_TRANSPORT` | Runtime (all modes) | `stdio` | `stdio` or `http` |
 | `ROSETTA_HTTP_HOST` | Runtime (HTTP) | `0.0.0.0` | HTTP bind host |
 | `ROSETTA_HTTP_PORT` | Runtime (HTTP) | `8000` | HTTP bind port |
-| `REDIS_URL` | Runtime (HTTP) | Empty | Optional Redis session store; empty uses in-memory store. Username and password in the URL are used exactly as written, not percent-decoded |
+| `REDIS_URL` | Runtime (HTTP) | Empty | Optional Redis session store; empty uses in-memory store. Requires `FERNET_KEY`. Username and password in the URL are used exactly as written, not percent-decoded |
 | `ROSETTA_ALLOWED_ORIGINS` | Runtime (HTTP) | Empty | Comma-separated `Origin` allowlist |
 | `ROSETTA_OAUTH_MODE` | Runtime (HTTP OAuth) | `oauth` | `oauth` (introspection), `oidc` (JWT via discovery doc), or `github` (GitHub OAuth) |
 | `ROSETTA_OAUTH_OIDC_CONFIG_URL` | Runtime (HTTP OAuth, oidc) | Empty | IdP OIDC discovery URL (e.g. `https://keycloak.host/realms/x/.well-known/openid-configuration`) |

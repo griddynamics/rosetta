@@ -1,5 +1,6 @@
 """Redis schema migrations for Rosetta."""
 
+import json
 import logging
 import uuid
 from typing import Protocol
@@ -8,6 +9,16 @@ logger = logging.getLogger(__name__)
 
 REDIS_SCHEMA_VERSION_KEY = "rosetta:redis-schema-version"
 CLIENT_COLLECTION_PREFIX = "mcp-oauth-proxy-clients:"
+# FastMCP OAuth proxy collections stored through the FERNET_KEY-encrypted client storage.
+OAUTH_COLLECTIONS = (
+    "mcp-upstream-tokens",
+    "mcp-oauth-proxy-clients",
+    "mcp-oauth-transactions",
+    "mcp-authorization-codes",
+    "mcp-jti-mappings",
+    "mcp-refresh-tokens",
+)
+ENCRYPTED_DATA_FIELD = "__encrypted_data__"
 
 
 class RedisClient(Protocol):
@@ -33,7 +44,7 @@ class RosettaMigrations:
     a rolling deploy safe.
     """
 
-    LATEST_REDIS_SCHEMA_VERSION = 2  # bump when adding a new migration
+    LATEST_REDIS_SCHEMA_VERSION = 3  # bump when adding a new migration
 
     LOCK_KEY = "rosetta:migration-lock"
     LOCK_TTL_SECONDS = 60  # auto-expire if process hangs or crashes
@@ -158,3 +169,43 @@ class RosettaMigrations:
             if cursor == 0:
                 break
         logger.info("Deleted %d stale OAuth client records (mcp-oauth-proxy-clients:*)", len(all_keys))
+
+    async def _migrate_to_3(self) -> None:
+        """Delete OAuth records stored without encryption.
+
+        Before FERNET_KEY was required with REDIS_URL, a deployment without the key
+        stored upstream tokens and other OAuth state in plain text. The encryption
+        wrapper returns such values as-is, so they stay readable and in Redis until
+        they expire. Records whose ``value`` has no ``__encrypted_data__`` field, or
+        that cannot be parsed, are deleted; encrypted records are kept. Affected
+        users sign in again.
+        """
+        deleted = 0
+        for collection in OAUTH_COLLECTIONS:
+            cursor = 0
+            while True:
+                cursor, keys = await self._redis.scan(cursor, match=f"{collection}::*", count=100)
+                for key in keys:
+                    raw = await self._redis.get(key.decode() if isinstance(key, bytes) else key)
+                    if raw is None:
+                        continue
+                    if not _is_encrypted_record(raw):
+                        await self._redis.delete(key)
+                        deleted += 1
+                if cursor == 0:
+                    break
+        logger.info("Deleted %d unencrypted OAuth records", deleted)
+
+
+def _is_encrypted_record(raw: str | bytes) -> bool:
+    try:
+        record = json.loads(raw)
+    except (ValueError, TypeError):
+        return False
+    value = record.get("value") if isinstance(record, dict) else None
+    if isinstance(value, str):  # the serializer also accepts a JSON string for "value"
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return False
+    return isinstance(value, dict) and ENCRYPTED_DATA_FIELD in value
