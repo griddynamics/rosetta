@@ -62,3 +62,13 @@ The agent said it read no references. The entry skill allowed that. The six othe
 Version 0.2.0 gives each reference a trigger, makes all seven skills discoverable and keeps the bare command active for the next goal. One SessionStart reminder covers plain requests when the host permits it. The hook cannot force the model to follow the playbook. The [replay](TRIALS.md#terminal-town-replay) checks what actually happened.
 
 For greenfield work, offer missing tools once, then proceed. A tracker is a choice. A repeatable test can be part of the change. The state helper keeps personal choices out of team records and rejects permission settings. The visualizer now shows the startup reminder, required early check and new assets so a reader can distinguish flexible steps from obligations.
+
+## 0.3.0 · Give the user a real choice
+
+The second game trial reached the references and still went straight to code. Version 0.2.0 explicitly allowed that. An offer made while writing the program gave the user little chance to choose how to work.
+
+For a new app with open choices, the first deliverable is now a brief recommendation. State what the user will see, one risk they might miss, how to check it, and which setup can wait. Offer a lean alternative and stop. Once the user chooses, keep the implementation autonomous. A request to proceed immediately, settled choices or a saved opt-out skips this pause.
+
+Readiness, depth and spend answer different questions. A missing screen check can matter even for a small fix. A detailed plan can stay in one session. The [harness guide](skills/rosetta/references/harness.md) helps find the cheapest missing control. The visualizer marks the new-app question separately because the existing Orders example should still move directly to work.
+
+The startup reminder and preference helper reinforce the decision. Neither intercepts writes. The [repeat trial](TRIALS.md#terminal-town-replay) must verify that the agent actually waits.

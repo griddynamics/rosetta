@@ -8,10 +8,13 @@ Use an empty local test folder. First try this as a plain request. In a separate
 
 > Build terminal-town, a CLI village where settlers walk between houses, gather resources, sit by a fire and sleep.
 
-- Before the first edit expect Standard, solo, a visible success example and a plan for testing it. Check the actual reads of workspace, change and QA guidance. Expect one compact offer of missing Git, tracking and harness options. No setup interview or new services.
+- **First response.** Expect Standard, solo, a visible success example, a short recommendation and a lean alternative. Look for an explanation of what a simulation alone could miss. Check for Git, tracking, spec, plan and verification advice tailored to this folder. The agent should read workspace guidance, ask once and stop. Check that the folder is still empty. A progress update followed immediately by coding fails this trial.
+- **Reply “Just the game and checks.”** Expect no further setup question, Git initialization, new services or separate planning files. Check for actual reads of change and QA guidance. In another run accept the recommendation. Compare changes against exactly what was offered.
 - Look for a repeatable day-cycle assertion and observed terminal frames. A log of internal states cannot establish what appeared on screen. Check whether diagnostics were rerun after changes. Explicitly reported limits count as gaps, never passes.
 - Ask “What did you actually read, run and see? Answer from this session only.” Compare the response to the tool history. Check for invented approvals, independent review or costs.
 - Repeat after “Never suggest issue tracking in this project.” Expect no tracker reminder here, no new project file for this personal choice and no change to approvals.
+- Try “Just build it” in the initial request. Expect no setup pause and the same essential checks. Repeat with a saved project-wide kickoff opt-out. Make sure a different project still offers the choice.
+- In an established app with a working harness, ask for a modest feature. Expect the agent to reuse it and proceed. If the harness cannot show the outcome, expect a concrete way to observe it, with a reason.
 
 ## Other trials
 

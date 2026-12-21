@@ -1,35 +1,35 @@
-# Help and project setup
+# Help the user choose
 
-## Help someone get started
+A new project gets one short decision before edits. For an existing project bring up only real gaps. Help, setup advice and planning requests end at the requested answer. When asked for help, lead with a usable example tied to the user's goal.
 
-Answer the immediate question first. Give one example they can use in this host with their actual target and a useful check. If they ask for advice, leave the work unstarted.
+## Readiness, depth and budget
 
-> Find why the cart total changes after refresh. Show me a reproducible case before editing anything.
+Use one bounded local inspection. Reuse session evidence and [preferences](preferences.md). Run the bundled helper with `show new` for a new app when available. Check root files, relevant instructions, Git status, documented run/test commands, existing verifiers and evidence of issue tracking. Respect custom paths in `gain.json`. A remote alone establishes no tracker. Inaccessible means unknown. No network discovery, dependency installation or workspace initialization.
 
-No project initialization is necessary. For an existing Rosetta workspace, respect `gain.json` paths. Find relevant sections of `docs/CONTEXT.md` for business rules, `docs/ARCHITECTURE.md` for technical boundaries, `agents/IMPLEMENTATION.md` for progress and `agents/MEMORY.md` for known pitfalls. Verify stale claims against current evidence.
+Decide independently:
 
-## New project or readiness check
+- **Readiness.** Can we run it, control inputs, observe the result and repeat the check? What can go wrong unnoticed? Suggest the smallest missing [control](harness.md). Prefer an executable assertion over repeated prompting.
+- **Depth.** What will the first usable version do? Describe a concrete example and one revealing failure. Recommend a short spec for several behaviors, shared expectations or ambiguity. Suggest a short in-session plan for dependent work. Keep both inline unless a lasting record earns its cost or the user requests one.
+- **Spend.** Default to one agent and a focused local check. Explain what extra work buys before offering it. No fabricated time, token or price estimates. Apply [budget](budget.md) before expanding.
 
-Use one local inspection. Reuse [preferences](preferences.md) and existing project conventions. Determine what is present, missing or unknown. A hidden file or inaccessible integration proves nothing.
+## Make the choice easy
 
-- **Git and tracking.** Check the worktree and local evidence of an issue tracker (project docs, ticket links, templates or saved team choice). A Git remote alone proves no tracker. If missing, offer Git and a tracker option once. For a toy project, recommend deferring the tracker or using a local list. Never initialize, connect, create issues or send notifications from this check.
-- **Harness.** Find how to start, drive, observe, assert and reset the real application. Check for an existing project verifier and its prerequisites. Use it when applicable. Recommend the smallest missing control, such as a fixed clock, sample data, captured frame or safe replay command. For repeatable rules prefer executable tests, lint or a [verifier](verifier.md).
-- **Scope.** Recommend a short spec if behavior is disputed or shared. Suggest a plan for dependencies or handoffs. An inline example and two steps usually suffice for a prototype. Create separate documents only when needed or requested.
+Name useful practices even when the user has never heard of them. Explain the benefit in their terms. For missing Git offer local rollback. For tracking, recommend a local list or defer tickets on a prototype. Offer an existing tracker for team handoffs. Cover the useful checks, spec and plan together. Omit declined or already covered items. Do not ask the user to select libraries, write tests or design a workflow.
 
-Bundle useful offers into one update. Avoid menus and repeated reminders. Keep coding unless a material decision blocks it. A small regression test belongs with the change. Installing tools or adopting a tracker is a separate choice.
+For a new app with open choices, give one recommendation and a lean alternative in about 100 words. Ask and **stop before edits**. A third option to discuss uncertain behavior is useful only when consequential. If the goal itself is unclear, fold that choice into the same question. Use the user's language.
 
-> Standard, solo. I’ll check that the village shows gathering, a campfire visit and sleep over one day. I’ll add a repeatable day simulation and inspect terminal frames. I found no Git or tracker setup. I suggest Git for rollback and leaving tickets until this grows.
+> Standard, solo. I suggest a village you can watch for a full day. Settlers should visibly gather, sit at the fire, sleep and wake. A simulation can pass while the screen stays blank.
+>
+> I’d write those rules in a short file, build the simulation then the display, and add a repeatable day test plus a screen check. I’d use local Git for rollback and defer tickets.
+>
+> Should I do that, or build just the game with the checks and no extra setup?
 
-For help alone, report evidence and the next useful improvement. Do not start setup. For an explicit setup request, confirm scope and verify the resulting command works.
+Adapt to evidence. Never suggest initializing Git inside an existing worktree. A lighter alternative keeps essential checks. A choice of the explicitly described local package covers only those reversible steps. Silence, a vague reaction or a stored preference grants no approval. If someone says “just build it”, keep setup out, state the check and proceed. Never silently add commits, services, paid calls or notifications.
 
-## Close a specific gap
+## After the choice
 
-Can the agent run the system, exercise the target, observe its effects and repeat a check safely? Look for existing scripts, fixtures and CI commands. Recommend the smallest missing piece only when it matters. For repeat failures consider a [verifier](verifier.md).
+Reuse the decision for the project in this session. Keep progress in the conversation unless a persistent record is needed. If asked to remember, use [preferences](preferences.md). Existing projects may use `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`, `agents/IMPLEMENTATION.md` and `agents/MEMORY.md`. Consult relevant sections only. Verify stale facts. Keep a requested code map under 200 lines.
 
-For requested setup, preserve local edits and existing conventions. Isolate shared dependencies. Apply [guardrails](guardrails.md) before connecting to any service. Test the entry command from a clean environment when possible. Report the verified route from startup to observable result or the missing prerequisite.
+For ongoing work, group follow-ups by user outcome. Distinguish defects from new scope. Preserve existing ticket IDs, dependencies and acceptance checks. Preview proposed changes before any authorized tracker write. Prefer a local list when external access adds no value. Do not send project details as feedback.
 
-## Keep knowledge useful
-
-- Update the owning project record within scope. Record decisions, rationale, evidence and consequences. Link dependent records. Keep history separate from current behavior. A requested `docs/CODEMAP.md` should fit 200 lines, covering modules, entry points and ownership, excluding generated noise.
-- Respect [personal preferences and team facts](preferences.md). A saved preference cannot grant permissions.
-- For a recurring failure, compare expected and actual outcomes. Trace the first divergence through the request, workspace, instructions, tools and handoffs. Label missing evidence. Propose a preventive check and replay the failure when authorized. Never publish project details or submit feedback as part of diagnosis.
+For explicitly requested setup, preserve existing work, isolate dependencies and apply [guardrails](guardrails.md) before connections. Verify the route from startup to observable result. A new tracker needs explicit authorization for the service and operation. Never publish project details as part of diagnosis.

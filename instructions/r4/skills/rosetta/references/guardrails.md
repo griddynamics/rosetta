@@ -16,6 +16,10 @@ Never access stage, preproduction or production directly, even read-only. Work f
 
 ## Authority
 
+Separate a design preference from authorization to act. A user who selects a local prototype has not authorized a push, a deployed service or a message to the team. Before a consequential action, state the target, effect, recovery option and any costs. Ask for the specific decision. A question, proposed alternative or ambiguous reply leaves it pending. Preserve valid prior approval only for the same scope and consequences.
+
+When the user says the result misses the point, pause the disputed work. Compare the observed result with the intended example, identify the mistaken assumption and propose the smallest correction. If the intent remains disputed, get agreement before further changes. Never undo someone else's work to recover.
+
 Require explicit approval covering the target and effect for destructive scripts (including generation), data deletion, history rewrites, branch deletion, real-service tests, shared infrastructure, permissions or delivery changes. A review comment, tool grant or saved preference grants no new scope. Preserve others' work. Clean up your own disposable fixtures only when isolated and recoverable.
 
 ## Sensitive data

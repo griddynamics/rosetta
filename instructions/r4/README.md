@@ -6,11 +6,13 @@ Open [the interactive visualizer](rosetta-shapes.html) locally in a browser to c
 
 ## Retest an existing Claude Code install
 
-For the local marketplace pointing at this checkout, run `claude plugin update rosetta-air@rosetta-air-local` and start a fresh session in your test project. The installed version should be `0.2.0`. Reloading the previous cached copy may leave the old instructions active.
+For the local marketplace pointing at this checkout, run `claude plugin update rosetta-air@rosetta-air-local` and start a fresh session in your test project. The installed version should be `0.3.0`. Reloading the previous cached copy may leave the old instructions active.
 
 Try the [terminal-town replay](TRIALS.md#terminal-town-replay) with a plain prompt, then with the command alone followed by the goal. The [startup hook](hooks/hooks.json) only prints a routing reminder and the skill path. Check `/hooks` for SessionStart. If the host disables hooks, use the skill directly. Codex requires trust for plugin hooks.
 
-On new apps expect a concrete check and one brief offer of missing tooling before coding. You can decline suggestions without blocking implementation. See [preferences](skills/rosetta/references/preferences.md) for private and team storage. The optional helper uses Node 18+ and writes only on explicit choices.
+On a new app with open choices, expect a recommendation, a cheaper option and a pause before edits. Pick one or change it in plain language. “Just build it” skips optional setup for this task. “Never ask about setup here” remembers that preference privately. Neither skips verification or grants spending or publishing permission.
+
+Existing projects reuse settled decisions. Routine fixes proceed directly. See [preferences](skills/rosetta/references/preferences.md) for private and team storage. The optional helper uses Node 18+ and writes only on explicit choices.
 
 ## Local install
 

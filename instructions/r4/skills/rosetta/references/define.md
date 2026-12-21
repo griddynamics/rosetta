@@ -10,6 +10,12 @@ Reuse the agreed check. If unclear, inspect the closest real example, tests and 
 
 If evidence cannot settle a threshold, propose measuring a baseline. Never turn a guess into a promise.
 
+## Help someone who cannot describe done
+
+Start with what the user wants to see, then supply a small example and a plausible wrong result. “Export all orders” might mean all filtered results or just the visible page. Show how a 100-row page with 125 matches separates the two. If the user already said “across pages”, use that answer. Otherwise recommend one interpretation, explain the consequence and ask only about that difference.
+
+For an unknown product, propose the smallest usable version and name what can wait. For a requested short spec, capture the user, trigger, visible outcome, boundary case and one exclusion. For a plan, give each slice a runnable check and order only real dependencies. A user who accepts a direction has not approved publishing it or expanding the budget.
+
 ## Requirements and backlog
 
 - Separate business readiness from technical feasibility. Distinguish what prevents starting, what prevents acceptance and what is advisory. Identify work that can proceed independently.

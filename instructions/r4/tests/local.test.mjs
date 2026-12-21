@@ -39,6 +39,8 @@ test('only SessionStart runs and points at the installed entry skill', () => {
   assert.equal(result.status,0,result.stderr)
   assert.ok(result.stdout.includes(plugin+'/skills/rosetta/SKILL.md'))
   assert.match(result.stdout,/rosetta-air:rosetta/)
+  assert.match(result.stdout,/STOP for one choice before edits/)
+  assert.match(result.stdout,/Routine fixes proceed/)
 })
 
 function fixture(t) {
@@ -51,10 +53,26 @@ function fixture(t) {
       cwd, env:{HOME:home}, encoding:'utf8'
     })
     assert.equal(result.status,success?0:1,result.stderr)
-    return success && args==='show' ? JSON.parse(result.stdout) : result
+    return success && args.startsWith('show') ? JSON.parse(result.stdout) : result
   }
   return {home,a,b,run}
 }
+
+test('new project pauses by default, topic opt-outs stay narrow and kickoff grants nothing', t => {
+  const {home,a,b,run} = fixture(t)
+  assert.match(run(a,'show new').kickoff,/wait before edits/)
+  assert.deepEqual(readdirSync(home),[])
+  assert.deepEqual(readdirSync(a),[])
+  run(a,'project tracker never')
+  assert.match(run(a,'show new').kickoff,/wait before edits/)
+  run(a,'project kickoff never')
+  assert.match(run(a,'show new').kickoff,/Skip optional setup. No added permissions/)
+  assert.match(run(b,'show new').kickoff,/wait before edits/)
+  run(a,'team kickoff never',false)
+  run(a,'project kickoff reset')
+  assert.match(run(a,'show new').kickoff,/wait before edits/)
+  assert.deepEqual(readdirSync(a),[])
+})
 
 test('show creates nothing, project overrides remain private and facts stay local', t => {
   const {home,a,b,run} = fixture(t)

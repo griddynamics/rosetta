@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
-const topics = ['git', 'tracker', 'harness', 'debug', 'spec', 'plan', 'automation']
+const topics = ['kickoff', 'git', 'tracker', 'harness', 'debug', 'spec', 'plan', 'automation']
 const choices = ['always', 'never']
 const facts = {
   tracker: ['jira', 'github', 'gitlab', 'linear', 'other', 'none'],
@@ -50,10 +50,16 @@ function save(dir, data) {
 
 function main([scope, key, value, ...extra]) {
   requireValid(root !== home && extra.length === 0)
-  if (scope === 'show' && !key && !value) {
+  if (scope === 'show' && (!key || key === 'new') && !value) {
     const user = read(home)
     const suggestions = {...user.suggestions, ...user.projects?.[root]}
-    console.log(JSON.stringify({suggestions, facts:read(root).facts ?? {}}))
+    const result = {suggestions, facts:read(root).facts ?? {}}
+    if (key === 'new') {
+      result.kickoff = suggestions.kickoff === 'never'
+        ? 'Skip optional setup. No added permissions.'
+        : 'For open project choices, recommend a low-cost path and wait before edits unless the user asked to proceed immediately.'
+    }
+    console.log(JSON.stringify(result))
     return
   }
   if (scope === 'team') {
