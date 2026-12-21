@@ -449,12 +449,14 @@ Download mcp-files-mode.md and place it in your IDE or agent's project instructi
           <span class="qs-step-num">5</span>
         </div>
         <div class="qs-step-body">
-          <h3 class="qs-step-title">Start With A Workflow</h3>
-          <p class="qs-step-desc">Ask for the outcome you need. Rosetta routes the task through the matching workflow. Deep link: <a href="{{ '/docs/usage-guide/#workflows' | relative_url }}">Usage Guide workflows</a>.</p>
+          <h3 class="qs-step-title">Do A Task</h3>
+          <p class="qs-step-desc">Name a workflow or a skill as a command, then write your request. In Claude Code the plugin name comes first: <code>/rosetta:&lt;name&gt; &lt;request&gt;</code>. Most other tools: <code>/&lt;name&gt; &lt;request&gt;</code>. Codex: <code>$&lt;name&gt; &lt;request&gt;</code>. Deep links: <a href="{{ '/docs/introduction/#the-idea-in-three-words' | relative_url }}">The idea in three words</a>, <a href="{{ '/docs/workflows/' | relative_url }}">Workflow cheat sheet</a>.</p>
           <div class="qs-code-wrap">
-            <pre class="qs-code">/coding-flow Implement side bar on the home page, ...
-/requirements-authoring-flow extract detailed requirements from ...
-/modernization-flow Perform modernization phase 1 to reuse library refsrc/...</pre>
+            <pre class="qs-code"><span class="qs-comment"># Small and clear</span>
+/rosetta:coding-light-flow &lt;what to change&gt;
+
+<span class="qs-comment"># Large, risky or unclear</span>
+/rosetta:coding-flow &lt;what to build&gt;</pre>
           </div>
         </div>
       </div>
