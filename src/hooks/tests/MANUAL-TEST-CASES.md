@@ -206,7 +206,7 @@ Verified by piping each fixture through the built bundle
 Canonical shape. The marker named in the message is `__init__.py` for `.py` and `package.json` for `.js`.
 
 ```json
-{"hookSpecificOutput":{"hookEventName":"PostToolUse","permissionDecision":"allow","additionalContext":"helper.py appears to be a loose file outside a module. Intended? A temporary file? __init__.py?"}}
+{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"helper.py appears to be a loose file outside a module. Intended? A temporary file? __init__.py?"}}
 ```
 
 Message text is `nudgeMessage` in `src/hooks/src/hooks/loose-files.ts`. There is no `continue` or `suppressOutput` field.
@@ -221,14 +221,14 @@ Hook exits with code `0` and writes nothing to stdout.
 
 ### Claude Code — identity pass-through (same as canonical)
 ```json
-{"hookSpecificOutput":{"hookEventName":"PostToolUse","permissionDecision":"allow","additionalContext":"..."}}
+{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"..."}}
 ```
 
 ### Cursor — mapped format
 ```json
-{"additional_context":"app.js appears to be a loose file outside a module. Intended? A temporary file? package.json?","permission":"allow"}
+{"additional_context":"app.js appears to be a loose file outside a module. Intended? A temporary file? package.json?"}
 ```
-(`additional_context` snake_case, plus `permission`; no `continue`/`suppressOutput`)
+(`additional_context` snake_case; no `permission`, `continue` or `suppressOutput`)
 
 ### Windsurf — hook does not fire
 Windsurf's `post_write_code` payload carries `edits[]`, so the adapter normalizes it to tool kind
@@ -286,7 +286,7 @@ Windsurf's `post_write_code` payload carries `edits[]`, so the adapter normalize
 
 **Expected hook stdout:**
 ```json
-{"hookSpecificOutput":{"hookEventName":"PostToolUse","permissionDecision":"allow","additionalContext":"orphan.py appears to be a loose file outside a module. Intended? A temporary file? __init__.py?"}}
+{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"orphan.py appears to be a loose file outside a module. Intended? A temporary file? __init__.py?"}}
 ```
 
 **IDE tells AI:** A context message with the nudge text appears in the conversation.
@@ -318,7 +318,7 @@ Windsurf's `post_write_code` payload carries `edits[]`, so the adapter normalize
 
 **Expected hook stdout:**
 ```json
-{"hookSpecificOutput":{"hookEventName":"PostToolUse","permissionDecision":"allow","additionalContext":"helper.js appears to be a loose file outside a module. Intended? A temporary file? package.json?"}}
+{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"helper.js appears to be a loose file outside a module. Intended? A temporary file? package.json?"}}
 ```
 
 **Pass if:** Nudge mentions `package.json`.
@@ -413,7 +413,7 @@ echo '{"hook_event_name":"PostToolUse","tool_name":"Write","session_id":"s1","to
 ```
 Expected output:
 ```json
-{"hookSpecificOutput":{"hookEventName":"PostToolUse","permissionDecision":"allow","additionalContext":"orphan.py appears to be a loose file outside a module. Intended? A temporary file? __init__.py?"}}
+{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"orphan.py appears to be a loose file outside a module. Intended? A temporary file? __init__.py?"}}
 ```
 
 ### No nudge (file in module)
@@ -432,7 +432,7 @@ cat src/hooks/tests/fixtures/cursor-post-tool-use-write.json \
 Expected: nudge for `app.js` at `/proj/src/app.js` (no `package.json` at `/proj/src/`), in Cursor's
 output format:
 ```json
-{"additional_context":"app.js appears to be a loose file outside a module. Intended? A temporary file? package.json?","permission":"allow"}
+{"additional_context":"app.js appears to be a loose file outside a module. Intended? A temporary file? package.json?"}
 ```
 
 ### Test with Windsurf fixture shape
