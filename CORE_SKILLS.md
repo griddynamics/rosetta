@@ -10,29 +10,29 @@ Use skills if the task is small or medium, or needs only specific steps. Workflo
 
 ### `discovery` · [Learn more](instructions/r3/core/skills/discovery/README.md)
 
-Use it before you change code you do not know, because you need the facts first: the affected areas, the current behavior, the dependencies, and whether someone already tried the same thing. Every finding has its evidence, or is marked as a guess or an unknown. It changes nothing.
+Use it before you change code you do not know, because you need the facts first: what exists, how it behaves, and what was already tried. Each finding has its evidence, or is marked as a guess or an unknown. It changes nothing.
 
 ### `design` · [Learn more](instructions/r3/core/skills/design/README.md)
 
-Use it when you must choose an approach, such as a new system, a change to a running one, an integration, or a technology, because you get one decision with its reasons and the options it rejected. It leaves the trade-offs that are yours as questions, and it writes no spec and no code.
+Use it when you must choose an architecture or an approach, because you get one decision with its reasons and the options it rejected. It leaves the trade-offs that are yours as questions, and it writes no code.
 
 ### `reasoning` · [Learn more](instructions/r3/core/skills/reasoning/README.md)
 
-Use it for one hard problem with many dependencies or trade-offs, because it takes the strongest alternative answers to their end before it picks one, and it tells you how confident it is. The agent is told to use it only on an explicit request, so ask for it by name.
+Use it for one hard problem with many trade-offs, because it follows the strongest alternative answers to the end before it picks one. It also tells you how confident it is. Ask for it by name, because it is set to run only on an explicit request.
 
 ### `questioning` · [Learn more](instructions/r3/core/skills/questioning/README.md)
 
-Use it when important points in scope, security, UX or technical delivery are still open, because the agent then asks you before it assumes. It asks a few questions at a time, the most important first, each with why it matters and a recommended answer.
+Use it when important points of the task are still open, because the agent then asks you before it assumes. You get a few questions at a time, the most important first, each with a recommended answer.
 
 ## Specify and plan
 
 ### `tech-specs` · [Learn more](instructions/r3/core/skills/tech-specs/README.md)
 
-Use it to turn requirements into a spec, because the spec states the target (interfaces, API contracts, data models) in a short form that can be tested. It says what to build, and `planning` says how. Discovery must be complete before it writes the spec.
+Use it to turn requirements into a spec, because the spec states the target (interfaces, API contracts, data models) in a short form that can be tested. It says what to build, and `planning` says how. Do the discovery first, for example with `discovery`, because this skill requires it.
 
 ### `planning` · [Learn more](instructions/r3/core/skills/planning/README.md)
 
-Use it for work that needs a plan before it starts, because it writes a plan that an AI agent can execute in one session or in several: what to do, when it is done, and a checklist, in dependency order, with a handoff file for the next session. For a small request it does nothing, and for a work breakdown for people you use `backlog`.
+Use it for work that needs a plan before it starts, because it writes a plan that an AI agent can execute, in one session or in several. Each part says what to do and when it is done, and has a checklist. For a small request it does nothing, and for a work breakdown for people you use `backlog`.
 
 ## Control and delegate
 
@@ -48,25 +48,25 @@ Use it for larger tasks, because that is where several agents pay off: separate 
 
 ### `coding` · [Learn more](instructions/r3/core/skills/coding/README.md)
 
-Use it to change code (a feature, a bug fix, a refactor, a pipeline, infrastructure code), because it keeps the change to what you asked for and requires a clean result: no errors, no warnings, and all tests pass, unless you tell it to skip that.
+Use it to change code, including pipelines and infrastructure code, because it keeps the change to what you asked for. It also requires a clean result: no errors, no warnings, and all tests pass.
 
 ### `debugging` · [Learn more](instructions/r3/core/skills/debugging/README.md)
 
-Use it for an error, a failing test, unexpected behavior, or a problem that is still there after a fix, because it finds the root cause with evidence before it tries a fix. It tests one hypothesis at a time, and after three failed fixes it stops and questions the design with you.
+Use it for an error, a failing test, or a fix that did not hold, because it finds the root cause with evidence before it tries a fix. It tests one hypothesis at a time, and after three failed fixes it stops and questions the design with you.
 
 ### `testing` · [Learn more](instructions/r3/core/skills/testing/README.md)
 
-Use it to write or update tests, to check that an implementation is correct, or to set up test infrastructure, because it keeps tests isolated and repeatable and mocks only external calls (HTTP, API, SQL, message queues). Its target is at least 80% coverage, and it adds only the tests you asked for.
+Use it to write or update tests, because it keeps them isolated and repeatable and mocks only external calls, such as HTTP, SQL and message queues. Its target is at least 80% coverage, and it adds only the tests you asked for.
 
 ## Review for security
 
 ### `security` · [Learn more](instructions/r3/core/skills/security/README.md)
 
-Use it for a security review of software, infrastructure, interfaces, hosts or AI systems, because the review has safety gates: a local scan for secrets runs first and gives the agent only file names, work is local and read-only by default, and active tests run only on pre-production targets that you approved, never on production. You get findings and task files for a later coding session. It does not fix the code.
+Use it for a security review of software, infrastructure or AI systems, because the review has safety gates. A local scan for secrets runs before the agent reads any file, and active tests run only on pre-production targets that you approved. You get findings and task files for a later coding session, and it does not fix the code.
 
 ## In what order
 
-For one feature, a usual order is `discovery`, `questioning`, `design`, `tech-specs`, `planning`, then `coding` with `testing`, and `debugging` when something fails.
+For one feature, a usual order is `discovery`, `design`, `tech-specs`, `planning`, then `coding` with `testing`. Add `questioning` when points are open, and `debugging` when something fails.
 
 For a small, clear task, `hitl` plus `tech-specs` is enough: a short spec as a message, your explicit approval, then code.
 

@@ -16,7 +16,7 @@
 ## Set up
 
 ### `init-workspace-flow`
-Use it once in every repository before other work, and again to upgrade a repository from an earlier Rosetta release, because it writes the project files that the agent reads at the start of every session. Then start a new session.
+Use it once in every repository before other work, because it writes the project files that the agent reads at the start of every session. Use it again to upgrade a repository from an earlier Rosetta release. Then start a new session.
 
 ```text
 /rosetta:init-workspace-flow
@@ -25,7 +25,7 @@ Use it once in every repository before other work, and again to upgrade a reposi
 [Workflow Overview](docs/web/docs/init-workspace-flow.md#workflow-overview)
 
 ### `arrange-workspace-flow`
-Use it to arrange a workspace (its layout, read-only reference code, the business and technical context, the ecosystem tools), because it guides you through each choice and closes the gaps in `CONTEXT.md` and `ARCHITECTURE.md`.
+Use it to arrange a workspace, because it guides you through each choice: the layout, read-only reference code, the business and technical context, and the ecosystem tools. It also closes the gaps in `CONTEXT.md` and `ARCHITECTURE.md`.
 
 ```text
 /rosetta:arrange-workspace-flow Set up the workspace layout and reference sources for this project
@@ -36,7 +36,7 @@ Use it to arrange a workspace (its layout, read-only reference code, the busines
 ## Change code
 
 ### `coding-light-flow`
-Use it for a clear coding request (a feature, a fix, a refactor, unit tests), because one pass gives you the design, the specs and the plan together, and you approve once before any code.
+Use it for a clear coding request (a feature, a fix, a refactor, unit tests), because you approve only once before any code. One pass gives you the design, the specs and the plan together.
 
 ```text
 /rosetta:coding-light-flow Rename the --out flag to --output and update the README
@@ -73,7 +73,7 @@ That is the `hitl` plus `tech-specs` minimum: a short spec, your approval, then 
 [Workflow Overview](docs/web/docs/coding-light-flow.md#workflow-overview)
 
 ### `coding-flow`
-Use it for the same kinds of work when the change is large, risky or unclear, because you approve the design and the plan with the specs before any code, and the implementation after it.
+Use it for the same kinds of work when the change is large, risky or unclear, because you approve the design and the plan with the specs before any code. You approve the implementation after it.
 
 ```text
 /rosetta:coding-flow Improve unit test coverage to 85% for the billing module
@@ -98,13 +98,13 @@ Between the gates the agent writes `discovery-notes.md` (if the request is uncle
 [Workflow Overview](docs/web/docs/coding-flow.md#workflow-overview)
 
 ### `modernization-flow`
-Use it to convert, upgrade or re-architect code, for example C++ to Java or a monolith to microservices, because it analyzes the old code in full before it decides anything, and it waits for your confirmation before every phase.
+Use it to convert, upgrade or re-architect code, because it analyzes the old code in full before it decides anything. Examples are C++ to Java, or a monolith to microservices. It waits for your confirmation before every phase.
 
 ```text
 /rosetta:modernization-flow Perform modernization phase 1 to reuse the library in refsrc/... using subagents.
 ```
 
-Before it starts, you approve which phases apply to your target. A small or in-place upgrade (for example Java 8 to 17) uses only two: the analysis of the old code and the mapping to the target. A separate subagent runs each phase.
+Before it starts, you approve which phases apply to your target. A small or in-place upgrade (for example Java 8 to 17) uses only two: the analysis of the old code and the mapping to the target. A separate subagent runs each phase, and another one checks the result.
 
 [Workflow Overview](docs/web/docs/modernization-flow.md#workflow-overview)
 
@@ -120,7 +120,7 @@ Name, version and tech stack are detected from the project files, so the project
 [Workflow Overview](docs/web/docs/external-lib-flow.md#workflow-overview)
 
 ### `adhoc-flow`
-Use it for work that fits no other workflow, such as light documentation, a build, tracking or a sync, because it builds a plan for your request from standard building blocks and executes it with tracking. A medium or large plan is reviewed first.
+Use it for work that fits no other workflow, because it builds a plan for your request from standard building blocks and executes it with tracking. Examples are light documentation, a build, tracking or a sync. A medium or large plan is reviewed first.
 
 ```text
 /rosetta:adhoc-flow Sync the changelog with this week's merged changes
@@ -131,7 +131,7 @@ Use it for work that fits no other workflow, such as light documentation, a buil
 ## Understand and specify
 
 ### `code-analysis-flow`
-Use it to turn an existing codebase into architecture documents, and into requirements when you ask for them, because it asks you about the critical unknowns first, links its claims to the code or the docs, and records what stays open as an assumption. It suggests no code changes.
+Use it to turn an existing codebase into architecture documents, because it links its claims to the code or the docs. It asks you about the critical unknowns first and records what stays open as an assumption. It writes requirements only when you ask for them, and it suggests no code changes.
 
 ```text
 /rosetta:code-analysis-flow Reverse-engineer the billing module into architecture docs
@@ -148,7 +148,7 @@ Use it to draft, review or validate requirements and specifications, because eve
 /rosetta:requirements-authoring-flow Extract business and technical requirements from docs/spec.pdf using subagents.
 ```
 
-This workflow needs a model of the Fable, Opus or GPT-6.2-Sol class, or newer. On a smaller model it stops before any work and asks you to switch. The agent drafts in small batches and waits for your explicit approval of each requirement. If you set a `/goal`, drafting and validation repeat until the goal is met.
+This workflow needs a model of the Fable, Opus or GPT-6.2-Sol class, or newer. On a smaller model it stops before any work and asks you to switch. The agent drafts in small batches, walks you through the drafts, and waits for your explicit approval of each requirement. If you set a `/goal`, drafting and validation repeat until the goal is met.
 
 [Workflow Overview](docs/web/docs/requirements-authoring-flow.md#workflow-overview)
 
@@ -166,7 +166,7 @@ If you set a `/goal`, the research repeats until the goal is met.
 ## Test and quality
 
 ### `testgen-flow`
-Use it to turn requirements from an issue tracker or a wiki into test cases, because it finds the gaps and contradictions first and asks you about them before it writes the requirements document and the test cases. It can then export the test cases to your test management system.
+Use it to turn requirements from an issue tracker or a wiki into test cases, because it finds the gaps and contradictions first and asks you about them. Only then does it write the requirements document and the test cases. It can export the test cases to your test management system.
 
 ```text
 /rosetta:testgen-flow Generate test cases for the checkout requirements and export them to the TMS
@@ -177,7 +177,7 @@ It pauses for your confirmation after every phase. Two steps always need you: yo
 [Workflow Overview](docs/web/docs/testgen-flow.md#workflow-overview)
 
 ### `api-aqa-flow`
-Use it to turn test cases into automated backend API tests, because it works toward passing tests in your repository: you approve the test specification, you run the tests, and it corrects them from your results.
+Use it to turn test cases into automated backend API tests, because it works toward passing tests in your repository. You approve the test specification, you run the tests, and it corrects them from your results.
 
 ```text
 /rosetta:api-aqa-flow Automate backend API tests for TC-1234 with Swagger: https://api.example.com/swagger.json
@@ -192,7 +192,7 @@ Use it to automate integration and end-to-end UI tests, with page objects, becau
 /rosetta:ui-aqa-flow Create UI test automation for the checkout flow
 ```
 
-You run the tests yourself and give the agent the real results. It then analyzes the failures and corrects the tests.
+You run the tests yourself and give the agent the real results. It then analyzes the failures and corrects the tests. If no test fails, it skips the correction and returns for your final acceptance.
 
 [Workflow Overview](docs/web/docs/ui-aqa-flow.md#workflow-overview)
 
@@ -208,7 +208,7 @@ It routes exactly once. The workflow it picks owns the phases and the gates.
 [How it routes](docs/web/docs/aqa-flow.md#how-it-routes)
 
 ### `security-flow`
-Use it for a security review that needs ordered phases and an independent check, because separate subagents inspect, triage and report, and another one challenges the coverage, the evidence and the conclusions. You approve the scope before any security work starts. You get sanitized findings and task files for a later coding session.
+Use it for a security review that needs ordered phases, because an independent reviewer challenges the coverage, the evidence and the conclusions of the subagents that did the work. You approve the scope before any security work starts. You get sanitized findings and task files for a later coding session.
 
 ```text
 /rosetta:security-flow Review the authentication module for vulnerabilities
@@ -219,7 +219,7 @@ Use it for a security review that needs ordered phases and an independent check,
 ## Rosetta itself
 
 ### `coding-agents-prompting-flow`
-Use it to write or adapt prompts for AI agents (skills, agents, workflows, rules), because it works from a brief that you approve, then drafts, hardens, simulates and validates each prompt, so the result traces back to your request.
+Use it to write or adapt prompts for AI agents (skills, agents, workflows, rules), because it works from a brief that you approve. It then drafts, hardens, simulates and validates each prompt, so the result traces back to your request.
 
 ```text
 /rosetta:coding-agents-prompting-flow Write a skill that reviews database migrations
@@ -228,7 +228,7 @@ Use it to write or adapt prompts for AI agents (skills, agents, workflows, rules
 [Workflow Overview](docs/web/docs/coding-agents-prompting-flow.md#workflow-overview)
 
 ### `help-flow`
-Use it when you want to know what Rosetta can do or how to use a part of it, because it lists the skills, workflows and agents in your installation and explains the ones that match your question.
+Use it when you want to know what Rosetta can do or how to use a part of it, because it lists the skills, workflows and agents in your installation. It then explains the ones that match your question.
 
 ```text
 /rosetta:help-flow What can you do?
