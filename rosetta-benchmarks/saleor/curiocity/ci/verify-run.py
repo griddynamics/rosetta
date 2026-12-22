@@ -53,13 +53,15 @@ def stage(source, destination):
 def verify(engine, artifact, run):
     csv_path = run / "session/runs.csv"
     summary_path = run / "session/summary.md"
-    judge = one((run / "session/judge-scores").glob("*"), "judge attempt folder")
     trial_path = one(engine.glob("run-*/trials/*/*/*/trial.json"), "outer trial")
     require(trial_path.parts[-5:] == ("trials", CASE, "claude-code", "1", "trial.json"), "Unexpected trial path")
     trial = read_json(trial_path)
     stage(trial_path, artifact / "session/curiocity/trial.json")
     require((trial["case"], trial["agent"], trial["repeat"]) == (CASE, "claude-code", 1), "Unexpected trial identity")
-    require(trial["status"] == "passed" and trial["controller"]["status"] == "done", "Trial or controller incomplete")
+    # Checked before any evaluator output: a trial that did not finish has none, and
+    # reporting the missing file would hide the reason.
+    require(trial["status"] == "passed" and trial["controller"]["status"] == "done",
+            f"Trial or controller incomplete (trial status: {trial['status']})")
     metrics = {m["name"]: m["value"] for ev in trial["evaluators"] for m in ev.get("metrics", [])}
     for metric in METRICS:
         require(metrics.get(metric) == 100, f"Missing or incomplete evaluator metric: {metric}")
@@ -86,6 +88,7 @@ def verify(engine, artifact, run):
     if controller.get("hiddenFixFollowups", 0) or controller.get("operatorFollowups", 0):
         require("follow-up" in timeline, "Missing follow-up in report timeline")
 
+    judge = one((run / "session/judge-scores").glob("*"), "judge attempt folder")
     score_path = one(judge.glob("judge-small-storage-conditions-claude-code-S-CC-06-*.json"), "current judge score")
     state_path = judge / ".judge-controller-state.json"
     state = read_json(state_path)

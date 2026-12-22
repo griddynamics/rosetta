@@ -93,6 +93,14 @@ class HostedEvidence(unittest.TestCase):
             self.verify()
         self.assertTrue((self.artifact / "session/curiocity/trial.json").is_file())
 
+    def test_timeout_is_reported_before_the_missing_judge(self):
+        self.trial.write_text(json.dumps(dict(case=evidence.CASE, agent="claude-code", repeat=1, status="timeout",
+            evaluators=[])))
+        shutil.rmtree(self.judge.parent)
+        with self.assertRaisesRegex(ValueError, "trial status: timeout"):
+            self.verify()
+        self.assertTrue((self.artifact / "session/curiocity/trial.json").is_file())
+
     def test_stale_summary(self):
         self.summary.write_text("previous attempt")
         with self.assertRaisesRegex(ValueError, "summary"):

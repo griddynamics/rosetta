@@ -611,7 +611,7 @@ jobs:
       CASE_DIR: tests/e2e-tests/coding-small-task-claude
       # Per-trial agent cap in seconds, below the job limit so the steps that save the
       # evidence below still get their time. The case's own value is 48 hours.
-      SCC06_TRIAL_TIMEOUT_SEC: '14400'
+      SCC06_TRIAL_TIMEOUT_SEC: '18000'
       # OpenRouter model slugs (the case config names the Anthropic API ids).
       SCC06_AGENT_MODEL: anthropic/claude-sonnet-5.5
       SCC06_HARNESS_MODEL: openrouter/anthropic/claude-opus-5.5

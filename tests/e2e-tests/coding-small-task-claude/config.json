@@ -33,6 +33,7 @@
     "timeoutSec": 28800,
     "captureUsage": true,
     "maxRepliesBeforeCompletion": 30,
+    "backgroundShellQuietSec": 900,
     "idleContinue": {
       "text": "No HITL, fully autonomous. Continue.",
       "maxReplies": 2

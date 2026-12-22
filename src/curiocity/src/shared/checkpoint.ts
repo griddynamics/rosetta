@@ -16,6 +16,10 @@ export const checkpointConfigSchema = z.object({
     text: z.string().trim().min(1),
     maxReplies: z.number().int().positive(),
   }).optional(),
+  /** When screen and transcript are unchanged this long and only background shells keep
+   *  the completion open, stop waiting for those shells. Unset: wait for them until the
+   *  trial deadline. Subagents and other task types are always waited for. */
+  backgroundShellQuietSec: z.number().int().positive().optional(),
 }).strict();
 export type CheckpointConfig = z.infer<typeof checkpointConfigSchema>;
 

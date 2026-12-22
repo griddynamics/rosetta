@@ -143,6 +143,52 @@ describe('opt-in interaction budgets', () => {
     expect(result.idleContinuations).toEqual([]);
   });
 
+  const shell = { id: 'sh1', type: 'shell', status: 'running' };
+  const held = { type: 'stop', message: 'All done.', complete: true, backgroundTasks: [shell] };
+  const done = { object: { classification: 'done' } };
+
+  it('stops waiting for a quiet background shell, also when later Stops still report it', async () => {
+    const router = new FakeModelRouter({ entries: [done] });
+    const result = await trial([
+      held,
+      { type: 'await-input' },
+      { ...held, message: 'Follow-up done.' },
+    ], {
+      backgroundShellQuietSec: 1,
+      args: ['--input-type=module', '-e', `
+        let raw = '';
+        for await (const data of process.stdin) raw += data;
+        const index = JSON.parse(raw).index;
+        console.log(JSON.stringify(index === 1 ? {action: 'follow-up', text: 'Check again.'} : {action: 'finish'}));
+      `],
+    }, router, 20);
+    expect(result.status).toBe('passed');
+    expect(result.checkpoints?.map(point => point.lastMessage)).toEqual(['All done.', 'Follow-up done.']);
+    expect(router.calls).toHaveLength(1);
+  });
+
+  it('does not complete on a quiet shell while the agent says it is still working', async () => {
+    const working = { object: { classification: 'working' } };
+    // Classified at the Stop, after the shell is given up, and at the freeze window.
+    const router = new FakeModelRouter({ entries: [working, working, working] });
+    const result = await trial([
+      { type: 'stop', message: 'Waiting for the tests.', backgroundTasks: [shell] },
+    ], { backgroundShellQuietSec: 1, idleContinue: { text: 'Continue.', maxReplies: 1 } }, router);
+    expect(result.status).toBe('eval-error');
+    expect(result.idleContinuations?.map(entry => entry.text)).toEqual(['Continue.']);
+    expect(result.checkpoints).toEqual([]);
+  });
+
+  it.each([
+    ['a subagent is also running', [shell, { id: 'a1', type: 'subagent', status: 'running' }], 1],
+    ['the case sets no quiet limit', [shell], undefined],
+  ])('keeps waiting when %s', async (_name, backgroundTasks, backgroundShellQuietSec) => {
+    const router = new FakeModelRouter({ entries: [] });
+    const result = await trial([{ ...held, backgroundTasks }], { backgroundShellQuietSec }, router, 3);
+    expect(result.status).toBe('timeout');
+    expect(result.checkpoints).toEqual([]);
+  });
+
   it('records each configured idle continuation and stops when the budget is spent', async () => {
     const router = new FakeModelRouter({ entries: [] });
     const result = await trial('freeze.json', { idleContinue: { text: 'Continue.', maxReplies: 2 } }, router);

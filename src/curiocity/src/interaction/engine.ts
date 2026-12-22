@@ -109,6 +109,13 @@ function endsWithQuestion(msg: string | null): boolean {
   return msg !== null && msg.trim().endsWith('?');
 }
 
+/** Id of a reported background task that is a shell command; undefined for any other task. */
+function shellTaskId(task: unknown): string | undefined {
+  if (typeof task !== 'object' || task === null) return undefined;
+  const { id, type } = task as { id?: unknown; type?: unknown };
+  return type === 'shell' && typeof id === 'string' ? id : undefined;
+}
+
 export class InteractionEngine {
   private readonly session: TerminalSession;
   private readonly adapter: AgentAdapter;
@@ -130,6 +137,10 @@ export class InteractionEngine {
   private readonly deadlineAt: number | undefined;
   private readonly checkpoints: CheckpointRecord[] = [];
   private backgroundWorkPending = false;
+  /** Ids of the pending tasks when every one of them is a shell; otherwise empty. */
+  private pendingShellIds: string[] = [];
+  /** Shells already given up on: later Stops keep reporting them. */
+  private readonly abandonedShellIds = new Set<string>();
   private nativeSessionId: string | undefined;
   private freeTextReplies = 0;
   private readonly idleContinuations: { ts: number; text: string }[] = [];
@@ -471,7 +482,13 @@ export class InteractionEngine {
     events: TrajectoryEvent[],
   ): Promise<'answered' | 'follow-up' | 'terminate' | 'keep-waiting'> {
     if (signal.backgroundTasks || signal.lastAssistantMessage?.trim()) {
-      this.backgroundWorkPending = Boolean(signal.backgroundTasks?.length);
+      const pending = (signal.backgroundTasks ?? []).filter((task) => {
+        const id = shellTaskId(task);
+        return id === undefined || !this.abandonedShellIds.has(id);
+      });
+      const ids = pending.map(shellTaskId);
+      this.backgroundWorkPending = pending.length > 0;
+      this.pendingShellIds = ids.every((id) => id !== undefined) ? (ids as string[]) : [];
     }
     this.turnCount += 1;
     // Capture the observed reasoning effort the CLI ran at (§5.2): the Stop payload
@@ -480,7 +497,8 @@ export class InteractionEngine {
     if (signal.effort !== undefined && signal.effort !== '') this.agentEffort = signal.effort;
     // stopAt: the Stop signal marks the end of the agent's own execution for this turn.
     const stopAt = this.now();
-    if (this.checkpoint?.config.idleContinue && signal.lastAssistantMessage?.trim()) {
+    const rechecks = this.checkpoint?.config.idleContinue || this.checkpoint?.config.backgroundShellQuietSec;
+    if (rechecks && signal.lastAssistantMessage?.trim()) {
       this.pendingFinal = { message: signal.lastAssistantMessage, stopAt };
     }
     const base = this.adapter.classifyTurn(signal); // deterministic pre-gate (P4)
@@ -743,6 +761,21 @@ export class InteractionEngine {
       }
 
       const unchanged = monitor.unchangedMs(now);
+
+      // A background shell that never ends must not hold completion until the deadline.
+      // Give up on the shells only; the classifier still decides whether the agent is done.
+      const shellQuietSec = this.checkpoint?.config.backgroundShellQuietSec;
+      if (shellQuietSec !== undefined && this.pendingShellIds.length > 0 && this.pendingFinal && unchanged >= shellQuietSec * 1000) {
+        this.log(`no change for ${shellQuietSec}s: stopped waiting for background shell(s) ${this.pendingShellIds.join(', ')}`);
+        for (const id of this.pendingShellIds) this.abandonedShellIds.add(id);
+        this.pendingShellIds = [];
+        this.backgroundWorkPending = false;
+        const { message, stopAt } = this.pendingFinal;
+        if ((await this.classifyFinal(message, snapshot, stopAt, false)) === 'terminate') return this.finish('done');
+        monitor.reset();
+        lastKey = null;
+        continue;
+      }
 
       // (2) Freeze watchdog (zero change; stricter than stall).
       if (unchanged >= 2 * windowMs && !(this.checkpoint && this.backgroundWorkPending)) {

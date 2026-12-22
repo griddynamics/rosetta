@@ -127,6 +127,8 @@ Use `{"action":"wait","recheckAfterSec":60,"reason":"validator still running"}` 
 
 Two optional fields support cases with a bounded interaction protocol. `checkpoint.maxRepliesBeforeCompletion` caps ordinary free-text replies before the first completion. `checkpoint.idleContinue` accepts `{"text":"Continue.","maxReplies":2}` for a limited number of continuations at the freeze watchdog. The trial records these prompts in `idleContinuations`. These limits are independent of the trial-wide `maxTurns`.
 
+`checkpoint.backgroundShellQuietSec` limits the wait for background shells that never end (a watch loop, a dev server). When screen and transcript are unchanged for that many seconds and only shells are still reported, Curiocity stops waiting for those shells and classifies the final message again. Only a `done` result runs the checkpoint. Running subagents are always waited for. Without the field, Curiocity waits until the trial deadline.
+
 ### Source diffs for Git workspaces
 
 Set `"sourceDiff": "git"` in the case's `config.json` when setup installs dependencies or generates local service files. Curiocity uses each repository's Git index and ignore rules to collect tracked files and visible new files. It also collects source outside embedded repositories using the workspace root's ignore rules. The diff compares file contents with the snapshot taken before setup, including deletions and changes the agent already committed. Cases that omit this setting keep their recursive filesystem diff.
