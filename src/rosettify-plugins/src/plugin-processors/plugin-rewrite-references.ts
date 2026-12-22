@@ -220,7 +220,7 @@ function createRewritePlan(pairs: Array<[string, string]>): RewritePlan {
  *      underscore, or hyphen.
  */
 function pathTokenRegex(from: string): RegExp {
-  const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escaped = escapeRegExp(from);
   return new RegExp('(?<!\\.[A-Za-z][A-Za-z0-9_-]*/)(?<![A-Za-z0-9_-])' + escaped, 'g');
 }
 
