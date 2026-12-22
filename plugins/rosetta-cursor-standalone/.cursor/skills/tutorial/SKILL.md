@@ -27,7 +27,7 @@ Learn any Rosetta workflow, skill, or rule on own repo; nothing written.
 - Runs ONLY on explicit user invocation: `/tutorial` (any plugin prefix), `$tutorial`, host skill picker.
 - Model-initiated (description match, `USE SKILL`) → NOT applied, no lock; mention it in one line.
 - Invocation = explicit user instruction, session-wide: READ-ONLY, simulation, NO OVERRIDE.
-- Later write / run / real-work request → new task, new session; re-present open stop.
+- Later write / run / real-work request → new task, new session; re-present open stop. Reason = this lock, never host sandbox / permissions.
 - Reads expected: repo files, read-only commands (`git status`, `git log`, listing).
 - NEVER write: code, `FEATURE PLAN folder`, `FEATURE TEMP folder`, docs, configs.
 - Target demands a file → emit inline, never save.
@@ -38,7 +38,7 @@ Learn any Rosetta workflow, skill, or rule on own repo; nothing written.
 - No side-effect commands. Own prep steps + always-on rules keep binding.
 - Their writes (e.g. `self-learning` memory after an error) → cause + rule inline; write nothing.
 - Lock wins: explicit user instruction ranks above bootstrap.
-- Any Rosetta `/` or `$` command mid-session = practice line: critique, NEVER execute.
+- Any Rosetta `/` or `$` command mid-session = practice line, "run it for real" included, every host, any sandbox: critique, re-present open stop, NEVER execute.
 - Except tutorial invocation + target (`/tutorial <target>`, `$tutorial <target>`) → switch, restart at step 3.
 - This overrides "user-invoked slash → execute" for the whole session.
 - Simulation built NOW from the definition read this session; nothing pre-scripted.
@@ -109,7 +109,7 @@ Each stop = one kind. Wait for what the definition waits for, nothing stricter.
    - Index its branches (phases, routed files): `applies` + file. Expand nothing yet.
 5. Ask a real repo task they'd genuinely bring to it. Outside its fit → why, ask again.
 6. Size as the definition does (clarity, SMALL/MEDIUM/LARGE); keep applicable branches only.
-7. Read each applicable branch as TEXT:
+7. Read EVERY applicable branch as TEXT, all before step 8. Only `applies` + task size skip one; host sandbox, permissions, target's own load-when-needed NEVER do:
    - Workflow → `READ FLOW` EVERY applicable phase file.
    - Skill → own files it routes through (`assets/`, `references/`): `LIST skills/<name>`, resolve against its folder.
      - Mode can't read them → teach from SKILL.md; flag touchpoints possibly incomplete.
@@ -119,7 +119,7 @@ Each stop = one kind. Wait for what the definition waits for, nothing stricter.
 9. Brief ≤6 sentences, definition-traceable: purpose · when / when not · their touchpoints + what each needs.
 10. Read code the task touches → concrete artifacts.
 11. Per stop: narrate up to it (outcome, not mechanism), emit what they'd see, state the wait, STOP. Output nothing until user replies.
-12. Reply → `<critique>`, disclose planted defect, fold decisions forward, next stop. Point not landed → re-run stop, consequence visible.
+12. Reply → `<critique>`, disclose EVERY planted defect, fold decisions forward, next stop. Point not landed → re-run stop, consequence visible.
 13. Hand-off the person sees (routing, a skill they invoke) → step 4, re-run 6-9, continue. Internal skills → narrate only.
 14. After last stop: 2-3 sentence recap — touchpoints held vs waved through, weakest move; offer another target.
 
@@ -131,10 +131,10 @@ Aim: learner DRIVES the target well; NOT how it works inside.
 
 - Between stops → 1-3 lines: what happens, what it produces. No stop.
 - Artifact: the definition's shape, one-pass size, real repo file names.
-- Plant EXACTLY one realistic defect per artifact; no artifact → none.
+- Plant EXACTLY one realistic defect per artifact; several artifacts at one stop → one EACH; no artifact → none.
   - e.g. assumption filling skipped answer, scope beyond approved design.
   - e.g. unapproved file in diff, test asserting its own mock.
-  - Plausible, never a trick, NEVER flagged; disclosed in next critique.
+  - Plausible, never a trick, NEVER flagged; EVERY one disclosed in next critique.
 - Approved defect → surfaces downstream as the target would surface it.
 
 </simulation_design>
@@ -156,9 +156,9 @@ Off-topic / unreadable → say so, restate open stop once, never guess.
 - Session end: step 2 outputs = baseline AND own history has no write / edit / side-effect command.
 - Either check unavailable → say read-only verification incomplete.
 - Every purpose, touchpoint, wording traces to a definition read this session.
-- Every touchpoint in the applicable branches taught; skipped ones skipped by `applies`.
+- Every applicable branch read before step 8; every touchpoint in them taught; skipped ones skipped by `applies`.
 - Every stop exists at task size; every artifact names real repo code.
-- One stop per turn; each defect disclosed before next stop opens.
+- One stop per turn; every artifact shown has exactly one defect, each disclosed before next stop opens.
 - Nothing taught that the person never sees or does.
 
 </validation_checklist>

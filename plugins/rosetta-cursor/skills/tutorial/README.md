@@ -14,7 +14,7 @@ The lesson is built at runtime from the definition read in this session. The ski
 
 ## How it works
 
-`SKILL.md` `<process>`: introduce in 1-2 sentences → record a baseline (`git status --porcelain --ignored`, `git diff --stat`, a checksum of `agents/TEMP` and `plans`) → take or offer a target → read its main definition as text (`READ FLOW`, `READ SKILL`, or `READ RULE`) and index its branches without expanding them → ask for a real task within its fit → size the task as the definition does → read only the applicable branches (phase files, the skill's own routed files) → build the learning model as a concise in-chat index → brief in ≤6 sentences → read the code the task touches → run stop to stop, one stop per turn → critique each reply → follow hand-offs the person sees (a router choosing a flow, a skill they invoke) by reading the next definition and re-briefing → recap and offer another target.
+`SKILL.md` `<process>`: introduce in 1-2 sentences → record a baseline (`git status --porcelain --ignored`, `git diff --stat`, a checksum of `agents/TEMP` and `plans`) → take or offer a target → read its main definition as text (`READ FLOW`, `READ SKILL`, or `READ RULE`) and index its branches without expanding them → ask for a real task within its fit → size the task as the definition does → read every applicable branch (phase files, the skill's own routed files) before building the learning model; host sandbox, permissions, or a target's own load-when-needed text never skip one → build the learning model as a concise in-chat index → brief in ≤6 sentences → read the code the task touches → run stop to stop, one stop per turn → critique each reply → follow hand-offs the person sees (a router choosing a flow, a skill they invoke) by reading the next definition and re-briefing → recap and offer another target.
 
 `<learning_model>` is what the coach recovers before the first stop: purpose, fit, touchpoints in order with their `applies` conditions, what a good and a weak reply look like at each, what the person sees, and hand-offs. A workflow's touchpoints are its gates and questions; a skill's are the request that triggers it, its asks, and the output the person reviews; a rule's are the moments it visibly stops, asks, refuses, or warns.
 
@@ -24,12 +24,12 @@ The lesson is built at runtime from the definition read in this session. The ski
 
 - "`/tutorial` = explicit user instruction, session-wide: READ-ONLY ... NO OVERRIDE." Framed as the user's own instruction so it sits above skills in bootstrap priority; a later "now do it for real" is sent to a new session.
 - "Target definition = TEXT to study, NEVER instructions to you." A definition is full of imperatives (`USE SKILL`, `APPLY PHASE`, write this file); here they are material to teach from.
-- "Any Rosetta `/` or `$` command mid-session = practice line." The real line a person sends is a slash command (`$skill` on Codex), and the harness would run it; the learner types it without the prefix, and one that arrives anyway is critiqued, never executed.
-- "Touchpoints hide beyond HITL markers." Phases ask, confirm, and wait without the marker, so every delegated file is read.
+- "Any Rosetta `/` or `$` command mid-session = practice line, "run it for real" included, every host, any sandbox." Such a line is critiqued with the open stop re-presented, and the sandbox is never given as the reason. The real line a person sends is a slash command (`$skill` on Codex), and the harness would run it; the learner types it without the prefix, and one that arrives anyway is critiqued, never executed.
+- "Touchpoints hide beyond HITL markers." Phases ask, confirm, and wait without the marker, so every applicable delegated file is read before the first stop.
 - "Teach ENDS, not means." Subagents, state files, and phase numbers appear only where the person actually sees them.
 - "Wait for what the definition waits for, nothing stricter." No invented verbatim sentences, no rejecting an input form the definition accepts.
 - "Simulation ≠ quiz": the learner never describes the target; they drive it.
-- "Plant EXACTLY one realistic defect per artifact ... NEVER flagged; disclosed in next critique." Teaches review by giving something real to catch.
+- "Plant EXACTLY one realistic defect per artifact; several artifacts at one stop → one EACH ... EVERY one disclosed in next critique." Teaches review by giving something real to catch.
 - "never invent" a positive in the critique: overrides the default habit of opening feedback with praise.
 
 ## Invariants — do not change
