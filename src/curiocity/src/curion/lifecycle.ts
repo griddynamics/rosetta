@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { execa } from 'execa';
 import { agentProfileSchema, provisionSchema, type AgentProfile } from '../config/schema';
 import type { TrialSpec } from '../shared/ipc';
@@ -19,7 +19,7 @@ import {
   type TrialStatus,
   type Verdict,
 } from '../results/schema';
-import type { TrialArtifacts } from '../results/store';
+import { trialDir, type TrialArtifacts } from '../results/store';
 import { runEvaluatorPipeline } from './evaluate';
 import { buildAgentEffortRecord, buildAgentModelRecord } from './agent-model';
 import { computeTurnMetrics } from '../results/turn-metrics';
@@ -33,8 +33,8 @@ import {
   copySource,
   createCtrlDir,
   createWorkspace,
-  removeDir,
   snapshotSource,
+  tryRemoveDir,
   unzipSource,
 } from './workspace';
 
@@ -93,6 +93,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
 
   const scriptEnv = {
     workspace: '',
+    trialDir: resolve(trialDir(spec.runDir, { case: spec.caseName, agent: spec.agentId, repeat: spec.repeat })),
     caseName: spec.caseName,
     agentId: spec.agentId,
     repeat: spec.repeat,
@@ -142,13 +143,13 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     scriptEnv.ctrlDir = ctrlDir;
     try {
       if (spec.srcZipPath) await unzipSource(spec.srcZipPath, workspace);
-      else if (spec.srcDir) copySource(spec.srcDir, workspace);
+      else if (spec.srcDir) copySource(spec.srcDir, workspace, spec.sourceDiff);
     } catch (err) {
       status = 'launch-error';
-      log('workspace prep failed', { error: (err as Error).message });
+      log(`workspace prep failed: ${(err as Error).stack ?? (err as Error).message}`, { error: (err as Error).message });
       throw new LifecycleHandled();
     }
-    snapshot = snapshotSource(workspace);
+    snapshot = snapshotSource(workspace, spec.sourceDiff);
     phases.workspaceMs = Date.now() - workspaceStart;
 
     // --- Step 2: setup -------------------------------------------------------
@@ -157,7 +158,10 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     phases.setupMs = Date.now() - setupStart;
     if (!setupRes.ok) {
       status = 'setup-error';
-      log('setup-error', { script: setupRes.failure.script, exitCode: setupRes.failure.exitCode });
+      log(`setup-error: ${setupRes.failure.script} exited ${setupRes.failure.exitCode}`, {
+        script: setupRes.failure.script,
+        exitCode: setupRes.failure.exitCode,
+      });
       throw new LifecycleHandled();
     }
 
@@ -211,7 +215,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
       phases.launchMs = Date.now() - launchStart;
     } catch (err) {
       status = 'launch-error';
-      log('launch-error', { error: (err as Error).message });
+      log(`launch-error: ${(err as Error).stack ?? (err as Error).message}`, { error: (err as Error).message });
       throw new LifecycleHandled();
     }
 
@@ -221,6 +225,10 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     }
 
     // --- Step 5: interact ----------------------------------------------------
+    // Reserve cleanup time only for cases using this contract. The parent's hard
+    // deadline stays in force if the checkpoint, agent or teardown hangs.
+    const graceSec = spec.teardownGraceSec ?? (spec.checkpoint ? 600 : undefined);
+    const hardDeadline = spec.hardDeadlineAt ?? startedAt + spec.timeoutSec * 1000;
     const engine = new InteractionEngine({
       session,
       adapter,
@@ -228,6 +236,13 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
       profile,
       router,
       qnaPolicy: spec.qna,
+      qnaReferences: spec.qnaReferences,
+      ...(spec.checkpoint && {
+        checkpoint: { config: spec.checkpoint, cwd: spec.caseDir ?? workspace, env: opts.baseEnv },
+      }),
+      ...(graceSec !== undefined && {
+        deadlineAt: hardDeadline - Math.min(graceSec, spec.timeoutSec / 4) * 1000,
+      }),
       maxWallClockMs: opts.maxWallClockMs ?? spec.timeoutSec * 1000 + 10_000,
       ...(spec.maxTurns !== undefined ? { maxTurns: spec.maxTurns } : {}),
       ...(opts.pollIntervalMs !== undefined ? { pollIntervalMs: opts.pollIntervalMs } : {}),
@@ -237,6 +252,20 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     });
     const interactStart = Date.now();
     interaction = await engine.run();
+    const checkpointsPath = spec.checkpoint ? join(ctrlDir, 'checkpoints.json') : undefined;
+    if (checkpointsPath) {
+      // Teardown and external evaluators publish before the final trial.json exists.
+      writeFileSync(checkpointsPath, JSON.stringify({
+        sessionId: trialCtx.sessionId,
+        spawnedAt,
+        outcome: interaction.outcome,
+        checkpoints: interaction.checkpoints,
+        qna: interaction.qna,
+        idleContinuations: interaction.idleContinuations,
+        roleCostUsd: meter.runnerCostByRole(),
+        runnerVersions: meter.runnerVersions(),
+      }));
+    }
     const interactWall = Date.now() - interactStart;
     turnCount = interaction.turnCount;
     qna = interaction.qna;
@@ -251,7 +280,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
 
     // --- Step 6: collect -----------------------------------------------------
     const collectStart = Date.now();
-    const diff = snapshot ? await computeDiff(snapshot, workspace) : '';
+    const diff = snapshot ? await computeDiff(snapshot, workspace, spec.sourceDiff) : '';
     artifacts.trajectory = interaction.events;
     const rawTranscript = readIfExists(interaction.transcriptPath);
     if (rawTranscript !== undefined) artifacts.rawTranscript = rawTranscript;
@@ -288,6 +317,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
         agentId: spec.agentId,
         // External-evaluator context (§11): file paths + identity for the stdin JSON.
         rawTranscriptPath: interaction.transcriptPath,
+        checkpointsPath,
         ...(spec.caseDir !== undefined ? { caseDir: spec.caseDir } : {}),
         ...(interaction.agentModel !== undefined
           ? { agentModel: interaction.agentModel }
@@ -322,7 +352,7 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     if (!(err instanceof LifecycleHandled)) {
       // Truly unexpected error inside the lifecycle → treat as launch/infra error.
       status = 'launch-error';
-      log('lifecycle fatal', { error: (err as Error).message });
+      log(`lifecycle fatal: ${(err as Error).stack ?? (err as Error).message}`, { error: (err as Error).message });
     }
   } finally {
     // --- Step 8: teardown (ALWAYS) ------------------------------------------
@@ -349,11 +379,11 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     if (shouldKeepWorkspace(status, spec.keepWorkspace)) {
       workspacePath = workspace;
     } else {
-      removeDir(workspace);
+      tryRemoveDir(workspace, log);
     }
   }
-  if (snapshot) removeDir(snapshot);
-  if (ctrlDir && !workspacePath) removeDir(ctrlDir);
+  if (snapshot) tryRemoveDir(snapshot, log);
+  if (ctrlDir && !workspacePath) tryRemoveDir(ctrlDir, log);
   phases.teardownMs += Date.now() - retentionStart;
 
   // Cost block (§12): agent usage + harness usage itemized per role, each keyed to a
@@ -361,6 +391,8 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
   // the agent's own model where the CLI reported it (SessionStart payload).
   const harness = meter.byRole();
   const harnessModels = meter.modelsByRole();
+  const roleCostUsd = meter.runnerCostByRole();
+  const runnerVersions = meter.runnerVersions();
   const models: Record<string, string> = { ...harnessModels };
   if (interaction?.agentModel) models.agent = interaction.agentModel;
   const cost: TrialResultInput['cost'] = {
@@ -369,6 +401,8 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     ...(harness.workhorse ? { workhorse: harness.workhorse } : {}),
     ...(harness.judge ? { judge: harness.judge } : {}),
     ...(Object.keys(models).length > 0 ? { models } : {}),
+    ...(Object.keys(roleCostUsd).length > 0 ? { roleCostUsd } : {}),
+    ...(Object.keys(runnerVersions).length > 0 ? { runnerVersions } : {}),
   };
 
   // Time decomposition (§12): agentPureMs is MEASURED from the per-turn timeline (not
@@ -406,6 +440,8 @@ export async function runTrial(spec: TrialSpec, opts: RunTrialOptions): Promise<
     turnCount,
     ...(turnMetrics ? { turnMetrics } : {}),
     qna,
+    ...(interaction?.checkpoints && { checkpoints: interaction.checkpoints }),
+    ...(interaction?.idleContinuations && { idleContinuations: interaction.idleContinuations }),
     cost,
     ...(agentModelRecord ? { agentModel: agentModelRecord } : {}),
     ...(agentEffortRecord ? { agentEffort: agentEffortRecord } : {}),

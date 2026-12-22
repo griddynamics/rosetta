@@ -10,6 +10,7 @@ for fixed bugs, related improvements, proactive safeguards (9.x strengths) and D
 against the `baseline` run. Exits with an error on any invalid value.
 No third-party packages needed.
 """
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -124,15 +125,18 @@ def totals(run):
             "categories": {cat: round(score(run["values"], ms), 1) for cat, ms in categories.items()}}
 
 
-def main(path):
+def main(path, report=None):
     data = json.load(open(path))
     task, runner, runs = data.get("task"), data.get("runner"), data.get("runs")
     if not task or not runner or not isinstance(runs, dict) or not runs:
         sys.exit(f"{path}: expected {{\"task\": <task folder>, \"runner\": <runner folder>, \"runs\": {{<method folder>: ...}}}}")
+    if report is not None and len(runs) != 1:
+        sys.exit("--report requires exactly one rated run")
     errors = []
     for name, run in runs.items():
-        if not (RUNS / task / runner / name / "report.md").is_file():
-            errors.append(f"{name}: no run report at saleor/runs/{task}/{runner}/{name}/report.md")
+        report_path = report if report is not None else RUNS / task / runner / name / "report.md"
+        if not report_path.is_file():
+            errors.append(f"{name}: no run report at {report_path}")
         errors += check_run(name, run)
     if errors:
         sys.exit("Invalid judge JSON:\n" + "\n".join(errors))
@@ -150,6 +154,8 @@ def main(path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: score-diffs.py <judge.json>")
-    main(sys.argv[1])
+    parser = argparse.ArgumentParser(description="Compute the diff judge's totals.")
+    parser.add_argument("score", type=Path)
+    parser.add_argument("--report", type=Path, help="actual report for a single rated run in a trial or an archive")
+    args = parser.parse_args()
+    main(args.score, args.report)

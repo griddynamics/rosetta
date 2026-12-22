@@ -35,6 +35,9 @@ export function resolveCurionEntry(moduleUrl: string): { path: string; execArgv:
 
 const { path: CURION_MAIN, execArgv: EXEC_ARGV } = resolveCurionEntry(import.meta.url);
 
+/** How much of the child's stdout/stderr to keep for the "exited without a result" log. */
+const OUTPUT_TAIL_CHARS = 4000;
+
 export interface RunChildOptions {
   spec: TrialSpec;
   childEnv: Record<string, string>;
@@ -79,6 +82,16 @@ export function runChildTrial(opts: RunChildOptions): Promise<ChildTrialResult> 
     let settled = false;
     let resultMsg: TrialResult | null = null;
     let fatal: string | null = null;
+    // The child's stdout/stderr pipes are otherwise never read, so an uncaught exception or a
+    // native crash message would vanish. Keep the tail for the exit diagnostics below.
+    let childOutputTail = '';
+    const keepTail = (chunk: Buffer | string): void => {
+      childOutputTail = (childOutputTail + chunk.toString()).slice(-OUTPUT_TAIL_CHARS);
+    };
+    child.stdout?.on('data', keepTail);
+    child.stderr?.on('data', keepTail);
+    // The message text carries the detail: the CLI prints the message only, never the fields.
+    const log = (msg: string): void => opts.onLog?.(msg);
 
     const killTree = (signal: NodeJS.Signals): void => {
       try {
@@ -126,6 +139,8 @@ export function runChildTrial(opts: RunChildOptions): Promise<ChildTrialResult> 
         }
         case 'fatal':
           fatal = msg.error;
+          // Without this line a failed trial shows only `launch-error`, with no cause.
+          log(`child fatal (${spec.caseName}×${spec.agentId}#${spec.repeat}): ${msg.error}`);
           break;
         case 'status':
         default:
@@ -135,19 +150,26 @@ export function runChildTrial(opts: RunChildOptions): Promise<ChildTrialResult> 
 
     child.on('error', (err) => {
       fatal = err.message;
+      log(`child error (${spec.caseName}×${spec.agentId}#${spec.repeat}): ${err.stack ?? err.message}`);
     });
 
-    child.on('exit', () => {
+    child.on('exit', (code, signal) => {
       if (resultMsg) {
         finish({ result: resultMsg, wroteArtifacts: true });
         return;
       }
       // No result: fatal (harness error → launch-error) or the child died (crash).
       const status = fatal ? 'launch-error' : 'agent-crash';
+      log(
+        `child exited without a result (${spec.caseName}×${spec.agentId}#${spec.repeat}): ` +
+          `code=${code ?? 'null'} signal=${signal ?? 'null'} status=${status}` +
+          (fatal ? '' : ' (no fatal message received)') +
+          (childOutputTail ? `\n--- child output, last ${OUTPUT_TAIL_CHARS} chars ---\n${childOutputTail}` : ''),
+      );
       finish({ result: synthResult(spec, status, Date.now() - started), wroteArtifacts: false });
     });
 
-    child.send({ type: 'spec', spec });
+    child.send({ type: 'spec', spec: { ...spec, hardDeadlineAt: started + timeoutMs } });
   });
 }
 

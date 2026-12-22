@@ -69,6 +69,16 @@ describe('§6 interaction engine — trigger table, row by row', () => {
     expect(router!.isExhausted()).toBe(true);
   });
 
+  it('records policy references in one workhorse call and sends only the selected menu label', async () => {
+    const decisions = [{ question: 'Which output format?', answer: 'yaml', references: ['format:2'] }];
+    const { result, router } = await run({ scene: 'structured-question.json', qnaReferences: true }, {
+      entries: [{ kind: 'object', role: 'workhorse', object: { decisions } }],
+    });
+    expect(result.status).toBe('passed');
+    expect(result.qna[0]).toMatchObject({ type: 'structured', answer: 'yaml', decisions });
+    expect(router!.calls).toHaveLength(1);
+  });
+
   it('row 1 (regression): TWO sequential structured gates are BOTH answered (no one-shot latch)', async () => {
     // A multi-gate workflow (e.g. coding-flow: design gate → work → final gate) asks a
     // SECOND structured question after the first is answered. Detection must run on every

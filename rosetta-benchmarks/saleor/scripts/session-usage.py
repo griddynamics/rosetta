@@ -23,7 +23,7 @@ import re
 import shutil
 import sys
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 LOCAL_COMMANDS = {"/cost", "/usage", "/mcp", "/plugin", "/plugins", "/model", "/status", "/config", "/context",
@@ -89,14 +89,17 @@ def operator_text(entry):
 
 def model_calls(rows):
     """One record per API response. A response is logged as several entries (one per content block)
-    that repeat the same usage, so they are merged by message id."""
+    with cumulative usage snapshots. Keep the last observed value of each counter."""
     calls = {}
     for d in rows:
         m = d.get("message")
         if d.get("type") != "assistant" or not isinstance(m, dict) or not m.get("id"):
             continue
-        c = calls.setdefault(m["id"], {"model": m.get("model"), "usage": m.get("usage") or {},
+        c = calls.setdefault(m["id"], {"model": m.get("model"), "usage": {},
                                        "ts": parse_ts(d.get("timestamp")), "tools": []})
+        for key, value in (m.get("usage") or {}).items():
+            if key in FIELDS and isinstance(value, int):
+                c["usage"][key] = value
         for block in m.get("content") or []:
             if isinstance(block, dict) and block.get("type") == "tool_use":
                 c["tools"].append(block)
@@ -201,16 +204,58 @@ def copilot_session(events_file):
             "subagent_types": subagent_types, "note": note}
 
 
+def compare_profile(profile, workspace, session_id, calls):
+    try:
+        project = json.loads(profile.read_text())["projects"][workspace]
+    except (OSError, ValueError, KeyError, TypeError):
+        return "Final runner profile unavailable for this workspace."
+    if project.get("lastSessionId") != session_id:
+        return f"Final runner profile does not identify session {session_id}."
+    runner = project.get("lastModelUsage") or {}
+    models = {c["model"] for c in calls if c["model"]} | set(runner)
+    fields = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")
+    cost = project.get("lastCost")
+    cost_text = f"{cost:.10f}".rstrip("0").rstrip(".") if isinstance(cost, (int, float)) else "unavailable"
+    parts = [f"Session {session_id}, through exit. Runner cost USD {cost_text} "
+             "(transcript has no billed cost). Tokens are runner / transcript (difference relative to runner)."]
+    def describe(label, runner_counts, observed):
+        values = []
+        for key, field, name in zip(fields, FIELDS, LABELS):
+            r = runner_counts.get(key)
+            t = sum(u[field] for u in observed) if observed and all(isinstance(u.get(field), int) for u in observed) else None
+            if t is None or r is None or (r == 0 and t != 0):
+                diff = "unavailable"
+            else:
+                diff = f"{100 * (t - r) / r:+.2f}%" if r else "0.00%"
+            values.append(f"{name} {r if r is not None else 'unavailable'} / {t if t is not None else 'unavailable'} ({diff})")
+        return f"{label}: " + ", ".join(values) + "."
+
+    if models:
+        totals = {k: sum(row[k] for row in runner.values()) for k in fields
+                  if runner and all(isinstance(row.get(k), int) for row in runner.values())}
+        parts.append(describe("All models", totals, [c["usage"] for c in calls]))
+    for model in sorted(models):
+        observed = [c["usage"] for c in calls if c["model"] == model]
+        parts.append(describe(model, runner.get(model, {}), observed))
+    if not models:
+        parts.append("No per-model token counts available.")
+    return " ".join(parts)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("session")
     ap.add_argument("--t1", help="T1 in local time, e.g. 2026-10-20T14:05: usage is split before / after it")
     ap.add_argument("--copy-to", type=Path, help="copy the raw session + subagent logs into <dir>/session/")
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--compare-profile", type=Path, help="compare final Claude usage for this exact session")
+    ap.add_argument("--workspace", help="absolute workspace key in the Claude profile")
     args = ap.parse_args()
 
     copilot_file = find_copilot_session(args.session)
     if copilot_file:
+        if args.compare_profile:
+            ap.error("--compare-profile requires a Claude Code session")
         report_copilot(args, copilot_session(copilot_file))
         return
     main_file = find_session(args.session)
@@ -227,6 +272,9 @@ def main():
         agents.append((f.stem.replace("agent-", ""), name, meta.get("description"), model_calls(read_jsonl(f))))
 
     all_calls = [c for _, _, _, calls in agents for c in calls]
+    if args.compare_profile:
+        print(compare_profile(args.compare_profile, args.workspace, main_file.stem, all_calls))
+        return
     times = [c["ts"] for c in all_calls if c["ts"]]
     t1 = local_ts(args.t1) if args.t1 else None
 
@@ -281,8 +329,8 @@ def main():
 
     # Main-agent tokens per operator message: the prompt, each answer, each method step, each follow-up.
     turns, current = [], None
-    calls_iter = sorted(agents[0][3], key=lambda c: c["ts"] or datetime.min.astimezone())
-    sub_calls = sorted((c for _, _, _, cs in agents[1:] for c in cs), key=lambda c: c["ts"] or datetime.min.astimezone())
+    calls_iter = sorted(agents[0][3], key=lambda c: c["ts"] or datetime.min.replace(tzinfo=timezone.utc))
+    sub_calls = sorted((c for _, _, _, cs in agents[1:] for c in cs), key=lambda c: c["ts"] or datetime.min.replace(tzinfo=timezone.utc))
     prompts = [(parse_ts(d.get("timestamp")), operator_text(d)) for d in main_rows]
     prompts = [(ts, txt) for ts, txt in prompts if ts and txt]
     for i, (ts, txt) in enumerate(prompts):

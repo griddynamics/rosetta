@@ -63,11 +63,14 @@ def kind(folder):
     return "run"
 
 
-def load():
+def load(runs=RUNS, report=None):
     rows, warnings = [], []
-    for rep in sorted(RUNS.glob("*/*/*/report.md")):
+    paths = [(report, Path("small-storage-conditions/claude-code/rosetta-flow"))] if report else [
+        (rep, rep.parent.relative_to(runs)) for rep in sorted(runs.glob("*/*/*/report.md"))
+        if "-attempt-" not in rep.parent.name
+    ]
+    for rep, rel in paths:
         d = front_matter(rep.read_text())
-        rel = rep.parent.relative_to(RUNS)
         d["_folder"] = str(rel)
         d["_kind"] = kind(rep.parent.name)
         missing = [k for k in REQUIRED if not d.get(k)]
@@ -154,10 +157,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, help="also write the Markdown summary to this file")
     ap.add_argument("--csv", type=Path, help="also write one CSV row per run")
+    ap.add_argument("--runs", type=Path, default=RUNS, help="directory containing <task>/<runner>/<method>/report.md")
+    ap.add_argument("--scc06-report", type=Path, help="publish one S-CC-06 report, returning an error after writing if required fields are missing")
     args = ap.parse_args()
-    rows, warnings = load()
+    rows, warnings = load(args.runs, args.scc06_report)
     if not rows:
-        sys.exit(f"no report.md found under {RUNS}")
+        sys.exit(f"no report.md found under {args.runs}")
     md = ["# Benchmark results", "", f"{len(rows)} reports in `saleor/runs/`. "
           "Compare methods only within one task and one runner (templates/README.md).", "", "## Every run", ""]
     md += per_run_table(rows) + ["", "## Comparison"] + summary_tables(rows)
@@ -175,6 +180,8 @@ def main():
             w = csv.DictWriter(f, fieldnames=keys)
             w.writeheader()
             w.writerows(rows)
+    if args.scc06_report and warnings:
+        sys.exit("\n".join(warnings))
 
 
 if __name__ == "__main__":

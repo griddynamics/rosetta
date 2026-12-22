@@ -76,6 +76,7 @@ export interface MockSpecArgs {
   keepWorkspace?: boolean;
   mirror?: boolean;
   qna?: string;
+  qnaReferences?: boolean;
   fakeRouter?: FakeRouterScript;
   profileOverrides?: MockProfileOverrides;
   caseName?: string;
@@ -91,6 +92,7 @@ export function mockSpec(args: MockSpecArgs): TrialSpec {
     timeoutSec: args.timeoutSec ?? 20,
     ...(args.maxTurns !== undefined ? { maxTurns: args.maxTurns } : {}),
     prompt: 'Create out.txt containing hello world.',
+    qnaReferences: args.qnaReferences,
     qna: args.qna ?? 'Answer helpfully and concisely. If unsure, abort.',
     models: {},
     keys: {},

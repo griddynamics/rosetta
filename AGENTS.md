@@ -17,3 +17,7 @@ How it works:
 Bump versions for changes in `src` folder if not bumped already, prefer patch increase (`scripts/bump_versions.sh`).
 
 Opening a PR: base the description on `.github/PULL_REQUEST_TEMPLATE.md` and fill in every section. GitHub pre-fills it only in the web UI, so with `gh pr create` pass the filled text via `--body-file`.
+
+Key Requirements:
+
+- Never make up anything. No overstatements. Record user or source words, not your interpretation. Fixing typos, glossary terms, ambiguities, and errors is allowed only when the meaning stays the same; MENTAL HOOKS (force words, CAPS, repetitions) stay as written. Your inference → label it, ask, record only after explicit confirmation.

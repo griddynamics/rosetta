@@ -89,6 +89,7 @@ export const external: Evaluator = {
         workspaceDiffPath,
         trajectoryPath,
         rawTranscriptPath,
+        ...(ctx.checkpointsPath && { checkpointsPath: ctx.checkpointsPath }),
         qnaLogPath,
         caseDir: ctx.caseDir ?? '',
         agentId: ctx.agentId,

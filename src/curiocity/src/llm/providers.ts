@@ -20,6 +20,8 @@ export interface ProviderFactory {
   model(modelId: string, apiKey: string, baseURL?: string): LanguageModel;
 }
 
+export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
+
 export const providers: Record<string, ProviderFactory> = {
   anthropic: {
     standardKeyEnvVars: ['ANTHROPIC_API_KEY'],
@@ -28,6 +30,14 @@ export const providers: Record<string, ProviderFactory> = {
   openai: {
     standardKeyEnvVars: ['OPENAI_API_KEY'],
     model: (modelId, apiKey, baseURL) => createOpenAI({ apiKey, ...(baseURL ? { baseURL } : {}) })(modelId),
+  },
+  // OpenRouter: one OpenAI-compatible endpoint (POST /chat/completions) for every vendor. The model id is
+  // the OpenRouter slug, for example `openrouter/anthropic/claude-sonnet-5.5`. Chat Completions is used on
+  // purpose, not the Responses API that `createOpenAI(...)(id)` selects.
+  openrouter: {
+    standardKeyEnvVars: ['OPENROUTER_API_KEY'],
+    model: (modelId, apiKey, baseURL) =>
+      createOpenAI({ apiKey, name: 'openrouter', baseURL: baseURL ?? OPENROUTER_BASE_URL }).chat(modelId),
   },
 };
 

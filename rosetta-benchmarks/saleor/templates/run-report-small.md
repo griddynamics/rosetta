@@ -100,7 +100,7 @@ copilot -C "$BENCH_DIR" plugin list; copilot -C "$BENCH_DIR" skill list; copilot
 copilot config hooks 2>/dev/null || echo "(no inline hooks)"
 echo "sandbox.enabled=$(copilot config sandbox.enabled)"
 for p in "$COPILOT_HOME"/copilot-instructions.md "$COPILOT_HOME"/instructions "$COPILOT_HOME"/agents "$COPILOT_HOME"/hooks "$COPILOT_HOME"/skills "$COPILOT_HOME"/mcp-config.json "$COPILOT_HOME"/lsp-config.json; do [ -e "$p" ] && echo "user-level: $p"; done
-for r in saleor saleor-dashboard react-storefront; do git -C "$HOME/saleor-benchmark/$r" describe --tags; git -C "$HOME/saleor-benchmark/$r" status --porcelain; done
+for r in saleor saleor-dashboard react-storefront; do git -C "${BENCH_DIR:-$HOME/saleor-benchmark}/$r" describe --tags; git -C "${BENCH_DIR:-$HOME/saleor-benchmark}/$r" status --porcelain; done
 ```
 
 - Result: `<PASS / FAIL>` (FAIL = the run must not start: fix, reset, check again)
@@ -183,7 +183,7 @@ TOKEN=$(curl -s localhost:8000/graphql/ -H 'Content-Type: application/json' \
   | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["tokenCreate"]["token"])')
 
 # Backend tests for the changed area
-docker compose -p saleor-benchmark -f "$BENCH_DIR/saleor/.devcontainer/docker-compose.yml" \
+docker compose -p "${BENCH_PROJECT:-saleor-benchmark}" -f "$BENCH_DIR/saleor/.devcontainer/docker-compose.yml" \
   exec -T -w /app saleor pytest <changed-test-files> -q
 ```
 

@@ -17,7 +17,7 @@ import type {
   TranscriptSource,
   TrialContext,
 } from '../types';
-import { computeTranscriptPath } from './transcript-path';
+import { claudeConfigDir, computeTranscriptPath } from './transcript-path';
 import { CLAUDE_CODE_DEFAULT_PROFILE } from './profile';
 import {
   renderConversation,
@@ -43,6 +43,14 @@ import {
 
 /** Filename of the `--settings` layer written into the ctrl dir (see `renderHooks`). */
 const SETTINGS_FILENAME = 'settings.json';
+const USAGE_TOTAL = /^[ \t]*Total cost[ \t]*:?[ \t]*\$/im;
+const USAGE_MODEL_HEADER = /^[ \t]*Usage by model:/im;
+const USAGE_MODEL_ROW = /^[ \t]*(?:claude|sonnet|haiku|opus)[\w.-]*:?[ \t]+\d[^\r\n]*\b(?:input|in|output|out)\b/gim;
+const USAGE_PANEL_WAIT_MS = 15_000;
+
+function quoteShellPath(path: string): string {
+  return `'${path.replaceAll("'", "'\\''")}'`;
+}
 
 function currentEnv(): Record<string, string> {
   const out: Record<string, string> = {};
@@ -92,6 +100,13 @@ interface ClaudeLine {
   message?: ClaudeMessage;
 }
 
+/** Claude wraps long pasted prompts in its transcript. Preserve that literal
+ * evidence and expose the submitted text for correlating the next agent reply. */
+function userTextPayload(text: string): { text: string; submittedText?: string } {
+  const pasted = /^\s*<pasted_content id="([a-zA-Z0-9]+)">\s*([\s\S]*?)\s*<\/pasted_content id="\1">\s*$/u.exec(text);
+  return pasted ? { text, submittedText: pasted[2] } : { text };
+}
+
 export class ClaudeCodeAdapter implements AgentAdapter {
   readonly id = 'claude-code';
 
@@ -131,12 +146,18 @@ export class ClaudeCodeAdapter implements AgentAdapter {
     const settings = {
       hooks: {
         SessionStart: [
-          { hooks: [{ type: 'command', command: `cat > '${spec.sessionStart.writeTo}'` }] },
+          { hooks: [{ type: 'command', command: `cat > ${quoteShellPath(spec.sessionStart.writeTo)}` }] },
         ],
         Stop: [
-          { hooks: [{ type: 'command', command: `sh -c 'cat; echo' >> '${spec.stop.appendTo}'` }] },
+          { hooks: [{ type: 'command', command: `sh -c 'cat; echo' >> ${quoteShellPath(spec.stop.appendTo)}` }] },
         ],
       },
+      ...(ctx.profile.captureStatusLine && {
+        statusLine: {
+          type: 'command',
+          command: `cat > ${quoteShellPath(join(ctx.ctrlDir, 'statusline.json'))}`,
+        },
+      }),
     };
     return {
       files: [{ path: join(ctx.ctrlDir, SETTINGS_FILENAME), content: JSON.stringify(settings, null, 2) }],
@@ -197,12 +218,30 @@ export class ClaudeCodeAdapter implements AgentAdapter {
     const vars = templateVars(ctx);
     const modelArgs = ctx.profile.agentModel ? ['--model', ctx.profile.agentModel] : [];
     const effortArgs = ctx.profile.agentEffort ? ['--effort', ctx.profile.agentEffort] : [];
+    const base = currentEnv();
+    const env = filterAgentEnv(base, ctx.profile.envRemove, ctx.profile.envSet);
+    if (ctx.profile.envSet?.CLAUDE_CONFIG_DIR) {
+      env.CLAUDE_CONFIG_DIR = claudeConfigDir(ctx.profile);
+    }
+    // Hosted trials explicitly opt in to CLI OAuth. The ordinary profile still strips nested-session variables.
+    if (base.CURIOCITY_CLAUDE_CI_OAUTH === '1' && base.CLAUDE_CODE_OAUTH_TOKEN) {
+      env.CLAUDE_CODE_OAUTH_TOKEN = base.CLAUDE_CODE_OAUTH_TOKEN;
+    }
+    // Gateway routing (for example Bifrost in CI). The child env scrub removes ANTHROPIC_BASE_URL, so the
+    // address travels under a Curiocity-owned name and reaches the agent only when it is set.
+    if (base.CURIOCITY_CLAUDE_BASE_URL) env.ANTHROPIC_BASE_URL = base.CURIOCITY_CLAUDE_BASE_URL;
+    // Gateways that authenticate with a Bearer token (OpenRouter) need ANTHROPIC_AUTH_TOKEN, which the scrub
+    // also removes. ANTHROPIC_API_KEY is blanked so Claude does not send it as `x-api-key` instead.
+    if (base.CURIOCITY_CLAUDE_AUTH_TOKEN) {
+      env.ANTHROPIC_AUTH_TOKEN = base.CURIOCITY_CLAUDE_AUTH_TOKEN;
+      env.ANTHROPIC_API_KEY = '';
+    }
     return {
       args: [...ctx.profile.args.map((a) => applyTemplate(a, vars)), ...modelArgs, ...effortArgs],
       // Read the LIVE process env (not the ctx): stripping CLAUDECODE/CLAUDE_CODE* here
       // is exactly what lets a claude launched from inside a Claude Code session persist
       // its own transcript instead of running as a nested child (§10.1).
-      env: filterAgentEnv(currentEnv(), ctx.profile.envRemove, ctx.profile.envSet),
+      env,
     };
   }
 
@@ -223,7 +262,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
         // fall through to the computed fallback
       }
     }
-    return { path: computeTranscriptPath(homedir(), ctx.workspace, ctx.sessionId), kind: 'fallback' };
+    return { path: computeTranscriptPath(homedir(), ctx.workspace, ctx.sessionId, claudeConfigDir(ctx.profile)), kind: 'fallback' };
   }
 
   parseEvents(raw: string): TrajectoryEvent[] {
@@ -294,7 +333,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
       } else if (obj.type === 'user') {
         const content = msg.content;
         if (typeof content === 'string') {
-          events.push({ ts, kind: 'user', payload: { text: content } });
+          events.push({ ts, kind: 'user', payload: userTextPayload(content) });
         } else if (Array.isArray(content)) {
           for (const item of content) {
             if (!item || typeof item !== 'object') continue;
@@ -305,7 +344,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
                 payload: { tool_use_id: item.tool_use_id, content: item.content },
               });
             } else if (item.type === 'text' && typeof item.text === 'string') {
-              events.push({ ts, kind: 'user', payload: { text: item.text } });
+              events.push({ ts, kind: 'user', payload: userTextPayload(item.text) });
             }
           }
         }
@@ -324,6 +363,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
       transcript_path?: string;
       last_assistant_message?: string | null;
       effort?: { level?: unknown };
+      background_tasks?: unknown;
     };
     try {
       obj = JSON.parse(trimmed);
@@ -340,6 +380,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
       ...(obj.transcript_path !== undefined ? { transcriptPath: obj.transcript_path } : {}),
       lastAssistantMessage: obj.last_assistant_message ?? null,
       ...(effort !== undefined ? { effort } : {}),
+      ...(Array.isArray(obj.background_tasks) ? { backgroundTasks: obj.background_tasks } : {}),
     };
   }
 
@@ -452,8 +493,9 @@ export class ClaudeCodeAdapter implements AgentAdapter {
   ): Promise<void> {
     const options = question.options ?? [];
     const a = answer.trim().toLowerCase();
-    let index = options.findIndex(
-      (o) => o.toLowerCase() === a || o.toLowerCase().includes(a) || a.includes(o.toLowerCase()),
+    let index = options.indexOf(answer);
+    if (index < 0) index = options.findIndex(
+      (o) => o.toLowerCase().includes(a) || a.includes(o.toLowerCase()),
     );
     if (index < 0) {
       const asNum = Number.parseInt(a, 10);
@@ -473,6 +515,49 @@ export class ClaudeCodeAdapter implements AgentAdapter {
       if (e.kind === 'usage') addUsage(usage, makeUsage(e.payload as Partial<Usage>));
     }
     return usage;
+  }
+
+  /**
+   * Read the current session's native /usage panel while Claude is waiting for input.
+   * Claude renders the model rows after the header. Always dismiss the panel before a
+   * follow-up is typed, including when capture times out.
+   */
+  async captureUsageScreen(session: TerminalSession, deadlineAt = Infinity): Promise<string | undefined> {
+    const available = () => !session.hasExited && Date.now() < deadlineAt;
+    const pause = (ms: number) => new Promise<void>((done) =>
+      setTimeout(done, Math.max(0, Math.min(ms, deadlineAt - Date.now()))));
+    if (!available()) return undefined;
+    await session.write('/usage');
+    let unsubscribe: (() => void) | undefined;
+    try {
+      await pause(800);
+      if (!available()) return undefined;
+      const before = session.snapshot();
+      let best: { screen: string; rows: number; hasTotal: boolean; observedAt: number } | undefined;
+      const observe = () => {
+        const screen = session.snapshot();
+        const hasTotal = USAGE_TOTAL.test(screen);
+        if (screen === before || !(hasTotal || USAGE_MODEL_HEADER.test(screen))) return;
+        const rows = [...screen.matchAll(USAGE_MODEL_ROW)].length;
+        if ((!rows && !hasTotal) || (best && (rows < best.rows || (rows === best.rows && best.hasTotal && !hasTotal)))) return;
+        best = { screen, rows, hasTotal, observedAt: best?.observedAt ?? Date.now() };
+      };
+      unsubscribe = session.onScreen(observe);
+      await session.write('\r');
+      const panelDeadline = Math.min(deadlineAt, Date.now() + USAGE_PANEL_WAIT_MS);
+      while (available() && Date.now() < panelDeadline) {
+        observe();
+        if (best && Date.now() - best.observedAt >= 2_000) break;
+        await pause(250);
+      }
+      return best?.screen;
+    } finally {
+      unsubscribe?.();
+      if (!session.hasExited) {
+        await session.write('\x1b');
+        await pause(500);
+      }
+    }
   }
 
   /** End the session cleanly (§10.1): type the `/exit` slash command. */

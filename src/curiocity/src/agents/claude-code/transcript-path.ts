@@ -1,6 +1,9 @@
 import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import type { AgentProfile } from '../../config/schema';
+import { expandHome } from '../../shared/paths';
+import { minimatch } from '../minimatch';
 
 /**
  * Computed-fallback transcript path for the `claude-code` adapter (§10.1).
@@ -30,9 +33,20 @@ export function encodeCwd(cwd: string): string {
   return resolved.replace(/\//g, '-');
 }
 
-/** Compute `~/.claude/projects/<encoded-cwd>/<session-id>.jsonl` (§10.1 fallback). */
-export function computeTranscriptPath(home: string, cwd: string, sessionId: string): string {
-  return join(home, '.claude', 'projects', encodeCwd(cwd), `${sessionId}.jsonl`);
+/**
+ * Effective Claude config directory, respecting the same envRemove/envSet order as launch.
+ * A relative directory is resolved against the agent's workspace when it is available.
+ */
+export function claudeConfigDir(profile: AgentProfile): string {
+  const configured = profile.envSet?.CLAUDE_CONFIG_DIR;
+  if (configured !== undefined) return configured ? expandHome(configured) : join(homedir(), '.claude');
+  const removed = profile.envRemove.some((pattern) => minimatch('CLAUDE_CONFIG_DIR', pattern));
+  return (!removed && process.env.CLAUDE_CONFIG_DIR) || join(homedir(), '.claude');
+}
+
+/** Compute the session transcript in the configured Claude profile (§10.1 fallback). */
+export function computeTranscriptPath(home: string, cwd: string, sessionId: string, configDir = join(home, '.claude')): string {
+  return join(resolve(cwd, configDir), 'projects', encodeCwd(cwd), `${sessionId}.jsonl`);
 }
 
 /** Convenience overload using the current user's home. */

@@ -26,6 +26,13 @@ export const trajectoryEventSchema = z.object({
 });
 export type TrajectoryEvent = z.infer<typeof trajectoryEventSchema>;
 
+/** One product-owner decision and the case-policy references used to answer it. */
+export const qnaDecisionSchema = z.object({
+  question: z.string(),
+  answer: z.string(),
+  references: z.array(z.string()),
+});
+
 /**
  * QnA audit entry (§6). Every typed reply the harness sends in answer to a genuine
  * question is recorded here (full audit trail). Referenced by both the results
@@ -35,6 +42,7 @@ export const qnaEntrySchema = z.object({
   type: z.enum(['structured', 'free-text']),
   question: z.string(),
   answer: z.string(),
+  decisions: z.array(qnaDecisionSchema).optional(),
   ts: z.union([z.number(), z.string()]),
 });
 export type QnaEntry = z.infer<typeof qnaEntrySchema>;
