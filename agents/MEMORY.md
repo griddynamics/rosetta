@@ -7,6 +7,9 @@ Content: brief, grep-friendly, MECE across sections. Style: one-liner per entry,
 
 ## Preventive Rules
 
+### Test Fixtures For Another Tool's Output Must Copy Real Output [ACTIVE]
+The hosted benchmark verifier read `trial.json` `controller.status`, which Curiocity does not write. Its test fixtures wrote that field by hand, so tests passed and every CI run failed the verify step. Build such fixtures from a real output file, and run the verifier on saved run artifacts before a paid run.
+
 ### A Wait On Agent Background Work Needs Its Own Limit [ACTIVE]
 An agent can leave a background shell that never ends (`until ! pgrep -f "x"` matches its own shell on Linux; dev servers). Curiocity waited on it until the trial deadline with the agent already finished. Bound such waits (`checkpoint.backgroundShellQuietSec`) and in scripts match processes by PID, not by `pgrep -f` pattern.
 

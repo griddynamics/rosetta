@@ -43,6 +43,13 @@ def read_json(path):
     return json.loads(safe_file(path).read_bytes())
 
 
+def require_finished(trial, name):
+    """A finished Curiocity trial has passed and its last completion checkpoint is `finish`."""
+    checkpoints = trial.get("checkpoints") or []
+    require(trial["status"] == "passed" and checkpoints and checkpoints[-1]["action"] == "finish",
+            f"{name} incomplete (trial status: {trial['status']})")
+
+
 def stage(source, destination):
     data = safe_file(source).read_bytes()
     require(not CREDENTIAL.search(data), "Credential-shaped content detected in evidence")
@@ -60,8 +67,7 @@ def verify(engine, artifact, run):
     require((trial["case"], trial["agent"], trial["repeat"]) == (CASE, "claude-code", 1), "Unexpected trial identity")
     # Checked before any evaluator output: a trial that did not finish has none, and
     # reporting the missing file would hide the reason.
-    require(trial["status"] == "passed" and trial["controller"]["status"] == "done",
-            f"Trial or controller incomplete (trial status: {trial['status']})")
+    require_finished(trial, "Trial")
     metrics = {m["name"]: m["value"] for ev in trial["evaluators"] for m in ev.get("metrics", [])}
     for metric in METRICS:
         require(metrics.get(metric) == 100, f"Missing or incomplete evaluator metric: {metric}")
@@ -123,7 +129,7 @@ def verify(engine, artifact, run):
     stage(score_path, artifact / "judge" / score_path.name)
     stage(state_path, artifact / "judge/controller-state.json")
     nested = one((run / "session/judge-session").glob("run-*/trials/judge/claude-code/1/trial.json"), "nested trial")
-    require(read_json(nested)["controller"]["status"] == "done", "Nested controller incomplete")
+    require_finished(read_json(nested), "Judge trial")
     stage(nested, artifact / "judge/trial.json")
 
 

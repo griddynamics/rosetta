@@ -16,6 +16,11 @@ evidence = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(evidence)
 
 
+def finished_trial(**fields):
+    """The part of a Curiocity trial.json that says the work was accepted."""
+    return dict(fields, status="passed", checkpoints=[{"action": "follow-up"}, {"action": "finish"}])
+
+
 class HostedEvidence(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -37,8 +42,8 @@ class HostedEvidence(unittest.TestCase):
         self.trial.parent.mkdir(parents=True)
         self.judge.mkdir(parents=True)
         session = str(uuid4())
-        self.trial.write_text(json.dumps(dict(case=evidence.CASE, agent="claude-code", repeat=1, status="passed",
-            controller={"status": "done"}, evaluators=[{"metrics": [{"name": m, "value": 100} for m in evidence.METRICS]}])))
+        self.trial.write_text(json.dumps(finished_trial(case=evidence.CASE, agent="claude-code", repeat=1,
+            evaluators=[{"metrics": [{"name": m, "value": 100} for m in evidence.METRICS]}])))
         self.trial.with_name("raw-transcript.jsonl").write_text(json.dumps({"sessionId": session}))
         (self.run_dir / "agent-session-id").write_text(session)
         (self.run_dir / "session/controller-state.json").write_text('{"endStatus":"done"}')
@@ -51,9 +56,9 @@ class HostedEvidence(unittest.TestCase):
         score.write_text(json.dumps({"runs": {"rosetta-flow": {"totals": dict.fromkeys(evidence.SCORES, 0), "objections": []}}}))
         (self.judge / ".judge-controller-state.json").write_text(json.dumps({"attempt": str(uuid4()), "endStatus": "done",
             "validation": {"id": "proof", "completedAt": 1, "scoreDigest": hashlib.sha256(score.read_bytes()).hexdigest()}}))
-        nested = self.run_dir / "session/judge-session/run-now/trials/judge/claude-code/1/trial.json"
-        nested.parent.mkdir(parents=True)
-        nested.write_text('{"controller":{"status":"done"}}')
+        self.nested = self.run_dir / "session/judge-session/run-now/trials/judge/claude-code/1/trial.json"
+        self.nested.parent.mkdir(parents=True)
+        self.nested.write_text(json.dumps(finished_trial()))
 
         collector = runpy.run_path(str(root / "scripts/collect-results.py"))
         fields = dict.fromkeys(collector["REQUIRED"], "0")
@@ -100,6 +105,18 @@ class HostedEvidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "trial status: timeout"):
             self.verify()
         self.assertTrue((self.artifact / "session/curiocity/trial.json").is_file())
+
+    def test_unfinished_trial(self):
+        complete = json.loads(self.trial.read_text())
+        for checkpoints in ([{"action": "follow-up"}], []):
+            self.trial.write_text(json.dumps(dict(complete, checkpoints=checkpoints)))
+            with self.assertRaisesRegex(ValueError, "Trial incomplete"):
+                self.verify()
+
+    def test_unfinished_judge_trial(self):
+        self.nested.write_text(json.dumps(dict(finished_trial(), status="timeout")))
+        with self.assertRaisesRegex(ValueError, "Judge trial incomplete"):
+            self.verify()
 
     def test_stale_summary(self):
         self.summary.write_text("previous attempt")
