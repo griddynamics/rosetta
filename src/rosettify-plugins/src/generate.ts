@@ -382,7 +382,6 @@ export async function generate(options: GenerateOptions): Promise<number> {
         );
       }
     }
-
   });
 
   return anyError ? 1 : 0;
