@@ -29,7 +29,7 @@ The lesson is built at runtime from the definition read in this session. The ski
 - "Teach ENDS, not means." Subagents, state files, and phase numbers appear only where the person actually sees them.
 - "Wait for what the definition waits for, nothing stricter." No invented verbatim sentences, no rejecting an input form the definition accepts.
 - "Simulation ≠ quiz": the learner never describes the target; they drive it.
-- "Plant EXACTLY one realistic defect per artifact ... ALWAYS disclosed." Teaches review by giving something real to catch.
+- "Plant EXACTLY one realistic defect per artifact ... NEVER flagged; disclosed in next critique." Teaches review by giving something real to catch.
 - "never invent" a positive in the critique: overrides the default habit of opening feedback with praise.
 
 ## Invariants — do not change
