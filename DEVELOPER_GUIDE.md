@@ -51,6 +51,41 @@ fork/clone → branch → edit → validate → push → PR
 
      Include in every prompt-change PR: a prompt brief (goal, non-goals, constraints), before/after behavior examples, and validation evidence (attach to the PR description).
 
+     Prompt changes require two tools, `rosettify-prompts` and `curiocity`, including a comparison of old vs new. Their reports can serve as validation evidence. Run the commands from the repository root. Real runs call paid APIs, so do the free check first.
+
+     - [`rosettify-prompts`](src/rosettify-prompts/README.md) compares prompt wordings by calling the Anthropic API directly, without a coding agent. Use it while you work on the wording. It reports tokens, cost, latency, and stability per variant.
+
+       ```bash
+       # Start from the example set
+       mkdir -p tmp && cp src/rosettify-prompts/evals.json tmp/my-evals.json
+
+       # Free check: validates the config and lists the planned jobs
+       npx -y rosettify-prompts@latest bench --evals tmp/my-evals.json --dry-run
+
+       # Real run: needs ANTHROPIC_API_KEY
+       npx -y rosettify-prompts@latest bench --evals tmp/my-evals.json --out tmp/bench
+       ```
+
+       For old vs new, edit `tmp/my-evals.json`: put the old prompt in the `systemPrompt` of one variant and the new prompt in another, give both the same `turns`, and delete the other variants. The example's `eval` block has a judge score the replies on its own criteria: replace its `judgePrompt` and assertions with yours, or delete the block if you do not want a judge. Then compare the variants in `tmp/bench/report.md`.
+
+     - [`curiocity`](src/curiocity/README.md) runs a real coding agent through a task and scores the result. Use it when the change affects what the agent does. The `coding-rosetta` case runs Claude Code with the plugin in `plugins/rosetta-claude`.
+
+       ```bash
+       # Build the tool and add the case's source archive
+       (cd src/curiocity && npm ci && npm run build)
+       cp test-library/spring-boot-react-mysql-initialized.zip tests/e2e-tests/coding-rosetta/src.zip
+
+       # Free check: prints the planned trials
+       node src/curiocity/dist/cli.js run --source tests/e2e-tests --config tests/e2e-tests/curiocity.e2e.json --case coding-rosetta --dry-run
+
+       # Real run: needs Claude Code signed in, ANTHROPIC_API_KEY, and JDK 17
+       node src/curiocity/dist/cli.js run --source tests/e2e-tests --config tests/e2e-tests/curiocity.e2e.json --case coding-rosetta --out tmp/curiocity-new
+       ```
+
+       For old vs new, do the real run on `main` with `--out tmp/curiocity-old`, and on your branch with `--out tmp/curiocity-new`. Then compare the `suite.md` files. The case tests the generated plugin, not `instructions/`, so regenerate `plugins/` on your branch first (the [pre-commit hook](#git-pre-commit-hook) does it).
+
+       Build it from the checkout as shown. The published npm package (0.2.16) does not install.
+
      Automated review pipelines run on prompt-change PRs — **static AI review** (structure, quality, correctness, governance) and **scenario comparison** (runs scenarios with the old and new prompts, then validates the behavioral difference). Both must pass before merge.
 
 3. **Check your output.**
@@ -116,6 +151,7 @@ rosetta/
 - **Python 3.12+**
 - **uvx** (included with [uv](https://docs.astral.sh/uv/getting-started/installation/))
 - **jq** (required by the pre-commit `verify links` check)
+- **Node.js 20+** (for `rosettify-prompts` and `curiocity`, see step 2 of the [Overall Development Flow](#overall-development-flow))
 - **Podman or Docker** (optional, for Redis, used by full MCP execution_controller tests)
 
 ---
