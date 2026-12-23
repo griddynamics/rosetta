@@ -259,7 +259,7 @@ Rosetta initializes and maintains a standard file structure in **target reposito
 
 **Agent state (`agents/`):**
 
-- `IMPLEMENTATION.md` — current implementation state (the only changelog)
+- `IMPLEMENTATION.md` — current implementation state per area (not a changelog)
 - `MEMORY.md` — root causes of errors, actions tried, lessons learned
 
 **Execution (`plans/`):**

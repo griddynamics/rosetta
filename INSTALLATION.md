@@ -690,7 +690,7 @@ After initialization, Rosetta maintains these files in your repository. Read mor
 - `docs/TODO.md` - improvements, feature requests, TODOs (created when needed)
 - `docs/ASSUMPTIONS.md` - assumptions and unknowns (created when needed)
 - `docs/REQUIREMENTS/*` - original requirements with INDEX.md (optional)
-- `agents/IMPLEMENTATION.md` - current implementation state (the only changelog)
+- `agents/IMPLEMENTATION.md` - current implementation state per area (not a changelog)
 - `agents/MEMORY.md` - root causes of errors and lessons learned
 - `plans/<FEATURE>/<FEATURE>-PLAN.md` - execution plans
 - `plans/<FEATURE>/<FEATURE>-SPECS.md` - tech specs
