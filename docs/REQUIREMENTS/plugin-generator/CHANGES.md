@@ -6,7 +6,7 @@
 
 **Source:** user request 2026-12-23: Carbon is Strategist (Neon at high can be too), Neon is Tactician, Hydrogen goes in front of 3.8 Flash, Helium follows Hydrogen in Implementer.
 
-- `FR-ARCH-0057`: Gemini upgrade rules restated; `Approved` -> `Draft`, pending approval (`approved_by` cleared).
+- `FR-ARCH-0057`: Gemini upgrade rules restated; re-approved by the user on 2026-12-23.
 - Argon and the Pro tokens resolve forward to Carbon; older Flash tokens to Hydrogen. Merged map sizes: Cursor 232 keys, Copilot 220.
 
 ---

@@ -898,8 +898,8 @@ Architecture requirements: the configuration-driven generation model — uniform
   <rationale>Stale or over-broad maps produce silent model downgrades or wrong IDE-specific IDs. Restricting Cursor/Copilot GPT maps to 5.3+ and encoding explicit upgrade rules prevents unintentional degradation. Retaining a superseded key rather than deleting it is what makes an older or third-party instruction layer keep resolving to a usable model instead of silently emitting a model the IDE no longer offers; enumerating specific versions as permanently exempt from upgrade would instead pin the maps to whichever generation was current when the rule was written. `gpt-5.4` and `gpt-5.5` belong to different tiers and so resolve to different successors (`gpt-6.1-terra` and `gpt-6.2-sol`). The terra tier has its own successor, `gpt-6.1-terra`, so it stays apart from the luna tier on every target and keeps the effort the author wrote. Keying every effort-qualified form of each Claude base token in the Cursor and Copilot maps prevents an authored token such as `claude-sonnet-5-medium` from passing through raw into an id that the IDE does not offer. Requiring an explicit effort suffix in source is a content authoring contract; the generator must not silently substitute a default. The built-in-map restriction is scoped to the built-in maps and does not extend to profile override blocks, which exist precisely to name models a standard client would not use.</rationale>
   <source>User</source>
   <priority>Must</priority>
-  <status>Draft</status>
-  <approved_by></approved_by>
+  <status>Approved</status>
+  <approved_by>isolomatov-gd</approved_by>
   <changed>2026-12-23</changed>
   <verification>Test</verification>
   <acceptance>
