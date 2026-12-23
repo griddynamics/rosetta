@@ -90,9 +90,9 @@ Duplication in instructions is a maintenance and correctness hazard.
 
 ### CI Pipeline Checks
 
-Two automated pipelines run on instruction PRs. Both must pass before merge.
+Two automated pipelines check instruction PRs. Both must pass before merge.
 
-- **Static AI review.** Validates prompt changes for structure, quality, correctness, and governance. Check the pipeline comments on your PR for flagged issues.
+- **Static AI review.** Validates prompt changes for structure, quality, correctness, and governance. A maintainer starts it manually (Actions, **Validate Prompts**, with the PR number). Check the pipeline comments on your PR for flagged issues.
 - **Scenario comparison.** Runs scenarios with old and new prompts, then compares behavioral output. Check the comparison results for regressions or unintended changes.
 
 Reviewers: read the pipeline output. Do not approve if either pipeline flags issues, even if the diff looks clean.

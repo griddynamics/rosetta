@@ -1,7 +1,8 @@
 name: Validate Prompts
 
 # This workflow validates prompt quality using the Prompt Quality Auditor agent
-# when changes are made to the instructions/ folder in pull requests.
+# for the instructions/ changes of a pull request. A maintainer starts it by hand:
+#   gh workflow run validate-prompts.yml -f pr_number=<number>
 #
 # Runs on EITHER agent -- see docs/AUTOMATION-ARCHITECTURE.md, "Agent switch".
 # Codex is the default; pick per run with the `agent` input, or repo-wide with the
@@ -18,21 +19,18 @@ name: Validate Prompts
 # - Compares base (target branch) vs new (PR branch) versions
 # - Runs the Prompt Quality Auditor agent on the selected agent
 # - Outputs issues sorted by severity (critical first)
-# - Blocks PR if HIGH+ issues found (severity >= 3: high, very high, critical)
+# - Fails the run if HIGH+ issues found (severity >= 3: high, very high, critical)
 # - Creates a PR comment with all issues by severity
 
 on:
-  # Re-enabled: the agent run costs more per PR than plain CI, so the `paths` filter
-  # below is what keeps it affordable -- it fires only when the prompts themselves,
-  # or this pipeline, change. Comment it out again if the budget tightens.
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - "instructions/r*/**"
-      - ".github/workflows/validate-prompts.yml"
-      - ".github/prompts/prompt-comparison.md"
+  # Manual start only. The agent run costs more per PR than plain CI, and GitHub restricts
+  # `pull_request_target` on public repositories (docs/TODO.md).
   workflow_dispatch:
     inputs:
+      pr_number:
+        description: 'Number of the pull request to validate'
+        type: string
+        required: true
       agent:
         description: 'Coding agent to run'
         type: choice
@@ -42,12 +40,11 @@ on:
         default: codex
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.pr_number }}
   cancel-in-progress: true
 
 jobs:
   validate:
-    if: github.event_name != 'pull_request_target' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -65,8 +62,7 @@ jobs:
       PR_COMMENT_FILE: .tmp/pr-comment.md
       FULL_REPORT_FILE: .tmp/full-report.md
       DIFF_FILE: .tmp/instructions.diff
-      TARGET_PR_NUMBER: ${{ github.event.pull_request.number }}
-      TARGET_BASE_REF: ${{ github.event.pull_request.base.ref }}
+      TARGET_PR_NUMBER: ${{ inputs.pr_number }}
 
     steps:
       - name: Checkout repository
@@ -74,6 +70,22 @@ jobs:
         with:
           ref: main
           fetch-depth: 0 # Fetch all history to compare with base branch
+
+      # A manual run carries no pull_request payload, so the PR is looked up by number.
+      # TARGET_BASE_REF goes to the environment for the diff steps below.
+      - name: Resolve the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! [[ "$TARGET_PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::pr_number must be a number"
+            exit 1
+          fi
+          PR_JSON=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$TARGET_PR_NUMBER")
+          echo "head_repo=$(jq -r '.head.repo.full_name' <<< "$PR_JSON")" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$(jq -r '.head.sha' <<< "$PR_JSON")" >> "$GITHUB_OUTPUT"
+          echo "TARGET_BASE_REF=$(jq -r '.base.ref' <<< "$PR_JSON")" >> "$GITHUB_ENV"
 
       # Fork content lands in pr/ as data the auditor READS -- nothing here builds,
       # installs or executes from that tree, and the allowlist below grants only
@@ -83,11 +95,10 @@ jobs:
       # Read(pr/**) would otherwise expose. The base fetch below re-adds its own
       # unauthenticated remote, so nothing depends on the persisted credential.
       - name: Checkout PR content
-        if: github.event_name == 'pull_request_target'
         uses: actions/checkout@v5
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ steps.pr.outputs.head_repo }}
+          ref: ${{ steps.pr.outputs.head_sha }}
           path: pr
           fetch-depth: 0
           allow-unsafe-pr-checkout: true
@@ -102,7 +113,7 @@ jobs:
           token: ${{ github.token }}
 
       # Codex has no `plugins:` input and no `--allowedTools`; both are arranged here.
-      # Safe under pull_request_target because the base repo is checked out at `ref: main`
+      # Safe with fork content because the base repo is checked out at `ref: main`
       # above, so this local action is trusted code, never the fork's.
       - name: Set up Codex
         if: env.ROSETTA_AGENT == 'codex'

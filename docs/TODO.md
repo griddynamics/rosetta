@@ -162,6 +162,7 @@ The hypothetical `modelOverrides` example in `docs/REQUIREMENTS/plugin-generator
 
 **What:** Since 2026-12-03 every `pull_request_target` run of `validate-prompts.yml` and `repo-triage.yml` ends in `startup_failure`. Run page: "GitHub restricts `pull_request_target` on public repositories by default."
 **Fix:** a repo admin enables the trigger in the repository Actions policy, or both workflows move off `pull_request_target`. Decision pending.
+**Update 2026-12-23:** `validate-prompts.yml` moved off `pull_request_target`: it starts manually with a PR number. `repo-triage.yml` is still open.
 
 ## TODO: harness — hook references still out of sync with `docs/hooks`
 
