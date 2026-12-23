@@ -327,7 +327,7 @@ function itemsOf(plan: Plan): Array<{ item: Item; label: string; position: strin
   });
 }
 
-function validateDependsOnArrays(plan: Plan): string | null {
+export function validateDependsOnArrays(plan: Plan): string | null {
   for (const { item, label } of itemsOf(plan)) {
     const deps = item["depends_on"];
     if (deps !== undefined && !Array.isArray(deps)) return `invalid_data: depends_on of ${label} must be an array`;
@@ -354,7 +354,7 @@ function validateFields(plan: Plan): string | null {
 
     const status = item["status"];
     if (isStep && status !== undefined && !(VALID_STATUSES as readonly unknown[]).includes(status)) {
-      return `invalid_status: ${String(status)}`;
+      return `invalid_status: ${typeof status === "string" ? status : JSON.stringify(status)}`;
     }
 
     const deps = (item["depends_on"] ?? []) as unknown[];
