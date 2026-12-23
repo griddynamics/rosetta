@@ -7,7 +7,7 @@ permalink: /docs/installation/
 # Installation
 
 **Who is this for?** Complete setup reference for all installation modes.
-**When should I read this?** When you need the full picture: plugins or offline. For the fastest path, see [QUICKSTART.md](/rosetta/docs/quickstart/).
+**When should I read this?** When you need the full picture: plugins or offline. For the fastest path, see [Quick Start](/rosetta/docs/quickstart/).
 
 > [!WARNING]
 > You must receive prior approval from your manager and company to use Rosetta.
@@ -210,7 +210,7 @@ What can you do, Rosetta?
 
 The agent should follow Rosetta's prompts and list its workflows:
 
-<img src="docs/images/Rosetta-ProperResponse.png" alt="Rosetta proper response" width="355"/> <img src="docs/images/Rosetta-ProperResponse-Copilot.png" alt="Rosetta proper response" width="300"/>
+<img src="/rosetta/assets/images/Rosetta-ProperResponse.png" alt="Rosetta proper response" width="355"/> <img src="/rosetta/assets/images/Rosetta-ProperResponse-Copilot.png" alt="Rosetta proper response" width="300"/>
 
 ## Step 3: Initialize Repository
 
@@ -309,7 +309,7 @@ After initialization, Rosetta maintains these files in your repository. Read mor
 
 ## Related Docs
 
-- [PLUGINS.md](/rosetta/docs/plugins/) - plugin contents and capabilities
-- [QUICKSTART.md](/rosetta/docs/quickstart/) - fastest path to a working setup
-- [OVERVIEW.md](/rosetta/docs/overview/) - mental model and terminology
-- [TROUBLESHOOTING.md](/rosetta/docs/troubleshooting/) - common issues and fixes
+- [Plugins](/rosetta/docs/plugins/) - plugin contents and capabilities
+- [Quick Start](/rosetta/docs/quickstart/) - fastest path to a working setup
+- [Overview](/rosetta/docs/overview/) - mental model and terminology
+- [Troubleshooting](/rosetta/docs/troubleshooting/) - common issues and fixes

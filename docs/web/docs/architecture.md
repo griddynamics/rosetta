@@ -8,9 +8,9 @@ permalink: /docs/architecture/
 
 **Who is this for?** Contributors who need to understand how Rosetta works before changing it.
 
-**When should I read this?** After [OVERVIEW.md](../OVERVIEW.md). Before touching instruction content, plugins, or folder structure.
+**When should I read this?** After [Overview](/rosetta/docs/overview/). Before touching instruction content, plugins, or folder structure.
 
-For terminology (workflow, skill, rule, subagent, bootstrap, etc.), see [OVERVIEW.md — Key Concepts](../OVERVIEW.md#key-concepts).
+For terminology (workflow, skill, rule, subagent, bootstrap, etc.), see [Overview — Key Concepts](/rosetta/docs/overview/#key-concepts).
 
 For terminology (workflow, skill, rule, subagent, bootstrap, etc.), see [Overview — Key Concepts](/rosetta/docs/overview/#key-concepts).
 
@@ -96,6 +96,12 @@ The runtime footprint is minimal: `bootstrap-alwayson.md` (core policies, `reaso
    │   (LARGE work adds the EXECUTION_CONTROLLER plan, backed by `rosettify`)
    └── Applies guardrails and HITL gates throughout
 ```
+
+How the loaded pieces activate each other once the session is prepared:
+
+<img src="{{ '/assets/architecture/instruction-model.svg' | relative_url }}" alt="Instruction composition at runtime" width="100%"/>
+
+<sub>Arrows mean "loads or delegates to" through command aliases, not file includes. Diagram source: [`docs/web/assets/architecture/instruction-model.d2`](https://github.com/griddynamics/rosetta/blob/main/docs/web/assets/architecture/instruction-model.d2).</sub>
 
 Requests are classified only when the user invokes `/rosetta`; a plain request legitimately runs lean.
 
@@ -196,7 +202,7 @@ A new folder is a new sibling folder here plus a `folders` entry of a set in `sr
 
 Usage: [Plugins — Build customized plugins](/rosetta/docs/plugins/#build-customized-plugins). Requirements: [FR-CUST](https://github.com/griddynamics/rosetta/blob/main/docs/REQUIREMENTS/plugin-generator/FR-CUST.md).
 
-**Component relationships.** Workflows invoke subagents. Subagents use skills. Templates live inside skills. Guardrails are primarily on-demand skills engaged through always-on actor lists and skill descriptions. See [Overview — Key Concepts](../OVERVIEW.md#key-concepts) for definitions.
+**Component relationships.** Workflows invoke subagents. Subagents use skills. Templates live inside skills. Guardrails are primarily on-demand skills engaged through always-on actor lists and skill descriptions. See [Overview — Key Concepts](/rosetta/docs/overview/#key-concepts) for definitions.
 
 **Naming.** Lowercase, dash-separated, globally unique filenames. Entry points: `SKILL.md` for skills, `<name>.md` for agents, workflows, and rules.
 
@@ -404,7 +410,7 @@ Where contributors add or change things:
 - **Organization-specific instructions:** Keep them in a customization root and build with `--customizations`. No change to this repository.
 - **Website:** Edit pages in `docs/web/`
 
-After adding or changing instructions, regenerate plugins with `scripts/pre_commit.py`. See the [Developer Guide — Where to Change What](../DEVELOPER_GUIDE.md#where-to-change-what) for the validation steps per change type.
+After adding or changing instructions, regenerate plugins with `scripts/pre_commit.py`. See the [Developer Guide — Where to Change What](/rosetta/docs/developer-guide/#where-to-change-what) for the validation steps per change type.
 
 ---
 
@@ -420,8 +426,8 @@ After adding or changing instructions, regenerate plugins with `scripts/pre_comm
 
 ## Related Docs
 
-- [Plugins](../PLUGINS.md) — install and verify a Rosetta plugin
-- [Developer Guide](../DEVELOPER_GUIDE.md) — repo navigation, where to change what
-- [Contributing](../CONTRIBUTING.md) — fastest path to a merged PR
-- [Usage Guide](../USAGE_GUIDE.md) — how to use Rosetta flows
-- [Troubleshooting](../TROUBLESHOOTING.md) — symptom-first diagnosis
+- [Plugins](/rosetta/docs/plugins/) — install and verify a Rosetta plugin
+- [Developer Guide](/rosetta/docs/developer-guide/) — repo navigation, where to change what
+- [Contributing](/rosetta/docs/contributing/) — fastest path to a merged PR
+- [Usage Guide](/rosetta/docs/usage-guide/) — how to use Rosetta flows
+- [Troubleshooting](/rosetta/docs/troubleshooting/) — symptom-first diagnosis

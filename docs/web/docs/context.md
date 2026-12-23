@@ -125,7 +125,7 @@ Not reactive like gateways. Not static like prompt libraries. Verified, project-
 
 - **Rosetta:** Fully open-source, complete source code, self-hosted, community-driven. Includes all public agents, workflows, skills, rules, and templates.
 
-For a comparison of installation modes (Plugin and Offline), see the [Installation — Choose Your Mode](../INSTALLATION.md#choose-your-mode) table.
+For a comparison of installation modes (Plugin and Offline), see the [Installation — Choose Your Mode](/rosetta/docs/installation/#choose-your-mode) table.
 
 ## Design Philosophy
 
@@ -141,13 +141,13 @@ These principles shape every product and architectural decision:
 
 ## Related Docs
 
-- [README](../README.md): What Rosetta is and where to start
-- [Overview](../OVERVIEW.md): Mental model, terminology, design principles
-- [Architecture](ARCHITECTURE.md): System structure, components, data flow
-- [Developer Guide](../DEVELOPER_GUIDE.md): Repo navigation, where to change what
-- [Contributing](../CONTRIBUTING.md): Fastest path to merged PR
-- [Review](../REVIEW.md): What reviewers verify, what authors provide
-- [Quickstart](../QUICKSTART.md): Zero to working setup
-- [Usage Guide](../USAGE_GUIDE.md): How to use Rosetta day-to-day
-- [Troubleshooting](../TROUBLESHOOTING.md): Symptom-first diagnosis
-- [Installation](../INSTALLATION.md): Full setup reference for complex environments
+- [Introduction](/rosetta/docs/introduction/): What Rosetta is and where to start
+- [Overview](/rosetta/docs/overview/): Mental model, terminology, design principles
+- [Architecture](/rosetta/docs/architecture/): System structure, components, data flow
+- [Developer Guide](/rosetta/docs/developer-guide/): Repo navigation, where to change what
+- [Contributing](/rosetta/docs/contributing/): Fastest path to merged PR
+- [Review Standards](/rosetta/docs/review/): What reviewers verify, what authors provide
+- [Quick Start](/rosetta/docs/quickstart/): Zero to working setup
+- [Usage Guide](/rosetta/docs/usage-guide/): How to use Rosetta day-to-day
+- [Troubleshooting](/rosetta/docs/troubleshooting/): Symptom-first diagnosis
+- [Installation](/rosetta/docs/installation/): Full setup reference for complex environments

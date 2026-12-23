@@ -27,7 +27,7 @@ fork/clone → branch → edit → validate → push → PR
    - Commit messages: short summary line, body if needed. No special format enforced.
 
 2. **Develop Rosetta using claude code / codex / cursor** or **use the prompting flow.**
-   - **Development:** use rosetta plugins to develop rosetta. [TESTING-PLUGINS.md](docs/TESTING-PLUGINS.md) shows how to install/test plugins locally. Plugins allow contributors to see their in-progress instruction changes reflected almost immediately. End users should use plugins built from `main`.
+   - **Development:** use rosetta plugins to develop rosetta. [TESTING-PLUGINS.md](https://github.com/griddynamics/rosetta/blob/main/docs/TESTING-PLUGINS.md) shows how to install/test plugins locally. Plugins allow contributors to see their in-progress instruction changes reflected almost immediately. End users should use plugins built from `main`.
    - **Prompting:** use the [`coding-agents-prompting-flow`](/rosetta/docs/usage-guide/#workflows) with the `coding-agents-prompt-authoring` skill to author, design, refactor, harden, and modernize prompt families (agents, skills, workflows, workflow phases, rules). It understands Rosetta internals. Use it with the Opus 5.5 model.
 
      Example invocations:
@@ -68,7 +68,7 @@ fork/clone → branch → edit → validate → push → PR
    - Copy back changed files to the Rosetta repository
 
 5. **Open a PR.**
-   - Go through the checklist in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md)
+   - Go through the checklist in the [pull request template](https://github.com/griddynamics/rosetta/blob/main/.github/PULL_REQUEST_TEMPLATE.md)
    - GitHub pre-fills the template only in the web UI. From the CLI use `gh pr create --template .github/PULL_REQUEST_TEMPLATE.md`.
    - Prompting: include a prompt brief, before/after examples, and validation evidence
    - Coding: include tests and validation changes
