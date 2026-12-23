@@ -120,3 +120,14 @@ Orchestrator decides `Rosetta Prep Steps` per dispatch: `skip` by default; `full
 </subagent_prompt_template>
 
 </orchestration>
+
+<light_model_tiers>
+
+User selected light efforts. This replaces the tier list in `<model_and_efforts_tiers>`: shift one level up, with +1 reasoning effort (high and xhigh).
+
+Principal: Opus 5.6, GPT 6.2 Sol (you do not use!)
+Strategist: Sonnet 5.6, GPT 6.1 Terra, Grok 4.7, Gemini 3.8 Flash, Gemini 4 Argon
+Tactician: Haiku 5.5, GPT 6 Luna, Gemini 3.8 Flash, Composer 2.5
+Implementer: Haiku 5.5, GPT 6 Luna, Gemini 3.8 Flash, Composer 2.5
+
+</light_model_tiers>

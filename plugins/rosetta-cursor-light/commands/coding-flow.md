@@ -34,7 +34,7 @@ Executor or named subagent type of each phase by request size: `subagent_type`, 
 ¹ MEDIUM: engineer subagents only for clearly separated contexts (e.g. frontend + backend).
 
 <subagent_types>
-<subagent_type name="architect" model_tier="Strategist" subagent_required_model="gpt-6.2-sol, claude-opus-5-6, gemini-4-argon" />
+<subagent_type name="architect" model_tier="Strategist" subagent_required_model="gpt-6.1-terra, claude-sonnet-5-6, gemini-4-argon" />
 <subagent_type name="engineer" model_tier="Implementer" subagent_required_model="gpt-6-luna, claude-haiku-5-5, gemini-3.8-flash, composer-2.5" />
 <subagent_type name="reviewer" model_tier="Implementer" subagent_required_model="gemini-3.8-flash, gpt-6-luna, claude-haiku-5-5, composer-2.5" />
 <subagent_type name="validator" model_tier="Implementer" subagent_required_model="gemini-3.8-flash, gpt-6-luna, claude-haiku-5-5, composer-2.5" />

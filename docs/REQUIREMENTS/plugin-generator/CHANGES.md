@@ -1,5 +1,17 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-23 — the light profile no longer uses Opus or Sol in its subagents
+
+**Files:** `FR-COPY.md` (notes only), `docs/ARCHITECTURE.md`
+
+**Source:** user request 2026-12-23: in the light coding override and the light subagents, use Sonnet / Terra and HIGH reasoning where Opus / Sol was used; append a tier block to `orchestration` for light only, shifted one level up.
+
+- Light `architect` agent and the `architect` line of the light `coding-flow` override.
+- `FR-COPY-0021` notes: the light `architect` example. Status kept.
+- The parity test now applies filename directives to `skills/` files.
+
+---
+
 ## 2026-12-23 — `subagent_recommended_model` is converted per target
 
 **Files:** `FR-COPY.md`, `docs/ARCHITECTURE.md`
