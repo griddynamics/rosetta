@@ -13,7 +13,7 @@ Per-IDE hook I/O contracts: `claude-code.md`, `codex.md`, `copilot.md`, `cursor.
 | Runtime | Bootstrap delivery | Subagent-start hook |
 |---|---|---|
 | Claude Code | `SessionStart` hook, matcher `startup\|clear\|compact` (`plugins/rosetta-claude/hooks/hooks.json`) | `SubagentStart`, matcher `""`; same three entries as `SessionStart`, `once` kept (`plugins/rosetta-claude/hooks/hooks.json`) |
-| Codex | `SessionStart` hook, matcher `startup\|resume` (`plugins/rosetta-codex/.codex-plugin/hooks.json`) | `SubagentStart`, matcher `""` (`plugins/rosetta-codex/.codex-plugin/hooks.json`) |
+| Codex | `SessionStart` hook, matcher `startup\|clear\|compact` (`plugins/rosetta-codex/.codex-plugin/hooks.json`) | `SubagentStart`, matcher `""` (`plugins/rosetta-codex/.codex-plugin/hooks.json`) |
 | Copilot marketplace plugin | camelCase `sessionStart` hook, no matcher, bootstrap `printf` (`plugins/rosetta-copilot/.github/plugin/hooks.json`) | camelCase `subagentStart`, no matcher (`plugins/rosetta-copilot/.github/plugin/hooks.json`) |
 | Copilot standalone | `sessionStart: []`; bootstrap through `.github/instructions/*.instructions.md` with `applyTo: "**"` | none |
 | Cursor (plugin and standalone) | no bootstrap hook (`hooks` is `{}`); bootstrap through `rules/*.mdc` with `alwaysApply: true` | none (payload assembled by the generator, not registered) |
