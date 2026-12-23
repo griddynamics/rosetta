@@ -193,7 +193,7 @@ docs/DEPENDENCIES.md dependencies of all modules.
 docs/CODEMAP.md      code map of workspace.
 docs/REQUIREMENTS/*  original requirements (may be missing); INDEX.md, CHANGES.md (changelog).
 docs/raw/            raw input files for requirements.
-agents/IMPLEMENTATION.md  current impl state, concise; structure to avoid git conflicts; the ONLY impl changelog.
+agents/IMPLEMENTATION.md  current impl state, concise; structure to avoid git conflicts; edited in place, NOT a changelog.
 agents/MEMORY.md     brief root causes of errors/mistakes; actions tried+succeeded (pos+neg); create if missing.
 plans/<FEATURE>/<FEATURE>-PLAN.md    execution plan
 plans/<FEATURE>/<FEATURE>-SPECS.md   tech specs

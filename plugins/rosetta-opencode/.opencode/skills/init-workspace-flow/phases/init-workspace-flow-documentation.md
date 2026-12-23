@@ -77,9 +77,9 @@ IMPLEMENTATION.md:
 - What this doc is for and what it should contain, self-defining style
 - Self-defines purpose, content type, style
 - Baseline state VERY BRIEFLY (first part, use word "Baseline" in header, not word "current" - misleading later on)
-- High-level change log, each change separate header with date and description (second part)
+- State per area, each area separate header, edited in place (second part)
 - DRY — reference other docs
-- The only implementation change log
+- NOT a change log: history lives in git and PRs
 - If nothing to add - add template
 
 ASSUMPTIONS.md:
@@ -176,7 +176,7 @@ For detailed change history, use git history and PRs instead of expanding this f
 
 ### [Workstream 1]: [status], [modified date]
 
-- [Brief changes with keywords and references]
+- [Brief state with keywords and references]
 ```
 
 </templates>
