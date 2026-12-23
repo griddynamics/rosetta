@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:#112}
+#bar{position:absolute;left:0;top:40%;height:20%;background:#3fa9f5;width:0}
+#t{position:absolute;left:12px;top:8px;font:700 28px Arial;color:#fff}
+</style></head><body><div id="bar"></div><div id="t"></div>
+<script>
+// follows the explainer animation contract: __ready, __duration, __seek(t), ?t=N
+window.__duration = 4;
+window.__seek = function (t) {
+  t = Math.max(0, Math.min(window.__duration, t));
+  document.getElementById("bar").style.width = (t / window.__duration * 100) + "%";
+  document.getElementById("t").textContent = "t=" + t.toFixed(2);
+};
+var q = new URLSearchParams(location.search).get("t");
+window.__seek(q !== null ? parseFloat(q) : 0);
+window.__ready = true;
+</script></body></html>
