@@ -35,7 +35,7 @@ REAP = "Reap leftover agent processes"
 SCRUB = "Scrub credentials from execution trace"
 AGENT_IDS = ("run-validation", "run-validation-codex")
 REPORTS = ("full-report.md", "pr-comment.md", "all-results.json")
-SECRET = "dummy-secret-value"
+DUMMY_VALUE = "dummy-trace-value"
 
 
 def index(name: str) -> int:
@@ -106,9 +106,9 @@ class Sandbox:
 
     def run_reap_and_scrub(self) -> str:
         trace = self.sessions / "trace.jsonl"
-        trace.write_text(f'{{"output": "{SECRET}"}}\n', encoding="utf-8")
+        trace.write_text(f'{{"output": "{DUMMY_VALUE}"}}\n', encoding="utf-8")
         for name in (REAP, SCRUB):
-            result = self.run(name, SCRUB_VALUES=SECRET)
+            result = self.run(name, SCRUB_VALUES=DUMMY_VALUE)
             assert result.returncode == 0, result.stdout + result.stderr
         return trace.read_text(encoding="utf-8")
 
@@ -147,7 +147,7 @@ def test_changed_workspace_scripts_are_not_executed(sandbox: Sandbox) -> None:
     trace = sandbox.run_reap_and_scrub()
 
     assert not sandbox.marker.exists(), sandbox.marker.read_text(encoding="utf-8")
-    assert SECRET not in trace
+    assert DUMMY_VALUE not in trace
 
 
 def test_modules_dropped_beside_the_scripts_are_not_imported(sandbox: Sandbox) -> None:
@@ -160,7 +160,7 @@ def test_modules_dropped_beside_the_scripts_are_not_imported(sandbox: Sandbox) -
     trace = sandbox.run_reap_and_scrub()
 
     assert not sandbox.marker.exists(), sandbox.marker.read_text(encoding="utf-8")
-    assert SECRET not in trace
+    assert DUMMY_VALUE not in trace
 
 
 def test_scripts_are_copied_before_the_agent_runs() -> None:
