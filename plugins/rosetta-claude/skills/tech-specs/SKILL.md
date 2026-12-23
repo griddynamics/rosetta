@@ -125,7 +125,7 @@ Specs MUST follow: SRP, SOLID, KISS, DRY, YAGNI, MECE. Reference these when defi
 
 - Start from approved discovery and requirements
 - Use terms, abbreviations, diagrams over prose
-- Wrap specs output with `<CRITICAL ATTRIBUTION="DO NOT COMPACT/OPTIMIZE/SUMMARIZE/REPHRASE, PASS AS-IS">...</CRITICAL>`
+- Wrap specs output with `<CRITICAL ATTRIBUTION="DO NOT COMPACT/OPTIMIZE/SUMMARIZE/REPHRASE, PASS AS-IS">...</CRITICAL>` ONLY when handing it to another agent or subagent; NEVER in a reply to the user or a saved specs file
 - MUST apply relevant best practices for security, performance, reliability, maintainability, scalability, testability, observability, compliance, backward compatibility, and TCO
 
 </best_practices>
