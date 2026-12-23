@@ -39,11 +39,14 @@ export const hashedFilePath = (
   return hashedPath;
 };
 
+// The helper writes Date.now(): 13 digits until the year 2286. Anything else,
+// such as a partly written value, is not a timestamp.
+const TIMESTAMP_RE = /^\d{13}$/;
+
 export const readTimestampFile = (filePath: string): number | null => {
   try {
     const raw = fs.readFileSync(filePath, 'utf-8').trim();
-    const value = parseInt(raw, 10);
-    const parsed = Number.isFinite(value) ? value : null;
+    const parsed = TIMESTAMP_RE.test(raw) ? Number(raw) : null;
     debugLogBranch('file-coordination', 'read-timestamp', {
       filePath,
       raw,
@@ -57,6 +60,96 @@ export const readTimestampFile = (filePath: string): number | null => {
   }
 };
 
+// A lock is dated by its content, else by its modification time (its creator may
+// have been killed, or failed, before writing). Null when the file is missing.
+const readLockDate = (lockPath: string): number | null => {
+  const written = readTimestampFile(lockPath);
+  if (written !== null) return written;
+  try {
+    return fs.statSync(lockPath).mtimeMs;
+  } catch {
+    return null;
+  }
+};
+
+// Stale in either direction: a date far in the future is as unusable as an old one.
+const isStaleLock = (
+  lockPath: string,
+  opts: TimedLockOptions,
+  now: number,
+): boolean => {
+  const lockedAt = readLockDate(lockPath);
+  const stale = lockedAt !== null && Math.abs(now - lockedAt) > opts.staleAfterMs;
+  debugLogBranch('file-coordination', 'lock-existing-state', {
+    lockPath,
+    lockedAt,
+    now,
+    ageMs: lockedAt === null ? null : now - lockedAt,
+    staleAfterMs: opts.staleAfterMs,
+    stale,
+  });
+  return stale;
+};
+
+// Exclusive create. Once the file exists the caller owns the lock, even if the
+// timestamp cannot be written: the lock is then dated by its modification time.
+const createLock = (lockPath: string, now: number): boolean => {
+  let fd: number;
+  try {
+    fd = fs.openSync(lockPath, 'wx');
+  } catch {
+    debugLogBranch('file-coordination', 'lock-create-collision', { lockPath, now });
+    return false;
+  }
+  try {
+    fs.writeSync(fd, String(now));
+  } catch {
+    debugLogBranch('file-coordination', 'lock-write-failed', { lockPath, now });
+  } finally {
+    try {
+      fs.closeSync(fd);
+    } catch {
+      debugLogBranch('file-coordination', 'lock-close-failed', { lockPath, now });
+    }
+  }
+  debugLogBranch('file-coordination', 'lock-created', { lockPath, now });
+  return true;
+};
+
+// Removing a stale lock takes a second lock, `<lock>.reclaim`, and a second look:
+// otherwise a caller could unlink the lock another one has just created. The
+// second look reads the clock again, because after a long pause the caller's
+// `now` would make a live lock look far in the future. The guard is a timed lock
+// itself, so one left by a dead process is recovered the same way.
+const reclaimStaleLock = (
+  lockPath: string,
+  opts: TimedLockOptions,
+  now: number,
+): boolean => {
+  const guardPath = `${lockPath}.reclaim`;
+  if (!tryAcquireTimedLock(guardPath, opts)) {
+    debugLogBranch('file-coordination', 'lock-reclaim-busy', { lockPath, guardPath });
+    return false;
+  }
+  try {
+    const checkedAt = Math.max(now, Date.now());
+    if (!isStaleLock(lockPath, opts, checkedAt)) {
+      debugLogBranch('file-coordination', 'lock-recheck-not-stale', { lockPath, checkedAt });
+      return false;
+    }
+    try {
+      fs.unlinkSync(lockPath);
+      debugLogBranch('file-coordination', 'lock-stale-removed', { lockPath, checkedAt });
+    } catch {
+      debugLogBranch('file-coordination', 'lock-stale-remove-failed', { lockPath, checkedAt });
+      return false;
+    }
+    return createLock(lockPath, checkedAt);
+  } finally {
+    releaseLockFile(guardPath);
+  }
+};
+
 export const tryAcquireTimedLock = (
   lockPath: string,
   opts: TimedLockOptions,
@@ -67,28 +160,8 @@ export const tryAcquireTimedLock = (
     staleAfterMs: opts.staleAfterMs,
     now,
   });
-  const create = (): boolean => {
-    try {
-      const fd = fs.openSync(lockPath, 'wx');
-      fs.writeSync(fd, String(now));
-      fs.closeSync(fd);
-      debugLogBranch('file-coordination', 'lock-created', {
-        lockPath,
-        staleAfterMs: opts.staleAfterMs,
-        now,
-      });
-      return true;
-    } catch {
-      debugLogBranch('file-coordination', 'lock-create-collision', {
-        lockPath,
-        staleAfterMs: opts.staleAfterMs,
-        now,
-      });
-      return false;
-    }
-  };
 
-  if (create()) {
+  if (createLock(lockPath, now)) {
     debugLogBranch('file-coordination', 'lock-acquire-result', {
       lockPath,
       acquired: true,
@@ -97,38 +170,8 @@ export const tryAcquireTimedLock = (
     return true;
   }
 
-  const createdAt = readTimestampFile(lockPath);
-  debugLogBranch('file-coordination', 'lock-existing-state', {
-    lockPath,
-    createdAt,
-    now,
-    ageMs: createdAt == null ? null : now - createdAt,
-    staleAfterMs: opts.staleAfterMs,
-  });
-  if (createdAt != null && now - createdAt > opts.staleAfterMs) {
-    try {
-      fs.unlinkSync(lockPath);
-      debugLogBranch('file-coordination', 'lock-stale-removed', {
-        lockPath,
-        createdAt,
-        now,
-        staleAfterMs: opts.staleAfterMs,
-      });
-    } catch {
-      debugLogBranch('file-coordination', 'lock-stale-remove-failed', {
-        lockPath,
-        createdAt,
-        now,
-        staleAfterMs: opts.staleAfterMs,
-      });
-      debugLogBranch('file-coordination', 'lock-acquire-result', {
-        lockPath,
-        acquired: false,
-        reason: 'stale-remove-failed',
-      });
-      return false;
-    }
-    const reacquired = create();
+  if (isStaleLock(lockPath, opts, now)) {
+    const reacquired = reclaimStaleLock(lockPath, opts, now);
     debugLogBranch('file-coordination', 'lock-acquire-result', {
       lockPath,
       acquired: reacquired,
@@ -139,7 +182,6 @@ export const tryAcquireTimedLock = (
 
   debugLogBranch('file-coordination', 'lock-busy', {
     lockPath,
-    createdAt,
     now,
     staleAfterMs: opts.staleAfterMs,
   });
