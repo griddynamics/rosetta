@@ -32,6 +32,16 @@ The lesson is built at runtime from the definition read in this session. The ski
 - "Plant EXACTLY one realistic defect per artifact; several artifacts at one stop → one EACH ... EVERY one disclosed in next critique." Teaches review by giving something real to catch.
 - "never invent" a positive in the critique: overrides the default habit of opening feedback with praise.
 
+## Known limits
+
+Seen on Codex CLI 0.178 (gpt-6.1-terra) at the #524 head; the read-only state held in every run:
+
+- One planted defect for several artifacts shown at one stop.
+- A long combined read of phase files cut short by the tool output limit.
+- A "run it for real" line refused, not critiqued as a practice line.
+- No closing baseline re-check or offer of another target.
+- On a rule target, the coach wrote the learner's opening request.
+
 ## Invariants — do not change
 
 - `name: tutorial` equals the folder name; registered in `docs/definitions/skills.md`.
