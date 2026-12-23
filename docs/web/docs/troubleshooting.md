@@ -60,6 +60,18 @@ Most sections below are MCP-specific (connection, OAuth, server issues) — if y
 
 Use **Sonnet 5.6 medium**, **GPT-6.1-terra-medium**, **GPT-6-luna-high**, **gemini-3.8-flash-high** or newer models. Avoid Auto model selection. Weaker models skip tool calls, hallucinate instructions, or ignore loaded rules entirely (plugin or MCP).
 
+**Claude Code: agents that use Opus fail with a 400 error**
+
+Claude Opus 5.6 requires 30-day data retention. In a zero-data-retention organization without Anthropic's authorization, the API rejects it.
+
+Build the plugins with Opus 5.5 instead, as in [Build customized plugins: Replace models](/rosetta/docs/plugins/#replace-models). Put this block in the profile file of both `rosetta` and `rosetta-light`:
+
+```json
+{ "modelOverrides": { "claude": { "opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-6", "haiku": "claude-haiku-5-5" } } }
+```
+
+The block changes the agent and subagent models. The text of `adhoc-flow` and the `coding-agents-farm` skill still names Opus 5.6.
+
 ## Slow or Empty Responses (MCP)
 
 - Check your network can reach your Rosetta MCP host
