@@ -123,7 +123,7 @@ Execute strongly in the specified order. A step MUST NOT start before the previo
 <implementation phase="4" role="Senior engineer executing approved plan">
 
 1. Implement approved plan. Build MUST succeed. Tests excluded.
-2. Input: approved specs + plan. Read and execute it fully. Output: working code, build passing, update relevant documentation briefly (CONTEXT.md, ARCHITECTURE.md, etc).
+2. Input: approved specs + plan. Read and execute it fully. Output: working code, build passing, update relevant documentation briefly (CONTEXT.md, ARCHITECTURE.md, etc); in IMPLEMENTATION.md edit the affected area in place, never append dated entries.
 3. MUST follow approved scope. MUST stop and escalate if blocked.
 4. Required skills: `coding`
 5. Recommended skills: `debugging`, `sensitive-data`, `testing`, `dangerous-actions`

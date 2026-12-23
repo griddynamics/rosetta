@@ -28,7 +28,7 @@ Rosetta files: terse, SRP/DRY/MECE. Markdown headers = Auto-TOC (grep + line-ran
 - `docs/DEPENDENCIES.md` — dependencies per module
 - `docs/CODEMAP.md` — code map
 - `docs/REQUIREMENTS/*` — requirements; `INDEX.md` index, `CHANGES.md` log
-- `agents/IMPLEMENTATION.md` — implementation state; the only changelog
+- `agents/IMPLEMENTATION.md` — current implementation state per area; not a changelog
 - `agents/MEMORY.md` — root causes, what worked and failed
 - `plans/<FEATURE>/` — contains `<FEATURE>-PLAN.md` execution plan, `<FEATURE>-SPECS.md` tech specs, `plan.json` EXECUTION_CONTROLLER tracking, plus supporting files
 - `refsrc/*` — knowledge-only source; SCM-excluded except `refsrc/INDEX.md`
