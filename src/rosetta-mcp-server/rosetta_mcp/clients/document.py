@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from typing import Any, cast
 
 import logging
@@ -19,6 +20,9 @@ _logger = logging.getLogger("rosetta_mcp.tracing")
 
 
 class DocumentClient:
+    def __init__(self, root_filter: Iterable[str] = ()) -> None:
+        del root_filter  # not applied yet
+
     @staticmethod
     def _is_ownership_lookup_error(message: str) -> bool:
         lowered = message.lower()

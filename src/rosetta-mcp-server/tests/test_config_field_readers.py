@@ -25,12 +25,7 @@ from rosetta_mcp.config import RosettaConfig
 _PACKAGE_DIR = Path(__file__).resolve().parents[1] / "rosetta_mcp"
 
 # field name -> reason (with tracking issue)
-_UNREAD_ALLOWLIST: dict[str, str] = {
-    "root_filter": (
-        "INSTRUCTION_ROOT_FILTER is parsed but not enforced yet; "
-        "wire or remove in https://github.com/griddynamics/rosetta/issues/172"
-    ),
-}
+_UNREAD_ALLOWLIST: dict[str, str] = {}
 
 
 def _terminal_name(node: ast.expr) -> str:

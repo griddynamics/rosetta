@@ -370,7 +370,14 @@ _DOC_CACHE = InstructionDocCache(_DOCUMENT_CLIENT)
 # concurrent .get() and []= for the same key is a harmless duplicate
 # computation — no data corruption or loss is possible.
 _TOOL_CACHE: TTLCache[tuple[Any, ...], str] = TTLCache(maxsize=256, ttl=DOC_CACHE_TTL_SECONDS)
-_CONFIG_FINGERPRINT = (_CONFIG.server_url, _CONFIG.instruction_dataset)
+
+
+def _config_fingerprint(config: RosettaConfig) -> tuple[Any, ...]:
+    """Configuration values that change what a cached response may contain."""
+    return (config.server_url, config.instruction_dataset)
+
+
+_CONFIG_FINGERPRINT = _config_fingerprint(_CONFIG)
 
 
 def _tool_cache_key(tool_name: str, **params: object) -> tuple[Any, ...]:
