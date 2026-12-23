@@ -23,15 +23,6 @@ const FOREIGN: Record<string, string[]> = {
   'antigravity': ['copilot', 'cursor', 'windsurf', 'codex', 'claude-code'],
 };
 
-// Allowed occurrences: plugin → hookFile → IDE name → max allowed count.
-// loose-files.js legitimately contains "copilot" in `whenIde: ["copilot"]` throttle config —
-// that's a runtime check, not a bundled adapter.
-const ALLOWED_COUNT: Record<string, Record<string, Record<string, number>>> = {
-  'cursor':  { 'loose-files.js': { copilot: 1 } },
-  'claude':  { 'loose-files.js': { copilot: 1 } },
-  'codex':   { 'loose-files.js': { copilot: 1 } },
-};
-
 describe('bundle isolation', () => {
   test('dist/bundles/ exists — run `npm run build` first if this fails', () => {
     expect(existsSync(BUNDLES_DIR)).toBe(true);
@@ -47,8 +38,7 @@ describe('bundle isolation', () => {
             const content = readFileSync(bundlePath, 'utf-8');
             const hits = content.match(new RegExp(`["']${foreignIde}["']`, 'g'));
             const count = hits?.length ?? 0;
-            const allowed = ALLOWED_COUNT[plugin]?.[hookFile]?.[foreignIde] ?? 0;
-            expect(count, `Found "${foreignIde}" in ${plugin}/${hookFile}`).toBeLessThanOrEqual(allowed);
+            expect(count, `Found "${foreignIde}" in ${plugin}/${hookFile}`).toBe(0);
           });
         }
       }
