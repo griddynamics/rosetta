@@ -58,7 +58,7 @@ class PublishResult:
     error: str | None = None
     skipped: bool = False  # True if skipped due to no changes
     unparsed_status: str | None = None  # Stored parse status of an unchanged file that is not parsed
-    
+
     def fail_parse(self, reason: str) -> None:
         """Mark the file as failed because its document did not get parsed."""
         origin = "Unchanged" if self.unparsed_status else "Uploaded"
@@ -531,7 +531,7 @@ class ContentPublisher:
         parse_errors = self._parse_documents([document], wait_for_completion=wait_for_completion)
         if str(result.document_id) in parse_errors:
             result.fail_parse(parse_errors[str(result.document_id)])
-    
+
     def _parse_documents(
         self,
         documents: list[JsonDict],
@@ -642,7 +642,7 @@ class ContentPublisher:
         except Exception as e:
             print(f"  Warning: Could not check existing document: {e}")
             return None  # Assume changed on error
-    
+
     def _unchanged_result(
         self,
         cache: DocumentData,
