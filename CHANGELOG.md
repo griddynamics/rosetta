@@ -76,7 +76,7 @@ Subagents now start with the Rosetta rules and load project context only when th
 - `[R3]` Workflow state files start with a short intent brief (goal, scope, acceptance), so a resumed session knows what done means (v3.1.36)
 - `[R3]` `arrange-workspace-flow`: the old-to-target pattern mapping of a modernization goes to one file, `docs/MIGRATION.md` (v3.1.36)
 - `[R3]` OpenCode plugin: the bootstrap reaches every request, subagents included; start a workflow with `@coding-flow` (v3.1.37, Arayik Harutyunyan, araharutyunyan-code, #556)
-- `[CI]` A merge that changes instructions builds the plugin release; publishing to Rosetta Servers runs on manual dispatch only. Pull requests waiting on their author close after 30 days plus a 14-day warning (Olha Maiesh, omaiesh, #549)
+- `[CI]` A merge that changes instructions builds the plugin release. Pull requests waiting on their author close after 30 days plus a 14-day warning (Olha Maiesh, omaiesh, #549)
 - `[Docs]` New entry path: a short README, then Your first task, Core skills, Workflow cheat sheet and Skills guide (Olha Maiesh, omaiesh, #551)
 - Routine: plugins 3.1.34 → 3.1.37, rosettify 3.4.0, rosettify-plugins 3.5.8; curiocity 0.2.16 gives each run its own folder when two runs start in the same second (Arayik Harutyunyan, araharutyunyan-code, #555); CODEOWNERS updated; last week's entry landed; stats refreshed
 
@@ -372,8 +372,6 @@ Two fixes close gaps in tooling. A dangerous-actions override now works on MCP t
 - `[R3]` Planning: each session in a plan is expected to run with orchestration and subagents, and a session too small for that is now listed as a pitfall
 - `[R3]` Orchestration: reads and tool outputs are named as the main contributors to context size. A new rule states that a newer model generation at one reasoning step higher equals the older one (GPT-6 Luna xhigh = GPT-5.6 Terra high = GPT-5.5 medium)
 - `[Hooks]` The `Rosetta-AI-reviewed` override marker is now accepted in MCP `cmd` and `shell_command` fields. Before, an MCP tool that took its command in those fields could never be self-approved after a review
-- `[Tooling]` Publishing to the server detects binary files that change without changing size (David Turner)
-- `[Tooling]` Publishing fails a text file that is not valid UTF-8 instead of uploading it with bytes dropped. After an unreadable local file, duplicate and orphan cleanup is skipped so an incomplete inventory cannot delete server documents
 - `[Tooling]` A Curiocity run in which every trial is skipped (for example, a mistyped agent id) exits with code 2, "no runnable trials". Before, it exited 0 and the CI gate passed (Arteom Balanuta)
 - `[Tooling, CI]` Model-resolution tests for the plugin generator use a fixture agent pair. Retiering a real subagent no longer breaks pre-commit or the Rosettify Plugins pipeline. `docs/ARCHITECTURE.md` now states that every change bumps each affected component's version in the same commit
 - `[CI]` GitHub triage of new or updated PRs and issues uses the `daily-oss` and `backlog` skills. With no human present, it recommends approval and requests changes automatically
@@ -591,7 +589,7 @@ Repo automation (analysis, triage, planning, implementation, prompt validation) 
 
 A new backlog skill splits two jobs that used to live inside planning: grading whether a tracked story is actually ready for development (business and technical verdicts, each independent), and writing the human work breakdown once it is. The split let both get sharper: readiness grading gained a three-state severity scale (blocker, hold, advisory) instead of one binary flag, an idempotency key so a repeat run can't duplicate tracker items, and a hard limit on what it's allowed to write. Every subagent role also picked up an explicit effort setting and a color shown in Claude Code's UI, with the lightweight profile deliberately keeping architect on stronger models while moving other high-complexity roles to cheaper ones for the same effort.
 
-On the server side, a dead team-authorization path that never actually scoped anything to a team is removed, and dataset name lookups stopped silently returning the wrong dataset on a name collision. The dangerous-actions hook's pattern matcher had a second quadratic-blowup bug, this time across thirteen matchers rather than just git branch delete, fixed the same way: check only the first candidate a lookahead window would ever match. A batch of twelve smaller fixes closed real gaps across the plugin generator and CI, and a documentation pass brought model IDs up to date and corrected a false claim that the dangerous-actions hook has a hard-deny tier (it doesn't; every match is advise or reconsider).
+The dangerous-actions hook's pattern matcher had a second quadratic-blowup bug, this time across thirteen matchers rather than just git branch delete, fixed the same way: check only the first candidate a lookahead window would ever match. A batch of twelve smaller fixes closed real gaps across the plugin generator and CI, and a documentation pass brought model IDs up to date and corrected a false claim that the dangerous-actions hook has a hard-deny tier (it doesn't; every match is advise or reconsider).
 
 **Highlights**
 
@@ -601,7 +599,6 @@ On the server side, a dead team-authorization path that never actually scoped an
 - The dangerous-actions hook's quadratic pattern-matching bug is fixed across thirteen more matchers, not just git branch delete; adversarial input that used to take seconds now resolves in single-digit milliseconds (#320, #329)
 - Docs corrected: newly released model IDs across the agent-farm skill, and the false claim that dangerous-actions has a hard-deny tier is gone (#328)
 - A batch of twelve fixes closed real gaps: Codex TOML output no longer breaks on backslashes or repeated quotes (#323)
-- CLI dataset-name resolution (explicit name, single prefix match, ambiguous match, fallback) is now regression-tested (#322)
 - Rosetta's own daily GitHub-triage routing and self-improvement lessons-learned policy got tightened (maintainer-internal, high-confidence lessons only)
 - Plugins 3.1.11 / rosettify 3.2.4 / rosettify-plugins 3.3.4 carry all of the above
 
@@ -957,7 +954,7 @@ A refactor-and-tooling week. R3's always-on bootstrap shrank again and the core 
 #### Documentation and operations
 
 - **Change.** `[Docs]` Rewrote the README: sharper positioning, a Without/With comparison, a Mermaid architecture diagram, and a concrete "add rate limiting" quickstart example (#123, Eugene Steinberg). `[CI]` `publish-instructions.yml` gained release-version tagging. Routine version bumps, doc/website sync, and new-skill doc references across the repo. (Igor Solomatov)
-- **Why it helps.** The README is the front door; the new version shows rather than tells. Release tagging makes published instruction datasets traceable.
+- **Why it helps.** The README is the front door; the new version shows rather than tells.
 
 ### Week Mon 29.06 – Sun 05.07
 

@@ -93,7 +93,7 @@
 - `.claude/commands/testgen-flow.md`
 
 ### Base Files
-- `.claude/rules/bootstrap.md` — created (full content copy from KB)
+- `.claude/rules/bootstrap.md` — created (full content copy)
 
 ### Workflows Skipped (init-workspace-* sub-phases and workflow phase files excluded per skill spec)
 

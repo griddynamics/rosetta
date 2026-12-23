@@ -41,14 +41,14 @@ This starts the workflow `init-workspace-flow`. It first reports what it found, 
 >
 > **Planned phases**
 > - Phase 1 writes `agents/init-workspace-flow-state.md` and a draft `gain.json`.
-> - Phase 3 (discovery) writes `TECHSTACK.md`, `CODEMAP.md` and `DEPENDENCIES.md`.
-> - Phase 7 writes `CONTEXT.md`, `ARCHITECTURE.md`, `IMPLEMENTATION.md`, `ASSUMPTIONS.md` and `MEMORY.md`.
-> - Phase 8 asks you the gap questions, and Phase 9 verifies everything.
+> - Phase 2 (discovery) writes `TECHSTACK.md`, `CODEMAP.md` and `DEPENDENCIES.md`.
+> - Phase 4 writes `CONTEXT.md`, `ARCHITECTURE.md`, `IMPLEMENTATION.md`, `ASSUMPTIONS.md` and `MEMORY.md`.
+> - Phase 5 asks you the gap questions, and Phase 6 verifies everything.
 >
 > **Questions for you**
 > 1. Which coding agents do you use? Options are Claude Code, Codex, Copilot, Cursor, or others.
 > 2. Which SDLC tools should go into `gain.json`? These are the issue tracker, wiki, SCM, CI, hosting and test location. Any you skip stay as placeholders.
-> 3. Do you want a code-graph or LSP tool in Phase 6, or should I skip it?
+> 3. Do you want a code-graph or LSP tool in Phase 3, or should I skip it?
 
 **Your job:** answer, then skim `docs/CONTEXT.md` and `docs/ARCHITECTURE.md`; they must match reality. Do not delete the generated files; they are the project's memory.
 

@@ -20,10 +20,6 @@ limitations under the License.
 
 THIRD-PARTY NOTICES
 
-This software may include or depend on the following third-party components.
-Each component is subject to its own license terms.
-
-Additional third-party dependencies (transitive) and their licenses can be
-found by running: the package manager of each module under src/
-
-Please refer to each dependency's own license file for full terms.
+Third-party dependencies and their licenses are listed by the package manager of
+each module under src/. Please refer to each dependency's own license file for
+full terms.

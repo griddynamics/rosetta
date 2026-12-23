@@ -18,13 +18,13 @@ Produces foundational technical documentation (TECHSTACK, CODEMAP, DEPENDENCIES)
 3. Update state
 </phase_steps>
 
-<check_mode step="3.1">
+<check_mode step="2.1">
 1. Read `agents/init-workspace-flow-state.md`
 2. Confirm Phase 1 complete and mode is set
 3. If upgrade mode: note which discovery files already exist
 </check_mode>
 
-<execute_discovery step="3.2">
+<execute_discovery step="2.2">
 
 Act as a senior workspace cartographer — fast, factual technical inventory. Without factual inventory of tech stack, structure, and dependencies, subsequent phases operate blind.
 
@@ -105,7 +105,7 @@ Finally:
 - If state.composite: create registry-style top-level docs: TECHSTACK and DEPENDENCIES link to and summarise each sub-repo's doc (stack summary, per-repo links) instead of copying every version row (reference, not duplicate); no shared or only-in-one-repository lists; fact-check each version or dependency claim the top-level docs still make against the module manifests of every repository it names
 </execute_discovery>
 
-<update_state step="3.3">
+<update_state step="2.3">
 1. Write to `agents/init-workspace-flow-state.md`:
    - TECHSTACK status (created | updated | skipped)
    - CODEMAP status (created | updated | skipped)

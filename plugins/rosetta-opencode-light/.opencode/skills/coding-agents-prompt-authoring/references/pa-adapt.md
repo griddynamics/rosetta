@@ -6,7 +6,7 @@ MUST follow this for all prompt adaptation, porting, and migration work.
 
 <when_to_use>
 
-Use when porting prompts between agents/IDEs, adapting KB prompts to local context, or migrating rules between formats. `ADAPT <prompt>` surgically transforms prompts to fit the target environment while preserving original intent, hooks, meaning, strategy, and tricks.
+Use when porting prompts between agents/IDEs, adapting Rosetta prompts to local context, or migrating rules between formats. `ADAPT <prompt>` surgically transforms prompts to fit the target environment while preserving original intent, hooks, meaning, strategy, and tricks.
 
 </when_to_use>
 
@@ -62,7 +62,7 @@ Use when porting prompts between agents/IDEs, adapting KB prompts to local conte
 <knowledge_base>
 
 - Configuration for each IDE/agent changes frequently
-- KB is maintained up to date
+- Configuration references are maintained up to date
 - USE SKILL `harness`, then LIST `references/configure`
 - APPLY SKILL FILE `references/configure/<tool>.md` for the selected tool
 
@@ -110,7 +110,7 @@ Use when porting prompts between agents/IDEs, adapting KB prompts to local conte
 **Under-adaptation**
 
 - Leaving generic terms when exact terms exist
-- Keeping KB references in local-only context
+- Keeping Rosetta references in local-only context
 - Ignoring target IDE format requirements
 
 **Loss**

@@ -77,7 +77,7 @@ Generator internals (model rewriting, per-IDE format, hooks bundling, standalone
 
 ## Command Aliases
 
-Command aliases are used exclusively for Rosetta resources (instructions, knowledge base). Workspace files in the target repository (`docs/CONTEXT.md`, `agents/IMPLEMENTATION.md`, etc.) are read directly from the filesystem. This boundary is intentional: when an agent sees a typed alias (`USE SKILL ...`, `READ RULE ...`), it knows it is loading Rosetta instructions through the active mode; when it reads a file, it knows it is working with target repository files.
+Command aliases are used exclusively for Rosetta resources (instructions). Workspace files in the target repository (`docs/CONTEXT.md`, `agents/IMPLEMENTATION.md`, etc.) are read directly from the filesystem. This boundary is intentional: when an agent sees a typed alias (`USE SKILL ...`, `READ RULE ...`), it knows it is loading Rosetta instructions through the active mode; when it reads a file, it knows it is working with target repository files.
 
 Rosetta defines command aliases that work across all IDEs and coding agents. This serves three purposes:
 
@@ -95,7 +95,7 @@ Rosetta defines command aliases that work across all IDEs and coding agents. Thi
 | `INVOKE SUBAGENT <name> to APPLY PHASE <file>.md`                  | Spawn the subagent and have it execute the phase under its assigned identity                         |
 | `INVOKE SUBAGENT <name>` / `READ SUBAGENT <name>`                  | Spawn subagent / load its definition only                                                            |
 | `READ RULE <file>.md` / `APPLY RULE <file>.md`                     | Load / load+execute a rule                                                                           |
-| `LIST <path>`                                                      | Enumerate immediate children of a KB folder                                                          |
+| `LIST <path>`                                                      | Enumerate immediate children of a folder                                                             |
 | `/rosetta`                                                         | Engage only the Rosetta flow                                                                         |
 
 Verbs: `READ` = load into context; `APPLY` = load + fully execute; `USE`/`INVOKE` = activate. In plugin mode the typed aliases need NO mapping — they operate natively on the plugin files; the local mode file (`local-files-mode.md`: reads from `instructions/r3`) maps each alias to its mechanism.

@@ -26,13 +26,13 @@ Without a final verification pass, incomplete or inconsistent documentation ship
 4. Enforce new chat and mark COMPLETE
 </phase_steps>
 
-<read_state step="7.1">
+<read_state step="6.1">
 1. Read `agents/init-workspace-flow-state.md`
 2. Confirm Phases 1-5 each completed or skipped
 3. Collect unresolved gaps from Phase 5
 </read_state>
 
-<execute_verification step="7.2" subagent="reviewer" role="Workspace initialization auditor" subagent_recommended_model="claude-sonnet-5-5,gpt-6.1-terra,gpt-6-luna-high">
+<execute_verification step="6.2" subagent="reviewer" role="Workspace initialization auditor" subagent_recommended_model="claude-sonnet-5-5,gpt-6.1-terra,gpt-6-luna-high">
 
 Act as a senior workspace initialization auditor. This is the final phase of workspace initialization. Consolidates all init-phase outputs into a single completeness audit, runs catch-up for gaps, and revalidates assumptions.
 
@@ -95,7 +95,7 @@ ASSUMPTIONS REVALIDATION:
 
 </execute_verification>
 
-<next_steps step="7.3">
+<next_steps step="6.3">
 1. If verification found failed checkpoints: list specific remediation actions
 2. Suggest next steps based on workspace state:
    - Run coding workflow for first feature
@@ -103,7 +103,7 @@ ASSUMPTIONS REVALIDATION:
    - Add project-specific patterns
 </next_steps>
 
-<enforce_new_chat step="7.4">
+<enforce_new_chat step="6.4">
 1. EMPHASIZE: MUST start a new chat session after init completes
 2. Current session context is polluted with init-specific state
 3. Mark state as COMPLETE in `agents/init-workspace-flow-state.md`

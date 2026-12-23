@@ -27,13 +27,13 @@ Agents without workspace documentation re-discover facts, repeat mistakes, and m
 3. Update state, log gaps
 </phase_steps>
 
-<read_state step="5.1">
+<read_state step="4.1">
 1. Read `agents/init-workspace-flow-state.md`
 2. Confirm Phase 2 complete (TECHSTACK, CODEMAP, DEPENDENCIES exist)
 3. Read state.mode, state.composite, state.file_count
 </read_state>
 
-<execute_documentation step="5.2" role="Senior technical writer synthesizing workspace documentation">
+<execute_documentation step="4.2" role="Senior technical writer synthesizing workspace documentation">
 
 The phase subagent performs this step itself (no nested architect).
 
@@ -192,7 +192,7 @@ For detailed change history, use git history and PRs instead of expanding this f
 
 </execute_documentation>
 
-<update_state step="5.3">
+<update_state step="4.3">
 1. Write Phase 4 completion to `agents/init-workspace-flow-state.md`
 2. Update file inventory for CONTEXT, ARCHITECTURE, IMPLEMENTATION, ASSUMPTIONS, TODO, AGENT MEMORY, README, gain.json
 3. Log gaps identified for Phase 5

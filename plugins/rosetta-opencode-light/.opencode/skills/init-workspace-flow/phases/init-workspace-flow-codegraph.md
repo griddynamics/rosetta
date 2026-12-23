@@ -20,7 +20,7 @@ If `No HITL` or `fully autonomous` requested: do not ask, skip the selector; rec
 4. Update state with phase status
 </phase_steps>
 
-<check_mode step="4.1">
+<check_mode step="3.1">
 
 1. Read `agents/init-workspace-flow-state.md`
 2. Check if LSPs or GitNexus or Graphify is already installed 
@@ -28,7 +28,7 @@ If `No HITL` or `fully autonomous` requested: do not ask, skip the selector; rec
 
 </check_mode>
 
-<learn_codegraph step="4.2">
+<learn_codegraph step="3.2">
 
 - **Default — `CODEMAP.md`**: built-in, no install, no third party, no cost, works on <300 source code files projects very easily.
 - **Graphify** (`https://github.com/safishamsi/graphify`): MIT-licensed, free.
@@ -57,7 +57,7 @@ If `No HITL` or `fully autonomous` requested: do not ask, skip the selector; rec
 
 </codegraph_known_links>
 
-<suggest_codegraph step="4.3">
+<suggest_codegraph step="3.3">
 
 1. Read docs/TECHSTACK.md if not in context, to be grounded
 2. Always show selector with recommend Default first, then optional LSPs, then Graphify, then GitNexus (show ALL even if something is installed)
@@ -70,7 +70,7 @@ If `No HITL` or `fully autonomous` requested: do not ask, skip the selector; rec
 
 </suggest_codegraph>
 
-<update_state step="4.4">
+<update_state step="3.4">
 
 1. Write to `agents/init-workspace-flow-state.md`:
    - selection (default | LSPs | Graphify | GitNexus)

@@ -186,7 +186,6 @@ Added sticky right-side table of contents to all doc pages (`layout: docs`). Ext
 - Usage guides describe workflow phases, expected subagents/artifacts, HITL gates, and user responsibilities for the unified Rosetta workflow set.
 - Docs pages rendered via the Jekyll site now convert fenced Mermaid blocks client-side in the docs layout, preserve authoring as plain ````mermaid` fences, rerender on theme changes, and scale rendered SVGs for better readability on GitHub Pages direct loads.
 - Internal/private environment details were replaced with public-safe placeholders where appropriate.
-- Public Docker Hub references remain intentionally visible because they are part of the OSS distribution surface.
 
 ### Rosetta MCP Removal
 

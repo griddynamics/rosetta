@@ -33,11 +33,11 @@ We consider security research conducted in good faith to be authorized and will 
 
 ## Supported Versions
 
-Security fixes are applied to the **current release and one prior release (N-1)** of each release. Older releases do not receive backports.
+Security fixes are applied to the **current release**. Older releases do not receive backports.
 
 | Component | Package | Supported |
 |---|---|---|
-| Instructions and plugins | Published via GitHub Releases | Current and N-1 |
+| Instructions and plugins | Published via GitHub Releases | Current |
 
 ---
 

@@ -6,7 +6,6 @@ Direct dependencies of all modules in this Rosetta repository.
 |---|---|---|
 | pytest | latest | Test runner |
 | pyyaml | latest | YAML parsing |
-| pybars3 | >=0.9.7,<1.0 | Handlebars templating for plugin generation |
 
 ## docs/web (Gemfile)
 
