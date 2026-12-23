@@ -87,7 +87,7 @@ For full local development setup, see the [Developer Guide](/rosetta/docs/develo
 Read more about CLI commands and change detection in [MCP Architecture — Rosetta CLI](/rosetta/docs/mcp-architecture/#rosetta-cli).
 
 **"No changes detected"**
-- Files are unchanged since last publish. This is working as intended
+- Files are unchanged since last publish. This is working as intended. Unchanged files that are not parsed are still parsed, unless `--no-parse`
 - Use `--force` flag to republish all files
 
 **"Connection refused" or "Authentication failed"**

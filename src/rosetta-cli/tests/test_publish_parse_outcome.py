@@ -79,7 +79,7 @@ def _run(monkeypatch, client, target: Path, **flags) -> int:
     )
     config = RosettaConfig(base_url="http://ragflow.local", api_key="ragflow-test", parse_timeout=1)
     args = Namespace(
-        path=str(target), dry_run=flags.get("dry_run", False), force=False,
+        path=str(target), dry_run=flags.get("dry_run", False), force=flags.get("force", False),
         no_parse=flags.get("no_parse", False), parse_timeout=None,
     )
     return PublishCommand(client, config).execute(args)
@@ -237,7 +237,9 @@ def test_unchanged_file_exits_zero_without_parse_request(monkeypatch, tmp_path, 
     publish_root = target.parent if path_kind == "file" else target
     cache = DocumentData.from_file(rules / "a.md", tmp_path, publish_root=publish_root)
     client = _client({"a.md": "UNSTART"})
-    client.get_existing_doc.return_value = SimpleNamespace(meta_fields={"content_hash": cache.content_hash})
+    client.get_existing_doc.return_value = SimpleNamespace(
+        run="DONE", meta_fields={"content_hash": cache.content_hash}
+    )
 
     assert _run(monkeypatch, client, target) == 0
     client.upload_document.assert_not_called()
@@ -282,7 +284,7 @@ def test_folder_unchanged_file_beside_changed_file(monkeypatch, tmp_path, capsys
     unchanged = DocumentData.from_file(rules / "a.md", tmp_path, publish_root=target)
     client = _client({"b.md": status})
     client.get_existing_doc.side_effect = lambda dataset, ims_doc_id: (
-        SimpleNamespace(meta_fields={"content_hash": unchanged.content_hash})
+        SimpleNamespace(run="DONE", meta_fields={"content_hash": unchanged.content_hash})
         if ims_doc_id == unchanged.ims_doc_id else None
     )
 
@@ -351,3 +353,195 @@ def test_folder_two_datasets_print_both_trigger_errors(monkeypatch, tmp_path, ca
     assert f"✗ {fallback} → Error: Uploaded, but not parsed: {reasons['aia']}" in failed_list
     assert f"✗ {rules / 'a.md'} → Error: Uploaded, but not parsed: {reasons['aia-r3']}" in failed_list
     client.get_parse_status.assert_not_called()
+
+
+NO_RUN = object()
+
+
+def _stored(rules: Path, name: str, target: Path, run=NO_RUN):
+    """Stored document whose hash equals the local one; its id is not the ims_doc_id."""
+    root = target.parent if target.is_file() else target
+    cache = DocumentData.from_file(rules / name, rules.parents[3], publish_root=root)
+    doc = SimpleNamespace(id=f"internal-{name}", meta_fields={"content_hash": cache.content_hash})
+    if run is not NO_RUN:
+        doc.run = run
+    assert doc.id != cache.ims_doc_id
+    return cache.ims_doc_id, doc
+
+
+def _store(client, *stored) -> None:
+    docs = dict(stored)
+    client.get_existing_doc.side_effect = lambda dataset, ims_doc_id: docs.get(ims_doc_id)
+
+
+def _assert_counts(output, successful, skipped, failed):
+    assert f"✓ Successful: {successful}" in output
+    assert f"⊘ Skipped (unchanged): {skipped}" in output
+    assert f"✗ Failed: {failed}" in output
+
+
+TIMEOUT = "no final parse status within the 1s timeout"
+REJECTED = "Failed to trigger parsing: HTTP 500"
+
+
+@PATHS
+@pytest.mark.parametrize("stored, later, rejected, requested, reason", [
+    ("FAIL", "DONE", False, True, None),
+    ("UNSTART", "DONE", False, True, None),
+    ("CANCEL", "DONE", False, True, None),
+    (NO_RUN, "DONE", False, True, None),
+    ("", "DONE", False, True, None),
+    ("FAIL", "FAIL", False, True, "parsing failed"),
+    ("FAIL", "DONE", True, True, REJECTED),
+    ("RUNNING", "DONE", False, False, None),
+    ("RUNNING", "RUNNING", False, False, TIMEOUT),
+    ("SCHEDULE", "DONE", False, False, None),
+])
+def test_unchanged_unparsed_file_is_parsed_or_waited_for(
+    monkeypatch, tmp_path, capsys, path_kind, stored, later, rejected, requested, reason
+):
+    rules = _workspace(tmp_path, ["a.md"])
+    target = _target(rules, path_kind)
+    client = _client({"internal-a.md": later}, rejected_datasets={"aia-r3"} if rejected else ())
+    _store(client, _stored(rules, "a.md", target, stored))
+
+    assert _run(monkeypatch, client, target) == (1 if reason else 0)
+    client.upload_document.assert_not_called()
+    if requested:
+        client.trigger_parse.assert_called_once_with("aia-r3", ["internal-a.md"], dry_run=False)
+    else:
+        client.trigger_parse.assert_not_called()
+    if rejected:
+        client.get_parse_status.assert_not_called()
+    else:
+        polls = client.get_parse_status.call_args_list
+        assert polls and polls == [call("aia-r3", "internal-a.md")] * len(polls)
+
+    output = capsys.readouterr().out
+    action = "parsing again" if requested else "waiting for parsing"
+    assert "Unchanged, but not parsed (" in output
+    assert action in output
+    assert "Uploaded" not in output
+    if reason:
+        assert f"Unchanged, but not parsed: {reason}" in output
+    if path_kind == "folder":
+        _assert_counts(output, successful=0 if reason else 1, skipped=0, failed=1 if reason else 0)
+
+
+@PATHS
+def test_unchanged_done_file_makes_no_request(monkeypatch, tmp_path, capsys, path_kind):
+    rules = _workspace(tmp_path, ["a.md"])
+    target = _target(rules, path_kind)
+    client = _client({})
+    _store(client, _stored(rules, "a.md", target, "DONE"))
+
+    assert _run(monkeypatch, client, target) == 0
+    client.upload_document.assert_not_called()
+    client.parse_documents_batch.assert_not_called()
+    client.trigger_parse.assert_not_called()
+    client.get_parse_status.assert_not_called()
+    if path_kind == "folder":
+        _assert_counts(capsys.readouterr().out, successful=0, skipped=1, failed=0)
+
+
+@pytest.mark.parametrize("rejected", [False, True])
+def test_folder_unchanged_and_changed_files_share_one_parse(monkeypatch, tmp_path, capsys, rejected):
+    rules = _workspace(tmp_path, ["a.md", "b.md", "c.md", "d.md"])
+    target = _target(rules, "folder")
+    client = _client(
+        {"internal-b.md": "DONE", "internal-c.md": "DONE", "d.md": "DONE"},
+        rejected_datasets={"aia-r3"} if rejected else (),
+    )
+    _store(client, *(
+        _stored(rules, name, target, run)
+        for name, run in [("a.md", "DONE"), ("b.md", "FAIL"), ("c.md", "RUNNING")]
+    ))
+
+    assert _run(monkeypatch, client, target) == (1 if rejected else 0)
+    assert client.upload_document.call_count == 1
+    client.trigger_parse.assert_called_once_with("aia-r3", ["internal-b.md", "d.md"], dry_run=False)
+    polled = {args.args[1] for args in client.get_parse_status.call_args_list}
+    assert polled == ({"internal-c.md"} if rejected else {"internal-b.md", "internal-c.md", "d.md"})
+
+    output = capsys.readouterr().out
+    if rejected:
+        _assert_counts(output, successful=1, skipped=1, failed=2)
+        failed_list = output.split("Failed files:")[1].split("=" * 60)[0]
+        assert f"✗ {rules / 'b.md'} → Error: Unchanged, but not parsed: {REJECTED}" in failed_list
+        assert f"✗ {rules / 'd.md'} → Error: Uploaded, but not parsed: {REJECTED}" in failed_list
+    else:
+        _assert_counts(output, successful=3, skipped=1, failed=0)
+
+
+@PATHS
+def test_unchanged_unsupported_file_is_skipped(monkeypatch, tmp_path, path_kind):
+    rules = _workspace(tmp_path, ["payload.bin"])
+    target = rules / "payload.bin" if path_kind == "file" else rules.parents[2]
+    client = _client({})
+    _store(client, _stored(rules, "payload.bin", target, "UNSTART"))
+
+    assert _run(monkeypatch, client, target) == 0
+    client.upload_document.assert_not_called()
+    client.trigger_parse.assert_not_called()
+    client.get_parse_status.assert_not_called()
+
+
+@PATHS
+@pytest.mark.parametrize("flag", ["no_parse", "dry_run"])
+def test_unchanged_failed_file_is_skipped_without_parsing(monkeypatch, tmp_path, capsys, path_kind, flag):
+    rules = _workspace(tmp_path, ["a.md"])
+    target = _target(rules, path_kind)
+    client = _client({})
+    _store(client, _stored(rules, "a.md", target, "FAIL"))
+    client.upload_document.side_effect = lambda **kw: None  # A dry run reaches the upload call
+
+    assert _run(monkeypatch, client, target, **{flag: True}) == 0
+    client.trigger_parse.assert_not_called()
+    client.get_parse_status.assert_not_called()
+    if path_kind == "folder":
+        _assert_counts(capsys.readouterr().out, successful=0, skipped=1, failed=0)
+
+
+@PATHS
+def test_force_uploads_and_parses_unchanged_file(monkeypatch, tmp_path, path_kind):
+    rules = _workspace(tmp_path, ["a.md"])
+    target = _target(rules, path_kind)
+    client = _client({"a.md": "DONE"})
+    _store(client, _stored(rules, "a.md", target, "FAIL"))
+
+    assert _run(monkeypatch, client, target, force=True) == 0
+    assert client.upload_document.call_count == 1
+    client.trigger_parse.assert_called_once_with("aia-r3", ["a.md"], dry_run=False)
+
+
+@PATHS
+def test_unchanged_reported_by_upload_is_parsed_again(monkeypatch, tmp_path, capsys, path_kind):
+    rules = _workspace(tmp_path, ["a.md"])
+    target = _target(rules, path_kind)
+    client = _client({"internal-a.md": "DONE"})
+    _, doc = _stored(rules, "a.md", target, "FAIL")
+    client.get_existing_doc.side_effect = [RAGFlowClientError("Failed to list: HTTP 502"), doc]
+    client.upload_document.side_effect = lambda **kw: None
+
+    assert _run(monkeypatch, client, target) == 0
+    client.trigger_parse.assert_called_once_with("aia-r3", ["internal-a.md"], dry_run=False)
+    client.get_parse_status.assert_called_once_with("aia-r3", "internal-a.md")
+    if path_kind == "folder":
+        _assert_counts(capsys.readouterr().out, successful=1, skipped=0, failed=0)
+
+
+@PATHS
+def test_unchanged_with_unreadable_parse_status_exits_one(monkeypatch, tmp_path, capsys, path_kind):
+    rules = _workspace(tmp_path, ["a.md"])
+    target = _target(rules, path_kind)
+    client = _client({})
+    client.get_existing_doc.side_effect = RAGFlowClientError("Failed to list: HTTP 502")
+    client.upload_document.side_effect = lambda **kw: None
+
+    assert _run(monkeypatch, client, target) == 1
+    client.trigger_parse.assert_not_called()
+    client.get_parse_status.assert_not_called()
+    output = capsys.readouterr().out
+    if path_kind == "folder":
+        assert "Unchanged, but its parse status could not be read" in output
+        _assert_counts(output, successful=0, skipped=0, failed=1)

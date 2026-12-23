@@ -17,6 +17,9 @@ from ..typing_utils import DatasetLike, DocumentLike, JsonDict
 
 ParseOutcome = Literal["DONE", "FAIL", "PENDING"]
 
+# RAGFlow `run` values that mean a document still needs parsing.
+PARSE_REQUIRED_STATUSES = ("FAIL", "UNSTART", "CANCEL")
+
 
 def _doc_meta(document: DocumentLike) -> object:
     """meta_fields of a document. May be a dict, a JSON string, or an object

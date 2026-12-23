@@ -33,7 +33,7 @@ hashlib.md5(hash_input.encode("utf-8")).hexdigest()
 
 1. `DocumentData.from_file()` computes hash for local file.
 2. Publisher fetches `content_hash` from existing RAGFlow document metadata.
-3. If hashes match → skip upload; if different or missing → upsert.
+3. If hashes match → skip upload (a document that is not parsed is still parsed or waited for, unless `--no-parse`); if different or missing → upsert.
 4. Deterministic UUID (`uuid.uuid5(NAMESPACE_DNS, "rulesofpower.<rel_path>")`) ensures upsert hits the same document record.
 
 ## Occurrences
