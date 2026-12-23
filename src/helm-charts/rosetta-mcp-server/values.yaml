@@ -230,6 +230,9 @@ eso:
   # data: []
 
 # --- Affinity ---
+# Values here are rendered as templates, so the default selector follows nameOverride like the pod label does.
+# Your own keys are merged with this default; a list you set replaces the list here.
+# `affinity: null` turns the default off; `affinity: {}` keeps it.
 affinity:
   podAntiAffinity:
     preferredDuringSchedulingIgnoredDuringExecution:
@@ -240,7 +243,7 @@ affinity:
               - key: app.kubernetes.io/name
                 operator: In
                 values:
-                  - rosetta-mcp  # Override with nameOverride when using custom release names
+                  - '{{ include "rosetta-mcp.name" . }}'
           topologyKey: kubernetes.io/hostname
 
 nodeSelector: {}
