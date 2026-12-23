@@ -131,7 +131,7 @@ Examples:
 Performance Notes:
   - All commands show execution time (⏱️ Total time: X.XXs)
   - Publishing ~10-15s per file (embedding generation)
-  - Change detection skips unchanged files (77% faster)
+  - Change detection skips unchanged files (77% faster); ones not parsed are still parsed
   - API key verification timing shown when applicable
 
 Titles and Tags:
@@ -188,7 +188,7 @@ Frontmatter Metadata (publish flow):
     publish_parser.add_argument(
         '--no-parse',
         action='store_true',
-        help='Skip parsing documents after upload (for debugging)'
+        help='Skip parsing, also of unchanged files that are not parsed (for debugging)'
     )
     publish_parser.add_argument(
         '--parse-timeout',

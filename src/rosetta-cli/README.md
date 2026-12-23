@@ -88,7 +88,7 @@ uvx rosetta-cli@latest version
 #### Publish Knowledge Base Content
 
 ```bash
-# Publish all instructions (only changed files)
+# Publish all instructions (uploads only changed files; parses unchanged ones that are not parsed)
 uvx rosetta-cli@latest publish ../../instructions
 
 # Publish business context
@@ -294,7 +294,7 @@ client.upload_document(
     file_path=Path("agents.md"),
     metadata=DocumentMetadata(...),
     dataset_id="dataset-id",
-    force=False  # Skip if unchanged
+    force=False  # Skip the upload if unchanged
 )
 
 # Health check
@@ -330,7 +330,7 @@ publisher = ContentPublisher(client, config, workspace_root)
 
 results = publisher.publish(
     content_path=Path("../../instructions"),
-    force=False,      # Skip unchanged files
+    force=False,      # Do not upload unchanged files (unparsed ones are still parsed)
     dry_run=False,    # Preview mode
     no_parse=False,   # Skip parsing after upload
     parse_timeout=1200 # Parse timeout in seconds
@@ -516,6 +516,8 @@ nano .env
 1. Check document format (PDF, MD, TXT supported)
 2. Re-trigger parsing: `uvx rosetta-cli@latest parse --dataset aia-r1 --force`
 3. Check RAGFlow logs: `docker logs ragflow-server`
+
+Running `publish` again also parses unchanged files that are not parsed.
 
 ### Slow Publishing Performance
 
