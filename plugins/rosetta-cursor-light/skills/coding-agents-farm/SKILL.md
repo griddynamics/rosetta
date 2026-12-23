@@ -60,7 +60,7 @@ YOUR INTERNAL KNOWLEDGE ABOUT MODEL NAMES, CLI FLAGS, AND TOOL VERSIONS IS STALE
 Model selection guidance — assign by COST TIER (workhorse / complex / fast); the tier is the contract, the id is a snapshot:
 - Anthropic: `claude-sonnet-5-6` (workhorse), `claude-opus-5-6` (complex), `claude-haiku-5-5` (fast)
 - OpenAI: `gpt-6-luna` (workhorse at `high` effort; fast at `low`/`medium`), `gpt-6.2-sol` (complex); reasoning effort is a separate setting (`model_reasoning_effort`), never a suffix on the id
-- Google: `gemini-3.8-flash` (workhorse and fast), `gemini-4-argon` (complex)
+- Google: `gemini-4-neon` (workhorse), `gemini-4-carbon` (complex), `gemini-4-hydrogen`, `gemini-helium`, `gemini-3.8-flash` (fast)
 - Copilot: select via `--model`; supports claude, gpt, gemini families through GitHub
 - OpenCode: prefix with provider, e.g. `anthropic/claude-sonnet-5-6`, `openai/gpt-6.1-terra`, `openai/gpt-6-luna`
 - Goose: set in `~/.config/goose/profiles.yaml`
@@ -121,7 +121,7 @@ copilot -p "PROMPT" --yolo --model MODEL --silent
 
 Gemini (set `GEMINI_YOLO_MODE=true` in env before launch):
 ```
-gemini -p "PROMPT" --yolo -m gemini-3.8-flash --output-format json
+gemini -p "PROMPT" --yolo -m gemini-4-neon --output-format json
 ```
 
 OpenCode (set `OPENCODE_YOLO=true` in env before launch):

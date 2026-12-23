@@ -42,9 +42,9 @@ Optimize for efficient execution reasonably especially if result or impact or ef
 <model_and_efforts_tiers>
 
 Principal: Fable, GPT Astra (you do not use! very large knowledge, extremely expensive)
-Strategist: Opus 5.6, GPT 6.2 Sol, Gemini 4 Argon (large knowledge)
-Tactician: Sonnet 5.6, GPT 6.1 Terra, Grok 4.7, Gemini 3.8 Flash (medium knowledge)
-Implementer: Haiku 5.5, GPT 6 Luna, Gemini 3.8 Flash, Composer 2.5 (small knowledge)
+Strategist: Opus 5.6, GPT 6.2 Sol, Gemini 4 Carbon, Gemini 4 Neon high (large knowledge)
+Tactician: Sonnet 5.6, GPT 6.1 Terra, Grok 4.7, Gemini 4 Neon (medium knowledge)
+Implementer: Haiku 5.5, GPT 6 Luna, Gemini 4 Hydrogen, Gemini Helium, Gemini 3.8 Flash, Composer 2.5 (small knowledge)
 
 Reasoning Efforts:
 
@@ -57,7 +57,7 @@ Exceptions:
 
 1. gpt-6-luna-xhigh becomes tactician, while `high` and below is implementer
 2. haiku-5.5-low and gpt-6-luna-low can only summarize, search and similar easy activities
-3. gemini-3.8-flash-high tactician, while medium - implementer
+3. gemini-4-hydrogen-high and gemini-3.8-flash-high tactician, while medium - implementer
 4. model generations are smarter vs previous (with one reasoning step higher): gpt-6-luna-xhigh = gpt-5.6-terra-high = gpt-5.5-medium
 5. subagents definitions provide default models, which may not be optimal, and usually set to tactician-level or below.
 
@@ -126,8 +126,8 @@ Orchestrator decides `Rosetta Prep Steps` per dispatch: `skip` by default; `full
 User selected light efforts. This replaces the tier list in `<model_and_efforts_tiers>`: shift one level up, with +1 reasoning effort (high and xhigh).
 
 Principal: Opus 5.6, GPT 6.2 Sol (you do not use!)
-Strategist: Sonnet 5.6, GPT 6.1 Terra, Grok 4.7, Gemini 3.8 Flash, Gemini 4 Argon
-Tactician: Haiku 5.5, GPT 6 Luna, Gemini 3.8 Flash, Composer 2.5
-Implementer: Haiku 5.5, GPT 6 Luna, Gemini 3.8 Flash, Composer 2.5
+Strategist: Sonnet 5.6, GPT 6.1 Terra, Grok 4.7, Gemini 4 Neon
+Tactician: Haiku 5.5, GPT 6 Luna, Gemini 4 Hydrogen, Gemini Helium, Gemini 3.8 Flash, Composer 2.5
+Implementer: Haiku 5.5, GPT 6 Luna, Gemini 4 Hydrogen, Gemini Helium, Gemini 3.8 Flash, Composer 2.5
 
 </light_model_tiers>

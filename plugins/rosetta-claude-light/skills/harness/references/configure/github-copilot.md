@@ -164,7 +164,11 @@ applyTo: "src/api/**/*.ts"
 - `Claude Haiku 5.5` - Anthropic Claude 5.5 Haiku with thinking
 - `GPT-6.2 Sol` - OpenAI GPT 6.2 Sol (architect)
 - `GPT-6 Luna` - OpenAI GPT 6 Luna with high reasoning efforts
-- `Gemini 4 Argon` - Google Gemini 4 Argon
+- `Gemini 4 Carbon` - Google Gemini 4 Carbon (most capable)
+- `Gemini 4 Neon` - Google Gemini 4 Neon
+- `Gemini 4 Hydrogen` - Google Gemini 4 Hydrogen
+- `Gemini Helium` - Google Gemini Helium
+- `Gemini 4 Argon` - Google Gemini 4 Argon (deprecated)
 - `Gemini 3.8 Flash` - Google Gemini 3.8 Flash
 - `Grok 4.7` - xAI Grok 4.7
 - `Claude Opus 4.8` - Anthropic Claude 4.8 Opus (most capable, with extended reasoning)

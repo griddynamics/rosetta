@@ -214,19 +214,18 @@ const CURSOR_GPT_MAP: Record<string, string> = {
   ...effortForms(['gpt-6-luna', 'gpt-5.6-luna', 'gpt-5.4-mini'], 'gpt-6-luna'),
 };
 
-// Gemini on Cursor: the Pro tier resolves to gemini-4-argon (the current Pro-tier model) and every other
-// Gemini token to gemini-3.8-flash (FR-ARCH-0057). Superseded Pro keys are retained and resolve FORWARD.
-// Argon has no effort in its id, so every effort form of each Pro-tier base token is keyed (a token such as
-// `gemini-4-argon-high` is authored in `subagent_required_model` lists and is dropped when unmapped).
+// Gemini on Cursor, FR-ARCH-0057. Current models: gemini-4-carbon (top tier; Argon and the older Pro
+// tokens resolve forward to it), gemini-4-neon, gemini-4-hydrogen (older Flash tokens resolve forward to
+// it), gemini-helium, and gemini-3.8-flash, which is still served. Every effort form is keyed.
 const CURSOR_GEMINI_MAP: Record<string, string> = {
   ...effortForms(
-    ['gemini-4-argon', 'gemini-3.1-pro', 'gemini-3.1-pro-preview', 'gemini-3-pro', 'gemini-3-pro-preview'],
-    'gemini-4-argon',
+    ['gemini-4-carbon', 'gemini-4-argon', 'gemini-3.1-pro', 'gemini-3.1-pro-preview', 'gemini-3-pro', 'gemini-3-pro-preview'],
+    'gemini-4-carbon',
   ),
-  ...effortForms(['gemini-3.8-flash', 'gemini-3.7-flash'], 'gemini-3.8-flash'),
-  'gemini-3.5-flash': 'gemini-3.8-flash',
-  'gemini-3-flash': 'gemini-3.8-flash',
-  'gemini-3-flash-preview': 'gemini-3.8-flash',
+  ...effortForms(['gemini-4-neon'], 'gemini-4-neon'),
+  ...effortForms(['gemini-4-hydrogen', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-3-flash-preview'], 'gemini-4-hydrogen'),
+  ...effortForms(['gemini-helium'], 'gemini-helium'),
+  ...effortForms(['gemini-3.8-flash'], 'gemini-3.8-flash'),
 };
 
 const CURSOR_GROK_MAP: Record<string, string> = {
@@ -292,22 +291,16 @@ const COPILOT_GPT_MAP: Record<string, string> = {
   ...effortForms(['gpt-6-luna', 'gpt-5.6-luna', 'gpt-5.4-mini'], 'GPT-6 Luna'),
 };
 
-// Same Pro-tier split as CURSOR_GEMINI_MAP, as Copilot display names.
+// Same split as CURSOR_GEMINI_MAP, as Copilot display names.
 const COPILOT_GEMINI_MAP: Record<string, string> = {
   ...effortForms(
-    ['gemini-4-argon', 'gemini-3.1-pro', 'gemini-3.1-pro-preview', 'gemini-3-pro', 'gemini-3-pro-preview'],
-    'Gemini 4 Argon',
+    ['gemini-4-carbon', 'gemini-4-argon', 'gemini-3.1-pro', 'gemini-3.1-pro-preview', 'gemini-3-pro', 'gemini-3-pro-preview'],
+    'Gemini 4 Carbon',
   ),
-  ...effortForms(['gemini-3.8-flash', 'gemini-3.7-flash'], 'Gemini 3.8 Flash'),
-  // FR-ARCH-0057 key-retention invariant: a superseded token keeps its key and resolves FORWARD to
-  // the current model of its own cost tier. CURSOR_GEMINI_MAP has carried gemini-3.5-flash since the
-  // forward-upgrade rewrite; Copilot's omission was the only unexplained asymmetry between the two
-  // vocabularies (the missing grok-*/composer-* keys are deliberate — see the note above
-  // COPILOT_VOCABULARY). Value is `Gemini 3.8 Flash`, NOT the superseded model: pinning it on Copilot
-  // while Cursor upgrades it would create a divergence, not close one.
-  'gemini-3.5-flash': 'Gemini 3.8 Flash',
-  'gemini-3-flash': 'Gemini 3.8 Flash',
-  'gemini-3-flash-preview': 'Gemini 3.8 Flash',
+  ...effortForms(['gemini-4-neon'], 'Gemini 4 Neon'),
+  ...effortForms(['gemini-4-hydrogen', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-3-flash-preview'], 'Gemini 4 Hydrogen'),
+  ...effortForms(['gemini-helium'], 'Gemini Helium'),
+  ...effortForms(['gemini-3.8-flash'], 'Gemini 3.8 Flash'),
 };
 
 /**

@@ -17,9 +17,9 @@ If request is trivial / one-liner AND you confirmed it is true (by checking code
 
 <models>
 
-- large (smart, slow): claude-opus-5-6, gpt-6-luna-xhigh, gpt-6.2-sol-high, gemini-4-argon-high, gemini-3.8-flash-high, kimi-k3, glm-5.2
-- medium (workhorse): claude-sonnet-5-6, gpt-6.1-terra, gpt-6-luna-high, glm-5, kimi-k2.5, minimax-m2.5, grok-4.7
-- small (fast): claude-haiku-5-5, gpt-6-luna, gpt-6-luna-medium, gemini-3.8-flash-low
+- large (smart, slow): claude-opus-5-6, gpt-6-luna-xhigh, gpt-6.2-sol-high, gemini-4-carbon-high, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, kimi-k3, glm-5.2
+- medium (workhorse): claude-sonnet-5-6, gpt-6.1-terra, gpt-6-luna-high, gemini-4-neon, gemini-4-hydrogen, glm-5, kimi-k2.5, minimax-m2.5, grok-4.7
+- small (fast): claude-haiku-5-5, gpt-6-luna, gpt-6-luna-medium, gemini-4-hydrogen-low, gemini-helium-low, gemini-3.8-flash-low
 
 Match to cognitive demand. Match to current tool.
 

@@ -2,7 +2,7 @@
 name: planner
 description: "Plan execution: turn approved intent/specs into a sequenced plan scaled to size. Full subagent."
 mode: subagent
-model: claude-opus-5-6-high, gpt-6.2-sol-high, gemini-4-argon-high, gemini-3.8-flash-high, grok-4.7-high
+model: claude-opus-5-6-high, gpt-6.2-sol-high, gemini-4-carbon-high, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, grok-4.7-high
 effort: high
 color: orange
 readonly: false

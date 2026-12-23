@@ -25,7 +25,7 @@ Phase 1. Mandatory `executor`; bounded metadata and commands only.
 4. Return gate decision
 </phase_steps>
 
-<execute_readiness step="1.1" subagent="executor" role="Bounded readiness and secret-gate operator" subagent_required_model="Claude Haiku 5.5, GPT-6 Luna, Gemini 3.8 Flash">
+<execute_readiness step="1.1" subagent="executor" role="Bounded readiness and secret-gate operator" subagent_required_model="Claude Haiku 5.5, GPT-6 Luna, Gemini 4 Hydrogen, Gemini Helium, Gemini 3.8 Flash">
 
 1. USE SKILL `subagent-directives`.
 2. USE SKILL `security`.

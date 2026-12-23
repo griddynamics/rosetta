@@ -34,10 +34,10 @@ Executor or named subagent type of each phase by request size: `subagent_type`, 
 ¹ MEDIUM: engineer subagents only for clearly separated contexts (e.g. frontend + backend).
 
 <subagent_types>
-<subagent_type name="architect" model_tier="Strategist" subagent_required_model="gpt-6.1-terra-high, claude-sonnet-5-6-high, gemini-4-argon-high" />
-<subagent_type name="engineer" model_tier="Implementer" subagent_required_model="gpt-6-luna-high, claude-haiku-5-5-high, gemini-3.8-flash-medium, composer-2.5" />
-<subagent_type name="reviewer" model_tier="Implementer" subagent_required_model="gemini-3.8-flash-medium, gpt-6-luna-high, claude-haiku-5-5-high, composer-2.5" />
-<subagent_type name="validator" model_tier="Implementer" subagent_required_model="gemini-3.8-flash-medium, gpt-6-luna-high, claude-haiku-5-5-high, composer-2.5" />
+<subagent_type name="architect" model_tier="Strategist" subagent_required_model="gpt-6.1-terra-high, claude-sonnet-5-6-high, gemini-4-neon-high, gemini-4-hydrogen-high" />
+<subagent_type name="engineer" model_tier="Implementer" subagent_required_model="gpt-6-luna-high, claude-haiku-5-5-high, gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, composer-2.5" />
+<subagent_type name="reviewer" model_tier="Implementer" subagent_required_model="gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, gpt-6-luna-high, claude-haiku-5-5-high, composer-2.5" />
+<subagent_type name="validator" model_tier="Implementer" subagent_required_model="gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, gpt-6-luna-high, claude-haiku-5-5-high, composer-2.5" />
 </subagent_types>
 
 Rules:

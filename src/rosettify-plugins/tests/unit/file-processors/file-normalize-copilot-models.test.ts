@@ -157,40 +157,40 @@ describe('fileNormalizeCopilotModels — gpt token to display name', () => {
 // ─── Gemini → display name (COPILOT_GEMINI_MAP) ───────────────────────────────
 
 describe('fileNormalizeCopilotModels — gemini token to display name', () => {
-  it('gemini-3-flash → COPILOT_GEMINI_MAP → Gemini 3.8 Flash', () => {
+  it('gemini-3-flash → COPILOT_GEMINI_MAP → Gemini 4 Hydrogen', () => {
     const content = '---\nmodel: gemini-3-flash\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gemini-3-flash');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: Gemini 3.8 Flash');
-    expect((result.source[0]?.frontmatter as any).model).toBe('Gemini 3.8 Flash');
+    expect(result.target_contents as string).toContain('model: Gemini 4 Hydrogen');
+    expect((result.source[0]?.frontmatter as any).model).toBe('Gemini 4 Hydrogen');
   });
 
-  it('gemini-3.1-pro → COPILOT_GEMINI_MAP → Gemini 4 Argon (Pro tier resolves forward, not to Flash)', () => {
+  it('gemini-3.1-pro → COPILOT_GEMINI_MAP → Gemini 4 Carbon (Pro tier resolves forward, not to Flash)', () => {
     const content = '---\nmodel: gemini-3.1-pro\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gemini-3.1-pro');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: Gemini 4 Argon');
+    expect(result.target_contents as string).toContain('model: Gemini 4 Carbon');
     expect(result.target_contents as string).not.toContain('Gemini 3.8 Flash');
   });
 
-  it('gemini-4-argon-high → COPILOT_GEMINI_MAP → Gemini 4 Argon (effort suffix dropped)', () => {
+  it('gemini-4-argon-high → COPILOT_GEMINI_MAP → Gemini 4 Carbon (effort suffix dropped)', () => {
     const content = '---\nmodel: gemini-4-argon-high\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gemini-4-argon-high');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: Gemini 4 Argon\n');
-    expect((result.source[0]?.frontmatter as any).model).toBe('Gemini 4 Argon');
+    expect(result.target_contents as string).toContain('model: Gemini 4 Carbon\n');
+    expect((result.source[0]?.frontmatter as any).model).toBe('Gemini 4 Carbon');
   });
 
   // #197 — this token had no Copilot key, so it fell through normalizeCopilot's passthrough and the
   // raw lowercase id was written into a Copilot plugin as if it were a display name. Cursor mapped
   // the same literal correctly; this was the only unexplained gap between the two vocabularies.
-  it('gemini-3.5-flash → COPILOT_GEMINI_MAP → Gemini 3.8 Flash, not raw passthrough (#197)', () => {
+  it('gemini-3.5-flash → COPILOT_GEMINI_MAP → Gemini 4 Hydrogen, not raw passthrough (#197)', () => {
     const content = '---\nmodel: gemini-3.5-flash\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gemini-3.5-flash');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: Gemini 3.8 Flash');
+    expect(result.target_contents as string).toContain('model: Gemini 4 Hydrogen');
     expect(result.target_contents as string).not.toContain('model: gemini-3.5-flash');
-    expect((result.source[0]?.frontmatter as any).model).toBe('Gemini 3.8 Flash');
+    expect((result.source[0]?.frontmatter as any).model).toBe('Gemini 4 Hydrogen');
   });
 });
 

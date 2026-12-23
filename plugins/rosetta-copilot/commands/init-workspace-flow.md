@@ -64,7 +64,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </shells>
 
-<discovery phase="3" subagent="discoverer" role="Tech stack analyst" subagent_required_model="Claude Haiku 5.5, GPT-6 Luna, Gemini 3.8 Flash">
+<discovery phase="3" subagent="discoverer" role="Tech stack analyst" subagent_required_model="Claude Haiku 5.5, GPT-6 Luna, Gemini 4 Hydrogen, Gemini Helium, Gemini 3.8 Flash">
 
 1. Analyze workspace tech stack, structure, source code file count.
 2. Output: TECHSTACK.md, CODEMAP.md, DEPENDENCIES.md, state.file_count.
@@ -74,7 +74,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </discovery>
 
-<code-graph phase="4" subagent="engineer" type="HITL" role="Code-graph setup gate" subagent_required_model="Claude Sonnet 5.6, GPT-6.1 Terra, GPT-6 Luna, Gemini 3.8 Flash">
+<code-graph phase="4" subagent="engineer" type="HITL" role="Code-graph setup gate" subagent_required_model="Claude Sonnet 5.6, GPT-6.1 Terra, GPT-6 Luna, Gemini 4 Neon, Gemini 4 Hydrogen, Gemini 3.8 Flash">
 
 1. Suggest user to install LSPs xor code graphs if relevant
 2. Output: user selection, updates to CONTEXT.md
@@ -83,7 +83,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </code-graph>
 
-<documentation phase="5" subagent="architect" role="Architect and documentation analyst" subagent_required_model="Claude Opus 5.6, GPT-6 Luna, GPT-6.2 Sol, Gemini 4 Argon, Gemini 3.8 Flash">
+<documentation phase="5" subagent="architect" role="Architect and documentation analyst" subagent_required_model="Claude Opus 5.6, GPT-6 Luna, GPT-6.2 Sol, Gemini 4 Carbon, Gemini 4 Neon, Gemini 4 Hydrogen, Gemini 3.8 Flash">
 
 1. Create project documentation from workspace analysis.
 2. Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, TODO.md, AGENT MEMORY.md, README.md, gain.json updates.

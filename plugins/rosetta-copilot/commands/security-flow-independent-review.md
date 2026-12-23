@@ -25,7 +25,7 @@ Phase 7. Fresh `reviewer`; must not have produced reviewed artifacts.
 4. Return required corrections
 </phase_steps>
 
-<review step="7.1" subagent="reviewer" role="Independent security evidence and coverage reviewer" subagent_required_model="GPT-6.1 Terra, GPT-6 Luna, Gemini 3.8 Flash, Claude Sonnet 5.6">
+<review step="7.1" subagent="reviewer" role="Independent security evidence and coverage reviewer" subagent_required_model="GPT-6.1 Terra, GPT-6 Luna, Gemini 4 Neon, Gemini 4 Hydrogen, Gemini 3.8 Flash, Claude Sonnet 5.6">
 
 1. USE SKILL `subagent-directives`.
 2. USE SKILL `security`.

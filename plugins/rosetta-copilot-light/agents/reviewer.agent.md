@@ -2,7 +2,7 @@
 name: reviewer
 description: "Review artifacts against intent and contracts, recommend, etc. Full subagent."
 mode: subagent
-model: Gemini 3.8 Flash
+model: Gemini 4 Hydrogen
 effort: high
 color: yellow
 readonly: false

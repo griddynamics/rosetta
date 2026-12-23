@@ -134,7 +134,7 @@ describe('normalizeCursor', () => {
   });
 });
 
-// ─── Cursor: current vocabulary entries (GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna, Gemini 4 Argon / 3.8 Flash, Grok 4.7, Claude 5.6) ──
+// ─── Cursor: current vocabulary entries (GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna, Gemini 4 Carbon / 3.8 Flash, Grok 4.7, Claude 5.6) ──
 
 describe('normalizeCursor — current vocabulary entries', () => {
   it('maps gpt-6.2-sol-high to gpt-6.2-sol, gpt-6.1-terra-medium to gpt-6.1-terra and gpt-6-luna-xhigh to gpt-6-luna', () => {
@@ -164,21 +164,21 @@ describe('normalizeCursor — current vocabulary entries', () => {
     expect(normalizeCursor('gpt-5.3-codex-high', CURSOR_VOCABULARY.map)).toBe('gpt-6.1-terra');
   });
 
-  it('maps gemini-3.8-flash-medium and the superseded gemini-3.7-flash-medium to gemini-3.8-flash', () => {
+  it('maps gemini-3.8-flash-medium and the superseded gemini-3.7-flash-medium to gemini-3.8-flash and gemini-4-hydrogen', () => {
     expect(normalizeCursor('gemini-3.8-flash-medium', CURSOR_VOCABULARY.map)).toBe('gemini-3.8-flash');
-    expect(normalizeCursor('gemini-3.7-flash-medium', CURSOR_VOCABULARY.map)).toBe('gemini-3.8-flash');
+    expect(normalizeCursor('gemini-3.7-flash-medium', CURSOR_VOCABULARY.map)).toBe('gemini-4-hydrogen');
   });
 
-  it('maps gemini-4-argon in every effort form to gemini-4-argon (Cursor id, no effort suffix)', () => {
+  it('maps gemini-4-argon in every effort form to gemini-4-carbon (Cursor id, no effort suffix)', () => {
     for (const token of ['gemini-4-argon', 'gemini-4-argon-low', 'gemini-4-argon-medium', 'gemini-4-argon-high', 'gemini-4-argon-xhigh']) {
-      expect(normalizeCursor(token, CURSOR_VOCABULARY.map), token).toBe('gemini-4-argon');
+      expect(normalizeCursor(token, CURSOR_VOCABULARY.map), token).toBe('gemini-4-carbon');
     }
   });
 
-  it('resolves every Gemini Pro token forward to gemini-4-argon, bare and effort-qualified — not to Flash', () => {
+  it('resolves every Gemini Pro token forward to gemini-4-carbon, bare and effort-qualified — not to Flash', () => {
     for (const base of ['gemini-3-pro', 'gemini-3-pro-preview', 'gemini-3.1-pro', 'gemini-3.1-pro-preview']) {
-      expect(normalizeCursor(base, CURSOR_VOCABULARY.map), base).toBe('gemini-4-argon');
-      expect(normalizeCursor(`${base}-high`, CURSOR_VOCABULARY.map), `${base}-high`).toBe('gemini-4-argon');
+      expect(normalizeCursor(base, CURSOR_VOCABULARY.map), base).toBe('gemini-4-carbon');
+      expect(normalizeCursor(`${base}-high`, CURSOR_VOCABULARY.map), `${base}-high`).toBe('gemini-4-carbon');
     }
   });
 
@@ -247,7 +247,7 @@ describe('normalizeCopilot', () => {
   });
 });
 
-// ─── Copilot: current vocabulary entries (GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna, Gemini 4 Argon / 3.8 Flash, Claude 5.6) ──
+// ─── Copilot: current vocabulary entries (GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna, Gemini 4 Carbon / 3.8 Flash, Claude 5.6) ──
 
 describe('normalizeCopilot — current vocabulary entries', () => {
   it('maps gpt-6-luna-xhigh to GPT-6 Luna, gpt-6.2-sol-high to GPT-6.2 Sol and gpt-6.1-terra-medium to GPT-6.1 Terra', () => {
@@ -274,21 +274,21 @@ describe('normalizeCopilot — current vocabulary entries', () => {
     expect(normalizeCopilot('gpt-5.6-terra-medium', COPILOT_VOCABULARY.map)).toBe('GPT-6.1 Terra');
   });
 
-  it('maps gemini-3.8-flash-low and the superseded gemini-3.7-flash-low to Gemini 3.8 Flash', () => {
+  it('maps gemini-3.8-flash-low and the superseded gemini-3.7-flash-low to Gemini 3.8 Flash and Gemini 4 Hydrogen', () => {
     expect(normalizeCopilot('gemini-3.8-flash-low', COPILOT_VOCABULARY.map)).toBe('Gemini 3.8 Flash');
-    expect(normalizeCopilot('gemini-3.7-flash-low', COPILOT_VOCABULARY.map)).toBe('Gemini 3.8 Flash');
+    expect(normalizeCopilot('gemini-3.7-flash-low', COPILOT_VOCABULARY.map)).toBe('Gemini 4 Hydrogen');
   });
 
-  it('maps gemini-4-argon in every effort form to the Copilot display name Gemini 4 Argon', () => {
+  it('maps gemini-4-argon in every effort form to the Copilot display name Gemini 4 Carbon', () => {
     for (const token of ['gemini-4-argon', 'gemini-4-argon-low', 'gemini-4-argon-medium', 'gemini-4-argon-high', 'gemini-4-argon-xhigh']) {
-      expect(normalizeCopilot(token, COPILOT_VOCABULARY.map), token).toBe('Gemini 4 Argon');
+      expect(normalizeCopilot(token, COPILOT_VOCABULARY.map), token).toBe('Gemini 4 Carbon');
     }
   });
 
-  it('resolves every Gemini Pro token forward to Gemini 4 Argon, bare and effort-qualified — not to Flash', () => {
+  it('resolves every Gemini Pro token forward to Gemini 4 Carbon, bare and effort-qualified — not to Flash', () => {
     for (const base of ['gemini-3-pro', 'gemini-3-pro-preview', 'gemini-3.1-pro', 'gemini-3.1-pro-preview']) {
-      expect(normalizeCopilot(base, COPILOT_VOCABULARY.map), base).toBe('Gemini 4 Argon');
-      expect(normalizeCopilot(`${base}-high`, COPILOT_VOCABULARY.map), `${base}-high`).toBe('Gemini 4 Argon');
+      expect(normalizeCopilot(base, COPILOT_VOCABULARY.map), base).toBe('Gemini 4 Carbon');
+      expect(normalizeCopilot(`${base}-high`, COPILOT_VOCABULARY.map), `${base}-high`).toBe('Gemini 4 Carbon');
     }
   });
 
@@ -300,8 +300,8 @@ describe('normalizeCopilot — current vocabulary entries', () => {
   // #197 — the superseded Flash token used to have no Copilot key, so normalizeCopilot's passthrough
   // returned the raw lowercase id while Cursor upgraded the same token. FR-ARCH-0057: every `gemini-*`
   // token outside the Pro tier shall map to `gemini-3.8-flash`.
-  it('maps the superseded gemini-3.5-flash forward to Gemini 3.8 Flash, matching Cursor (#197)', () => {
-    expect(normalizeCopilot('gemini-3.5-flash', COPILOT_VOCABULARY.map)).toBe('Gemini 3.8 Flash');
+  it('maps the superseded gemini-3.5-flash forward to Gemini 4 Hydrogen, matching Cursor (#197)', () => {
+    expect(normalizeCopilot('gemini-3.5-flash', COPILOT_VOCABULARY.map)).toBe('Gemini 4 Hydrogen');
     // Not the raw passthrough, and not the superseded display name.
     expect(normalizeCopilot('gemini-3.5-flash', COPILOT_VOCABULARY.map)).not.toBe('gemini-3.5-flash');
     expect(normalizeCopilot('gemini-3.5-flash', COPILOT_VOCABULARY.map)).not.toBe('Gemini 3.5 Flash');
@@ -521,29 +521,29 @@ describe('merged Cursor/Copilot effective map (claude+gpt+gemini, FR-ARCH-0059)'
     expect(CURSOR_VOCABULARY.map['claude-sonnet-5']).toBe('claude-sonnet-5-6'); // superseded key, value moved forward
     expect(CURSOR_VOCABULARY.map['claude-sonnet-5-6']).toBe('claude-sonnet-5-6');
     expect(CURSOR_VOCABULARY.map['gpt-5.4-medium']).toBe('gpt-6.1-terra');
-    expect(CURSOR_VOCABULARY.map['gemini-3.1-pro']).toBe('gemini-4-argon'); // Pro tier, value moved forward
-    expect(CURSOR_VOCABULARY.map['gemini-3-pro']).toBe('gemini-4-argon');
-    expect(CURSOR_VOCABULARY.map['gemini-3-flash']).toBe('gemini-3.8-flash');
+    expect(CURSOR_VOCABULARY.map['gemini-3.1-pro']).toBe('gemini-4-carbon'); // Pro tier, value moved forward
+    expect(CURSOR_VOCABULARY.map['gemini-3-pro']).toBe('gemini-4-carbon');
+    expect(CURSOR_VOCABULARY.map['gemini-3-flash']).toBe('gemini-4-hydrogen');
   });
 
   it('COPILOT_VOCABULARY.map resolves a claude key, a gpt key, and a gemini key', () => {
     expect(COPILOT_VOCABULARY.map['claude-sonnet-5']).toBe('Claude Sonnet 5.6'); // superseded key, value moved forward
     expect(COPILOT_VOCABULARY.map['claude-sonnet-5-6']).toBe('Claude Sonnet 5.6');
     expect(COPILOT_VOCABULARY.map['gpt-5.4-medium']).toBe('GPT-6.1 Terra');
-    expect(COPILOT_VOCABULARY.map['gemini-3-flash']).toBe('Gemini 3.8 Flash');
-    expect(COPILOT_VOCABULARY.map['gemini-3.1-pro']).toBe('Gemini 4 Argon'); // Pro tier, value moved forward
-    expect(COPILOT_VOCABULARY.map['gemini-3-pro']).toBe('Gemini 4 Argon');
+    expect(COPILOT_VOCABULARY.map['gemini-3-flash']).toBe('Gemini 4 Hydrogen');
+    expect(COPILOT_VOCABULARY.map['gemini-3.1-pro']).toBe('Gemini 4 Carbon'); // Pro tier, value moved forward
+    expect(COPILOT_VOCABULARY.map['gemini-3-pro']).toBe('Gemini 4 Carbon');
   });
 
   it('normalizeCursor resolves a gemini token via the merged map (first-token strategy)', () => {
     expect(normalizeCursor('gemini-3.1-pro-preview, claude-sonnet-5', CURSOR_VOCABULARY.map)).toBe(
-      'gemini-4-argon',
+      'gemini-4-carbon',
     );
   });
 
   it('normalizeCopilot resolves a gemini token via the merged map (first-token strategy)', () => {
     expect(normalizeCopilot('gemini-3.1-pro-preview, claude-sonnet-5', COPILOT_VOCABULARY.map)).toBe(
-      'Gemini 4 Argon',
+      'Gemini 4 Carbon',
     );
   });
 
@@ -555,23 +555,23 @@ describe('merged Cursor/Copilot effective map (claude+gpt+gemini, FR-ARCH-0059)'
 });
 
 // ─── Key-disjointness guard: merge order cannot matter (FR-ARCH-0059) ───────────────────────────
-// Cursor merges 5 per-vendor maps (claude/gpt/gemini/grok/composer = 90+60+38+11+1 = 200 keys);
-// Copilot merges 3 (claude/gpt/gemini = 90+60+38 = 188 keys, no grok/composer). The Gemini map is
+// Cursor merges 5 per-vendor maps (claude/gpt/gemini/grok/composer = 90+60+70+11+1 = 232 keys);
+// Copilot merges 3 (claude/gpt/gemini = 90+60+70 = 220 keys, no grok/composer). The Gemini map is
 // 5 Pro-tier/Argon bases x 5 forms + 2 Flash bases x 5 forms + 3 bare superseded Flash keys = 38. Most keys come from
 // effortForms(): each base token contributes itself plus its -xhigh/-high/-medium/-low forms (5 keys).
 // If the per-vendor prefixes ever collided, the spread merge in CURSOR_VOCABULARY/COPILOT_VOCABULARY
 // would silently drop a key and this count would fall below the expected total.
 
 describe('merged vocabulary key disjointness (FR-ARCH-0059)', () => {
-  it('CURSOR_VOCABULARY.map has exactly 200 keys — the 5 per-vendor source maps never collide', () => {
+  it('CURSOR_VOCABULARY.map has exactly 232 keys — the 5 per-vendor source maps never collide', () => {
     const keys = Object.keys(CURSOR_VOCABULARY.map);
-    expect(keys.length).toBe(200);
+    expect(keys.length).toBe(232);
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('COPILOT_VOCABULARY.map has exactly 188 keys — the 3 per-vendor source maps never collide', () => {
+  it('COPILOT_VOCABULARY.map has exactly 220 keys — the 3 per-vendor source maps never collide', () => {
     const keys = Object.keys(COPILOT_VOCABULARY.map);
-    expect(keys.length).toBe(188);
+    expect(keys.length).toBe(220);
     expect(new Set(keys).size).toBe(keys.length);
   });
 });

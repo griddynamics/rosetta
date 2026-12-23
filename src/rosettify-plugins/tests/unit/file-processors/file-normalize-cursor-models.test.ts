@@ -151,35 +151,35 @@ describe('fileNormalizeCursorModels — gpt token map lookup', () => {
 // ─── Gemini token: map via CURSOR_GEMINI_MAP ──────────────────────────────────
 
 describe('fileNormalizeCursorModels — gemini token mapping', () => {
-  it('gemini-3-flash → CURSOR_GEMINI_MAP → gemini-3.8-flash', () => {
+  it('gemini-3-flash → CURSOR_GEMINI_MAP → gemini-4-hydrogen', () => {
     const content = '---\nmodel: gemini-3-flash\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gemini-3-flash');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gemini-3.8-flash');
-    expect((result.source[0]?.frontmatter as any).model).toBe('gemini-3.8-flash');
+    expect(result.target_contents as string).toContain('model: gemini-4-hydrogen');
+    expect((result.source[0]?.frontmatter as any).model).toBe('gemini-4-hydrogen');
   });
 
-  it('gemini-3.7-flash → CURSOR_GEMINI_MAP superseded key → gemini-3.8-flash', () => {
+  it('gemini-3.7-flash → CURSOR_GEMINI_MAP superseded key → gemini-4-hydrogen', () => {
     const content = '---\nmodel: gemini-3.7-flash\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gemini-3.7-flash');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gemini-3.8-flash');
-    expect((result.source[0]?.frontmatter as any).model).toBe('gemini-3.8-flash');
+    expect(result.target_contents as string).toContain('model: gemini-4-hydrogen');
+    expect((result.source[0]?.frontmatter as any).model).toBe('gemini-4-hydrogen');
   });
 
-  it('gemini-4-argon-high → CURSOR_GEMINI_MAP → gemini-4-argon (effort suffix dropped)', () => {
+  it('gemini-4-argon-high → CURSOR_GEMINI_MAP → gemini-4-carbon (effort suffix dropped)', () => {
     const content = '---\nmodel: gemini-4-argon-high\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gemini-4-argon-high');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gemini-4-argon\n');
-    expect((result.source[0]?.frontmatter as any).model).toBe('gemini-4-argon');
+    expect(result.target_contents as string).toContain('model: gemini-4-carbon\n');
+    expect((result.source[0]?.frontmatter as any).model).toBe('gemini-4-carbon');
   });
 
-  it('gemini-3.1-pro → CURSOR_GEMINI_MAP → gemini-4-argon (Pro tier resolves forward, not to Flash)', () => {
+  it('gemini-3.1-pro → CURSOR_GEMINI_MAP → gemini-4-carbon (Pro tier resolves forward, not to Flash)', () => {
     const content = '---\nmodel: gemini-3.1-pro\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gemini-3.1-pro');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gemini-4-argon\n');
+    expect(result.target_contents as string).toContain('model: gemini-4-carbon\n');
     expect(result.target_contents as string).not.toContain('gemini-3.8-flash');
   });
 

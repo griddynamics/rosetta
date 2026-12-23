@@ -2,7 +2,7 @@
 name: architect
 description: "Architect solution, transform intent into reliable tech specs, etc. Full subagent."
 mode: subagent
-model: claude-sonnet-5-6-high, gpt-6.1-terra-high, grok-4.7-high, gpt-6-luna-xhigh, gemini-4-argon-high, gemini-3.8-flash-high
+model: claude-sonnet-5-6-high, gpt-6.1-terra-high, grok-4.7-high, gpt-6-luna-xhigh, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high
 effort: high
 color: purple
 readonly: false

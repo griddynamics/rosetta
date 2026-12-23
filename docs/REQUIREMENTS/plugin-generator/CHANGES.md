@@ -1,5 +1,16 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-23 — Gemini 4 Carbon, Neon, Hydrogen and Helium
+
+**Files:** `FR-ARCH.md`, `docs/ARCHITECTURE.md`
+
+**Source:** user request 2026-12-23: Carbon is Strategist (Neon at high can be too), Neon is Tactician, Hydrogen goes in front of 3.8 Flash, Helium follows Hydrogen in Implementer.
+
+- `FR-ARCH-0057`: Gemini upgrade rules restated; `Approved` -> `Draft`, pending approval (`approved_by` cleared).
+- Argon and the Pro tokens resolve forward to Carbon; older Flash tokens to Hydrogen. Merged map sizes: Cursor 232 keys, Copilot 220.
+
+---
+
 ## 2026-12-23 — the light profile no longer uses Opus or Sol in its subagents
 
 **Files:** `FR-COPY.md` (notes only), `docs/ARCHITECTURE.md`

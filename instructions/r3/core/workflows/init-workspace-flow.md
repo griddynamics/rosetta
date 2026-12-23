@@ -64,7 +64,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </shells>
 
-<discovery phase="3" subagent="discoverer" role="Tech stack analyst" subagent_required_model="claude-haiku-5-5, gpt-6-luna-medium, gemini-3.8-flash-low, composer-2.5">
+<discovery phase="3" subagent="discoverer" role="Tech stack analyst" subagent_required_model="claude-haiku-5-5, gpt-6-luna-medium, gemini-4-hydrogen-low, gemini-helium-low, gemini-3.8-flash-low, composer-2.5">
 
 1. Analyze workspace tech stack, structure, source code file count.
 2. Output: TECHSTACK.md, CODEMAP.md, DEPENDENCIES.md, state.file_count.
@@ -74,7 +74,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </discovery>
 
-<code-graph phase="4" subagent="engineer" type="HITL" role="Code-graph setup gate" subagent_required_model="claude-sonnet-5-6, gpt-6.1-terra, gpt-6-luna-high, gemini-3.8-flash-high, grok-4.7">
+<code-graph phase="4" subagent="engineer" type="HITL" role="Code-graph setup gate" subagent_required_model="claude-sonnet-5-6, gpt-6.1-terra, gpt-6-luna-high, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, grok-4.7">
 
 1. Suggest user to install LSPs xor code graphs if relevant
 2. Output: user selection, updates to CONTEXT.md
@@ -83,7 +83,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </code-graph>
 
-<documentation phase="5" subagent="architect" role="Architect and documentation analyst" subagent_required_model="claude-opus-5-6, gpt-6-luna-xhigh, gpt-6.2-sol-high, gemini-4-argon-high, gemini-3.8-flash-high">
+<documentation phase="5" subagent="architect" role="Architect and documentation analyst" subagent_required_model="claude-opus-5-6, gpt-6-luna-xhigh, gpt-6.2-sol-high, gemini-4-carbon-high, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high">
 
 1. Create project documentation from workspace analysis.
 2. Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, TODO.md, AGENT MEMORY.md, README.md, gain.json updates.
