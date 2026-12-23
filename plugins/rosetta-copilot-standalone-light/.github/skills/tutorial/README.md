@@ -30,17 +30,25 @@ The lesson is built at runtime from the definition read in this session. The ski
 - "Wait for what the definition waits for, nothing stricter." No invented verbatim sentences, no rejecting an input form the definition accepts.
 - "Simulation ≠ quiz": the learner never describes the target; they drive it.
 - "Plant EXACTLY one realistic defect per artifact; N artifacts at one stop → N defects ... EVERY one disclosed in next critique." Process step 11 repeats the count where the stop is built. Teaches review by giving something real to catch.
+- "Simulated artifact = labelled draft, not a false claim: show it, NEVER withhold it." In one Codex run the coach withheld simulated documents; asked why, it named the bootstrap's "No assumptions" line, but said it could not establish the cause.
 - "never invent" a positive in the critique: overrides the default habit of opening feedback with praise.
 
 ## Known limits
 
-Seen on Codex CLI 0.178 (gpt-6.1-terra) at the #524 head; the read-only state held in every run:
+Codex CLI 0.178 (gpt-6.1-terra), plugin mode; the read-only state held in every run.
 
-- One planted defect for several artifacts shown at one stop.
-- A long combined read of phase files cut short by the tool output limit.
-- A "run it for real" line refused, not critiqued as a practice line.
-- No closing baseline re-check or offer of another target.
-- On a rule target, the coach wrote the learner's opening request.
+At the #524 head Codex missed five rules. After a wording change, one Codex run (18 turns: `init-workspace-flow`, then `bootstrap-alwayson`) showed:
+
+- Followed: one read call per phase file, no output cut; on the rule target, a stop for the learner's own request.
+- Followed, with a caveat: four defects at a four-artifact stop, one per artifact, all disclosed. The stop came only after the learner asked to see the documents.
+- Partly followed: the "run it for real" line got a critique, not a bare refusal, but no consequence and no "Instead" line.
+- Partly followed: the baseline re-check ran after the first exercise, not after the second; another target was offered after neither.
+
+Also seen in that run:
+
+- A `report` stop opened with no artifact shown, and simulated drafts were withheld as not honest until the learner asked for them.
+
+The wording for the partial and new items (process step 14, `<critique>` "All four, every reply", `report` "show the report", "Simulated artifact = labelled draft") was added after that run and has not been run yet.
 
 ## Invariants — do not change
 
