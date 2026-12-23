@@ -7,6 +7,9 @@ Content: brief, grep-friendly, MECE across sections. Style: one-liner per entry,
 
 ## Preventive Rules
 
+### State The Problem Before Offering Options [ACTIVE]
+Before presenting options, say in one sentence what is wrong for the user. If nothing is wrong, say so and offer no options. Keep independent changes apart. A leftover phrase that is still true is not a defect.
+
 ### Two Similar Names Are Two Things Until Proven Otherwise [ACTIVE]
 An attribute the schema does not define is not therefore a leftover. `subagent_required_model` (required) and `subagent_recommended_model` (recommended) are separate; the generator converts both and keeps each name.
 
