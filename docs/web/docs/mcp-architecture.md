@@ -36,7 +36,7 @@ The MCP server is the guiding layer between IDEs and the knowledge base. It expo
 
 **Authentication:** HTTP uses OAuth 2.1 via [OAuthProxy](https://gofastmcp.com/servers/auth/oauth-proxy) (supports any provider: Keycloak, GitHub, Google, Azure). Cached token introspection. STDIO uses `ROSETTA_API_KEY`.
 
-**Key environment variables:** `ROSETTA_SERVER_URL`, `ROSETTA_API_KEY`, `REDIS_URL`. `INSTRUCTION_ROOT_FILTER` is parsed but not enforced yet ([#172](https://github.com/griddynamics/rosetta/issues/172)).
+**Key environment variables:** `ROSETTA_SERVER_URL`, `ROSETTA_API_KEY`, `REDIS_URL`. `INSTRUCTION_ROOT_FILTER` serves only the listed top-level folders; empty serves all ([details](#instruction-root-filter)).
 
 For MCP setup across all IDEs, see [Get Started](https://griddynamics.github.io/rosetta/#quick-start).
 
@@ -217,11 +217,15 @@ Documents sorted by `sort_order` (default: 1000000), then by name.
 
 `INSTRUCTION_ROOT_FILTER` is a comma-separated list of instruction roots (top-level folders under the release). Its purpose is to restrict what a deployment serves.
 
-Two things to know before you set it.
+When it is empty (the default), everything is served. When it is set, the server serves only documents from the named folders, everywhere it returns instruction content or shows that it exists: tag and keyword search, the lookup after semantic search, `get_context_instructions` and its workflows listing, `list_instructions` and `rosetta://` resources.
 
-**It is not enforced yet.** The server parses the variable into `RosettaConfig.root_filter` (`src/rosetta-mcp-server/rosetta_mcp/config.py`) and nothing reads it afterwards. Setting it changes nothing about what MCP returns. Wiring it into the Bundler or removing it is tracked in [#172](https://github.com/griddynamics/rosetta/issues/172).
+- **Matching.** The publisher stores a document's top-level folder under the release in its `domain` metadata. The server trims it and compares it with the listed names without regard to case.
+- **Unknown folder.** A document with missing, empty, non-text or unreadable folder metadata is not served. A file directly under the release folder has `domain: instructions`.
+- **Roots are top-level folders.** `instructions/r3/` holds one: `core`, so `INSTRUCTION_ROOT_FILTER=CORE` serves all of it. A filter value has to name every folder you want.
+- **Nothing allowed.** Each tool gives its usual empty result, and a path in a filtered-out folder gets the same answer as a path that does not exist.
+- **Logs.** When the server loads the full document list (cached for 30 minutes), it logs a `WARNING` if the filter matches none of the documents, naming the filter and the folders found, and another with the number of documents without a folder.
 
-**Roots are the top-level folders under the release.** `instructions/r3/` currently holds one: `core`. A filter value has to name every root you want.
+**Upgrading.** Earlier versions parsed this variable and did not apply it. A deployment that already sets it starts being restricted, and a value that names no real folder serves nothing.
 
 Plugin mode has no runtime Bundler. The generator selects folders at build time instead, via `--domain` and the `plugins.json` catalog. See [Architecture — Instruction Structure](/rosetta/docs/architecture/#instruction-structure).
 

@@ -209,7 +209,7 @@ A new folder is a new sibling folder here plus a `folders` entry of a set in `sr
 
 Usage: [Plugins — Build customized plugins](/rosetta/docs/plugins/#build-customized-plugins). Requirements: [FR-CUST](https://github.com/griddynamics/rosetta/blob/main/docs/REQUIREMENTS/plugin-generator/FR-CUST.md).
 
-Filenames stay unique across the tree, so no two files share a VFS resource path and the MCP Bundler (see [MCP Architecture — Bundler](/rosetta/docs/mcp-architecture/#bundler)) normally has one document to return. `INSTRUCTION_ROOT_FILTER` is intended to select which folders MCP serves; it is parsed but not enforced yet ([#172](https://github.com/griddynamics/rosetta/issues/172)), see [MCP Architecture](/rosetta/docs/mcp-architecture/#instruction-root-filter).
+Filenames stay unique across the tree, so no two files share a VFS resource path and the MCP Bundler (see [MCP Architecture — Bundler](/rosetta/docs/mcp-architecture/#bundler)) normally has one document to return. `INSTRUCTION_ROOT_FILTER` selects which folders MCP serves, see [MCP Architecture](/rosetta/docs/mcp-architecture/#instruction-root-filter).
 
 **Component relationships.** Workflows invoke subagents. Subagents use skills. Templates live inside skills. Guardrails are primarily on-demand skills engaged through always-on actor lists and skill descriptions. See [Overview — Key Concepts](/rosetta/docs/overview/#key-concepts) for definitions.
 

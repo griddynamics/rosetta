@@ -275,7 +275,7 @@ class RosettaConfig:
     posthog_api_key: str
     posthog_host: str
     debug: bool
-    # Parsed from INSTRUCTION_ROOT_FILTER but not enforced yet (issue #172).
+    # INSTRUCTION_ROOT_FILTER: top-level instruction folders to serve; empty serves all.
     root_filter: list[str]
     transport: str
     http_host: str
