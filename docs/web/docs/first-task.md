@@ -16,7 +16,7 @@ The outputs below come from real runs on a nine-line sample HTTP service, shorte
 ## Before you start
 
 - Get your manager's and company's approval to use Rosetta.
-- Choose a medium model: Sonnet 5.5 medium, GPT-6-luna-high, gemini-3.8-flash-high or newer. Avoid Auto model selection.
+- Choose a medium model: Sonnet 5.6 medium, GPT-6-luna-high, gemini-3.8-flash-high or newer. Avoid Auto model selection.
 - Use only one of the overlapping plugins (JUXT, Superpowers, GSD, AI-DevKit, Rosetta). Rosetta ships as two plugins, `rosetta` and `rosetta-light` (the same content with simpler workflows and smaller models). Install one of them, never both. See [Which plugin do I install](/rosetta/docs/plugins/#which-plugin-do-i-install).
 
 ## 1. Install

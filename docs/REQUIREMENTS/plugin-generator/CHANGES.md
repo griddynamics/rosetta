@@ -1,5 +1,29 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-23 — `subagent_recommended_model` is converted per target
+
+**Files:** `FR-COPY.md`, `docs/ARCHITECTURE.md`
+
+**Source:** user request 2026-12-23: REQUIRED and RECOMMENDED are two separate things; the generator handles both. The recommended list shipped unconverted in all 16 plugins.
+
+- `FR-COPY-0082`, `FR-COPY-0083`, `FR-COPY-0091`: cover both attributes, each keeping its name. `FR-COPY-0083.AC8` added. Approved by the user on 2026-12-23: `Draft` -> `Approved`; `changed` -> `2026-12-23`.
+- `FR-COPY-0082` second criterion said Claude, Cursor, Copilot and Codex keep the value unchanged, which contradicted `FR-COPY-0083`. It now says the value is not rewritten to `inherit`.
+
+---
+
+## 2026-12-23 — model set moved to Claude Opus 5.6 and Sonnet 5.6
+
+**Files:** `FR-ARCH.md`, `FR-COPY.md`, `FR-VAR.md`, `MODEL.md`, `docs/ARCHITECTURE.md`
+
+**Source:** user request 2026-12-23: upgrade Sonnet and Opus from 5.5 to 5.6, keeping each target's format. Haiku 5.5 and the GPT, Gemini and Grok models do not change.
+
+- Built-in values: every opus token -> `claude-opus-5-6` (`Claude Opus 5.6` on Copilot), every sonnet token -> `claude-sonnet-5-6` (`Claude Sonnet 5.6`). The 5.5 keys stay and resolve forward (`FR-ARCH-0057`). Criteria inputs that show forward resolution stay 5.5.
+- `FR-COPY-0021`: the exact tier now lists eight keys (adds `claude-opus-5-6`, `claude-opus-5-6-high`).
+- Re-approved by the user on 2026-12-23 (status `Approved`, `approved_by` as before), `changed` -> `2026-12-23`: `FR-ARCH-0046`, `FR-ARCH-0057`, `FR-COPY-0020`, `FR-COPY-0021`, `FR-VAR-0010`, `DATA-CFG-0004`.
+- `changed` -> `2026-12-23`, status kept (`Draft`): `FR-COPY-0083` (approved later the same day, entry above), `DATA-CFG-0006`.
+
+---
+
 ## 2026-12-21 — Antigravity light description, OpenCode subagent placeholder
 
 **Files:** `FR-HOOK.md`, `plugins.json`

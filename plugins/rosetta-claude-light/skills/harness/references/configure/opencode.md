@@ -61,7 +61,7 @@ OpenCode: Terminal-based AI coding assistant with workspace config files, agents
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "anthropic/claude-sonnet-5-5",
+  "model": "anthropic/claude-sonnet-5-6",
   "small_model": "anthropic/claude-haiku-5-5",
   "default_agent": "build",
   "instructions": ["CONTRIBUTING.md", "docs/*.md"],
@@ -109,7 +109,7 @@ OpenCode: Terminal-based AI coding assistant with workspace config files, agents
 ---
 description: Reviews code for best practices, security, maintainability
 mode: subagent
-model: anthropic/claude-sonnet-5-5
+model: anthropic/claude-sonnet-5-6
 ---
 
 Senior code reviewer. Focus on:

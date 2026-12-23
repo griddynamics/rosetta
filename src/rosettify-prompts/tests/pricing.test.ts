@@ -38,7 +38,12 @@ describe('computeCostUsd', () => {
   });
 });
 
-describe('Claude 5.5 pricing', () => {
+describe('Claude 5.6 and 5.5 pricing', () => {
+  it('prices the 5.6 generation from its own entries, not a shorter prefix', () => {
+    expect(resolvePricing('claude-opus-5-6')).toEqual({ input: 4.0, output: 20.0 });
+    expect(resolvePricing('claude-sonnet-5-6')).toEqual({ input: 2.0, output: 10.0 });
+  });
+
   it('prices the 5.5 generation from its own entries, not a shorter prefix', () => {
     expect(resolvePricing('claude-opus-5-5')).toEqual({ input: 4.0, output: 20.0 });
     expect(resolvePricing('claude-sonnet-5-5')).toEqual({ input: 2.0, output: 10.0 });

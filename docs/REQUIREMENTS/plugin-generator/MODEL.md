@@ -80,11 +80,11 @@ The generator is data-driven: a future release, plugin set, or IDE is added by e
   <priority>Must</priority>
   <status>Approved</status>
   <approved_by>User</approved_by>
-  <changed>2026-10-13</changed>
+  <changed>2026-12-23</changed>
   <verification>Inspection</verification>
   <acceptance>
-    <criteria>Given: source token `claude-5-sonnet`, which carries the logical key `sonnet` When: normalized Then: Claude→`claude-sonnet-5-5`, Cursor→`claude-sonnet-5-5`, Copilot→`Claude Sonnet 5.5`.</criteria>
-    <criteria>Given: exact source token `claude-5-opus-high` When: normalized Then: Claude→`claude-opus-5-5`, Cursor→`claude-opus-5-5`, Copilot→`Claude Opus 5.5`.</criteria>
+    <criteria>Given: source token `claude-5-sonnet`, which carries the logical key `sonnet` When: normalized Then: Claude→`claude-sonnet-5-6`, Cursor→`claude-sonnet-5-6`, Copilot→`Claude Sonnet 5.6`.</criteria>
+    <criteria>Given: exact source token `claude-5-opus-high` When: normalized Then: Claude→`claude-opus-5-6`, Cursor→`claude-opus-5-6`, Copilot→`Claude Opus 5.6`.</criteria>
     <criteria>Given: a `gpt-*` value When: normalized for Codex Then: a base model and optional reasoning-effort are derived.</criteria>
     <criteria>Given: an active profile declaring a block for a target When: that target's effective vocabulary is resolved Then: the profile block replaces the built-in mapping in full and any model token it does not name is treated as unmapped.</criteria>
   </acceptance>
@@ -162,9 +162,9 @@ Reference valid profile:
 ```json
 {
   "modelOverrides": {
-    "claude":  { "opus": "claude-sonnet-5-5", "sonnet": "claude-sonnet-5-5" },
+    "claude":  { "opus": "claude-sonnet-5-6", "sonnet": "claude-sonnet-5-6" },
     "cursor":  { "claude-sonnet-5": "gpt-5.4", "claude-opus-4-8": "gpt-5.4" },
-    "copilot": { "claude-opus-4-8": "Claude Sonnet 5.5" },
+    "copilot": { "claude-opus-4-8": "Claude Sonnet 5.6" },
     "codex":   { "gpt-5.5-high": "gpt-5.4-medium" }
   }
 }

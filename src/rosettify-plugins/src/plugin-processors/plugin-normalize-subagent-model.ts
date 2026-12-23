@@ -1,4 +1,4 @@
-// FR-COPY-0083 — subagent_required_model list normalization (always-on, every target except Antigravity and OpenCode)
+// FR-COPY-0083 — subagent_required_model / subagent_recommended_model list normalization (always-on, every target except Antigravity and OpenCode)
 // Generic PluginProcessor factory, mirroring pluginReplaceLiterals (FR-ARCH-0058) and
 // pluginInheritSubagentModel (FR-COPY-0082): the per-IDE tokenMapper is data supplied at
 // composition time (spec/targets.ts), and the returned processor is composed only into the six
@@ -15,10 +15,12 @@ import { updatePluginFrame } from '../frames.js';
 import { claudeLookup, isCodexToken } from '../spec/model-maps.js';
 import type { FileProcessingFrame, PluginProcessingFrame, PluginProcessor } from '../types.js';
 
-/** Boundary-safe: anchored on the literal attribute name and its surrounding quotes; `[^"]*`
- *  cannot cross the closing quote, so the match can never swallow adjacent markup or bleed into
- *  a neighboring attribute (FR-ARCH-0037). Matches pluginInheritSubagentModel's pattern. */
-const SUBAGENT_MODEL_RE = /subagent_required_model="([^"]*)"/g;
+/** The two subagent model attributes: a REQUIRED model and a RECOMMENDED one. Both carry model
+ *  lists and are rewritten per target; each keeps its own name (capture group 1). Boundary-safe:
+ *  anchored on the literal names and the surrounding quotes; `[^"]*` cannot cross the closing
+ *  quote, so the match never bleeds into a neighboring attribute (FR-ARCH-0037). Shared with
+ *  pluginInheritSubagentModel. */
+export const SUBAGENT_MODEL_RE = /(subagent_(?:required|recommended)_model)="([^"]*)"/g;
 
 function hasKey(map: Record<string, string>, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(map, key);
@@ -86,7 +88,7 @@ export const codexSubagentModelTokenMapper: SubagentModelTokenMapper = (token, m
 
 /**
  * pluginNormalizeSubagentRequiredModel: factory returning a PluginProcessor that rewrites every
- * `subagent_required_model="<comma-separated tokens>"` occurrence in generated content.
+ * `subagent_required_model` / `subagent_recommended_model` list in generated content.
  *
  * Per attribute value: split on `,` (trim) → apply `tokenMapper(token, spec.modelVocabulary.map)`
  * to every token, in source order → drop tokens the mapper returns `null` for → de-duplicate
@@ -115,7 +117,7 @@ export function pluginNormalizeSubagentRequiredModel(
       if (frame.isBinary || frame.target_contents === null || frame.verbatim) return frame;
 
       const original = frame.target_contents as string;
-      const content = original.replace(SUBAGENT_MODEL_RE, (_match, list: string) => {
+      const content = original.replace(SUBAGENT_MODEL_RE, (_match, attribute: string, list: string) => {
         const tokens = list
           .split(',')
           .map((t) => t.trim())
@@ -131,7 +133,7 @@ export function pluginNormalizeSubagentRequiredModel(
         }
 
         const value = survivors.length > 0 ? survivors.join(', ') : 'inherit';
-        return `subagent_required_model="${value}"`;
+        return `${attribute}="${value}"`;
       });
 
       if (content === original) return frame;

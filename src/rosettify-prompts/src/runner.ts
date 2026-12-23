@@ -129,13 +129,13 @@ function extractJsonObject(text: string): unknown {
 }
 
 /** Models that reject `thinking: { type: 'disabled' }` with a 400 (and, for a provider-prefixed id, the same model). */
-const THINKING_CANNOT_BE_DISABLED = /^(anthropic\/)?claude-(opus-5-5|sonnet-5-5|fable|mythos)/;
+const THINKING_CANNOT_BE_DISABLED = /^(anthropic\/)?claude-(opus-5-[56]|sonnet-5-[56]|fable|mythos)/;
 
 /**
  * Request fields that keep a judge call short and deterministic.
  *
- * Older models accept `thinking: { type: 'disabled' }`. The 5.5 generation does not: Opus 5.5 and
- * Sonnet 5.5 (and Fable/Mythos) answer it with a 400, whatever the effort. For those, thinking stays
+ * Older models accept `thinking: { type: 'disabled' }`. Opus and Sonnet 5.5 and 5.6 (and
+ * Fable/Mythos) do not: they answer it with a 400, whatever the effort. For those, thinking stays
  * on and its depth is cut with `output_config.effort: 'low'` instead.
  */
 export function judgeThinkingFields(model: string): {
@@ -258,7 +258,7 @@ async function runIndividualEval(
             max_tokens: judgeMaxTokens(model, 2048),
             // Judges score, they don't deliberate — disabling thinking keeps the JSON verdict
             // deterministic and leaves the whole token budget for the output (no truncation).
-            // The 5.5 models cannot disable it; judgeThinkingFields lowers the effort for them and
+            // The Opus/Sonnet 5.5 and 5.6 models cannot disable it; judgeThinkingFields lowers the effort for them and
             // judgeMaxTokens adds headroom for the thinking that remains.
             ...judgeThinkingFields(model),
             messages: [{ role: 'user', content: buildEvalPrompt(assertion, suite.eval?.judgePrompt, turns) }],

@@ -1,16 +1,16 @@
 {
   "models": {
-    "fast": "anthropic/claude-sonnet-5-5",
-    "workhorse": "anthropic/claude-sonnet-5-5",
-    "judge": "anthropic/claude-sonnet-5-5"
+    "fast": "anthropic/claude-sonnet-5-6",
+    "workhorse": "anthropic/claude-sonnet-5-6",
+    "judge": "anthropic/claude-sonnet-5-6"
   },
   "pricing": {
-    "anthropic/claude-sonnet-5-5": { "inputPer1M": 2.0, "outputPer1M": 10.0 },
-    "claude-sonnet-5-5": { "inputPer1M": 2.0, "outputPer1M": 10.0 }
+    "anthropic/claude-sonnet-5-6": { "inputPer1M": 2.0, "outputPer1M": 10.0 },
+    "claude-sonnet-5-6": { "inputPer1M": 2.0, "outputPer1M": 10.0 }
   },
   "codingagents": {
     "claude-code": {
-      "agentModel": "claude-sonnet-5-5",
+      "agentModel": "claude-sonnet-5-6",
       "agentEffort": "low"
     },
     "codex": {

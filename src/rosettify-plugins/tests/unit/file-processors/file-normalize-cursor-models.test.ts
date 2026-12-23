@@ -71,36 +71,36 @@ describe('fileNormalizeCursorModels — guard cases (same instance)', () => {
 // ─── Claude token normalization via CURSOR_CLAUDE_MAP ────────────────────────
 
 describe('fileNormalizeCursorModels — claude token mapping', () => {
-  it('claude-opus-4-6 → CURSOR_CLAUDE_MAP upgrade → claude-opus-5-5', () => {
-    // CURSOR_CLAUDE_MAP: 'claude-opus-4-6' → 'claude-opus-5-5'
+  it('claude-opus-4-6 → CURSOR_CLAUDE_MAP upgrade → claude-opus-5-6', () => {
+    // CURSOR_CLAUDE_MAP: 'claude-opus-4-6' → 'claude-opus-5-6'
     const content = '---\nmodel: claude-opus-4-6\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'claude-opus-4-6');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: claude-opus-5-5');
-    expect((result.source[0]?.frontmatter as any).model).toBe('claude-opus-5-5');
+    expect(result.target_contents as string).toContain('model: claude-opus-5-6');
+    expect((result.source[0]?.frontmatter as any).model).toBe('claude-opus-5-6');
   });
 
-  it('claude-4.8-opus-high → CURSOR_CLAUDE_MAP → claude-opus-5-5', () => {
+  it('claude-4.8-opus-high → CURSOR_CLAUDE_MAP → claude-opus-5-6', () => {
     const content = '---\nmodel: claude-4.8-opus-high\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'claude-4.8-opus-high');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: claude-opus-5-5');
-    expect((result.source[0]?.frontmatter as any).model).toBe('claude-opus-5-5');
+    expect(result.target_contents as string).toContain('model: claude-opus-5-6');
+    expect((result.source[0]?.frontmatter as any).model).toBe('claude-opus-5-6');
   });
 
-  it('claude-opus-4-7 → CURSOR_CLAUDE_MAP upgrade → claude-opus-5-5', () => {
+  it('claude-opus-4-7 → CURSOR_CLAUDE_MAP upgrade → claude-opus-5-6', () => {
     const content = '---\nmodel: claude-opus-4-7\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'claude-opus-4-7');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: claude-opus-5-5');
-    expect((result.source[0]?.frontmatter as any).model).toBe('claude-opus-5-5');
+    expect(result.target_contents as string).toContain('model: claude-opus-5-6');
+    expect((result.source[0]?.frontmatter as any).model).toBe('claude-opus-5-6');
   });
 
-  it('claude-4.6-sonnet → CURSOR_CLAUDE_MAP → claude-sonnet-5-5', () => {
+  it('claude-4.6-sonnet → CURSOR_CLAUDE_MAP → claude-sonnet-5-6', () => {
     const content = '---\nmodel: claude-4.6-sonnet\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'claude-4.6-sonnet');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: claude-sonnet-5-5');
+    expect(result.target_contents as string).toContain('model: claude-sonnet-5-6');
   });
 });
 
@@ -195,11 +195,11 @@ describe('fileNormalizeCursorModels — gemini token mapping', () => {
 // ─── Effort-qualified and current-generation tokens ───────────────────────────
 
 describe('fileNormalizeCursorModels — effort-qualified and current tokens', () => {
-  it('claude-sonnet-5-5-medium → claude-sonnet-5-5 (no raw effort-suffixed id leaks into model:)', () => {
-    const content = '---\nmodel: claude-sonnet-5-5-medium, gpt-6-luna-high\ntags: []\n---\n# Body\n';
-    const frame = makeFrame(content, 'claude-sonnet-5-5-medium, gpt-6-luna-high');
+  it('claude-sonnet-5-6-medium → claude-sonnet-5-6 (no raw effort-suffixed id leaks into model:)', () => {
+    const content = '---\nmodel: claude-sonnet-5-6-medium, gpt-6-luna-high\ntags: []\n---\n# Body\n';
+    const frame = makeFrame(content, 'claude-sonnet-5-6-medium, gpt-6-luna-high');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: claude-sonnet-5-5\n');
+    expect(result.target_contents as string).toContain('model: claude-sonnet-5-6\n');
   });
 
   it('gpt-5.6-terra-medium → gpt-6.1-terra (the terra tier resolves to gpt-6.1-terra)', () => {

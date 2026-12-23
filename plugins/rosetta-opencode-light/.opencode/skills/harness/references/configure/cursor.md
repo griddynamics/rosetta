@@ -149,7 +149,9 @@ The `model` field accepts the following model id values:
 - (omitted) - Inherits model from parent agent (default)
 - `auto` - Selects cheapest matching model, avoid use of it!
 - `composer-2.5` - Uses a very fast and cheap model (for simple tasks, like executing a predefined set of scripts and analyzing the output)
+- `claude-opus-5-6` - Anthropic Claude 5.6 Opus (most capable, with extended reasoning, expensive)
 - `claude-opus-5-5` - Anthropic Claude 5.5 Opus (most capable, with extended reasoning, expensive)
+- `claude-sonnet-5-6` - Anthropic Claude 5.6 Sonnet
 - `claude-sonnet-5-5` - Anthropic Claude 5.5 Sonnet
 - `claude-haiku-5-5` - Anthropic Claude 5.5 Haiku
 - `gpt-6.2-sol` - OpenAI GPT 6.2 Sol (architect)

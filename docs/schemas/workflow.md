@@ -15,7 +15,7 @@ baseSchema: docs/schemas/workflow.md
 
 [ONLY FOR TEMPLATE EXECUTOR: imperative bullet points, shorter lines, distinguish references to repository files vs instructions; skill/subagent names will be in context already, so just reference it. the rest of instruction folder files: rules/templates/workflows/assets/subfolders of skill/etc must be loaded via the typed aliases (USE SKILL/FLOW, INVOKE SUBAGENT, APPLY PHASE, READ|APPLY RULE|TEMPLATE|SKILL FILE, LIST) to be used]
 
-[Latest Models: Anthropic (claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5), OpenAI (gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna), Google (gemini-4-argon, gemini-3.8-flash), Cursor (grok-4.7, composer-2.5), Z.ai (glm-5).]
+[Latest Models: Anthropic (claude-opus-5-6, claude-sonnet-5-6, claude-haiku-5-5), OpenAI (gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna), Google (gemini-4-argon, gemini-3.8-flash), Cursor (grok-4.7, composer-2.5), Z.ai (glm-5).]
 
 [Model families: large (smart and slow) {opus, high, sol, argon}, medium (workhorse) {sonnet, medium, glm-5, kimi-k2.5, minimax-m2.5, terra, luna-high, grok-4.7}, small (fast, not smart) {haiku, glm-4.7, flash, mini, low, luna, composer-2.5} ]
 
@@ -55,7 +55,7 @@ baseSchema: docs/schemas/workflow.md
 [THE FOLLOWING SECTION IS OPTIONAL]
 [ADDITIONALLY, IF WORKFLOW IS LARGE - USE SEPARATE PHASE TEMPLATE]
 <[step_name] step="N.Y" [dimension]="[value]">
-[IF NEEDED ADD ADDITIONAL ATTRIBUTES IF STEP IS LARGE AND SUBAGENT IS REQUIRED: subagent="<subagent name>" role="<subagent role with specialization to assume, brilliant and short>" subagent_required_model="<comma separate list of models extracted from subagent frontmatter itself, plus normalize claude-* to canonical list above, example claude-opus-5-5-high to claude-opus-5-5>" ]
+[IF NEEDED ADD ADDITIONAL ATTRIBUTES IF STEP IS LARGE AND SUBAGENT IS REQUIRED: subagent="<subagent name>" role="<subagent role with specialization to assume, brilliant and short>" subagent_required_model="<comma separate list of models extracted from subagent frontmatter itself, plus normalize claude-* to canonical list above, example claude-opus-5-6-high to claude-opus-5-6>" ]
 
 1. [Actions to be taken]
 

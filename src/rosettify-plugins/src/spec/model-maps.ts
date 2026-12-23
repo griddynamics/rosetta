@@ -125,22 +125,24 @@ export function splitCodexEffort(token: string): CodexModelResult {
 // FR-COPY-0021 — Claude Code full model IDs; update here when models change
 const CLAUDE_CODE_MAP: Record<string, string> = {
   // Family keys — the default for any opus/sonnet/haiku token that names no exact entry below.
-  opus: 'claude-opus-5-5',
-  sonnet: 'claude-sonnet-5-5',
+  opus: 'claude-opus-5-6',
+  sonnet: 'claude-sonnet-5-6',
   haiku: 'claude-haiku-5-5',
   // Exact source tokens, consulted BEFORE the family keys (claudeLookup). A superseded token resolves
-  // FORWARD (FR-ARCH-0057): `claude-opus-5` and its spellings are not pinned to Opus 5, they follow the
+  // FORWARD (FR-ARCH-0057): `claude-opus-5`, `claude-opus-5-5` and their spellings are not pinned, they follow the
   // tier to its current model like every other opus token, so these entries agree with the family key.
   // Their remaining value is version pinning for the CURRENT model: an author who writes
-  // `claude-opus-5-5` explicitly keeps getting Opus 5.5 even if the family default (`opus`) later moves
+  // `claude-opus-5-6` explicitly keeps getting Opus 5.6 even if the family default (`opus`) later moves
   // to a newer model. Adding an exact key changes nothing for any other token — only a byte-equal
   // source token hits it.
-  'claude-5-opus-high': 'claude-opus-5-5',
-  'claude-5-opus': 'claude-opus-5-5',
-  'claude-opus-5': 'claude-opus-5-5',
-  'claude-opus-5-high': 'claude-opus-5-5',
-  'claude-opus-5-5': 'claude-opus-5-5',
-  'claude-opus-5-5-high': 'claude-opus-5-5',
+  'claude-5-opus-high': 'claude-opus-5-6',
+  'claude-5-opus': 'claude-opus-5-6',
+  'claude-opus-5': 'claude-opus-5-6',
+  'claude-opus-5-high': 'claude-opus-5-6',
+  'claude-opus-5-5': 'claude-opus-5-6',
+  'claude-opus-5-5-high': 'claude-opus-5-6',
+  'claude-opus-5-6': 'claude-opus-5-6',
+  'claude-opus-5-6-high': 'claude-opus-5-6',
 };
 
 /**
@@ -187,15 +189,15 @@ export function normalizeClaude(
 const CURSOR_CLAUDE_MAP: Record<string, string> = {
   // Every spelling (and effort-qualified form) of a superseded or current Claude token resolves to the
   // current model of its own tier — FORWARD, never pinned (FR-ARCH-0057). Cursor-native spellings
-  // (`claude-4.8-opus`, `claude-5-sonnet`) and the dash forms (`claude-opus-4-8`, `claude-opus-5-5`) are both keyed.
+  // (`claude-4.8-opus`, `claude-5-sonnet`) and the dash forms (`claude-opus-4-8`, `claude-opus-5-6`) are both keyed.
   ...effortForms(
     ['claude-4.8-opus', 'claude-opus-4-8', 'claude-4.7-opus', 'claude-opus-4-7', 'claude-opus-4-6',
-     'claude-5-opus', 'claude-opus-5', 'claude-opus-5-5'],
-    'claude-opus-5-5',
+     'claude-5-opus', 'claude-opus-5', 'claude-opus-5-5', 'claude-opus-5-6'],
+    'claude-opus-5-6',
   ),
   ...effortForms(
-    ['claude-4.6-sonnet', 'claude-5-sonnet', 'claude-sonnet-4-6', 'claude-sonnet-5', 'claude-sonnet-5-5'],
-    'claude-sonnet-5-5',
+    ['claude-4.6-sonnet', 'claude-5-sonnet', 'claude-sonnet-4-6', 'claude-sonnet-5', 'claude-sonnet-5-5', 'claude-sonnet-5-6'],
+    'claude-sonnet-5-6',
   ),
   ...effortForms(['claude-4.5-haiku', 'claude-haiku-4-5', 'claude-haiku-5-5'], 'claude-haiku-5-5'),
 };
@@ -273,12 +275,12 @@ export function normalizeCursor(
 const COPILOT_CLAUDE_MAP: Record<string, string> = {
   ...effortForms(
     ['claude-4.8-opus', 'claude-opus-4-8', 'claude-4.7-opus', 'claude-opus-4-7', 'claude-opus-4-6',
-     'claude-5-opus', 'claude-opus-5', 'claude-opus-5-5'],
-    'Claude Opus 5.5',
+     'claude-5-opus', 'claude-opus-5', 'claude-opus-5-5', 'claude-opus-5-6'],
+    'Claude Opus 5.6',
   ),
   ...effortForms(
-    ['claude-4.6-sonnet', 'claude-5-sonnet', 'claude-sonnet-4-6', 'claude-sonnet-5', 'claude-sonnet-5-5'],
-    'Claude Sonnet 5.5',
+    ['claude-4.6-sonnet', 'claude-5-sonnet', 'claude-sonnet-4-6', 'claude-sonnet-5', 'claude-sonnet-5-5', 'claude-sonnet-5-6'],
+    'Claude Sonnet 5.6',
   ),
   ...effortForms(['claude-4.5-haiku', 'claude-haiku-4-5', 'claude-haiku-5-5'], 'Claude Haiku 5.5'),
 };

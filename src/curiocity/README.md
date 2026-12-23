@@ -141,10 +141,10 @@ Top-level config sketch:
 ```jsonc
 {
   "codingagents": { "claude-code": { /* profile */ }, "codex": { /* profile */ } },
-  "models":  { "fast": "anthropic/claude-haiku-5-5", "workhorse": "anthropic/claude-sonnet-5-5" },
+  "models":  { "fast": "anthropic/claude-haiku-5-5", "workhorse": "anthropic/claude-sonnet-5-6" },
   "pricing": {                                      // optional; enables $ in cost-rollup
     "anthropic/claude-haiku-5-5":  { "inputPer1M": 0.10, "outputPer1M": 0.50 },
-    "anthropic/claude-sonnet-5-5": { "inputPer1M": 2.0, "outputPer1M": 10.0 }
+    "anthropic/claude-sonnet-5-6": { "inputPer1M": 2.0, "outputPer1M": 10.0 }
   },
   "provision": { "mcps": [], "plugins": [] },
   "setup": [], "teardown": [],
@@ -162,7 +162,7 @@ Top-level config sketch:
 
 Three harness roles map to `"provider/model"` strings: `fast` (high-frequency classification), `workhorse` (question replies), `judge` (defaults to workhorse). Providers: `anthropic`, `openai` (add one = dependency + a line in `llm/providers.ts`).
 
-**Canonical current Anthropic model ids** (use these exactly; don't invent variants): Haiku 5.5 = `claude-haiku-5-5`, Sonnet 5.5 = `claude-sonnet-5-5`, Opus 5.5 = `claude-opus-5-5`. Curiocity's harness-role strings take an `anthropic/` provider prefix (e.g. `anthropic/claude-sonnet-5-5`); the agent's own `agentModel` field takes the bare id (e.g. `claude-sonnet-5-5`).
+**Canonical current Anthropic model ids** (use these exactly; don't invent variants): Haiku 5.5 = `claude-haiku-5-5`, Sonnet 5.6 = `claude-sonnet-5-6`, Opus 5.6 = `claude-opus-5-6`. Curiocity's harness-role strings take an `anthropic/` provider prefix (e.g. `anthropic/claude-sonnet-5-6`); the agent's own `agentModel` field takes the bare id (e.g. `claude-sonnet-5-6`).
 
 The **agent's own model/effort** is a separate dimension from the harness roles: set `agentModel`/`agentEffort` on the profile, per-case, or via `--agent-model`/`--agent-effort`.
 

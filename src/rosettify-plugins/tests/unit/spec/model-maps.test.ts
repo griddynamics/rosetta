@@ -42,15 +42,15 @@ describe('claudeLookup', () => {
 describe('normalizeClaude', () => {
   it('scans for first claude-compatible token (not first overall)', () => {
     // PARITY-9: gpt is first, claude is second — should find claude
-    expect(normalizeClaude('gpt-5.5-high, claude-4.8-opus-high', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-5');
+    expect(normalizeClaude('gpt-5.5-high, claude-4.8-opus-high', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-6');
   });
 
-  it('maps opus token to "claude-opus-5-5"', () => {
-    expect(normalizeClaude('claude-4.8-opus-high', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-5');
+  it('maps opus token to "claude-opus-5-6"', () => {
+    expect(normalizeClaude('claude-4.8-opus-high', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-6');
   });
 
-  it('maps sonnet token to "claude-sonnet-5-5"', () => {
-    expect(normalizeClaude('claude-4.6-sonnet', CLAUDE_VOCABULARY.map)).toBe('claude-sonnet-5-5');
+  it('maps sonnet token to "claude-sonnet-5-6"', () => {
+    expect(normalizeClaude('claude-4.6-sonnet', CLAUDE_VOCABULARY.map)).toBe('claude-sonnet-5-6');
   });
 
   it('maps haiku token to "claude-haiku-5-5"', () => {
@@ -68,13 +68,13 @@ describe('normalizeClaude', () => {
   });
 
   it('resolves the superseded claude-opus-5 / claude-sonnet-5 forward (FR-ARCH-0057), effort suffix included', () => {
-    expect(normalizeClaude('claude-opus-5-high', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-5');
-    expect(normalizeClaude('claude-sonnet-5-medium', CLAUDE_VOCABULARY.map)).toBe('claude-sonnet-5-5');
+    expect(normalizeClaude('claude-opus-5-high', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-6');
+    expect(normalizeClaude('claude-sonnet-5-medium', CLAUDE_VOCABULARY.map)).toBe('claude-sonnet-5-6');
   });
 
   it('keeps the current ids as they are', () => {
-    expect(normalizeClaude('claude-opus-5-5', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-5');
-    expect(normalizeClaude('claude-sonnet-5-5', CLAUDE_VOCABULARY.map)).toBe('claude-sonnet-5-5');
+    expect(normalizeClaude('claude-opus-5-6', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-6');
+    expect(normalizeClaude('claude-sonnet-5-6', CLAUDE_VOCABULARY.map)).toBe('claude-sonnet-5-6');
     expect(normalizeClaude('claude-haiku-5-5', CLAUDE_VOCABULARY.map)).toBe('claude-haiku-5-5');
   });
 
@@ -86,9 +86,9 @@ describe('normalizeClaude', () => {
     expect(normalizeClaude('gpt-5.5-high, gemini-3.1', CLAUDE_VOCABULARY.map)).toBeNull();
   });
 
-  it('handles reviewer case: gpt,gemini,claude-sonnet → claude-sonnet-5-5', () => {
+  it('handles reviewer case: gpt,gemini,claude-sonnet → claude-sonnet-5-6', () => {
     expect(normalizeClaude('gpt-5.4-medium, gemini-3.1-pro, claude-4.6-sonnet', CLAUDE_VOCABULARY.map)).toBe(
-      'claude-sonnet-5-5',
+      'claude-sonnet-5-6',
     );
   });
 });
@@ -96,13 +96,13 @@ describe('normalizeClaude', () => {
 // ─── Regression: the exact-token tier must not disturb any pre-existing family-keyed token ──────
 
 describe('normalizeClaude — exact-token tier does not disturb pre-existing built-in tokens', () => {
-  it('claude-4.8-opus-high, gpt-5.5-high still resolves to claude-opus-5-5 through the built-in vocabulary', () => {
-    expect(normalizeClaude('claude-4.8-opus-high, gpt-5.5-high', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-5');
+  it('claude-4.8-opus-high, gpt-5.5-high still resolves to claude-opus-5-6 through the built-in vocabulary', () => {
+    expect(normalizeClaude('claude-4.8-opus-high, gpt-5.5-high', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-6');
   });
 
-  it('skips a leading non-claude token, then resolves the claude-5-opus-high exact-token entry to claude-opus-5-5', () => {
+  it('skips a leading non-claude token, then resolves the claude-5-opus-high exact-token entry to claude-opus-5-6', () => {
     expect(normalizeClaude('gpt-6.2-sol-high, claude-5-opus-high, grok-4.7-high', CLAUDE_VOCABULARY.map)).toBe(
-      'claude-opus-5-5',
+      'claude-opus-5-6',
     );
   });
 });
@@ -110,7 +110,7 @@ describe('normalizeClaude — exact-token tier does not disturb pre-existing bui
 describe('normalizeCursor', () => {
   it('takes first model overall', () => {
     // First is claude → maps to canonical
-    expect(normalizeCursor('claude-4.8-opus-high, gpt-5.5-high', CURSOR_VOCABULARY.map)).toBe('claude-opus-5-5');
+    expect(normalizeCursor('claude-4.8-opus-high, gpt-5.5-high', CURSOR_VOCABULARY.map)).toBe('claude-opus-5-6');
   });
 
   it('maps gpt effort variant via exhaustive table', () => {
@@ -121,8 +121,8 @@ describe('normalizeCursor', () => {
     expect(normalizeCursor('gpt-5.4-high, other', CURSOR_VOCABULARY.map)).toBe('gpt-6.1-terra');
   });
 
-  it('maps claude-4.6-sonnet to claude-sonnet-5-5', () => {
-    expect(normalizeCursor('claude-4.6-sonnet', CURSOR_VOCABULARY.map)).toBe('claude-sonnet-5-5');
+  it('maps claude-4.6-sonnet to claude-sonnet-5-6', () => {
+    expect(normalizeCursor('claude-4.6-sonnet', CURSOR_VOCABULARY.map)).toBe('claude-sonnet-5-6');
   });
 
   it('returns null for empty string', () => {
@@ -134,7 +134,7 @@ describe('normalizeCursor', () => {
   });
 });
 
-// ─── Cursor: current vocabulary entries (GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna, Gemini 4 Argon / 3.8 Flash, Grok 4.7, Claude 5.5) ──
+// ─── Cursor: current vocabulary entries (GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna, Gemini 4 Argon / 3.8 Flash, Grok 4.7, Claude 5.6) ──
 
 describe('normalizeCursor — current vocabulary entries', () => {
   it('maps gpt-6.2-sol-high to gpt-6.2-sol, gpt-6.1-terra-medium to gpt-6.1-terra and gpt-6-luna-xhigh to gpt-6-luna', () => {
@@ -187,17 +187,17 @@ describe('normalizeCursor — current vocabulary entries', () => {
     expect(normalizeCursor('grok-4.6-medium', CURSOR_VOCABULARY.map)).toBe('grok-4.7');
   });
 
-  it('maps claude-5-opus-high to claude-opus-5-5', () => {
-    expect(normalizeCursor('claude-5-opus-high', CURSOR_VOCABULARY.map)).toBe('claude-opus-5-5');
+  it('maps claude-5-opus-high to claude-opus-5-6', () => {
+    expect(normalizeCursor('claude-5-opus-high', CURSOR_VOCABULARY.map)).toBe('claude-opus-5-6');
   });
 
   it('maps effort-qualified Claude tokens instead of passing them through raw', () => {
     // Regression: `claude-sonnet-5-medium` is authored first in the engineer agents, and the Cursor map
     // used to name only the bare form, so the raw suffixed id (which Cursor does not offer) was emitted.
-    expect(normalizeCursor('claude-sonnet-5-5-medium, gpt-6-luna-high', CURSOR_VOCABULARY.map)).toBe('claude-sonnet-5-5');
-    expect(normalizeCursor('claude-sonnet-5-medium, gpt-6-luna-high', CURSOR_VOCABULARY.map)).toBe('claude-sonnet-5-5');
+    expect(normalizeCursor('claude-sonnet-5-6-medium, gpt-6-luna-high', CURSOR_VOCABULARY.map)).toBe('claude-sonnet-5-6');
+    expect(normalizeCursor('claude-sonnet-5-medium, gpt-6-luna-high', CURSOR_VOCABULARY.map)).toBe('claude-sonnet-5-6');
     expect(normalizeCursor('claude-haiku-5-5-high', CURSOR_VOCABULARY.map)).toBe('claude-haiku-5-5');
-    expect(normalizeCursor('claude-opus-5-5-high', CURSOR_VOCABULARY.map)).toBe('claude-opus-5-5');
+    expect(normalizeCursor('claude-opus-5-6-high', CURSOR_VOCABULARY.map)).toBe('claude-opus-5-6');
   });
 
   it('resolves the superseded claude-haiku-4-5 forward to claude-haiku-5-5', () => {
@@ -223,7 +223,7 @@ describe('normalizeCursor — current vocabulary entries', () => {
 
 describe('normalizeCopilot', () => {
   it('maps claude-4.8-opus-high to display name', () => {
-    expect(normalizeCopilot('claude-4.8-opus-high', COPILOT_VOCABULARY.map)).toBe('Claude Opus 5.5');
+    expect(normalizeCopilot('claude-4.8-opus-high', COPILOT_VOCABULARY.map)).toBe('Claude Opus 5.6');
   });
 
   it('maps gpt-5.5-high to GPT-6.2 Sol via exhaustive table', () => {
@@ -247,7 +247,7 @@ describe('normalizeCopilot', () => {
   });
 });
 
-// ─── Copilot: current vocabulary entries (GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna, Gemini 4 Argon / 3.8 Flash, Claude 5.5) ──
+// ─── Copilot: current vocabulary entries (GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna, Gemini 4 Argon / 3.8 Flash, Claude 5.6) ──
 
 describe('normalizeCopilot — current vocabulary entries', () => {
   it('maps gpt-6-luna-xhigh to GPT-6 Luna, gpt-6.2-sol-high to GPT-6.2 Sol and gpt-6.1-terra-medium to GPT-6.1 Terra', () => {
@@ -293,7 +293,7 @@ describe('normalizeCopilot — current vocabulary entries', () => {
   });
 
   it('maps effort-qualified Claude tokens to display names instead of passing them through raw', () => {
-    expect(normalizeCopilot('claude-sonnet-5-5-medium', COPILOT_VOCABULARY.map)).toBe('Claude Sonnet 5.5');
+    expect(normalizeCopilot('claude-sonnet-5-6-medium', COPILOT_VOCABULARY.map)).toBe('Claude Sonnet 5.6');
     expect(normalizeCopilot('claude-haiku-5-5-high', COPILOT_VOCABULARY.map)).toBe('Claude Haiku 5.5');
   });
 
@@ -307,8 +307,8 @@ describe('normalizeCopilot — current vocabulary entries', () => {
     expect(normalizeCopilot('gemini-3.5-flash', COPILOT_VOCABULARY.map)).not.toBe('Gemini 3.5 Flash');
   });
 
-  it('maps claude-5-opus-high to Claude Opus 5.5', () => {
-    expect(normalizeCopilot('claude-5-opus-high', COPILOT_VOCABULARY.map)).toBe('Claude Opus 5.5');
+  it('maps claude-5-opus-high to Claude Opus 5.6', () => {
+    expect(normalizeCopilot('claude-5-opus-high', COPILOT_VOCABULARY.map)).toBe('Claude Opus 5.6');
   });
 
   it('grok-4.7-medium has no Copilot key, so it is unmapped for that vocabulary', () => {
@@ -420,8 +420,8 @@ describe('regression: "-xhigh"-like text mid-name is not mistaken for the effort
 describe('exhaustive mode — skip-then-hit (FR-PROF-0011)', () => {
   it('Claude: skips a candidate whose family key is absent from the exhaustive map, then hits the next candidate', () => {
     // Profile block overrides only "sonnet" — no "opus" key present.
-    const map = { sonnet: 'claude-sonnet-5-5' };
-    expect(normalizeClaude('claude-4.8-opus-high, claude-5-sonnet', map, true)).toBe('claude-sonnet-5-5');
+    const map = { sonnet: 'claude-sonnet-5-6' };
+    expect(normalizeClaude('claude-4.8-opus-high, claude-5-sonnet', map, true)).toBe('claude-sonnet-5-6');
   });
 
   it('Cursor: skips an unmapped first token, then hits a later token', () => {
@@ -518,8 +518,8 @@ describe('regression: empty-leading-token guard respects exhaustive (Cursor/Copi
 
 describe('merged Cursor/Copilot effective map (claude+gpt+gemini, FR-ARCH-0059)', () => {
   it('CURSOR_VOCABULARY.map resolves a claude key, a gpt key, and a gemini key', () => {
-    expect(CURSOR_VOCABULARY.map['claude-sonnet-5']).toBe('claude-sonnet-5-5'); // superseded key, value moved forward
-    expect(CURSOR_VOCABULARY.map['claude-sonnet-5-5']).toBe('claude-sonnet-5-5');
+    expect(CURSOR_VOCABULARY.map['claude-sonnet-5']).toBe('claude-sonnet-5-6'); // superseded key, value moved forward
+    expect(CURSOR_VOCABULARY.map['claude-sonnet-5-6']).toBe('claude-sonnet-5-6');
     expect(CURSOR_VOCABULARY.map['gpt-5.4-medium']).toBe('gpt-6.1-terra');
     expect(CURSOR_VOCABULARY.map['gemini-3.1-pro']).toBe('gemini-4-argon'); // Pro tier, value moved forward
     expect(CURSOR_VOCABULARY.map['gemini-3-pro']).toBe('gemini-4-argon');
@@ -527,8 +527,8 @@ describe('merged Cursor/Copilot effective map (claude+gpt+gemini, FR-ARCH-0059)'
   });
 
   it('COPILOT_VOCABULARY.map resolves a claude key, a gpt key, and a gemini key', () => {
-    expect(COPILOT_VOCABULARY.map['claude-sonnet-5']).toBe('Claude Sonnet 5.5'); // superseded key, value moved forward
-    expect(COPILOT_VOCABULARY.map['claude-sonnet-5-5']).toBe('Claude Sonnet 5.5');
+    expect(COPILOT_VOCABULARY.map['claude-sonnet-5']).toBe('Claude Sonnet 5.6'); // superseded key, value moved forward
+    expect(COPILOT_VOCABULARY.map['claude-sonnet-5-6']).toBe('Claude Sonnet 5.6');
     expect(COPILOT_VOCABULARY.map['gpt-5.4-medium']).toBe('GPT-6.1 Terra');
     expect(COPILOT_VOCABULARY.map['gemini-3-flash']).toBe('Gemini 3.8 Flash');
     expect(COPILOT_VOCABULARY.map['gemini-3.1-pro']).toBe('Gemini 4 Argon'); // Pro tier, value moved forward
@@ -550,28 +550,28 @@ describe('merged Cursor/Copilot effective map (claude+gpt+gemini, FR-ARCH-0059)'
   it('Claude and Codex vocabularies do not name gemini-4-argon (not claude-compatible, not gpt-)', () => {
     expect(normalizeClaude('gemini-4-argon-high', CLAUDE_VOCABULARY.map)).toBeNull();
     expect(normalizeCodex('gemini-4-argon-high', CODEX_VOCABULARY.map)).toBeNull();
-    expect(normalizeClaude('gemini-4-argon-high, claude-opus-5-5', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-5');
+    expect(normalizeClaude('gemini-4-argon-high, claude-opus-5-6', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-6');
   });
 });
 
 // ─── Key-disjointness guard: merge order cannot matter (FR-ARCH-0059) ───────────────────────────
-// Cursor merges 5 per-vendor maps (claude/gpt/gemini/grok/composer = 80+60+38+11+1 = 190 keys);
-// Copilot merges 3 (claude/gpt/gemini = 80+60+38 = 178 keys, no grok/composer). The Gemini map is
+// Cursor merges 5 per-vendor maps (claude/gpt/gemini/grok/composer = 90+60+38+11+1 = 200 keys);
+// Copilot merges 3 (claude/gpt/gemini = 90+60+38 = 188 keys, no grok/composer). The Gemini map is
 // 5 Pro-tier/Argon bases x 5 forms + 2 Flash bases x 5 forms + 3 bare superseded Flash keys = 38. Most keys come from
 // effortForms(): each base token contributes itself plus its -xhigh/-high/-medium/-low forms (5 keys).
 // If the per-vendor prefixes ever collided, the spread merge in CURSOR_VOCABULARY/COPILOT_VOCABULARY
 // would silently drop a key and this count would fall below the expected total.
 
 describe('merged vocabulary key disjointness (FR-ARCH-0059)', () => {
-  it('CURSOR_VOCABULARY.map has exactly 190 keys — the 5 per-vendor source maps never collide', () => {
+  it('CURSOR_VOCABULARY.map has exactly 200 keys — the 5 per-vendor source maps never collide', () => {
     const keys = Object.keys(CURSOR_VOCABULARY.map);
-    expect(keys.length).toBe(190);
+    expect(keys.length).toBe(200);
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('COPILOT_VOCABULARY.map has exactly 178 keys — the 3 per-vendor source maps never collide', () => {
+  it('COPILOT_VOCABULARY.map has exactly 188 keys — the 3 per-vendor source maps never collide', () => {
     const keys = Object.keys(COPILOT_VOCABULARY.map);
-    expect(keys.length).toBe(178);
+    expect(keys.length).toBe(188);
     expect(new Set(keys).size).toBe(keys.length);
   });
 });
@@ -611,4 +611,22 @@ describe('Cursor/Copilot vocabulary key-set parity (#197, FR-ARCH-0057)', () => 
       expect(key in COPILOT_VOCABULARY.map, `${key} unexpectedly present in Copilot`).toBe(false);
     }
   });
+});
+
+describe('Claude 5.5 tokens resolve forward to 5.6 (FR-ARCH-0057)', () => {
+  const efforts = ['', '-xhigh', '-high', '-medium', '-low'];
+  const tiers = [
+    { old: 'claude-opus-5-5', id: 'claude-opus-5-6', name: 'Claude Opus 5.6' },
+    { old: 'claude-sonnet-5-5', id: 'claude-sonnet-5-6', name: 'Claude Sonnet 5.6' },
+  ];
+
+  for (const { old, id, name } of tiers) {
+    for (const token of [old, id].flatMap((base) => efforts.map((e) => `${base}${e}`))) {
+      it(`maps ${token} on Claude, Cursor and Copilot`, () => {
+        expect(normalizeClaude(token, CLAUDE_VOCABULARY.map)).toBe(id);
+        expect(normalizeCursor(token, CURSOR_VOCABULARY.map)).toBe(id);
+        expect(normalizeCopilot(token, COPILOT_VOCABULARY.map)).toBe(name);
+      });
+    }
+  }
 });

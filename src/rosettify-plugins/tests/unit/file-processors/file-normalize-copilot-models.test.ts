@@ -71,36 +71,36 @@ describe('fileNormalizeCopilotModels — guard cases (same instance)', () => {
 // ─── Claude → display name (COPILOT_CLAUDE_MAP) ──────────────────────────────
 
 describe('fileNormalizeCopilotModels — claude token to display name', () => {
-  it('claude-opus-4-6 → Claude Opus 5.5 (upgrade)', () => {
+  it('claude-opus-4-6 → Claude Opus 5.6 (upgrade)', () => {
     const content = '---\nmodel: claude-opus-4-6\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'claude-opus-4-6');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: Claude Opus 5.5');
-    expect((result.source[0]?.frontmatter as any).model).toBe('Claude Opus 5.5');
+    expect(result.target_contents as string).toContain('model: Claude Opus 5.6');
+    expect((result.source[0]?.frontmatter as any).model).toBe('Claude Opus 5.6');
   });
 
-  it('claude-opus-4-8 → Claude Opus 5.5', () => {
+  it('claude-opus-4-8 → Claude Opus 5.6', () => {
     const content = '---\nmodel: claude-opus-4-8\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'claude-opus-4-8');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: Claude Opus 5.5');
-    expect((result.source[0]?.frontmatter as any).model).toBe('Claude Opus 5.5');
+    expect(result.target_contents as string).toContain('model: Claude Opus 5.6');
+    expect((result.source[0]?.frontmatter as any).model).toBe('Claude Opus 5.6');
   });
 
-  it('claude-opus-4-7 → Claude Opus 5.5 (upgrade)', () => {
+  it('claude-opus-4-7 → Claude Opus 5.6 (upgrade)', () => {
     const content = '---\nmodel: claude-opus-4-7\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'claude-opus-4-7');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: Claude Opus 5.5');
-    expect((result.source[0]?.frontmatter as any).model).toBe('Claude Opus 5.5');
+    expect(result.target_contents as string).toContain('model: Claude Opus 5.6');
+    expect((result.source[0]?.frontmatter as any).model).toBe('Claude Opus 5.6');
   });
 
-  it('claude-sonnet-4-6 → Claude Sonnet 5.5', () => {
+  it('claude-sonnet-4-6 → Claude Sonnet 5.6', () => {
     const content = '---\nmodel: claude-sonnet-4-6\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'claude-sonnet-4-6');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: Claude Sonnet 5.5');
-    expect((result.source[0]?.frontmatter as any).model).toBe('Claude Sonnet 5.5');
+    expect(result.target_contents as string).toContain('model: Claude Sonnet 5.6');
+    expect((result.source[0]?.frontmatter as any).model).toBe('Claude Sonnet 5.6');
   });
 
   it('claude-haiku-4-5 → Claude Haiku 5.5', () => {
@@ -210,10 +210,10 @@ describe('fileNormalizeCopilotModels — unknown token passthrough', () => {
 // ─── Current-generation display names ─────────────────────────────────────────
 
 describe('fileNormalizeCopilotModels — current display names', () => {
-  it('claude-sonnet-5-5-medium → Claude Sonnet 5.5 (no raw effort-suffixed id)', () => {
-    const frame = makeFrame('---\nmodel: claude-sonnet-5-5-medium\ntags: []\n---\n# Body\n', 'claude-sonnet-5-5-medium');
+  it('claude-sonnet-5-6-medium → Claude Sonnet 5.6 (no raw effort-suffixed id)', () => {
+    const frame = makeFrame('---\nmodel: claude-sonnet-5-6-medium\ntags: []\n---\n# Body\n', 'claude-sonnet-5-6-medium');
     const result = fileNormalizeCopilotModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: Claude Sonnet 5.5\n');
+    expect(result.target_contents as string).toContain('model: Claude Sonnet 5.6\n');
   });
 
   it('gpt-6.2-sol-high → GPT-6.2 Sol and gpt-6-luna-high → GPT-6 Luna', () => {

@@ -61,14 +61,14 @@ function buildInstructionsTree(): string {
   writeFile(
     base,
     'skills/mytool/SKILL.md',
-    '---\nname: mytool\ndescription: My tool skill\nmodel: claude-opus-5-5-high\nbaseSchema: docs/schemas/skill.md\n---\n\n# My Tool\n\nSkill body.\n',
+    '---\nname: mytool\ndescription: My tool skill\nmodel: claude-opus-5-6-high\nbaseSchema: docs/schemas/skill.md\n---\n\n# My Tool\n\nSkill body.\n',
   );
   writeFile(
     base,
     'agents/myagent.md',
-    '---\nname: myagent\ndescription: My agent\nmode: subagent\nmodel: claude-opus-5-5-high, gpt-6.1-sol-high\n' +
+    '---\nname: myagent\ndescription: My agent\nmode: subagent\nmodel: claude-opus-5-6-high, gpt-6.1-sol-high\n' +
       'effort: high\ncolor: purple\nreadonly: false\nbaseSchema: docs/schemas/agent.md\n---\n\n' +
-      '# My Agent\n\nspawn: subagent_required_model="claude-opus-5-5, gpt-6.1-sol-high"\n',
+      '# My Agent\n\nspawn: subagent_required_model="claude-opus-5-6, gpt-6.1-sol-high"\n',
   );
   return tmpDir;
 }

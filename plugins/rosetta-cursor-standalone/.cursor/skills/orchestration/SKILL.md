@@ -42,8 +42,8 @@ Optimize for efficient execution reasonably especially if result or impact or ef
 <model_and_efforts_tiers>
 
 Principal: Fable, GPT Astra (you do not use! very large knowledge, extremely expensive)
-Strategist: Opus 5.5, GPT 6.2 Sol, Gemini 4 Argon (large knowledge)
-Tactician: Sonnet 5.5, GPT 6.1 Terra, Grok 4.7, Gemini 3.8 Flash (medium knowledge)
+Strategist: Opus 5.6, GPT 6.2 Sol, Gemini 4 Argon (large knowledge)
+Tactician: Sonnet 5.6, GPT 6.1 Terra, Grok 4.7, Gemini 3.8 Flash (medium knowledge)
 Implementer: Haiku 5.5, GPT 6 Luna, Gemini 3.8 Flash, Composer 2.5 (small knowledge)
 
 Reasoning Efforts:

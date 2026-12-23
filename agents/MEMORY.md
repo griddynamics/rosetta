@@ -7,6 +7,12 @@ Content: brief, grep-friendly, MECE across sections. Style: one-liner per entry,
 
 ## Preventive Rules
 
+### Two Similar Names Are Two Things Until Proven Otherwise [ACTIVE]
+An attribute the schema does not define is not therefore a leftover. `subagent_required_model` (required) and `subagent_recommended_model` (recommended) are separate; the generator converts both and keeps each name.
+
+### Redesign From A Per-Component Inventory, Not From The Finding [ACTIVE]
+Proving a defect is not designing its fix. Before proposing any cross-cutting change (e.g. token/intents model across pipelines), inventory EVERY affected unit: purpose, trigger, inputs (trusted vs untrusted source), each write op with exact command and credential, steps that run after the agent, outputs consumed downstream. Derive the design per unit from that table, read the repo's existing target design first, review it with a second reviewer, then present. Failure: on #483 the vulnerability was verified in depth, but a high-level design was presented without a per-workflow read/write inventory.
+
 ### Learn Both Sides' Intent, Plans And Gates Before Merging; A Found Failure Is Fixed, Whoever Introduced It [ACTIVE]
 Before resolving any conflict, read the branch's handoff/execution state, its plans and its acceptance gates, and main's incoming changes in full, not commit titles. Re-assess every resolution against both intents, then run the branch's gates. A failure found during the work is diagnosed to its root cause and fixed; "pre-existing" or "not from the merge" is never a reason to skip it.
 
