@@ -4,7 +4,7 @@
 
 import type { ToolDef, RunEnvelope } from "../../registry/types.js";
 import { ok, err } from "../../shared/envelope.js";
-import { type PlanInput } from "./core.js";
+import { type PlanInput, isPlainObject } from "./core.js";
 import { cmdCreate } from "./create.js";
 import { cmdNext } from "./next.js";
 import { cmdUpdateStatus } from "./update-status.js";
@@ -80,6 +80,8 @@ async function runPlan(input: PlanInput): Promise<RunEnvelope<unknown>> {
     } else {
       parsedData = data as Record<string, unknown>;
     }
+    // FR-PLAN-0017 — a falsy value is reported as missing_data by the subcommand
+    if (parsedData && !isPlainObject(parsedData)) return err("invalid_data: data must be an object", true);
   }
 
   switch (subcommand) {

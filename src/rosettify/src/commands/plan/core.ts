@@ -269,7 +269,7 @@ export function propagateStatuses(plan: Plan): void {
   plan.status = computeStatusFromChildren(phaseStatuses, "open");
 }
 
-function isPlainObject(v: unknown): v is Record<string, unknown> {
+export function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
@@ -293,6 +293,74 @@ export function validateStepsShape(steps: unknown, phaseId: unknown): string | n
   if (!Array.isArray(steps)) return `invalid_data: steps of ${String(phaseId)} must be an array`;
   for (const [j, step] of steps.entries()) {
     if (!isPlainObject(step)) return `invalid_data: steps[${j}] of ${String(phaseId)} must be an object`;
+  }
+  return null;
+}
+
+// FR-PLAN-0017 — every check a structural write runs on the resulting plan. Returns the error, or
+// null when valid. Reads and update_status do not call it, so a stored plan that breaks the schema
+// stays usable. The field checks run last, so the earlier checks keep their codes.
+export function validatePlan(plan: Plan): string | null {
+  return (
+    validateArrayShapes(plan) ??
+    // before validateDependencies, which iterates depends_on
+    validateDependsOnArrays(plan) ??
+    validateUniqueIds(plan) ??
+    validateDependencies(plan) ??
+    validateSizeLimits(plan) ??
+    validateFields(plan)
+  );
+}
+
+type Item = Record<string, unknown>;
+
+/** Phases and steps in plan order, each with its id, or its position when the id is not usable. */
+function itemsOf(plan: Plan): Array<{ item: Item; label: string; position: string; isStep: boolean }> {
+  const entry = (item: Item, position: string, isStep: boolean) => {
+    const id = item["id"];
+    return { item, label: typeof id === "string" && id ? id : position, position, isStep };
+  };
+  return ((plan.phases ?? []) as unknown as Item[]).flatMap((phase, i) => {
+    const owner = entry(phase, `phases[${i}]`, false);
+    const steps = (phase["steps"] ?? []) as Item[];
+    return [owner, ...steps.map((step, j) => entry(step, `steps[${j}] of ${owner.label}`, true))];
+  });
+}
+
+function validateDependsOnArrays(plan: Plan): string | null {
+  for (const { item, label } of itemsOf(plan)) {
+    const deps = item["depends_on"];
+    if (deps !== undefined && !Array.isArray(deps)) return `invalid_data: depends_on of ${label} must be an array`;
+  }
+  return null;
+}
+
+function validateFields(plan: Plan): string | null {
+  const description = plan.description as unknown;
+  if (description !== undefined && typeof description !== "string") {
+    return "invalid_data: description must be a string";
+  }
+  for (const { item, label, position, isStep } of itemsOf(plan)) {
+    const id = item["id"];
+    if (id === undefined || id === null || id === "") return "missing_id";
+    if (typeof id !== "string") return `invalid_data: id of ${position} must be a string`;
+
+    const required = isStep ? ["name", "prompt"] : ["name"];
+    const optional = isStep ? ["subagent", "role", "model"] : ["description", "subagent", "role", "model"];
+    const badField =
+      required.find((f) => typeof item[f] !== "string") ??
+      optional.find((f) => item[f] !== undefined && typeof item[f] !== "string");
+    if (badField) return `invalid_data: ${badField} of ${label} must be a string`;
+
+    const status = item["status"];
+    if (isStep && status !== undefined && !(VALID_STATUSES as readonly unknown[]).includes(status)) {
+      return `invalid_status: ${String(status)}`;
+    }
+
+    const deps = (item["depends_on"] ?? []) as unknown[];
+    if (deps.some((d) => typeof d !== "string")) {
+      return `invalid_data: depends_on of ${label} must be an array of strings`;
+    }
   }
   return null;
 }
