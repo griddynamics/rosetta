@@ -41,7 +41,7 @@ MUST read docs/CONTEXT.md and docs/ARCHITECTURE.md.
 MUST read `instructions/r3/core/skills/coding-agents-prompt-authoring/references/pa-rosetta-intro-for-AI.md` before reviewing anything under `instructions/`.
 
 **Two different mental models in this repo — do not mix them:**
-- `src/` (rosettify, rosetta-mcp-server, rosetta-cli, ims-mcp-server, hooks, helm-charts) is a **normal software project**. Ordinary engineering judgment applies: docstrings, tests, refactors, bug fixes, all evaluated for human-reader clarity.
+- `src/` (rosettify, rosettify-plugins, rosettify-prompts, curiocity, hooks) is a **normal software project**. Ordinary engineering judgment applies: docstrings, tests, refactors, bug fixes, all evaluated for human-reader clarity.
 - `instructions/` is **not documentation** — it is AI-coding-agent-facing instructions (rules/skills/agents/workflows/commands) deployed to *other, unrelated* target repos via a plugin or MCP. Nobody reads it for onboarding; an AI agent executes it. Consequences:
   - Terse/compressed phrasing, abbreviations, and shortcuts are **intentional** (every loaded token is paid for on every turn) — do not flag them as unclear writing.
   - File paths referenced inside `instructions/**` (e.g. `docs/CONTEXT.md`, `agents/MEMORY.md`) describe the **target repo's** structure, not this repo's — they are not broken links here (except the init-workspace workflow, which creates/upgrades that structure).

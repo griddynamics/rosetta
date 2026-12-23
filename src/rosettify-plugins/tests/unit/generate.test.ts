@@ -51,9 +51,9 @@ function copyDirSync(src: string, dest: string): void {
 function buildFakeRepo(): string {
   const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'gen-unit-'));
 
-  const instrR2Core = path.join(tmpRepo, 'instructions', 'r2', 'core');
-  fs.mkdirSync(instrR2Core, { recursive: true });
-  copyDirSync(path.join(SAMPLE_INSTRUCTIONS_DIR, 'r2', 'core'), instrR2Core);
+  const instrBaseCore = path.join(tmpRepo, 'instructions', 'r3', 'core');
+  fs.mkdirSync(instrBaseCore, { recursive: true });
+  copyDirSync(path.join(SAMPLE_INSTRUCTIONS_DIR, 'base', 'core'), instrBaseCore);
 
   const pluginsRoot = path.join(tmpRepo, 'src', 'rosettify-plugins', 'plugins');
   fs.mkdirSync(pluginsRoot, { recursive: true });
@@ -123,7 +123,7 @@ describe('generate() — error coverage', () => {
       const outputDir = path.join(emptyRepo, 'out');
       const code = await silencingStderr(() => generate({
         sources: buildSources(emptyRepo, outputDir),
-        release: 'r2',
+        release: 'r3',
         domain: 'core',
         dryRun: false,
         verbose: false,
@@ -144,7 +144,7 @@ describe('generate() — error coverage', () => {
 
     const code = await silencingStderr(() => generate({
       sources: buildSources(tmpRepo, outputDir),
-      release: 'r2',
+      release: 'r3',
       domain,
       dryRun: false,
       verbose: false,
@@ -158,7 +158,7 @@ describe('generate() — error coverage', () => {
   it('soft errors (bootstrap size violation) → exit code 1 (NFR-0004/QF-2, G-1)', async () => {
     // Write a plugin-files-mode.md with >10000 chars to trigger the soft error path.
     // The generate() must return exit 1 even though all output is still emitted.
-    const instrRulesDir = path.join(tmpRepo, 'instructions', 'r2', 'core', 'rules');
+    const instrRulesDir = path.join(tmpRepo, 'instructions', 'r3', 'core', 'rules');
     const oversizeFile = path.join(instrRulesDir, 'plugin-files-mode.md');
     const originalContent = fs.existsSync(oversizeFile) ? fs.readFileSync(oversizeFile, 'utf-8') : null;
 
@@ -182,7 +182,7 @@ describe('generate() — error coverage', () => {
     try {
       code = await generate({
         sources: buildSources(tmpRepo, oversizeOutputDir),
-        release: 'r2',
+        release: 'r3',
         domain: 'core',
         dryRun: false,
         verbose: false,
@@ -209,10 +209,10 @@ describe('generate() — error coverage', () => {
 
   it('r3 with deterministic-hooks override false → exit 0, no bundles, no advisory blocks (FR-CLI-0012, FR-HOOK-0020)', async () => {
     const repo = buildFakeRepo();
-    // Provide r3 instructions by copying the r2 sample tree into the r3 slot
+    // Provide r3 instructions by copying the sample tree into the r3 slot
     const instrR3Core = path.join(repo, 'instructions', 'r3', 'core');
     fs.mkdirSync(instrR3Core, { recursive: true });
-    copyDirSync(path.join(SAMPLE_INSTRUCTIONS_DIR, 'r2', 'core'), instrR3Core);
+    copyDirSync(path.join(SAMPLE_INSTRUCTIONS_DIR, 'base', 'core'), instrR3Core);
     try {
       const outputDir = path.join(repo, 'out-r3-nohooks');
       const code = await generate({
@@ -235,13 +235,13 @@ describe('generate() — error coverage', () => {
     }
   });
 
-  it('r2 with deterministic-hooks override true and missing bundle files → exit 1, advisory blocks rendered (FR-CLI-0012, FR-HOOK-0021)', async () => {
+  it('with deterministic-hooks override true and missing bundle files → exit 1, advisory blocks rendered (FR-CLI-0012, FR-HOOK-0021)', async () => {
     const repo = buildFakeRepo(); // bundle dirs exist but hold no bundle files
     try {
-      const outputDir = path.join(repo, 'out-r2-hooks');
+      const outputDir = path.join(repo, 'out-hooks');
       const code = await silencingStderr(() => generate({
         sources: buildSources(repo, outputDir),
-        release: 'r2',
+        release: 'r3',
         domain: 'core',
         dryRun: false,
         verbose: false,
@@ -257,27 +257,6 @@ describe('generate() — error coverage', () => {
     }
   });
 
-  it('no deterministic-hooks override → release descriptor default applies (r2 → off) (FR-CLI-0012 fallback)', async () => {
-    const repo = buildFakeRepo();
-    try {
-      const outputDir = path.join(repo, 'out-r2-default');
-      const code = await generate({
-        sources: buildSources(repo, outputDir),
-        release: 'r2',
-        domain: 'core',
-        dryRun: false,
-        verbose: false,
-      });
-      expect(code).toBe(0);
-      const hookDir = path.join(outputDir, 'core-claude', 'hooks');
-      expect(fs.existsSync(path.join(hookDir, 'dangerous-actions.js'))).toBe(false);
-      const parsed = JSON.parse(fs.readFileSync(path.join(hookDir, 'hooks.json'), 'utf-8'));
-      expect(parsed.hooks.PreToolUse).toBeUndefined();
-    } finally {
-      fs.rmSync(repo, { recursive: true, force: true });
-    }
-  });
-
   it('versionless parent manifest → exit code 1 and no standalone plugin.json, instead of a guessed version (FR-VAR-0060)', async () => {
     const repo = buildFakeRepo();
     try {
@@ -286,7 +265,7 @@ describe('generate() — error coverage', () => {
       const outputDir = path.join(repo, 'out-versionless-parent');
       const code = await silencingStderr(() => generate({
         sources: buildSources(repo, outputDir),
-        release: 'r2',
+        release: 'r3',
         domain: 'core',
         dryRun: false,
         verbose: false,
@@ -316,7 +295,7 @@ describe('generate() — error coverage', () => {
       const outputDir = path.join(repo, 'out-opencode-hooks');
       const { stderr } = await captureStderr(() => generate({
         sources: buildSources(repo, outputDir),
-        release: 'r2',
+        release: 'r3',
         domain: 'core',
         dryRun: false,
         verbose: false,
@@ -349,6 +328,7 @@ describe('generate() — error coverage', () => {
         domain: 'core',
         dryRun: false,
         verbose: false,
+        deterministicHooks: true,
       }));
       // Missing bundles → hard errors → exit 1
       expect(code).toBe(1);
@@ -691,7 +671,7 @@ describe('generate() — plugin sets end to end', () => {
       hookSupportModules: {},
       sets: [
         {
-          name: 'core', folders: ['core'], template: 'template', releases: ['r2'],
+          name: 'core', folders: ['core'], template: 'template', releases: ['r1'],
           requires: [], bootstrap: false, hooks: [],
           manifest: { name: 'core', description: 'Core.' },
           variants: [{ profile: null, destinationSuffix: '', manifestNameSuffix: '', manifestDescriptionSuffix: '' }],
@@ -960,22 +940,6 @@ describe('generate() — customization roots pre-flight (FR-CUST-0002/0003, FR-A
     expect(result).toBe(1);
     expect(stderr).toContain(file);
     notWritten('o-m2');
-  });
-
-  it('FR-CUST-0003.AC3: a root with only r3/ contributes nothing to an r2 run (main source alone), exit 0', async () => {
-    const r2repo = buildFakeRepo();
-    try {
-      copyTree(root('r3-only'), path.join(r2repo, 'r3-only'));
-      const out = path.join(r2repo, 'out');
-      const { result } = await captureStderr(() => generate({
-        sources: buildSources(r2repo, out), release: 'r2', domain: 'core', dryRun: false, verbose: false,
-        customizations: [path.join(r2repo, 'r3-only')],
-      }));
-      expect(result).toBe(0);
-      expect(listFilesRecursive(out).some((f) => f.includes('r3only'))).toBe(false);
-    } finally {
-      fs.rmSync(r2repo, { recursive: true, force: true });
-    }
   });
 
   it('FR-ARCH-0026.AC5: 25 roots accepted, 26 roots -> exit 1, no output', async () => {

@@ -17,10 +17,6 @@ Requirements are organized by Rosetta component. Each component has its own fold
 ### rosettify/SHARED.md — Shared common functionality: input validation, output envelope, help enrichment, error handling, logging.
 ### rosettify/FUTURE.md — Future commands (install, uninstall, upgrade, generate, handle): placeholder starting requirements.
 
-## rosetta-cli
-
-### src/rosetta-cli/README.md — `npx -y rosetta@latest` CLI tool: configure command and workspace management.
-
 ## plugin-generator
 
 ### plugin-generator/INDEX.md — Plugin generator: transforms an instruction source tree into IDE plugin distributions — every declared plugin set across every IDE target.
@@ -41,13 +37,3 @@ Requirements are organized by Rosetta component. Each component has its own fold
 ### plugin-generator/STRUCTURES.md — Generalized example folder structure per target (preserved vs generated, with provenance) (FR-STRUCT-*).
 ### plugin-generator/ASSUMPTIONS.md — Assumptions, flagged quirks/implementation accidents, open questions.
 ### plugin-generator/TRACE.md — Goal-to-requirement-to-criteria traceability matrix with a full bidirectional coverage assertion.
-
-## Planned Components
-
-### rosetta-mcp — MCP server package (`rosetta-mcp` on PyPI). Planned.
-### rosetta-server — Backend instruction management system. Planned.
-### publishing-tools — CLI tools for publishing instructions to Rosetta Server. Planned.
-
-## Cross-Component Documents
-
-### CHANGES.md — Change log across all components.

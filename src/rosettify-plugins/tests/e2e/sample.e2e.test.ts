@@ -1,7 +1,7 @@
 /**
  * E2E test using self-defined sample instruction tree.
  * Exercises every major code path against the fixtures in
- * tests/fixtures/sample-instructions/r2/{core,acme}/
+ * tests/fixtures/sample-instructions/base/{core,acme}/
  *
  * Covers: all 6 targets, core+acme bundling, overwrite directive, binary file passthrough,
  * .DS_Store exclusion, dry-run full-contents emission (FR-CLI-0050), verbose per-file logging
@@ -55,19 +55,19 @@ async function silencingStderr<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 // Build a minimal fake repo that:
-// - has instructions/r2/{core,acme}/  (from our fixture tree)
+// - has instructions/r3/{core,acme}/  (from our fixture tree)
 // - has plugins/ (from sample-plugins fixtures)
 // - has src/hooks/dist/bundles/ with fake .js files
 function buildFakeRepo(): string {
   const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'sample-e2e-'));
 
   // Link instruction dirs
-  const instrR2Core = path.join(tmpRepo, 'instructions', 'r2', 'core');
-  const instrR2Acme = path.join(tmpRepo, 'instructions', 'r2', 'acme');
-  fs.mkdirSync(instrR2Core, { recursive: true });
-  fs.mkdirSync(instrR2Acme, { recursive: true });
-  copyDirSync(path.join(SAMPLE_INSTRUCTIONS_DIR, 'r2', 'core'), instrR2Core);
-  copyDirSync(path.join(SAMPLE_INSTRUCTIONS_DIR, 'r2', 'acme'), instrR2Acme);
+  const instrBaseCore = path.join(tmpRepo, 'instructions', 'r3', 'core');
+  const instrBaseAcme = path.join(tmpRepo, 'instructions', 'r3', 'acme');
+  fs.mkdirSync(instrBaseCore, { recursive: true });
+  fs.mkdirSync(instrBaseAcme, { recursive: true });
+  copyDirSync(path.join(SAMPLE_INSTRUCTIONS_DIR, 'base', 'core'), instrBaseCore);
+  copyDirSync(path.join(SAMPLE_INSTRUCTIONS_DIR, 'base', 'acme'), instrBaseAcme);
 
   // Copy sample plugin preserved sources
   const pluginsRoot = path.join(tmpRepo, 'src', 'rosettify-plugins', 'plugins');
@@ -84,7 +84,7 @@ function buildFakeRepo(): string {
     }
   }
 
-  // Create r2 bundle dirs (empty — no .js for r2 needed, r2 doesn't copy bundles).
+  // Create bundle dirs (empty — no .js needed).
   // Bundle dirs are keyed by bare IDE id (src/hooks/scripts/build-bundles.mjs).
   for (const ide of ['claude', 'cursor', 'copilot', 'codex', 'antigravity']) {
     fs.mkdirSync(path.join(tmpRepo, 'src', 'hooks', 'dist', 'bundles', ide), { recursive: true });
@@ -162,7 +162,7 @@ describe('Sample E2E — generate() with self-owned fixtures', () => {
     // FR-CLI-0020: sources derive from fake repo layout
     exitCode = await generate({
       sources: buildSources(tmpRepo, outputDir),
-      release: 'r2',
+      release: 'r3',
       domain: 'core',
       dryRun: false,
       verbose: false,
@@ -183,11 +183,11 @@ describe('Sample E2E — generate() with self-owned fixtures', () => {
     }
   });
 
-  it('core-antigravity: generates under r2 with plugin.json and no .tmpl in its output', () => {
-    // The sample fixtures run generate() with release 'r2'; core-antigravity is produced by
+  it('core-antigravity: generates under r3 with plugin.json and no .tmpl in its output', () => {
+    // The sample fixtures run generate() with release 'r3'; core-antigravity is produced by
     // buildAllSpecs() regardless of release (it is not release-gated), so it must appear here too.
     const targetRoot = path.join(outputDir, 'core-antigravity');
-    expect(fs.existsSync(targetRoot), 'core-antigravity output dir must exist under r2').toBe(true);
+    expect(fs.existsSync(targetRoot), 'core-antigravity output dir must exist under r3').toBe(true);
     expect(fs.existsSync(path.join(targetRoot, 'plugin.json')), 'core-antigravity/plugin.json must exist').toBe(true);
     const files = listFilesRecursive(targetRoot);
     const tmplFiles = files.filter((f) => f.endsWith('.tmpl'));
@@ -202,15 +202,6 @@ describe('Sample E2E — generate() with self-owned fixtures', () => {
 
   it('core-claude: rules/bootstrap-core-policy.md is present', () => {
     expect(fs.existsSync(path.join(outputDir, 'core-claude', 'rules', 'bootstrap-core-policy.md'))).toBe(true);
-  });
-
-  it('core-claude: rules/bootstrap.md is EXCLUDED (FR-COPY-0011)', () => {
-    expect(fs.existsSync(path.join(outputDir, 'core-claude', 'rules', 'bootstrap.md'))).toBe(false);
-  });
-
-  it('core-claude: templates/shell-schemas/ is EXCLUDED (GT-8)', () => {
-    const shellSchemasDir = path.join(outputDir, 'core-claude', 'templates', 'shell-schemas');
-    expect(fs.existsSync(shellSchemasDir)).toBe(false);
   });
 
   // D6: every set declares `indexes: []`, so no INDEX.md is generated for any target.
@@ -248,8 +239,8 @@ describe('Sample E2E — generate() with self-owned fixtures', () => {
   });
 
   // ─── Dedicated additive fixture: TargetOnlyToken family keys (FR-ARCH-0023) ────────────────
-  // tests/fixtures/sample-instructions/r2/core/rules/family-key-fixture~copilot-only~.md
-  // tests/fixtures/sample-instructions/r2/core/rules/exact-target-fixture~core-cursor-only~.md
+  // tests/fixtures/sample-instructions/base/core/rules/family-key-fixture~copilot-only~.md
+  // tests/fixtures/sample-instructions/base/core/rules/exact-target-fixture~core-cursor-only~.md
   //
   // Why these are e2e and not only unit: matchesTarget() unit tests pass against a hand-built
   // condition Set, which is exactly why `copilot-only` could be broken for months — nothing proved
@@ -328,7 +319,7 @@ describe('Sample E2E — generate() with self-owned fixtures', () => {
   });
 
   // ─── Dedicated additive fixture: workflow-skill-fixture-flow (+ -phase) ────────────────────
-  // tests/fixtures/sample-instructions/r2/core/workflows/workflow-skill-fixture-flow{,-phase}.md
+  // tests/fixtures/sample-instructions/base/core/workflows/workflow-skill-fixture-flow{,-phase}.md
   // FR-COPY-0080, FR-VAR-0041, FR-VAR-0042, FR-HOOK-0007, FR-STRUCT-0010, FR-STRUCT-0030
 
   it('core-codex: workflow-skill-fixture-flow emits under .agents/skills/ with rewritten phase reference and normalized model', () => {
@@ -448,9 +439,7 @@ describe('Sample E2E — generate() with self-owned fixtures', () => {
 
   it('binary file: skills/sample-icon.png copied through unchanged (G-4)', () => {
     // FR-ARCH-0040: binary files are read as Buffer and emitted verbatim.
-    // Carried by skills/ rather than templates/: the templates SpecEntry was removed (the whole
-    // templates/ tree is templates/shell-schemas/**, which TEMPLATES_EXCLUDES already filtered,
-    // so that entry could only ever emit nothing).
+    // Carried by skills/ rather than templates/: there is no templates SpecEntry.
     const pngPath = path.join(outputDir, 'core-claude', 'skills', 'sample-icon.png');
     expect(fs.existsSync(pngPath), 'sample-icon.png must be present in output').toBe(true);
     // Verify PNG signature bytes (binary passthrough)
@@ -462,7 +451,7 @@ describe('Sample E2E — generate() with self-owned fixtures', () => {
   });
 
   it('.DS_Store: skipped from output — not present in any target (FR-COPY-0010, G-4)', () => {
-    // The sample-instructions/r2/core/rules/ folder has a .DS_Store file; must be excluded
+    // The sample-instructions/base/core/rules/ folder has a .DS_Store file; must be excluded
     const dsStoreInRules = path.join(outputDir, 'core-claude', 'rules', '.DS_Store');
     expect(fs.existsSync(dsStoreInRules), '.DS_Store must not appear in output').toBe(false);
     // Also check no .DS_Store anywhere in the output
@@ -486,7 +475,7 @@ describe('Sample E2E — generate() with self-owned fixtures', () => {
 
     await generate({
       sources: buildSources(tmpRepo, dryOutputDir),
-      release: 'r2',
+      release: 'r3',
       domain: 'core',
       dryRun: true,
       verbose: false,
@@ -524,7 +513,7 @@ describe('Sample E2E — generate() with self-owned fixtures', () => {
     const badOutputDir = path.join(tmpRepo, 'bad-output-domain');
     const code = await silencingStderr(() => generate({
       sources: buildSources(tmpRepo, badOutputDir),
-      release: 'r2',
+      release: 'r3',
       domain: 'nonexistent-domain',
       dryRun: false,
       verbose: false,
@@ -554,7 +543,7 @@ describe('Sample E2E — generate() with self-owned fixtures', () => {
       initLogger(verboseMode, sink);
       await generate({
         sources: buildSources(tmpRepo, outDir),
-        release: 'r2',
+        release: 'r3',
         domain: 'core',
         dryRun: true, // dry-run: no disk side effects
         verbose: verboseMode,
@@ -588,7 +577,7 @@ describe('Sample E2E — bundling (core+acme domains)', () => {
 
     await generate({
       sources: buildSources(bundleRepo, bundleOutputDir),
-      release: 'r2',
+      release: 'r3',
       // --domain is a FOLDER FILTER over sets now, not a layering list: naming core+acme selects
       // the `acme` set, which is the set that LAYERS those two folders (and `core`, which layers
       // only core/). The layering itself is declared in plugins.json, not on the command line.
@@ -652,7 +641,7 @@ describe('Sample E2E — NFR-0004 synthetic oversize entry (G-1)', () => {
 
     // Write a >10000-char plugin-files-mode.md into the instructions
     const oversizeBody = '# Plugin Files Mode\n\n' + 'X'.repeat(11000);
-    const instrRulesDir = path.join(oversizeRepo, 'instructions', 'r2', 'core', 'rules');
+    const instrRulesDir = path.join(oversizeRepo, 'instructions', 'r3', 'core', 'rules');
     fs.mkdirSync(instrRulesDir, { recursive: true });
     fs.writeFileSync(
       path.join(instrRulesDir, 'plugin-files-mode.md'),
@@ -673,7 +662,7 @@ describe('Sample E2E — NFR-0004 synthetic oversize entry (G-1)', () => {
     try {
       exitCode = await generate({
         sources: buildSources(oversizeRepo, oversizeOutputDir),
-        release: 'r2',
+        release: 'r3',
         domain: 'core',
         dryRun: false,
         verbose: false,
@@ -712,7 +701,7 @@ describe('Sample E2E — an unrecognized filename directive aborts the run (FR-A
     const outputDir = path.join(repo, 'output');
     fs.mkdirSync(outputDir, { recursive: true });
     fs.writeFileSync(
-      path.join(repo, 'instructions', 'r2', 'core', 'rules', filename),
+      path.join(repo, 'instructions', 'r3', 'core', 'rules', filename),
       '---\nname: bad-directive-probe\ndescription: probe\nalwaysApply: true\n---\n\n# Probe\n',
       'utf-8',
     );
@@ -726,7 +715,7 @@ describe('Sample E2E — an unrecognized filename directive aborts the run (FR-A
     try {
       code = await generate({
         sources: buildSources(repo, outputDir),
-        release: 'r2',
+        release: 'r3',
         domain: 'core',
         dryRun: false,
         verbose: false,

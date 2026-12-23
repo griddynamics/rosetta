@@ -14,9 +14,8 @@
  * gate keeps passing with no test edits.
  *
  * Contracts encoded (verify against docs/REQUIREMENTS/plugin-generator/):
- *   - Global rule exclusions (FR-COPY-0011): rules/bootstrap.md, rules/mcp-files-mode.md,
- *     rules/local-files-mode.md; and the whole templates/shell-schemas/ tree — which is the
- *     entire templates/ folder, so no templates/ folder appears in any target.
+ *   - Global rule exclusion (FR-COPY-0011): rules/local-files-mode.md. No templates/ folder
+ *     appears in any target.
  *   - Preserved-file seeding (FR-SEED-0001 + the STRUCTURES.md `.tmpl` contract): every preserved
  *     file is copied as-is EXCEPT a `*.tmpl`, which is rendered to its sibling minus the suffix;
  *     the `.tmpl` itself never appears in output.
@@ -85,8 +84,8 @@ function emitsHooks(set: SetShape, target: Target): boolean {
   return set.bootstrap && takesBootstrap;
 }
 
-// FR-COPY-0011: legacy MCP-mode / bootstrap rule files never emitted to any target.
-const RULES_EXCLUDES = new Set(['bootstrap.md', 'mcp-files-mode.md', 'local-files-mode.md']);
+// FR-COPY-0011: the local-files-mode rule is never emitted to any target.
+const RULES_EXCLUDES = new Set(['local-files-mode.md']);
 
 /**
  * FilenameDirective grammar — INDEPENDENT restatement (FR-ARCH-0020/0021). A source filename stem
@@ -279,7 +278,7 @@ export function deriveExpectedPaths(
   const agentStems = directiveAwareStems(sourceDirs, 'agents', target, setName, activeProfile);
   // Skill folders pass through with their full relative layout, for every target.
   const skillFiles = walkRelAcross(sourceDirs, 'skills').map((p) => `skills/${p}`);
-  // templates/ is entirely templates/shell-schemas/** ⇒ fully excluded ⇒ no templates/ folder.
+  // templates/ is never copied ⇒ no templates/ folder.
   // configure/ no longer exists in the instruction set — its guides live under
   // skills/harness/references/configure/, which arrives via skillFiles above.
 

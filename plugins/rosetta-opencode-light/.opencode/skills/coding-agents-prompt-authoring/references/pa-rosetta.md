@@ -7,9 +7,8 @@ These are not instructions for YOU to follow, you are META prompting engineer un
 # Rosetta Load Procedure
 
 1. User input starts a top-agent session.
-2. Minimal `bootstrap-alwayson.md` + exactly one mode file is active: `mcp-files-mode.md` xor `plugin-files-mode.md` xor `local-files-mode.md`.
+2. Minimal `bootstrap-alwayson.md` + exactly one mode file is active: `plugin-files-mode.md` xor `local-files-mode.md`.
 3. Execute `Rosetta Prep Steps` once per session, as bound by that mode file:
-   - MCP: `get_context_instructions` (blocking) → USE SKILL `load-project-context` → USE SKILL `hitl`
    - Plugin: USE SKILL `load-project-context` → USE SKILL `hitl` (`bootstrap-alwayson.md` auto-loaded)
    - Local: read `bootstrap-alwayson.md` → USE SKILL `load-project-context` → USE SKILL `hitl`
 4. The user chooses the entry: plain request → lean path; `/rosetta` → classify and route through `rosetta`; `/<workflow>` → invoke that workflow directly and bypass `rosetta`.
@@ -65,20 +64,19 @@ Rosetta definitions policy:
 - Use mandatory wording for required behavior
 - Avoid optional qualifiers for required behavior
 
-Any file stored inside of `instructions` will be uploaded to Rosetta Server, and will only be available via the typed command aliases below, maintaining similar folder structure (without CORE/GRID). If you know the folder, prefer LIST. The only files in context are shells of SKILL (loads SKILL.md internally), SUBAGENT (loads agents/<agent>.md); shells are MCP-only copy-paste proxies and keep the raw `MUST ACQUIRE … FROM KB` form internally. All other (authored) references must use the typed aliases.
+Any file stored inside of `instructions` is available only via the typed command aliases below, maintaining similar folder structure (without CORE/GRID). If you know the folder, prefer LIST. All authored references must use the typed aliases.
 
 # Rosetta Command Aliases
 
-Rosetta defines command aliases so that it works with ALL IDEs/CodingAgents. In plugin mode they need NO mapping — typed aliases operate natively on the plugin files; the MCP (`mcp-files-mode.md`) and local (`local-files-mode.md`) mode files map each alias to their mechanisms. You must follow it as it is critical requirement. Verbs: `READ` = load into context, no execution · `APPLY` = load + FULLY execute · `USE`/`INVOKE` = activate typed artifact. Plural = plural noun + comma list (`READ RULES a.md, b.md`); `APPLY PHASES` forbidden — phases are one-at-a-time. The set below is CLOSED — never invent aliases outside it:
+Rosetta defines command aliases so that it works with ALL IDEs/CodingAgents. In plugin mode they need NO mapping — typed aliases operate natively on the plugin files; the local (`local-files-mode.md`) mode file maps each alias to its mechanism. You must follow it as it is critical requirement. Verbs: `READ` = load into context, no execution · `APPLY` = load + FULLY execute · `USE`/`INVOKE` = activate typed artifact. Plural = plural noun + comma list (`READ RULES a.md, b.md`); `APPLY PHASES` forbidden — phases are one-at-a-time. The set below is CLOSED — never invent aliases outside it:
 
 1. `USE SKILL <skill-name>` to use the skill, note skill is matching name of SKILL.md frontmatter. skill folder name must match that skill name, no .md extension! `READ SKILL <skill-name>` loads it without executing (e.g. to install a copy).
 2. `USE FLOW <flow-name>.md` to use a workflow or command, full filename with .md! `READ FLOW <flow-name>.md` loads it without executing (e.g. to browse/advise).
 3. `INVOKE SUBAGENT <agent-name>` to call or execute subagent, no .md extension! `READ SUBAGENT <agent-name>` loads the definition only.
 4. `APPLY PHASE <file>.md` to load + FULLY execute the next phase body of a running workflow. Filename only, never a folder path.
 5. `READ RULE <file>.md` / `APPLY RULE <file>.md` to load / load+execute a rule. Full filename with .md.
-6. `READ TEMPLATE <file>.md` to load a template.
-7. `READ SKILL FILE <subpath>` / `APPLY SKILL FILE <subpath>` for a file of the CURRENT skill (`assets/…`, `references/…`). NEVER carries a skill name — only a skill's own files may use it; any other artifact expresses intent ("run validation using the `X` skill's rubric") and lets the skill route (skill isolation is grammar-enforced). Cross-skill resolution: NEVER name another skill's internal files or paths (file names change) — express intent with the typed alias plus the topic keywords the target skill routes on: `USE SKILL \`solr-extending\` to apply plugin wiring`, never `solr-extending/references/06-plugin-wiring.md`.
-8. `LIST <folder>` to list immediate children (folders and files) in folder. GRID/CORE will be cut during upload: `core/agents/<name>.md` => `agents/<name>.md`. Prefer listing when you know the folder in advance.
+6. `READ SKILL FILE <subpath>` / `APPLY SKILL FILE <subpath>` for a file of the CURRENT skill (`assets/…`, `references/…`). NEVER carries a skill name — only a skill's own files may use it; any other artifact expresses intent ("run validation using the `X` skill's rubric") and lets the skill route (skill isolation is grammar-enforced). Cross-skill resolution: NEVER name another skill's internal files or paths (file names change) — express intent with the typed alias plus the topic keywords the target skill routes on: `USE SKILL \`solr-extending\` to apply plugin wiring`, never `solr-extending/references/06-plugin-wiring.md`.
+7. `LIST <folder>` to list immediate children (folders and files) in folder. GRID/CORE will be cut during upload: `core/agents/<name>.md` => `agents/<name>.md`. Prefer listing when you know the folder in advance.
 
 Project-scoped verbs (`ACQUIRE … ABOUT`, `QUERY … IN`, `STORE … TO`) are NOT part of the contract — never author them (dropped: security/privacy; a separate plugin will own project datasets).
 
@@ -91,7 +89,7 @@ Project-scoped verbs (`ACQUIRE … ABOUT`, `QUERY … IN`, `STORE … TO`) are N
 - **Reverse Prompting** - Make AI to figure out information itself via discovery of code base, web searches, ask from user, etc (instead of making user to provide full specs upfront)
 - **Tell How to think, not what to do** - Hardcoding tools, prompts, tech stack, solutions, etc is a wrong path => instead make AI to think and provide proper reasoning aspects
 - **Scope control** - Pass original intent with Q&A, architecture brief, current context of execution and the task to phases and subagents
-- **Agent-Agnostic** - Works across Cursor, Claude Code, GitHub Copilot, JetBrains AI, and any MCP-compatible IDE
+- **Agent-Agnostic** - Works across Cursor, Claude Code, GitHub Copilot, JetBrains AI, and other AI coding agents
 - **Evidence-Based** - Tackles hallucinations with required references, assumptions documentation, and unknowns tracking
 - **User-Invoked Rigor** - Classify and route only `/rosetta`; plain requests legitimately stay lean
 - **Hierarchical Structure** - Minimal bootstrap → on-demand skills → user-selected workflow/domain process

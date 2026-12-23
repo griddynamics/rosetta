@@ -20,7 +20,7 @@ export const TEST_SET: PluginSetDecl = {
   name: 'core',
   folders: ['core'],
   template: 'template',
-  releases: ['r1', 'r2', 'r3'],
+  releases: ['r1', 'r3'],
   requires: [],
   bootstrap: true,
   hooks: [

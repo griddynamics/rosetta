@@ -1,13 +1,7 @@
 name: Publish Instructions
 
 # On push to main (instructions/ or plugins/), this workflow builds the plugin
-# archives and creates the GitHub Release. Publishing to a Rosetta Server
-# (RAGFlow: DEV, OSS, PROD) runs only on manual dispatch.
-#
-# Required GitHub Secrets:
-#   DEV:  RAGFLOW_API_KEY, RAGFLOW_BASE_URL (optional, falls back to default)
-#   OSS:  OSS_RAGFLOW_API_KEY, OSS_RAGFLOW_BASE_URL
-#   PROD: PROD_RAGFLOW_API_KEY, PROD_RAGFLOW_BASE_URL
+# archives and creates the GitHub Release.
 
 on:
   push:
@@ -19,21 +13,6 @@ on:
       - '.github/workflows/publish-instructions.yml'
   workflow_dispatch:
     inputs:
-      deploy_to_dev:
-        description: 'Publish to DEV Rosetta Server'
-        type: boolean
-        default: false
-        required: false
-      deploy_to_oss:
-        description: 'Publish to OSS Rosetta Server'
-        type: boolean
-        default: false
-        required: false
-      deploy_to_prod:
-        description: 'Publish to PROD Rosetta Server'
-        type: boolean
-        default: false
-        required: false
       create_release:
         description: 'Create GitHub Release and archives'
         type: boolean
@@ -54,54 +33,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-
-      # No pip cache here by design (see #263): this job installs `uv` with no
-      # lockfile or requirements file to key a cache on. NOT AN ISSUE.
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-
-      - name: Install uv
-        run: |
-          python -m pip install --upgrade pip
-          pip install uv
-
-      - name: Publish to DEV
-        if: ${{ inputs.deploy_to_dev }}
-        uses: ./.github/actions/publish-to-server
-        with:
-          environment: dev
-          api_key: ${{ secrets.RAGFLOW_API_KEY }}
-          base_url: ${{ secrets.RAGFLOW_BASE_URL || 'https://ims-dev.evergreen.gcp.griddynamics.net/' }}
-          prerelease: 'true'
-          version: r3
-          dataset_default: aia
-          dataset_template: aia-{release}
-
-      - name: Publish to OSS
-        if: ${{ inputs.deploy_to_oss }}
-        uses: ./.github/actions/publish-to-server
-        with:
-          environment: oss
-          api_key: ${{ secrets.OSS_RAGFLOW_API_KEY }}
-          base_url: ${{ secrets.OSS_RAGFLOW_BASE_URL }}
-          prerelease: 'false'
-          version: r3
-          dataset_default: aia
-          dataset_template: aia-{release}
-
-      - name: Publish to PROD
-        if: ${{ inputs.deploy_to_prod }}
-        uses: ./.github/actions/publish-to-server
-        with:
-          environment: prod
-          api_key: ${{ secrets.PROD_RAGFLOW_API_KEY }}
-          base_url: ${{ secrets.PROD_RAGFLOW_BASE_URL }}
-          prerelease: 'false'
-          version: r3
-          dataset_default: aia
-          dataset_template: aia-{release}
 
       - name: Create instructions archive
         if: ${{ github.event_name == 'push' || inputs.create_release }}
@@ -361,11 +292,6 @@ jobs:
         run: |
           echo "## Publishing Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          TARGETS=""
-          if [ "${{ inputs.deploy_to_dev }}" == "true" ]; then TARGETS="${TARGETS} DEV"; fi
-          if [ "${{ inputs.deploy_to_oss }}" == "true" ]; then TARGETS="${TARGETS} OSS"; fi
-          if [ "${{ inputs.deploy_to_prod }}" == "true" ]; then TARGETS="${TARGETS} PROD"; fi
-          echo "- **Targets:**${TARGETS:-none}" >> $GITHUB_STEP_SUMMARY
           echo "- **Folders:** instructions/, plugins/" >> $GITHUB_STEP_SUMMARY
           if [ -f RELEASE_INDEX.md ]; then
             {

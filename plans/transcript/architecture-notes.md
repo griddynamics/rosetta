@@ -36,7 +36,7 @@ Contract: `docs/REQUIREMENTS/rosettify/TRANSCRIPT.md` (54 units, Approved). Inte
 | [F] E2E spawns built `dist/bin/rosettify.js`; rebuild before e2e | `tests/e2e/specs.e2e.test.ts`; `agents/MEMORY.md` |
 | [F] A new input touches 6 layers: base type, inputSchema, delegate checks, CLI, MCP, help | `agents/MEMORY.md` "Adding A Command Input Field..." |
 | [F] Prefer per-case processor files over a central switch on an identity enum | `agents/MEMORY.md` "Per-Vocabulary Processors..." |
-| [F] Node 24 in CI; `@types/node` ships `sqlite.d.ts`; local Node 24.22.1 | `.github/workflows/ci-rosetta-mcp.yml`; probe |
+| [F] Node 24 in CI; `@types/node` ships `sqlite.d.ts`; local Node 24.22.1 | probe |
 | [F] Node 24.22.1 probe (scratchpad): `require("node:sqlite")` printed no warning. `readOnly` open of a live WAL DB sees WAL rows; db/wal/shm size and mtime unchanged. `file:...?immutable=1` is accepted but ignores un-checkpointed WAL (table invisible) | probe `scratchpad/sqlt/probe.cjs` |
 | [U] Node 22.0-22.4 needs a flag for `node:sqlite`; 22.x prints an ExperimentalWarning | not verified |
 

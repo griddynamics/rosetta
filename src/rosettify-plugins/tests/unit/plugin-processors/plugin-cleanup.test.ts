@@ -109,7 +109,7 @@ describe('buildSpecsForSet publish → WriteMode', () => {
         const outputDir = path.join(tmpDir, `out-${String(publish)}`);
         const spec = buildTestSpecs({
           pluginsSource: tmpDir, hooksSource: tmpDir, outputDir, publish,
-          release: { name: 'r2', deterministicHooks: false, displayName: 'R2' },
+          release: { name: 'r3', deterministicHooks: false, displayName: 'R3' },
         })[0];
         const dest = path.join(outputDir, spec.destination);
         fs.mkdirSync(dest, { recursive: true });

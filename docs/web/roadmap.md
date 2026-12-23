@@ -11,7 +11,6 @@ permalink: /roadmap/
 
 <div class="rm-tabs" role="tablist">
   <button class="rm-tab active" data-tab="r3" role="tab">R3 — Current Release</button>
-  <button class="rm-tab" data-tab="r2" role="tab">R2 — Previous Release</button>
   <button class="rm-tab" data-tab="r1" role="tab">R1 — Out of Support</button>
   <button class="rm-tab" data-tab="backlog" role="tab">Backlog</button>
 </div>
@@ -69,79 +68,9 @@ permalink: /roadmap/
   </div>
 
   <div class="rm-group">
-    <div class="rm-label">Code Graph &amp; Deployment</div>
+    <div class="rm-label">Code Graph</div>
     <ul class="rm-list">
       <li>GitNexus code-graph integration for architecture-aware navigation and automatic reindexing</li>
-      <li>Public OSS Rosetta MCP and RAGFlow deployment for open-source and demo environments</li>
-      <li>GitHub authentication for MCP access</li>
-    </ul>
-  </div>
-</div>
-
-<!-- R2 -->
-<div class="rm-panel" id="rm-r2">
-  <div class="rm-panel-intro">
-    <span class="release-badge release-badge--stable">Previous Release · Backports Only</span>
-    <p>Enterprise-grade release with flexible deployment, built-in security, an expanded workflow library, and intelligent agent orchestration. Backwards-compatible with R1.</p>
-  </div>
-
-  <div class="rm-group">
-    <div class="rm-label">Deploy Anywhere</div>
-    <ul class="rm-list">
-      <li>Multiple connection modes — cloud, local, plugin, and fully offline</li>
-      <li>Scales horizontally for teams of any size</li>
-      <li>Air-gap capable — runs inside your perimeter with no external dependencies</li>
-      <li>Container-ready with Docker Compose and Kubernetes support</li>
-    </ul>
-  </div>
-
-  <div class="rm-group">
-    <div class="rm-label">Enterprise Security</div>
-    <ul class="rm-list">
-      <li>Industry-standard authentication with support for major identity providers</li>
-      <li>Tokens encrypted at rest</li>
-      <li>Human-in-the-loop approval gates at every critical decision point</li>
-      <li>Sensitive data protection, risk assessment, and scope enforcement built in</li>
-      <li>Rosetta is designed so that no source code leaves your organization</li>
-    </ul>
-  </div>
-
-  <div class="rm-group">
-    <div class="rm-label">Workflows &amp; Skills</div>
-    <ul class="rm-list">
-      <li>Every request auto-classified and routed to the right workflow</li>
-      <li>Context loads progressively — agents get only what they need, when they need it</li>
-      <li>Five-phase execution: Prepare, Research, Plan, Act, Validate</li>
-    </ul>
-  </div>
-
-  <div class="rm-group">
-    <div class="rm-label">Intelligent Agents</div>
-    <ul class="rm-list">
-      <li>Specialized agents for discovery, planning, implementation, review, and validation</li>
-      <li>Persistent execution plans — resume where you left off, even across sessions</li>
-      <li>Parallel delegation with scoped context for large workspaces</li>
-      <li>Automatic bootstrapping — project context loads before the agent acts</li>
-    </ul>
-  </div>
-
-  <div class="rm-group">
-    <div class="rm-label">Knowledge Architecture</div>
-    <ul class="rm-list">
-      <li>Three-layer instructions: core standards + organization rules + project-specific context</li>
-      <li>Instructions versioned and published as code — rollback anytime</li>
-      <li>Automatic workspace documentation generated during onboarding</li>
-      <li>Incremental publishing — only changed instructions are updated</li>
-    </ul>
-  </div>
-
-  <div class="rm-group">
-    <div class="rm-label">Developer Experience</div>
-    <ul class="rm-list">
-      <li>One-file bootstrap — single rule file gets any IDE connected</li>
-      <li>Works across 8 IDEs: Cursor, Claude Code, VS Code, Windsurf, JetBrains, Codex, Antigravity, OpenCode</li>
-      <li>CLI with dry-run, offline mode, and fast incremental updates</li>
-      <li>Works with any MCP-compatible tool — present and future</li>
     </ul>
   </div>
 </div>
@@ -156,7 +85,7 @@ permalink: /roadmap/
   <div class="rm-group">
     <div class="rm-label">IDE Integration</div>
     <ul class="rm-list">
-      <li>One-command setup across Cursor, Claude Code, VS Code, Windsurf, JetBrains, and any MCP-compatible tool</li>
+      <li>One-command setup across Cursor, Claude Code, VS Code, Windsurf, JetBrains, and more</li>
       <li>Automatic knowledge retrieval and context injection into every AI session</li>
     </ul>
   </div>

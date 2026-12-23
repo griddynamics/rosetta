@@ -98,7 +98,7 @@ option IDs are provided in the prompt that invoked you.
 MUST read docs/CONTEXT.md and docs/ARCHITECTURE.md.
 
 **Two different mental models in this repo — check which one the issue is in before planning:**
-- `src/` (rosettify, rosetta-mcp-server, rosetta-cli, ims-mcp-server, hooks, helm-charts) is a **normal software project**. Ordinary engineering judgment applies.
+- `src/` (rosettify, rosettify-plugins, rosettify-prompts, curiocity, hooks) is a **normal software project**. Ordinary engineering judgment applies.
 - `instructions/` is **not documentation** — it is AI-coding-agent-facing instructions deployed to *other, unrelated* target repos via a plugin or MCP. Terse/compressed phrasing is intentional (token cost), not a defect. File paths referenced inside `instructions/**` describe the **target repo's** structure, not this repo's. `r3` is active, `r2` is backport-only. Edits under the instruction root (`instructions/r3/core/**`) ripple into generated plugin directories (one `plugins/<set>-<ide>[-light]/` folder per published set x IDE, e.g. `plugins/rosetta-claude/`, `plugins/rosetta-cursor-light/`) — note this as a follow-up in the plan.
 - **If this issue's scope touches `instructions/r*/**`**: MUST read `instructions/r3/core/skills/coding-agents-prompt-authoring/references/pa-rosetta-intro-for-AI.md` first, then MUST USE SKILL `rosetta:coding-agents-prompt-authoring` with at least `pa-rosetta.md`, `pa-patterns.md`, `pa-hardening.md`, `pa-schemas.md` before writing the plan.
 

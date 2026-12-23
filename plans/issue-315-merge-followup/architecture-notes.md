@@ -496,7 +496,7 @@ sentence fails loudly at the moment of the reword rather than a release later. C
 `docs/REQUIREMENTS/**/CHANGES.md` · `agents/IMPLEMENTATION.md` entries other than `:159`, including
 `:98` ("17 skills, 7 agents, 12 workflow commands" — that is *this repo's own* proxy-shell state, a
 different subject) · `agents/init-workspace-flow-state.md:34` (same subject) ·
-`plans/issue-315-plugin-sets/**` · `instructions/r2/**` · `agents/TEMP/315-golden/**`.
+`plans/issue-315-plugin-sets/**` · `agents/TEMP/315-golden/**`.
 
 **Generated — never hand-edited:** `plugins/**` (regenerate) · `docs/web/llms-full.txt` (CI copies the
 root file; `.claude/skills/sync-web-site/SKILL.md:143`) · `docs/github-stats.json` ·
@@ -542,11 +542,10 @@ no longer exists here.
    files that **still live** in `core/workflows/` under D3. Distinct **dead** targets: **54** workflow
    paths + **6** skill paths + 1 asset = **61**.
 2. **New, not in the notes [F]:** `docs/web/docs/init-workspace-flow.md:370` →
-   `instructions/r3/core/workflows/init-workspace-flow-rules.md`. That file exists only in
-   `instructions/r2/`; it was **deleted** from r3. Not a move — needs deletion or retargeting.
+   `instructions/r3/core/workflows/init-workspace-flow-rules.md`. That file was **deleted** from r3. Not a move — needs deletion or retargeting.
 3. **New, not in the notes [F]:** `docs/web/docs/requirements-authoring-flow.md:287` →
    `…/requirements-authoring/assets/ra-requirement-unit.**xml**`. The r3 file is
-   `ra-requirement-unit.**md**` (the `.xml` exists only under r2). Extension change, pre-existing,
+   `ra-requirement-unit.**md**`. Extension change, pre-existing,
    unrelated to #315.
 4. Main's 12 dead links confirmed **[F]**: `README.md:83,84,120-123` and
    `docs/web/docs/introduction.md:69,70,106-109` → `instructions/r3/core/skills/{qa-knowledge,
@@ -591,7 +590,7 @@ grep -rnoE '(\]\(|blob/main/)instructions/r[0-9]+/[A-Za-z0-9/_.~-]+' \
   | sed -E 's#.*(instructions/r[0-9]+/[A-Za-z0-9/_.~-]+)#&#'
 ```
 then per extracted path `test -e`. **Exclusions (paths):** `plugins/`, `agents/TEMP/`,
-`instructions/r2/` as a *source* of docs, `archive/`, `docs/stories/`, `**/CHANGES.md`,
+`archive/`, `docs/stories/`, `**/CHANGES.md`,
 `agents/IMPLEMENTATION.md`, `plans/`. **Allowlist (targets), from the discovery notes, re-verified:**
 `instructions/r3/core/rules/bootstrap-` (prefix glob, 4 sites) · `…/rules/example.md`,
 `…/skills/example.md`, `…/rules/deleted-rule.md` (`.github/prompts/prompt-comparison.md`, samples) ·
@@ -983,8 +982,7 @@ is not verified; it must also be shown to go red.
   the notes do not state.
 
 **New, not in the notes:**
-- `docs/web/docs/init-workspace-flow.md:370` → `init-workspace-flow-rules.md`, deleted in r3 (exists
-  only in r2). Pre-existing dead link, needs deletion not retargeting.
+- `docs/web/docs/init-workspace-flow.md:370` → `init-workspace-flow-rules.md`, deleted in r3. Pre-existing dead link, needs deletion not retargeting.
 - `docs/web/docs/requirements-authoring-flow.md:287` → `ra-requirement-unit.**xml**`; the r3 file is
   `.md`. Pre-existing, unrelated to #315.
 - `hooks-registered.test.ts` is green only because the shipped posture ships no bundles. At posture

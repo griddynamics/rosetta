@@ -181,7 +181,6 @@ describe('pluginAssembleCodexBootstrap — lead document has no bootstrap prefix
     const result = pluginAssembleCodexBootstrap(p);
     const payload = result.templateContext['bootstrap_hooks'] as string;
     expect(payload).not.toContain('ALWAYS MUST FULLY');
-    expect(payload).not.toContain('get_context_instructions');
   });
 
   it("emits the lead document's body as-is, without a leading blank line", () => {

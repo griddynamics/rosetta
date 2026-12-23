@@ -41,7 +41,6 @@ This starts the workflow `init-workspace-flow`. It first reports what it found, 
 >
 > **Planned phases**
 > - Phase 1 writes `agents/init-workspace-flow-state.md` and a draft `gain.json`.
-> - Phase 2 (shells) is skipped because this is plugin mode.
 > - Phase 3 (discovery) writes `TECHSTACK.md`, `CODEMAP.md` and `DEPENDENCIES.md`.
 > - Phase 7 writes `CONTEXT.md`, `ARCHITECTURE.md`, `IMPLEMENTATION.md`, `ASSUMPTIONS.md` and `MEMORY.md`.
 > - Phase 8 asks you the gap questions, and Phase 9 verifies everything.

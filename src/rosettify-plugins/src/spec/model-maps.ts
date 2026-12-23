@@ -1,5 +1,5 @@
 // DATA-CFG-0004, FR-COPY-0020–0022, MODEL.md — model normalization for 4 IDE vocabularies
-// Decoded from baseline agents/TEMP/old-gen-r2/<target>/agents/*
+// Decoded from baseline agents/TEMP/old-gen/<target>/agents/*
 //
 // FR-ARCH-0059: PluginSpec.modelVocabulary is the SOLE live carrier of the effective map. The 4
 // normalize*() functions below take (field, map, exhaustive?) — no module-level map lookups inside

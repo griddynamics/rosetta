@@ -49,7 +49,7 @@ Rosetta ships a dedicated `security-flow` — separate from `coding-flow`, one o
 
 ### Architectural controls
 
-- **No server involved at runtime.** All users run Rosetta as a plugin. Once installed, there are no network calls to any Rosetta component during a coding session — no MCP server, no remote instruction fetch, no telemetry.
+- **No server involved at runtime.** All users run Rosetta as a plugin. Once installed, there are no network calls to any Rosetta component during a coding session — no remote instruction fetch, no telemetry.
 - **Data boundary.** Source code and project files remain entirely within the IDE and the local agent runtime. Rosetta files are read locally by the agent.
 - **Static, inspectable content.** Rules, skills, workflows, and sub-agent definitions are plain markdown/JSON files on disk. Security review before rollout is straightforward and repeatable — review the release once, pin it, done.
 - **Air-gap capable.** For sensitive environments the standalone release zip can be reviewed offline, mirrored into an internal repository, and extracted directly into the target project. No public-internet dependency at install or runtime.

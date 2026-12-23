@@ -10,7 +10,7 @@ function makeCtx(specName = 'core-claude'): TargetContext {
   return {
     spec: { name: specName, modelVocabulary: { kind: 'claude', map: {} } } as unknown as PluginSpec,
     vfs: [] as unknown as Vfs,
-    release: { name: 'r2', deterministicHooks: false, displayName: 'R2' },
+    release: { name: 'r3', deterministicHooks: false, displayName: 'R3' },
     repoRoot: '',
   };
 }

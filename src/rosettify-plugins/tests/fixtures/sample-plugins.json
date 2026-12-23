@@ -1,5 +1,5 @@
 {
-  "$schema-note": "Fixture plugin-set catalog. `core` is built from the r2 fixture's core/ folder; `acme` LAYERS core+acme, exercising multi-folder bundling and the overwrite directive.",
+  "$schema-note": "Fixture plugin-set catalog. `core` is built from the base fixture's core/ folder; `acme` LAYERS core+acme, exercising multi-folder bundling and the overwrite directive.",
   "targets": [
     "claude",
     "cursor",
@@ -24,7 +24,6 @@
       "template": "template",
       "releases": [
         "r1",
-        "r2",
         "r3"
       ],
       "requires": [],
@@ -59,7 +58,6 @@
       "template": "template",
       "releases": [
         "r1",
-        "r2",
         "r3"
       ],
       "requires": [],

@@ -1,6 +1,6 @@
 ---
 name: init-workspace-flow-documentation
-description: "Phase 5 Documentation of init-workspace-flow"
+description: "Phase 4 Documentation of init-workspace-flow"
 tags: ["init", "workspace", "documentation", "phase"]
 disable-model-invocation: true
 user-invocable: false
@@ -14,10 +14,10 @@ Agents without workspace documentation re-discover facts, repeat mistakes, and m
 </description_and_purpose>
 
 <workflow_context>
-- Phase 5 of 7 in init-workspace-flow
+- Phase 4 of 6 in init-workspace-flow
 - Input: TECHSTACK, CODEMAP, DEPENDENCIES, source code, state.file_count, state.mode, state.composite
 - Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, TODO.md, AGENT MEMORY.md, README.md, gain.json updates
-- Prerequisite: Phase 3 complete
+- Prerequisite: Phase 2 complete
 - Notes: reader subagents (always, step 2): prefer discoverer subagent or built-in subagent with cheap/fast model with high reasoning (haiku, luna, flash, etc) for reverse engineering, give them manageable sized tasks of similar weight (balance by topic count, not only file count; no leftover catch-all bucket); `engineer` also allowed; never `architect` (no recursive architects); predefined subagent models are fixed; a refused reader spawn never drops its scope: cover it and report it; spawn all readers in one batch as blocking (foreground) calls, never in the background; where a runtime cannot block, wait for every reader's report before ending your turn (a subagent that ends its turn ends its task and loses their results).
 </workflow_context>
 
@@ -29,7 +29,7 @@ Agents without workspace documentation re-discover facts, repeat mistakes, and m
 
 <read_state step="5.1">
 1. Read `agents/init-workspace-flow-state.md`
-2. Confirm Phase 3 complete (TECHSTACK, CODEMAP, DEPENDENCIES exist)
+2. Confirm Phase 2 complete (TECHSTACK, CODEMAP, DEPENDENCIES exist)
 3. Read state.mode, state.composite, state.file_count
 </read_state>
 
@@ -49,7 +49,7 @@ Act as a senior technical writer: recovers intent from code, not transcribes imp
 - Existing project documentation is likely stale and incomplete: source code is the true source of truth
 - Documentation phase is based on discovery phase to perform **deep** analysis, but avoid reading entire codebase.
 - All docs MUST BE COMPRESSED, TERSE, CONCISE as those are ALWAYS loaded in LLM context.
-- MUST NOT call the `advisor` tool in this phase; phase 7 reviewer is the quality gate.
+- MUST NOT call the `advisor` tool in this phase; phase 6 reviewer is the quality gate.
 
 </core_concepts>
 
@@ -119,7 +119,7 @@ README.md:
    - Speckit: if `memory/constitution.md` and `specs` folder exist, add "MUST APPLY RULE speckit-integration-policy.md" to CONTEXT.md
    - Composite (state.composite = true): create top-level docs as registries; each top-level doc links every sub-repo's matching doc with a markdown link (relative path from the linking file; no absolute paths), not a plain path
    - If large project add "MUST USE SKILL `large-workspace-handling`" to CONTEXT.md
-   - Code-graph backend: if Phase 4 state shows Graphify or GitNexus selected, add to CONTEXT.md: "MUST USE SKILL `codemap`, <Graphify|Gitnexus> USE IS REQUIRED." (naming the selected backend); availability alone adds nothing
+   - Code-graph backend: if Phase 3 state shows Graphify or GitNexus selected, add to CONTEXT.md: "MUST USE SKILL `codemap`, <Graphify|Gitnexus> USE IS REQUIRED." (naming the selected backend); availability alone adds nothing
 7. Update the `gain.json` of the repository you document (in a composite workspace each repository has its own `gain.json`): replace phase 1 placeholders and guesses (`description`, `servicesDescription`, other fields) with values evidenced by sources and these docs; never overwrite confirmed values; leave unknown fields as placeholders.
 
 </documentation_process>
@@ -193,9 +193,9 @@ For detailed change history, use git history and PRs instead of expanding this f
 </execute_documentation>
 
 <update_state step="5.3">
-1. Write Phase 5 completion to `agents/init-workspace-flow-state.md`
+1. Write Phase 4 completion to `agents/init-workspace-flow-state.md`
 2. Update file inventory for CONTEXT, ARCHITECTURE, IMPLEMENTATION, ASSUMPTIONS, TODO, AGENT MEMORY, README, gain.json
-3. Log gaps identified for Phase 6
+3. Log gaps identified for Phase 5
 </update_state>
 
 <validation_checklist>
@@ -203,7 +203,7 @@ For detailed change history, use git history and PRs instead of expanding this f
 - `gain.json` keeps no placeholder or guess where sources or docs hold the value
 - If composite: each top-level doc links every sub-repo's matching doc
 - If upgrade mode: human-added content preserved
-- State file shows Phase 5 complete with per-file status
+- State file shows Phase 4 complete with per-file status
 </validation_checklist>
 
 <pitfalls>

@@ -36,14 +36,14 @@ Apply to all changes: code, instructions, config, docs. Reject if violated.
 
 ## Code Review Criteria
 
-For the plugin generator, MCP server, CLI, tooling, and infrastructure changes.
+For the plugin generator, tooling, and infrastructure changes.
 
-- **Backward compatibility.** Do not break existing plugin consumers, MCP clients, CLI workflows, or published instruction contracts. If a breaking change is unavoidable, document it in the PR and provide a migration path.
+- **Backward compatibility.** Do not break existing plugin consumers, CLI workflows, or published instruction contracts. If a breaking change is unavoidable, document it in the PR and provide a migration path.
 - **No hardcoded paths or env vars in application code.** Configuration belongs in environment, config files, or CLI arguments.
-- **Self-documenting outputs.** MCP responses and CLI output must be understandable without external explanation.
+- **Self-documenting outputs.** CLI output must be understandable without external explanation.
 - **Explicit contracts.** Tool inputs, outputs, and error cases are defined and tested. No silent failures.
 - **Type safety.** `src/validate-types.sh` must pass. New code includes type annotations.
-- **Test coverage.** New behavior has tests. Changed behavior updates existing tests. Both unit and integration (`verify_mcp.py`) where applicable.
+- **Test coverage.** New behavior has tests. Changed behavior updates existing tests. Both unit and integration where applicable.
 
 ---
 
@@ -62,7 +62,7 @@ Instructions (skills, agents, workflows, rules, templates) define how AI agents 
 ### Agent and Tool Agnosticism
 
 - **No hardcoded tool names.** Instructions must not reference specific MCPs and tools, unless those are commonly available. Additionally, use [command aliases](docs/ARCHITECTURE.md#command-aliases) (`USE SKILL …`, `APPLY PHASE …`, `READ RULE …`) or describe the action generically.
-- **No IDE-specific logic.** Instructions work across Cursor, Claude Code, VS Code, JetBrains, Codex, and any MCP-compatible agent. If a PR introduces IDE-specific behavior, it must be justified and isolated. Target models: Sonnet, Opus, GPT-6.2-Sol, GPT-6.1-terra, GPT-6-luna, Gemini-4-Argon, Gemini-3.8-Flash.
+- **No IDE-specific logic.** Instructions work across Cursor, Claude Code, VS Code, JetBrains, Codex, and any other agent. If a PR introduces IDE-specific behavior, it must be justified and isolated. Target models: Sonnet, Opus, GPT-6.2-Sol, GPT-6.1-terra, GPT-6-luna, Gemini-4-Argon, Gemini-3.8-Flash.
 - **No hardcoded paths or env vars.** Unless the instruction explicitly manages configuration, paths and environment details belong in setup docs or deployment config.
 - **Flexible over rigid.** Prefer solutions that adapt to task complexity. Avoid brittle assumptions about project structure, language, or toolchain.
 - **User experience.** Verify user experience is nice and expected: AI asks questions, helps to get better information, does not bombard with tool approval requests, etc.
@@ -86,7 +86,7 @@ Duplication in instructions is a maintenance and correctness hazard.
 
 - **Search for existing coverage.** Before approving a new instruction, verify no other file already covers the same topic.
 - **One canonical source.** If content exists in two places, pick one home and make the other a reference.
-- **Overlap-aware.** Core and org files at the same resource path get merged: by the plugin generator at build time, or [bundled](docs/MCP-ARCHITECTURE.md#bundler) at request time in MCP mode. Verify that overlapping paths complement, not contradict.
+- **Overlap-aware.** Core and org files at the same resource path get merged: by the plugin generator at build time. Verify that overlapping paths complement, not contradict.
 
 ### CI Pipeline Checks
 

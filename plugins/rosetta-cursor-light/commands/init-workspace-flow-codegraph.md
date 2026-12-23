@@ -1,6 +1,6 @@
 ---
 name: init-workspace-flow-codegraph
-description: "Phase 4 Code-graph of init-workspace-flow"
+description: "Phase 3 Code-graph of init-workspace-flow"
 tags: ["init", "workspace", "codegraph", "phase"]
 disable-model-invocation: true
 user-invocable: false
@@ -14,10 +14,10 @@ Suggests user to install LSPs xor Code graphs only.
 </description_and_purpose>
 
 <workflow_context>
-- Phase 4 of 7 in init-workspace-flow
+- Phase 3 of 6 in init-workspace-flow
 - Input: state.mode, state.plugin_active, IDEs
 - Output: LSP/codegraph configs, CONTEXT.md additions
-- Prerequisite: Phase 1-3 complete, state.mode set
+- Prerequisite: Phase 1-2 complete, state.mode set
 </workflow_context>
 
 If `No HITL` or `fully autonomous` requested: do not ask, skip the selector; record availability (installed, detected) in state; select the default: CODEMAP.md only.
@@ -84,9 +84,9 @@ If `No HITL` or `fully autonomous` requested: do not ask, skip the selector; rec
 1. Write to `agents/init-workspace-flow-state.md`:
    - selection (default | LSPs | Graphify | GitNexus)
    - lsp/codegraph configs status (created | updated | skipped)
-   - Phase 4 completion timestamp
+   - Phase 3 completion timestamp
    - Any guiding follow up required/etc
-2. Log gaps for Phase 6
+2. Log gaps for Phase 5
 
 </update_state>
 

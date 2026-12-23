@@ -1,6 +1,6 @@
 ---
 name: init-workspace-flow-verification
-description: "Phase 7 Verification of init-workspace-flow"
+description: "Phase 6 Verification of init-workspace-flow"
 tags: ["init", "workspace", "verification", "phase"]
 disable-model-invocation: true
 user-invocable: false
@@ -10,12 +10,12 @@ baseSchema: docs/schemas/phase.md
 <init_workspace_flow_verification>
 
 <description_and_purpose>
-Without a final verification pass, incomplete or inconsistent documentation ships silently. Phase 7 runs a centralized checklist, ensures nothing was missed, and enforces new-chat requirement.
+Without a final verification pass, incomplete or inconsistent documentation ships silently. Phase 6 runs a centralized checklist, ensures nothing was missed, and enforces new-chat requirement.
 </description_and_purpose>
 
 <workflow_context>
-- Phase 7 of 7 in init-workspace-flow (final phase)
-- Prerequisite: Phases 1-6 complete
+- Phase 6 of 6 in init-workspace-flow (final phase)
+- Prerequisite: Phases 1-5 complete
 - Output: verification report, next steps, new-chat enforcement
 </workflow_context>
 
@@ -28,8 +28,8 @@ Without a final verification pass, incomplete or inconsistent documentation ship
 
 <read_state step="7.1">
 1. Read `agents/init-workspace-flow-state.md`
-2. Confirm Phases 1-6 each completed or skipped
-3. Collect unresolved gaps from Phase 6
+2. Confirm Phases 1-5 each completed or skipped
+3. Collect unresolved gaps from Phase 5
 </read_state>
 
 <execute_verification step="7.2" subagent="reviewer" role="Workspace initialization auditor" subagent_recommended_model="claude-sonnet-5-5,gpt-6.1-terra,gpt-6-luna-high">
@@ -44,8 +44,8 @@ Act as a senior workspace initialization auditor. This is the final phase of wor
 
 <verification_process>
 
-Run every checkpoint. Each must pass or have documented justification. MUST report every checkpoint 1-22 by number as pass, fail, or N/A, no other status; checks the orchestrator adds are extra, never a replacement.
-Checkpoints 16-18 apply only if shells phase 2 ran, checkpoint 22 only if questions phase 6 ran; else mark N/A.
+Run every checkpoint. Each must pass or have documented justification. MUST report every checkpoint 1-19 by number as pass, fail, or N/A, no other status; checks the orchestrator adds are extra, never a replacement.
+Checkpoint 19 applies only if questions phase 5 ran; else mark N/A.
 Run independent checks together (one script or parallel tool calls per group of checkpoints), not one check per call.
 Include new untracked files (`git diff --check` skips them). Report separately: link checks · sampled fact checks · runtime validation.
 
@@ -69,19 +69,16 @@ INIT INTEGRITY:
 13. Init mode: exactly one of install, upgrade, plugin
 14. Composite workspace: each top-level doc links every sub-repo's matching doc (markdown link, not a plain path); top-level TECHSTACK and DEPENDENCIES link and summarise the sub-repo docs instead of copying every version row
 15. File inventory built before creation/update decisions
-16. Shell files: frontmatter + single ACQUIRE, zero inline logic
-17. load-project-context shell and bootstrap rule installed
-18. Shells match schema — no structural deviations, no absolute paths
 
 CROSS-FILE CONSISTENCY:
 
-19. TECHSTACK frameworks appear in ARCHITECTURE
-20. CONTEXT, ARCHITECTURE, IMPLEMENTATION complement — no duplication
-21. greppable headers used in all files
+16. TECHSTACK frameworks appear in ARCHITECTURE
+17. CONTEXT, ARCHITECTURE, IMPLEMENTATION complement — no duplication
+18. greppable headers used in all files
 
 QUESTIONS:
 
-22. HIGH priority gaps addressed via targeted questions
+19. HIGH priority gaps addressed via targeted questions
 
 ---
 

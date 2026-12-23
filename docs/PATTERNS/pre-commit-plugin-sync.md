@@ -8,10 +8,10 @@ IDE plugin trees are derived artifacts, not source. Manual sync is error-prone a
 
 ## When to Use
 
-- After modifying any file under `instructions/r3/` (the current release; `instructions/r2/core/` receives backported fixes only).
+- After modifying any file under `instructions/r3/` (the current release).
 - The hook runs automatically on `git commit` (requires `git config core.hooksPath .githooks`).
 - Run manually: `venv/bin/python scripts/pre_commit.py`.
-- Run the generator directly: `npx -y rosettify-plugins@latest [--release r3|r2] [--deterministic-hooks true|false] [--output DIR] [--source DIR]` (default `--release r3`). The generator owns the output folder and removes every subfolder the catalog does not declare, so `DIR` must hold only generated plugins.
+- Run the generator directly: `npx -y rosettify-plugins@latest [--release r3] [--deterministic-hooks true|false] [--output DIR] [--source DIR]` (default `--release r3`). The generator owns the output folder and removes every subfolder the catalog does not declare, so `DIR` must hold only generated plugins.
 
 ## Sync Logic
 
@@ -20,7 +20,7 @@ IDE plugin trees are derived artifacts, not source. Manual sync is error-prone a
 1. **hooks build** — compiles TypeScript hooks via `npm --prefix src/hooks run build:quiet`
 2. **plugin sync** — runs `npx -y rosettify-plugins@latest --release r3 --deterministic-hooks false` (output to `<repo-root>/plugins`)
 3. **verify** — `verify structure`, `verify crossrefs`, `verify hooks content`, `verify counts`, `verify links` (`scripts/verify/`; scope and rules in `docs/definitions/live_counts.json`)
-4. **type validation** — runs `src/validate-types.sh` or mypy
+4. **type validation** — runs `src/validate-types.sh`
 5. **tests** — runs the full test suite via `src/run-tests.sh`
 
 `--only <slug>` runs selected steps. The `verify links` step requires `jq` on PATH (`ac_links.sh` exits 2 without it). `plans/issue-315-plugin-sets/verify/ac_equivalence.py` is a manual #315 gate, not part of pre-commit.

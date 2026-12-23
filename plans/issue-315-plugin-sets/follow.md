@@ -176,7 +176,6 @@ told to stop.
 | D8 | Marketplace and manifest names carry no prefix: `rosetta`, `rosetta-light`, `core`, `workflows`, `qe`, `search`, `modernization`. Install reads `core@rosetta`. |
 | D9 | `"renames": {"core": "rosetta"}` dropped — collided with the new plugin named `core`. |
 | D10 | Split sets are **lightweight-only**. Union of all five = `rosetta-light`, not `rosetta`. Choosing modularity also chooses smaller models. Confirmed intentional. |
-| D11 | r2 keeps a legacy single-set path; `instructions/r2/` untouched. |
 | D12 | IDE target ids are bare (`claude`, `cursor`…); the set rides `spec.destination`. Tokens: `target-`, `ide-`, `set-`, `profile-`. |
 | D13 | Standalone distribution root emitted by a **composed processor**, not a `PluginSpec` field. A field five of seven specs leave unset is identity branching in disguise. |
 | D14 | Mass path rewriting rejected for standalone. `agents/` names both plugin content and target-repo workspace files (`agents/IMPLEMENTATION.md`, `agents/*-state.md`); a folder pair would corrupt them. One declared root instead. |
@@ -239,7 +238,7 @@ Full spec with exact symbols, tests, effort and risk:
 - Two `<req>` schemas coexist (attribute-form and node-form). Any tool grepping one form silently sees
   a fraction of the corpus; this already caused a miscount. Normalization deferred per D21.
 - 4 pre-existing `depends` cycles were broken; `FR-HOOK-0021` depends on `AC-3`, an assumptions id.
-- 20 requirement-id collisions between `plugin-generator/` and `rosettify/` / `rosetta-cli/`.
+- 20 requirement-id collisions between `plugin-generator/` and `rosettify/`.
 - `FR-HOOK-0005` is `Draft` + `Implemented` — shipped ahead of approval. Deliberate, recorded.
 
 ### F7. Pre-existing, unrelated to #315

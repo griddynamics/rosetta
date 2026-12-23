@@ -269,8 +269,8 @@ describe('buildVfs order key and customization roots', () => {
   it('customization-only path becomes a new VirtualFile; missing release/folder contributes nothing', () => {
     const main = tree({ 'r3/core/rules/x.md': '' });
     const acme = tree({ 'r3/core/skills/new/SKILL.md': '' });
-    const r2only = tree({ 'r2/core/rules/x.md': '' });
-    const vfs = buildVfs(main, 'r3', 'core', [acme, r2only]);
+    const otherroot = tree({ 'r1/core/rules/x.md': '' });
+    const vfs = buildVfs(main, 'r3', 'core', [acme, otherroot]);
     expect(vfs.map((v) => v.path)).toEqual(['rules/x.md', 'skills/new/SKILL.md']);
     expect(orders(vfs, 'skills/new/SKILL.md')).toEqual(['B:skills/new/SKILL.md:']);
   });

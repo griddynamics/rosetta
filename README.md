@@ -5,8 +5,6 @@
   </picture>
   <p><strong>Engineering governance and context for AI coding agents — shared instructions, architecture, standards, workflows, and guardrails in every session.</strong></p>
   <p>
-    <a href="https://pypi.org/project/rosetta-mcp/"><img src="https://img.shields.io/pypi/v/rosetta-mcp.svg" alt="MCP"></a>
-    <a href="https://pypi.org/project/rosetta-cli/"><img src="https://img.shields.io/pypi/v/rosetta-cli.svg" alt="CLI"></a>
     <a href="https://github.com/griddynamics/rosetta/actions/workflows/publish-instructions.yml"><img src="https://github.com/griddynamics/rosetta/actions/workflows/publish-instructions.yml/badge.svg" alt="Instructions"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0"></a>
   </p>
@@ -18,7 +16,7 @@ https://github.com/user-attachments/assets/6df6e217-3e5c-4691-84ed-7440701a87de
 
 AI coding agents are great — until you try to use them across a real team. Everyone builds their own prompts and instructions, knowledge stays in silos, and the agent — not knowing your architecture or constraints — guesses from a few open files and confidently does the wrong thing.
 
-That's why we built Rosetta — open-source engineering governance and context for AI coding agents. It's not another proprietary agent; it works with the tools you already use (Claude Code, Cursor, Copilot, Codex, and other MCP-compatible agents) and loads your team's shared engineering instructions into every session. Everything is versioned in Git and can run inside your perimeter.
+That's why we built Rosetta — open-source engineering governance and context for AI coding agents. It's not another proprietary agent; it works with the tools you already use (Claude Code, Cursor, Copilot, Codex, and other agents) and loads your team's shared engineering instructions into every session. Everything is versioned in Git and can run inside your perimeter.
 
 **Teach agents how to think, not what to do.** The model already knows Python and React; what it lacks is your engineering discipline. That's what Rosetta encodes.
 
@@ -73,7 +71,7 @@ Steps 1 to 3 with what you will see and be asked: **[Your first task](FIRST_TASK
 - **I am new and want to be walked through.** [Your first task](FIRST_TASK.md).
 - **I use Rosetta daily and need the right workflow.** [Workflow cheat sheet](WORKFLOWS.md).
 - **I wonder which skill does what.** [Skills guide](SKILLS.md).
-- **I install for a team, customize for my organization, or connect over MCP.** [Installation](INSTALLATION.md), [Plugins](PLUGINS.md), [Customized plugins](PLUGINS.md#build-customized-plugins), [MCP](MCPs.md), [Configuration](CONFIGURATION.md).
+- **I install for a team, or customize for my organization.** [Installation](INSTALLATION.md), [Plugins](PLUGINS.md), [Customized plugins](PLUGINS.md#build-customized-plugins), [Configuration](CONFIGURATION.md).
 - **I am stuck.** [Troubleshooting](TROUBLESHOOTING.md), [FAQ](FAQ.md).
 - **I am an AI agent reading this repository.** [llms-full.txt](https://griddynamics.github.io/rosetta/llms-full.txt).
 - **I change Rosetta itself.** [Developer guide](DEVELOPER_GUIDE.md), [Architecture](docs/ARCHITECTURE.md), [Contributing](CONTRIBUTING.md).
@@ -105,3 +103,5 @@ https://github.com/user-attachments/assets/8a48ce2e-a8f6-4d80-a208-4e808ab502df
 Rosetta provides a menu of instructions and the agent picks what it needs. No code transfers to Rosetta servers. Plugins that overlap with it (JUXT, Superpowers, GSD, AI-DevKit) can conflict; use the one you know best.
 
 License: [Apache-2.0](LICENSE).
+
+MCP is completely removed, use `11fae06415b825fe8dbcb0315352be1df5f706f8` / `mcp-final` to get the latest version of it.

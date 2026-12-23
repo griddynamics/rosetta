@@ -229,7 +229,7 @@ If you learned something new which is reusable, there are process efficiency imp
 - **Id format is not a tool limit** Commit said Cursor/Copilot ids carry no effort; I wrote "cannot set effort". Effort is set elsewhere (orchestration). Claim a limit only when verified, else ask.
 - **Use known facts, hedge real doubt** Dropped "Flash costs less" for lack of repo pricing. Flash is cheaper than Pro-class models; common knowledge needs no repo source.
 - **Flag inferences in the plan** A claim not run or not in the diff (e.g. "binary files re-upload once") goes in a "points to check" list before approval, not silently into text.
-- **Users get plugins; tooling is ours** Wrote rosetta-cli, Helm, generator, Curiocity fixes as user value. Users get Rosetta plugins; tooling and CI serve maintainers. Split value by audience.
+- **Users get plugins; tooling is ours** Wrote generator, Curiocity fixes as user value. Users get Rosetta plugins; tooling and CI serve maintainers. Split value by audience.
 - **Analysis before changelog text** Drafted from what files say and missed the issue each line fixes. Output per-topic analysis first (lines, issue, before/after); changelog next turn.
 - **Balance value and mechanism** Draft 1 gave mechanics only, draft 2 value only. Each section gives value first, then mechanism. Avoid both extremes.
 - **Read the full diff file** Read only `instructions/` and `src/`; missed stale CODEMAP, stale `llms-full.txt` lines, and the `publish` gap.

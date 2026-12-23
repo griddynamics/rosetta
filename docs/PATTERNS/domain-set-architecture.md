@@ -13,9 +13,8 @@ The catalog (`plugins.json`) can bundle any number of folders into any number of
 - Adding a skill, agent, workflow, or rule: add it under `instructions/r3/core/<type>/`.
 - Adding a new top-level folder: create `instructions/r3/<folder>/` and add it to the `folders` of a set in `src/rosettify-plugins/plugins.json`.
 - Adding organization material: keep it in a customization root and build with `--customizations <root>`.
-- Maintaining the release folders under `instructions/` (`r3` current, `r2` backports only).
+- Maintaining the release folder under `instructions/` (`r3`).
 - Scoping a build: `--domain <set>` builds only the named sets. `--publish <name>` writes only the named plugins.
-- Restricting what an MCP deployment serves with `INSTRUCTION_ROOT_FILTER` (the server serves only the listed top-level folders; empty serves all; see [MCP Architecture](../MCP-ARCHITECTURE.md#instruction-root-filter)).
 
 ## Folder Structure
 
@@ -53,5 +52,4 @@ CLI always publishes the entire `/instructions` folder (`--force` for full repub
 - `src/rosettify-plugins/plugins.json` — the catalog mapping folders to plugin sets
 - `src/rosettify-plugins/src/cli.ts` — `--domain`, `--customizations`, `--publish`
 - `src/rosettify-plugins/src/vfs/customizations.ts` — customization root validation
-- `src/rosetta-mcp-server/rosetta_mcp/config.py` — `INSTRUCTION_ROOT_FILTER` env var, applied by `rosetta_mcp/clients/document.py`
 - `docs/ARCHITECTURE.md` — "Instruction Structure" section

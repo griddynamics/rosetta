@@ -101,8 +101,6 @@
 
 - PATTERNS/ folder created (Phase 5 complete)
 - REQUIREMENTS/ folder missing (optional; confirm if needed)
-- Upgrade path R1 → R2 not documented
-- Sticky session load-balancer config unspecified in DEPLOYMENT_GUIDE.md
 - FERNET_KEY rotation runbook missing
 
 ## Verification Report (Phase 8 — 2026-03-27)
@@ -128,7 +126,6 @@
 | .claude/agents/ — 10 .md files (>=3) | PASS | 7 generated + 3 preserved |
 | .claude/commands/ — 12 .md files (>=3) | PASS | all generated |
 | .claude/rules/bootstrap.md — exists, non-empty | PASS | |
-| Shell files: frontmatter + single ACQUIRE, no inline logic | PASS | verified sample files |
 | gain.json valid JSON with correct keys | PASS | |
 | Phase 1-6 complete (4 skipped OK) | PASS | |
 | No unexpected errors in phases | PASS | |
@@ -136,7 +133,6 @@
 ### Optional Gaps (not blocking)
 
 - `docs/REQUIREMENTS/INDEX.md` — missing; optional, create if project requirements tracking is needed
-- Upgrade path R1 → R2 not documented in ARCHITECTURE.md
 - FERNET_KEY rotation runbook missing (noted from Phase 7)
 
 ### Overall Result: PASS
