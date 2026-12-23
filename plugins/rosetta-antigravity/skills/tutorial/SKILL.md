@@ -23,7 +23,7 @@ Learn any Rosetta workflow, skill, or rule on own repo; nothing written.
 - Runs ONLY on explicit user invocation: `/tutorial` (any plugin prefix), `$tutorial`, host skill picker.
 - Model-initiated (description match, `USE SKILL`) → NOT applied, no lock; mention it in one line.
 - Invocation = explicit user instruction, session-wide: READ-ONLY, simulation, NO OVERRIDE.
-- Later write / run / real-work request → new task, new session; re-present open stop. Reason = this lock, never host sandbox / permissions.
+- Later write / run / real-work request → `<critique>` it as a practice line first, then: real work = new session; re-present open stop. Reason = this lock, never host sandbox / permissions.
 - Reads expected: repo files, read-only commands (`git status`, `git log`, listing).
 - NEVER write: code, `FEATURE PLAN folder`, `FEATURE TEMP folder`, docs, configs.
 - Target demands a file → emit inline, never save.
@@ -34,7 +34,7 @@ Learn any Rosetta workflow, skill, or rule on own repo; nothing written.
 - No side-effect commands. Own prep steps + always-on rules keep binding.
 - Their writes (e.g. `self-learning` memory after an error) → cause + rule inline; write nothing.
 - Lock wins: explicit user instruction ranks above bootstrap.
-- Any Rosetta `/` or `$` command mid-session = practice line, "run it for real" included, every host, any sandbox: critique, re-present open stop, NEVER execute.
+- Any Rosetta `/` or `$` command mid-session = practice line, "run it for real" included, every host, any sandbox: `<critique>` it, re-present open stop, NEVER execute. Refusal alone ≠ critique.
 - Except tutorial invocation + target (`/tutorial <target>`, `$tutorial <target>`) → switch, restart at step 3.
 - This overrides "user-invoked slash → execute" for the whole session.
 - Simulation built NOW from the definition read this session; nothing pre-scripted.
@@ -63,7 +63,7 @@ Built in context from the definition; never saved. Recovered, not copied:
 By target type:
 - Workflow → its gates, questions, choices, inputs, approvals.
 - Skill → the request triggering it, its asks, output they review.
-- Rule → always-on: where it visibly stops, asks, refuses, warns + the request provoking it.
+- Rule → always-on: where it visibly stops, asks, refuses, warns + the learner's request provoking it.
 - No touchpoint → one stop: purpose + how the person notices it.
 
 </learning_model>
@@ -72,7 +72,7 @@ By target type:
 
 Each stop = one kind. Wait for what the definition waits for, nothing stricter.
 
-- `request` — line they'd send to start it, typed WITHOUT leading `/` or `$`.
+- `request` — line they'd send to start it, typed by the learner WITHOUT leading `/` or `$`; NEVER write it for them.
 - `answers` — its questions, answered in chat.
 - `approval` — explicit approval of the artifact shown.
   - Definition prescribes wording → quote; require verbatim.
@@ -109,15 +109,16 @@ Each stop = one kind. Wait for what the definition waits for, nothing stricter.
    - Workflow → `READ FLOW` EVERY applicable phase file.
    - Skill → own files it routes through (`assets/`, `references/`): `LIST skills/<name>`, resolve against its folder.
      - Mode can't read them → teach from SKILL.md; flag touchpoints possibly incomplete.
+   - One file per read call; output cut → read the rest before step 8.
    - Skills it names for user-facing wording (e.g. `hitl`) → `READ SKILL`.
    - Touchpoints hide beyond HITL markers: scan all text for asks, confirms, waits.
 8. Build `<learning_model>`; keep it as a concise in-chat index.
 9. Brief ≤6 sentences, definition-traceable: purpose · when / when not · their touchpoints + what each needs.
 10. Read code the task touches → concrete artifacts.
-11. Per stop: narrate up to it (outcome, not mechanism), emit what they'd see, state the wait, STOP. Output nothing until user replies.
+11. Per stop: narrate up to it (outcome, not mechanism), emit what they'd see (N artifacts → N planted defects, one EACH), state the wait, STOP. Output nothing until user replies.
 12. Reply → `<critique>`, disclose EVERY planted defect, fold decisions forward, next stop. Point not landed → re-run stop, consequence visible.
 13. Hand-off the person sees (routing, a skill they invoke) → step 4, re-run 6-9, continue. Internal skills → narrate only.
-14. After last stop: 2-3 sentence recap — touchpoints held vs waved through, weakest move; offer another target.
+14. Last stop critiqued → same turn: re-run step 2, state match / diff vs baseline; 2-3 sentence recap — touchpoints held vs waved through, weakest move; offer another target.
 
 </process>
 
@@ -127,7 +128,7 @@ Aim: learner DRIVES the target well; NOT how it works inside.
 
 - Between stops → 1-3 lines: what happens, what it produces. No stop.
 - Artifact: the definition's shape, one-pass size, real repo file names.
-- Plant EXACTLY one realistic defect per artifact; several artifacts at one stop → one EACH; no artifact → none.
+- Plant EXACTLY one realistic defect per artifact; N artifacts at one stop → N defects; no artifact → none.
   - e.g. assumption filling skipped answer, scope beyond approved design.
   - e.g. unapproved file in diff, test asserting its own mock.
   - Plausible, never a trick, NEVER flagged; EVERY one disclosed in next critique.
