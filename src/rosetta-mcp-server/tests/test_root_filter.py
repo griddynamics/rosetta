@@ -311,13 +311,14 @@ def test_response_cache_key_ignores_order_and_repeats(monkeypatch):
     assert _fingerprint(monkeypatch, "Grid, core, grid") == _fingerprint(monkeypatch, "core,grid")
 
 
-def test_server_document_client_uses_the_configured_filter():
+def test_server_uses_the_configured_filter():
     code = (
         "from types import SimpleNamespace as S\n"
         "from rosetta_mcp import server\n"
         "docs = [S(id=d, name=d, meta_fields={'domain': d}) for d in ('core', 'grid')]\n"
         "found = server._DOCUMENT_CLIENT.list_docs(S(list_documents=lambda **_: docs))\n"
         "print('SERVED', [d.id for d in found])\n"
+        "print('CACHE KEY HAS FILTER', ('core',) in server._tool_cache_key('t')[0])\n"
     )
     env = {**os.environ, "INSTRUCTION_ROOT_FILTER": "Core"}
     done = subprocess.run(
@@ -325,6 +326,7 @@ def test_server_document_client_uses_the_configured_filter():
         capture_output=True, text=True, timeout=60, check=True,
     )
     assert "SERVED ['core']" in done.stdout
+    assert "CACHE KEY HAS FILTER True" in done.stdout
 
 
 def _warnings(caplog) -> list[str]:
