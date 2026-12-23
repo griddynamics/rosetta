@@ -1,14 +1,13 @@
 name: Rosetta GitHub Triage
 
-# Event-driven workflow triggered by PR and issue activity.
-# Reviews PRs and issues, posts triage comments, and handles /rosetta slash
-# commands in comments -- and nothing else: it never creates issues. Write tools are
-# set per run by the event sender's repository permission (step `trust`): senders
-# without write access get one reply on the current item; maintainers may also label.
+# Manual workflow: a maintainer starts it for one issue or pull request:
+#   gh workflow run repo-triage.yml -f item_number=<number>
+# Reviews PRs and issues and posts triage comments -- and nothing else: it never
+# creates issues. Write tools are set per run by the permission of whoever started the
+# run (step `trust`). `/rosetta` comment commands do not start it.
 #
 # Runs on EITHER agent -- see docs/AUTOMATION-ARCHITECTURE.md, "Agent switch".
-# This workflow has no workflow_dispatch trigger, so the agent is chosen only by the
-# `ROSETTA_CI_AGENT` repository variable, defaulting to codex.
+# The agent is chosen by the `ROSETTA_CI_AGENT` repository variable, defaulting to codex.
 #
 # Required GitHub Secrets:
 #   - BIFROST_HOST_NAME: Bifrost gateway hostname (no protocol/port/path). Routes
@@ -17,14 +16,12 @@ name: Rosetta GitHub Triage
 #   - BIFROST_API_KEY: Bifrost-issued API key. Used by both branches.
 
 on:
-  pull_request_target:
-    types: [opened, ready_for_review, reopened]
-  issues:
-    types: [opened, reopened]
-  issue_comment:
-    types: [created]
-  pull_request_review_comment:
-    types: [created]
+  workflow_dispatch:
+    inputs:
+      item_number:
+        description: 'Number of the issue or pull request to triage'
+        type: string
+        required: true
 
 jobs:
   triage:
@@ -41,8 +38,7 @@ jobs:
       checks: read
       actions: read
     env:
-      # The agent switch. No dispatch trigger here, so this is the repository variable
-      # ROSETTA_CI_AGENT, defaulting to codex. Every agent-specific step keys off this
+      # The agent switch: the repository variable ROSETTA_CI_AGENT, defaulting to codex. Every agent-specific step keys off this
       # one value, so the two branches can never both run.
       ROSETTA_AGENT: ${{ vars.ROSETTA_CI_AGENT || 'codex' }}
       # Claude-branch only; inert on the Codex branch, which reaches Bifrost through
@@ -51,11 +47,6 @@ jobs:
       ENABLE_TOOL_SEARCH: "true"
       CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1"
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
-    if: |
-      !(github.event_name == 'pull_request_target' && (github.event.pull_request.draft == true || contains(github.event.pull_request.title, 'WIP') || contains(github.event.pull_request.title, '[WIP]'))) &&
-      !(github.event_name == 'issue_comment' && !contains(github.event.comment.body, '/rosetta')) &&
-      !(github.event_name == 'pull_request_review_comment' && !contains(github.event.comment.body, '/rosetta'))
-
     steps:
       # persist-credentials off: triage runs only local git reads, and a persisted token
       # in .git/config would sit inside the agent's Read grant -- one comment away from
@@ -66,6 +57,38 @@ jobs:
           ref: main
           persist-credentials: false
 
+      # A manual run carries no issue or pull request payload, so the item is looked up
+      # by number. `event` selects the prompt's activity: pull_request_target or issues.
+      - name: Resolve the item
+        id: item
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ITEM: ${{ inputs.item_number }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$ITEM" =~ ^[0-9]+$ ]]; then
+            echo "::error::item_number must be a number"
+            exit 1
+          fi
+          issue=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ITEM")
+          url=$(jq -r '.html_url' <<< "$issue")
+          if [ "$(jq 'has("pull_request")' <<< "$issue")" = "true" ]; then
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$ITEM")
+            {
+              echo "event=pull_request_target"
+              echo "pr_number=$ITEM"
+              echo "pr_url=$url"
+              echo "head_repo=$(jq -r '.head.repo.full_name' <<< "$pr")"
+              echo "head_sha=$(jq -r '.head.sha' <<< "$pr")"
+            } >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "event=issues"
+              echo "issue_number=$ITEM"
+              echo "issue_url=$url"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
       # Fork content lands in pr/ as data the agent READS -- nothing here builds,
       # installs or executes from that tree, and the allowlist below grants only
       # Read plus read-only git subcommands over it. That is why opting out of the
@@ -73,29 +96,29 @@ jobs:
       # repo's GITHUB_TOKEN is never written into pr/.git/config where the agent,
       # if a fork's content ever prompt-injects it, could read it back out.
       - name: Checkout PR content
-        if: github.event_name == 'pull_request_target'
+        if: steps.item.outputs.event == 'pull_request_target'
         uses: actions/checkout@v5
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ steps.item.outputs.head_repo }}
+          ref: ${{ steps.item.outputs.head_sha }}
           path: pr
           allow-unsafe-pr-checkout: true
           persist-credentials: false
 
       # Triage reviews and comments, nothing else. Trust decides the write surface on top
-      # of the shared read-only toolset, keyed on the EVENT SENDER's repository permission:
+      # of the shared read-only toolset, keyed on the repository permission of whoever started the run:
       #   trusted   (admin / maintain / write): comments, label-only edits on this item;
       #   untrusted (everyone else, any lookup failure, bots): ONE reply on this item.
       # No level can create issues. The outputs feed both agents' tool policies below;
       # see .github/scripts/triage_trust.py. Runs from the `main` checkout above, never
-      # from pr/, so the script is trusted code even under pull_request_target.
+      # from pr/, so the script is trusted code even with fork content in pr/.
       - name: Resolve sender trust
         id: trust
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          SENDER: ${{ github.event.sender.login }}
-          ITEM: ${{ github.event.issue.number || github.event.pull_request.number }}
+          SENDER: ${{ github.actor }}
+          ITEM: ${{ inputs.item_number }}
         run: |
           set -uo pipefail
           if ! permission=$(gh api "repos/$REPO/collaborators/$SENDER/permission" --jq .permission 2>"$RUNNER_TEMP/trust.err"); then
@@ -121,7 +144,7 @@ jobs:
           token: ${{ github.token }}
 
       # Codex has no `plugins:` input and no `--allowedTools`; both are arranged here.
-      # Safe under pull_request_target because the base repo is checked out at `ref: main`
+      # Safe with fork content because the base repo is checked out at `ref: main`
       # above, so this local action is trusted code, never the fork's.
       - name: Set up Codex
         if: env.ROSETTA_AGENT == 'codex'
@@ -161,17 +184,15 @@ jobs:
           plugins: |
             rosetta@rosetta
           prompt: |
-            Event: ${{ github.event_name }}
-            Action: ${{ github.event.action }}
+            Event: ${{ steps.item.outputs.event }}
+            Action: manual
             Repository: ${{ github.repository }}
-            PR Number: ${{ github.event.pull_request.number }}
-            PR URL: ${{ github.event.pull_request.html_url }}
-            PR Content Path: ${{ github.event_name == 'pull_request_target' && 'pr' || '' }}
-            Issue Number: ${{ github.event.issue.number }}
-            Issue URL: ${{ github.event.issue.html_url }}
-            Comment ID: ${{ github.event.comment.id }}
-            Comment URL: ${{ github.event.comment.html_url }}
-            Sender: ${{ github.event.sender.login }}
+            PR Number: ${{ steps.item.outputs.pr_number }}
+            PR URL: ${{ steps.item.outputs.pr_url }}
+            PR Content Path: ${{ steps.item.outputs.event == 'pull_request_target' && 'pr' || '' }}
+            Issue Number: ${{ steps.item.outputs.issue_number }}
+            Issue URL: ${{ steps.item.outputs.issue_url }}
+            Sender: ${{ github.actor }}
             Sender Trust: ${{ steps.trust.outputs.level }}
 
             MUST APPLY AND FULLY EXECUTE FULLY AUTONOMOUSLY WITHOUT ANY USER INTERACTION OR QUESTIONS, No HITL: .github/prompts/repo-triage.md
@@ -272,17 +293,15 @@ jobs:
           effort: high
           output-file: ${{ runner.temp }}/codex-final-message.md
           prompt: |
-            Event: ${{ github.event_name }}
-            Action: ${{ github.event.action }}
+            Event: ${{ steps.item.outputs.event }}
+            Action: manual
             Repository: ${{ github.repository }}
-            PR Number: ${{ github.event.pull_request.number }}
-            PR URL: ${{ github.event.pull_request.html_url }}
-            PR Content Path: ${{ github.event_name == 'pull_request_target' && 'pr' || '' }}
-            Issue Number: ${{ github.event.issue.number }}
-            Issue URL: ${{ github.event.issue.html_url }}
-            Comment ID: ${{ github.event.comment.id }}
-            Comment URL: ${{ github.event.comment.html_url }}
-            Sender: ${{ github.event.sender.login }}
+            PR Number: ${{ steps.item.outputs.pr_number }}
+            PR URL: ${{ steps.item.outputs.pr_url }}
+            PR Content Path: ${{ steps.item.outputs.event == 'pull_request_target' && 'pr' || '' }}
+            Issue Number: ${{ steps.item.outputs.issue_number }}
+            Issue URL: ${{ steps.item.outputs.issue_url }}
+            Sender: ${{ github.actor }}
             Sender Trust: ${{ steps.trust.outputs.level }}
 
             Environment: `.agents/`, `.codex/`, and `.codex-plugin/` hold the Rosetta instruction
