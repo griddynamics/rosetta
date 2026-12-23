@@ -90,7 +90,6 @@ rosetta/
 ## Prerequisites
 
 - **Python 3.12+**
-- **uvx** (included with [uv](https://docs.astral.sh/uv/getting-started/installation/))
 - **jq** (required by the pre-commit `verify links` check)
 
 ---

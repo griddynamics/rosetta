@@ -23,7 +23,7 @@ IDE plugin trees are derived artifacts, not source. Manual sync is error-prone a
 4. **type validation** — runs `src/validate-types.sh`
 5. **tests** — runs the full test suite via `src/run-tests.sh`
 
-`--only <slug>` runs selected steps. The `verify links` step requires `jq` on PATH (`ac_links.sh` exits 2 without it). `plans/issue-315-plugin-sets/verify/ac_equivalence.py` is a manual #315 gate, not part of pre-commit.
+`--only <slug>` runs selected steps. The `verify links` step requires `jq` on PATH (`ac_links.sh` exits 2 without it).
 
 ## What Gets Generated
 

@@ -138,7 +138,7 @@ permalink: /overview/
   </div>
   <div class="principle">
     <h4>Release-based versioning</h4>
-    <p>Instructions organized by release (r2, r3): r3 current, r2 KTLO (backports only). R3 is the final numbered release; updates land incrementally without breaking stable agents. Rollback is always possible.</p>
+    <p>Instructions organized by release: r3 current. R3 is the final numbered release; updates land incrementally without breaking stable agents. Rollback is always possible.</p>
   </div>
   <div class="principle">
     <h4>Rules-as-code</h4>

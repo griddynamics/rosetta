@@ -96,7 +96,6 @@ Not reactive like gateways. Not static like prompt libraries. Verified, project-
 
 - Instructions are versioned, reviewed, and approved like code (rules-as-code)
 - Built-in guardrails, risk assessment, and human-in-the-loop checkpoints
-- Adoption tracking and usage analytics per feature, team, and project
 - Runs inside the organization's perimeter (works with limited internet access)
 
 ### Quality
