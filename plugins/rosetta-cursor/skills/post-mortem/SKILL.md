@@ -35,8 +35,8 @@ baseSchema: docs/schemas/skill.md
 6. OUTPUT that candidate's verdict — root cause + verbatim proofs, confirmed or dropped. ONLY THEN take the next candidate: repeat 5-6 until none remain.
 7. ONLY AFTER all candidates concluded: convert each confirmed root cause into a generalized preventive change: local layers → concrete edit the user should make (exact file/section + proposed content); Rosetta layer → instruction change proposal (exact file/section + proposed rule + failure mode prevented).
 8. OUTPUT recommended changes per layer. ONLY THEN proceed.
-9. Store generalized rules in AGENT MEMORY.md (init if missing): what worked and what failed — logically, architecturally, technically. Concise, organized, reusable.
-10. OUTPUT final report via template — assembled ONLY from steps 2/4/6/8 outputs, no new findings. Material/recurring issues only; uncertain → label low-confidence. RECOMMEND local fixes to the user; apply NOTHING.
+9. Generalize rules for AGENT MEMORY.md: what worked and what failed — logically, architecturally, technically. Concise, organized, reusable. User explicitly authorized this write → store them (init if missing); otherwise → recommendations in the report, write NOTHING.
+10. OUTPUT final report via template — assembled ONLY from steps 2/4/6/8/9 outputs, no new findings. Material/recurring issues only; uncertain → label low-confidence. RECOMMEND local fixes to the user; apply NOTHING beyond step 9. Rules not stored → end the report asking to authorize that write; a GATE A/B answer does NOT authorize it.
 
 ② GitHub issue (only if ≥1 defect attributed to Rosetta instructions; otherwise state "nothing Rosetta-attributable" and stop):
 
@@ -54,7 +54,7 @@ baseSchema: docs/schemas/skill.md
 - Every defect attributed to a layer (prompt | workspace files | local config | Rosetta instruction | tooling) with the exact source quoted — fixable without the transcript.
 - Every recommendation is a generalized preventive rule with the failure mode it prevents — not an incident note.
 - Local defects → recommendations to the user only; nothing applied, nothing fixed.
-- Generalized rules stored in AGENT MEMORY.md.
+- Only exception: generalized rules, stored in AGENT MEMORY.md when the user explicitly authorized that write; otherwise listed in the report as recommendations.
 - ② offered only for Rosetta-attributed defects, and entered only after a clear "yes" at GATE A; unclear answers were re-asked, not assumed.
 - Full final draft shown verbatim BEFORE submit; user typed the exact GATE B sentence.
 - Draft: zero target-repo code/paths/names/URLs/credentials/business context.
@@ -95,6 +95,7 @@ P{0-3} — {title}
 
 **Recommended Changes**
 - Local (user applies): {exact file/section + proposed content + failure mode prevented}
+- AGENT MEMORY.md ({stored | proposed}): {generalized rules}
 - Rosetta (issue candidate): {exact instruction file/section + proposed generalized rule + failure mode prevented}
 
 **Confidence:** {High|Medium|Low} — {why}
