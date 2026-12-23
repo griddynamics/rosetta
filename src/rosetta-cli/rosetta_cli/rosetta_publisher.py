@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from .services.document_service import DocumentService, ParseOutcome
+from .services.document_service import PARSE_REQUIRED_STATUSES, DocumentService, ParseOutcome
 from .services.document_data import DocumentData, InvalidTextEncodingError
 from .ragflow_client import DocumentMetadata, RAGFlowClient, RAGFlowClientError
 from .rosetta_config import DEFAULT_PARSE_TIMEOUT
@@ -57,6 +57,13 @@ class PublishResult:
     dataset_id: str = ""  # Dataset ID where document was uploaded
     error: str | None = None
     skipped: bool = False  # True if skipped due to no changes
+    unparsed_status: str | None = None  # Stored parse status of an unchanged file that is not parsed
+    
+    def fail_parse(self, reason: str) -> None:
+        """Mark the file as failed because its document did not get parsed."""
+        origin = "Unchanged" if self.unparsed_status else "Uploaded"
+        self.success = False
+        self.error = f"{origin}, but not parsed: {reason}"
     
     def __str__(self) -> str:
         """String representation of result."""
@@ -213,21 +220,34 @@ class ContentPublisher:
         if self.enable_change_tracking and not force and not dry_run:
             print("\nChecking for changes...")
 
+        # Nothing would parse or wait otherwise, so unchanged files stay skipped.
+        parse = parse_documents and wait_for_parsing and not dry_run
+        docs_to_parse: list[JsonDict] = []
+
+        def queue_for_parsing(cache: DocumentData, result: PublishResult) -> None:
+            entry: JsonDict = {
+                "id": result.document_id,
+                "name": cache.file_path.name,
+                "dataset_id": result.dataset_id,
+                "folder": str(cache.file_path.parent.relative_to(folder))
+            }
+            if result.unparsed_status:
+                entry["status"] = result.unparsed_status
+            docs_to_parse.append(entry)
+
         for cache in all_caches:
             if self.enable_change_tracking and not force and not dry_run:
-                if self._has_content_changed_cached(cache):
+                stored = self._find_unchanged_doc(cache)
+                if stored is None:
                     doc_caches.append(cache)
-                else:
+                    continue
+                result = self._unchanged_result(cache, stored, parse)
+                results.append(result)
+                if result.skipped:
                     skipped_count += 1
                     print(f"⊘ Skipped (unchanged): {cache.doc_title}")
-                    # Add skipped file to results for summary
-                    results.append(PublishResult(
-                        success=True,
-                        document_id=cache.ims_doc_id,
-                        file_path=str(cache.file_path),
-                        tags=cache.tags,
-                        skipped=True
-                    ))
+                else:
+                    queue_for_parsing(cache, result)
             else:
                 doc_caches.append(cache)
 
@@ -236,7 +256,6 @@ class ContentPublisher:
             print(f"Publishing {len(doc_caches)} changed file(s)\n")
 
         current_folder = None
-        docs_to_parse = []
 
         for cache in doc_caches:  # Iterate over caches, not files
             # Print folder header when entering new folder
@@ -258,29 +277,26 @@ class ContentPublisher:
                 parse_documents=False,
                 skip_change_check=True 
             )
+            # The upload reports "unchanged" when the check above could not be made.
+            if result.skipped and parse:
+                result = self._unchanged_result(cache, self._find_unchanged_doc(cache), parse)
             results.append(result)
 
             # Collect documents for batch parsing — only parsable extensions
             if parse_documents and result.success and not result.skipped and not dry_run:
                 if cache.file_path.suffix.lower() in RAGFLOW_PARSABLE_EXTENSIONS:
-                    docs_to_parse.append({
-                        "id": result.document_id,
-                        "name": cache.file_path.name,
-                        "dataset_id": result.dataset_id,
-                        "folder": str(cache.file_path.parent.relative_to(folder))
-                    })
+                    queue_for_parsing(cache, result)
                 else:
                     print(f"    ⊘ Skipping parse (unsupported extension): {cache.doc_title}")
 
         # Batch parse all uploaded documents at once
         if parse_documents and wait_for_parsing and not dry_run:
             if docs_to_parse:
-                print(f"\nStarting parsing for {len(docs_to_parse)} document(s)...")
+                print(f"\nWaiting for {len(docs_to_parse)} document(s) to be parsed...")
                 parse_errors = self._parse_documents(docs_to_parse, silent=True)
                 for result in results:
                     if str(result.document_id) in parse_errors:
-                        result.success = False
-                        result.error = f"Uploaded, but not parsed: {parse_errors[str(result.document_id)]}"
+                        result.fail_parse(parse_errors[str(result.document_id)])
         
         # Print summary
         self._print_summary(results, dry_run)
@@ -411,17 +427,18 @@ class ContentPublisher:
                     error="File is empty - skipping"
                 )
             
+            parse = parse_documents and not dry_run
+
             # Check if changed (only if not already verified)
             if not skip_change_check and self.enable_change_tracking and not force and not dry_run:
-                if not self._has_content_changed_cached(cache):
-                    print(f"⊘ Skipped (unchanged): {file.name}")
-                    return PublishResult(
-                        success=True,
-                        document_id=ims_doc_id,
-                        file_path=str(file),
-                        tags=metadata.get('tags', []),
-                        skipped=True
-                    )
+                stored = self._find_unchanged_doc(cache)
+                if stored is not None:
+                    unchanged = self._unchanged_result(cache, stored, parse)
+                    if unchanged.skipped:
+                        print(f"⊘ Skipped (unchanged): {file.name}")
+                    else:
+                        self._parse_file(unchanged, file, wait_for_parsing)
+                    return unchanged
             
             # Add file size for binary files
             if not is_text:
@@ -460,14 +477,11 @@ class ContentPublisher:
             
             # None means document was skipped (unchanged)
             if result is None:
-                return PublishResult(
-                    success=True,
-                    document_id=ims_doc_id,
-                    file_path=str(file),
-                    tags=metadata.get('tags', []),
-                    dataset_id="",
-                    skipped=True
-                )
+                stored = self._find_unchanged_doc(cache) if parse else None
+                unchanged = self._unchanged_result(cache, stored, parse)
+                if unchanged.success and not unchanged.skipped:
+                    self._parse_file(unchanged, file, wait_for_parsing)
+                return unchanged
             
             doc, dataset_id = result
             # Use RAGFlow's internal doc.id for parsing (not ims_doc_id)
@@ -480,20 +494,9 @@ class ContentPublisher:
             )
             
             # Trigger parsing if enabled — only for parsable extensions
-            if parse_documents and not dry_run:
+            if parse:
                 if file.suffix.lower() in RAGFLOW_PARSABLE_EXTENSIONS:
-                    documents = [{
-                        "id": doc.id,
-                        "name": file.name,
-                        "dataset_id": dataset_id
-                    }]
-                    parse_errors = self._parse_documents(
-                        documents,
-                        wait_for_completion=wait_for_parsing
-                    )
-                    if str(doc.id) in parse_errors:
-                        publish_result.success = False
-                        publish_result.error = f"Uploaded, but not parsed: {parse_errors[str(doc.id)]}"
+                    self._parse_file(publish_result, file, wait_for_parsing)
                 else:
                     print(f"    ⊘ Skipping parse (unsupported extension): {file.name}")
             
@@ -516,6 +519,19 @@ class ContentPublisher:
                 error=str(e)
             )
     
+    def _parse_file(self, result: PublishResult, file: Path, wait_for_completion: bool) -> None:
+        """Parse the document of one file and record a failure on its result."""
+        document: JsonDict = {
+            "id": result.document_id,
+            "name": file.name,
+            "dataset_id": result.dataset_id
+        }
+        if result.unparsed_status:
+            document["status"] = result.unparsed_status
+        parse_errors = self._parse_documents([document], wait_for_completion=wait_for_completion)
+        if str(result.document_id) in parse_errors:
+            result.fail_parse(parse_errors[str(result.document_id)])
+    
     def _parse_documents(
         self,
         documents: list[JsonDict],
@@ -523,22 +539,30 @@ class ContentPublisher:
         silent: bool = False
     ) -> dict[str, str]:
         """
-        Trigger parsing for one or more documents.
+        Trigger parsing for one or more documents and wait for them.
         
         Args:
-            documents: List of {"id": doc_id, "name": name, "dataset_id": dataset_id}
+            documents: List of {"id": doc_id, "name": name, "dataset_id": dataset_id}.
+                An optional "status" outside PARSE_REQUIRED_STATUSES means parsing
+                is only waited for, not requested.
             wait_for_completion: Wait for parsing to complete
             silent: If True, don't print trigger progress messages
 
         Returns:
             Unsuccessful document IDs mapped to trigger, failure or timeout reasons.
         """
-        result = self.client.parse_documents_batch(documents, silent=silent)
-        parse_errors = {
-            str(doc["id"]): result["errors"][str(doc["dataset_id"])]
-            for doc in documents if str(doc["dataset_id"]) in result["failed"]
-        }
-        accepted = [doc for doc in documents if str(doc["dataset_id"]) in result["success"]]
+        requested = [
+            doc for doc in documents
+            if "status" not in doc or doc["status"] in PARSE_REQUIRED_STATUSES
+        ]
+        parse_errors: dict[str, str] = {}
+        if requested:
+            result = self.client.parse_documents_batch(requested, silent=silent)
+            parse_errors = {
+                str(doc["id"]): result["errors"][str(doc["dataset_id"])]
+                for doc in requested if str(doc["dataset_id"]) in result["failed"]
+            }
+        accepted = [doc for doc in documents if str(doc["id"]) not in parse_errors]
         if wait_for_completion and accepted:
             outcomes = self._wait_for_all_parsing_with_progress(accepted)
             for doc_id, status in outcomes.items():
@@ -570,9 +594,9 @@ class ContentPublisher:
             timeout = self.parse_timeout
         return doc_service.wait_for_parsing_results(documents, timeout, poll_interval)
     
-    def _has_content_changed_cached(self, cache: DocumentData) -> bool:
+    def _find_unchanged_doc(self, cache: DocumentData) -> tuple[DocumentLike, str] | None:
         """
-        Check if document content has changed using pre-calculated hash.
+        Find the stored document whose hash equals the pre-calculated one.
 
         Looks up the existing doc through the client's per-dataset index
         (RAGFlow 0.25.0 ignores server-side metadata_condition, so the index
@@ -582,7 +606,7 @@ class ContentPublisher:
             cache: DocumentData with pre-calculated hash
 
         Returns:
-            True if changed or new, False if unchanged
+            (document, dataset_id) if unchanged; None if changed, new or not readable
         """
         try:
             # Resolve dataset name from cache metadata
@@ -595,11 +619,11 @@ class ContentPublisher:
             # Get dataset
             dataset = self.client.get_dataset(name=dataset_name)
             if not dataset:
-                return True  # New dataset = new document
+                return None  # New dataset = new document
 
             existing_doc = self.client.get_existing_doc(dataset, cache.ims_doc_id)
             if existing_doc is None:
-                return True  # Document doesn't exist
+                return None  # Document doesn't exist
 
             existing_meta = getattr(existing_doc, 'meta_fields', {}) or {}
             if isinstance(existing_meta, dict):
@@ -608,14 +632,60 @@ class ContentPublisher:
                 existing_hash = getattr(existing_meta, 'content_hash', None)
 
             if not existing_hash:
-                return True  # No hash = changed
+                return None  # No hash = changed
 
             # Compare: cache.content_hash was already calculated in DocumentData
-            return cache.content_hash != str(existing_hash)
+            if cache.content_hash != str(existing_hash):
+                return None
+            return existing_doc, dataset.id
 
         except Exception as e:
             print(f"  Warning: Could not check existing document: {e}")
-            return True  # Assume changed on error
+            return None  # Assume changed on error
+    
+    def _unchanged_result(
+        self,
+        cache: DocumentData,
+        stored: tuple[DocumentLike, str] | None,
+        parse: bool
+    ) -> PublishResult:
+        """
+        Decide what happens to an unchanged file: skipped, still to be parsed, or failed.
+
+        Args:
+            cache: DocumentData of the unchanged file
+            stored: Result of _find_unchanged_doc; None if the document cannot be read
+            parse: Whether this run parses documents
+
+        Returns:
+            A skipped result, a failed one, or one with unparsed_status set for parsing
+        """
+        result = PublishResult(
+            success=True,
+            document_id=cache.ims_doc_id,
+            file_path=str(cache.file_path),
+            tags=cache.tags,
+        )
+        if not parse or cache.file_path.suffix.lower() not in RAGFLOW_PARSABLE_EXTENSIONS:
+            result.skipped = True
+            return result
+        if stored is None:
+            result.success = False
+            result.error = "Unchanged, but its parse status could not be read"
+            return result
+
+        doc, dataset_id = stored
+        status = str(getattr(doc, "run", None) or "UNSTART")
+        if status == "DONE":
+            result.skipped = True
+            return result
+
+        result.document_id = doc.id  # RAGFlow internal ID for parsing
+        result.dataset_id = dataset_id
+        result.unparsed_status = status
+        action = "parsing again" if status in PARSE_REQUIRED_STATUSES else "waiting for parsing"
+        print(f"↻ Unchanged, but not parsed ({status}), {action}: {cache.doc_title}")
+        return result
     
     def _resolve_dataset_name(self, metadata: JsonDict) -> str:
         """

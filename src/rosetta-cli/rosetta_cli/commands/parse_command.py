@@ -5,7 +5,7 @@ Parse Command - Trigger document parsing without re-uploading
 import time
 
 from ..services.dataset_service import DatasetService
-from ..services.document_service import DocumentService
+from ..services.document_service import PARSE_REQUIRED_STATUSES, DocumentService
 from ..services.auth_service import AuthService
 
 
@@ -102,9 +102,6 @@ class ParseCommand(BaseCommand):
             traceback.print_exc()
             return 1
     
-    # RAGFlow `run` values that mean a document still needs parsing.
-    PARSE_REQUIRED_STATUSES = ("FAIL", "UNSTART", "CANCEL")
-
     def _get_documents_to_parse(self, dataset: DatasetLike, args: CommandArgs) -> tuple[list[JsonDict], dict[str, int]]:
         """Get documents that need parsing."""
         docs_to_parse: list[JsonDict] = []
@@ -135,7 +132,7 @@ class ParseCommand(BaseCommand):
         selected: list[tuple[DocumentLike, str]] = []
         for document in documents:
             status = self._count_parse_status(status_counts, document)
-            if args.force or status in self.PARSE_REQUIRED_STATUSES:
+            if args.force or status in PARSE_REQUIRED_STATUSES:
                 selected.append((document, status))
         
         if args.force:
