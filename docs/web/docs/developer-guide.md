@@ -73,7 +73,7 @@ fork/clone → branch → edit → validate → push → PR
        npx -y rosettify-prompts@latest bench --evals tmp/my-evals.json --out tmp/bench
        ```
 
-       For old vs new, edit `tmp/my-evals.json`: put the old prompt in the `systemPrompt` of one variant and the new prompt in another, and give both the same `turns`. Add `eval` assertions if you want a judge to score the replies. Then compare the variants in `tmp/bench/report.md`.
+       For old vs new, edit `tmp/my-evals.json`: put the old prompt in the `systemPrompt` of one variant and the new prompt in another, give both the same `turns`, and delete the other variants. The example's `eval` block has a judge score the replies on its own criteria: replace its `judgePrompt` and assertions with yours, or delete the block if you do not want a judge. Then compare the variants in `tmp/bench/report.md`.
 
      - [`curiocity`](https://github.com/griddynamics/rosetta/blob/main/src/curiocity/README.md) runs a real coding agent through a task and scores the result. Use it when the change affects what the agent does. The `coding-rosetta` case runs Claude Code with the plugin in `plugins/rosetta-claude`.
 
