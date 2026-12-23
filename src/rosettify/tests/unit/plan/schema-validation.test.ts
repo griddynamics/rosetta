@@ -154,6 +154,7 @@ const BAD_IDS: Array<[string, unknown]> = [["absent", ABSENT], ["null", null], [
 const BAD_STRINGS: Array<[string, unknown]> = [["absent", ABSENT], ["null", null], ["numeric", 7]];
 
 const mustBe = (field: string, id: string): string => `invalid_data: ${field} of ${id} must be a string`;
+const notArray = (id: string): string => `invalid_data: depends_on of ${id} must be an array`;
 
 // [command label, seeded, input for a bad phase]
 const PHASE_WRITES: Array<[string, boolean, (p: Obj) => Obj, number]> = [
@@ -262,6 +263,11 @@ describe("step status", () => {
     await expectRejected(input(step({ status: null })), "invalid_status: null");
   });
 
+  it("create rejects a status that has no string form", async () => {
+    const bad = step({ status: { toString: 1 } });
+    await expectRejected(create(plan([phase({}, [bad])])), 'invalid_status: {"toString":1}');
+  });
+
   it.each(STATUSES)("create accepts %s", async (status) => {
     await expectAccepted(create(plan([phase({}, [step({ status })])])));
   });
@@ -282,7 +288,6 @@ describe("step status", () => {
 describe("optional fields", () => {
   const PHASE_FIELDS = ["description", "subagent", "role", "model"];
   const STEP_FIELDS = ["subagent", "role", "model"];
-  const notArray = (id: string): string => `invalid_data: depends_on of ${id} must be an array`;
 
   // [label, seeded, input]
   const ADD_PHASE: Array<[string, boolean, (extra: Obj) => Obj]> = [
@@ -381,6 +386,27 @@ describe("move", () => {
       },
     ]);
     await expectRejected({ subcommand: "move", target_id: "b", before: "a" }, mustBe("prompt", "a"));
+  });
+
+  it("rejects a stored step depends_on that is not an array", async () => {
+    writeRaw([
+      {
+        id: "p1", name: "P1", description: "", depends_on: [],
+        steps: [
+          { id: "a", name: "A", prompt: "do a", status: "open", depends_on: 5 },
+          { id: "b", name: "B", prompt: "do b", status: "open", depends_on: [] },
+        ],
+      },
+    ]);
+    await expectRejected({ subcommand: "move", target_id: "b", before: "a" }, notArray("a"));
+  });
+
+  it("rejects a stored phase depends_on that is not an array", async () => {
+    writeRaw([
+      { id: "p1", name: "P1", description: "", depends_on: 5, steps: [] },
+      { id: "p2", name: "P2", description: "", depends_on: [], steps: [] },
+    ]);
+    await expectRejected({ subcommand: "move", target_id: "p2", before: "p1" }, notArray("p1"));
   });
 });
 
