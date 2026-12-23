@@ -48,6 +48,7 @@ import {
   DEBOUNCE_MS,
   isFileCreation,
 } from '../src/hooks/codemap-refresh';
+import { hashedFilePath } from '../src/runtime/file-coordination';
 import { runHook, executeHook } from '../src/runtime/run-hook';
 import type { HookContext } from '../src/runtime/types';
 import type { TimestampedEntries } from '../src/runtime/state-ops';
@@ -77,14 +78,13 @@ const getSpawnedScript = (callIndex = 0): string => {
 
 // Compute the exact lock path the hook will use for a backend+repoRoot, so
 // tests can pre-seed a stale lock deterministically.
-const lockPathFor = (backend: string, repoRoot: string): string => {
-  const key = Buffer.from(`${backend}:${repoRoot}`).toString('base64').replace(/[/+=]/g, '_');
-  return path.join(CACHE_DIR, `${key}.pending`);
-};
+const lockPathFor = (backend: string, repoRoot: string): string =>
+  hashedFilePath(CACHE_DIR, `codemap-refresh:${backend}:${repoRoot}`, '.pending');
 
 // In-memory model of the lock files on disk. Modelling the atomic `wx` create
 // (O_EXCL) lets us assert the PRE-CHECK debounce without running real sleepers.
 let lockFiles: Map<string, string>;
+let lockMtimes: Map<string, number>;
 
 const installLockFsModel = () => {
   // openSync: 'wx' = atomic exclusive create of a lock; anything else = log fd.
@@ -95,6 +95,7 @@ const installLockFsModel = () => {
         throw Object.assign(new Error('EEXIST'), { code: 'EEXIST' });
       }
       lockFiles.set(ps, String(Date.now()));
+      lockMtimes.set(ps, Date.now());
       return 99 as ReturnType<typeof fs.openSync>;
     }
     return 42 as ReturnType<typeof fs.openSync>; // log file append fd
@@ -103,11 +104,17 @@ const installLockFsModel = () => {
   vi.spyOn(fs, 'closeSync').mockReturnValue(undefined);
   vi.spyOn(fs, 'unlinkSync').mockImplementation((p) => { lockFiles.delete(String(p)); });
 
+  vi.spyOn(fs, 'statSync').mockImplementation((p) => {
+    const ps = String(p);
+    if (!lockFiles.has(ps)) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+    return { mtimeMs: lockMtimes.get(ps) } as fs.Stats;
+  });
+
   // readFileSync: lock staleness reads return the stored creation time (fresh);
   // .gitnexus/meta.json defaults to ENOENT (hadEmbeddings = false).
   vi.spyOn(fs, 'readFileSync').mockImplementation((p) => {
     const ps = String(p);
-    if (ps.endsWith('.pending')) {
+    if (ps.endsWith('.pending') || ps.endsWith('.reclaim')) {
       const v = lockFiles.get(ps);
       if (v === undefined) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
       return v;
@@ -158,6 +165,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
   mockSpawn.mockReset();
   lockFiles = new Map();
+  lockMtimes = new Map();
   stateByNamespace.clear();
 
   // Suppress real filesystem side-effects
@@ -534,11 +542,20 @@ describe('codemap-refresh — PRE-CHECK debounce (burst coalescing)', () => {
     expect(script).toContain('unlinkSync');
   });
 
-  test('a stale lock (dead sleeper) is reclaimed and reschedules', async () => {
-    // Pre-seed the gitnexus lock with an ancient timestamp → considered stale.
-    lockFiles.set(lockPathFor('gitnexus', REPO_ROOT), '1');
+  test.each([
+    ['timestamp', () => String(Date.now() - 120_000)],
+    ['empty', () => ''],
+    ['garbage', () => 'garbage'],
+  ])('a stale %s lock (dead sleeper) is reclaimed and reschedules', async (_name, content) => {
+    const lockPath = lockPathFor('gitnexus', REPO_ROOT);
+    const seeded = content();
+    lockFiles.set(lockPath, seeded);
+    lockMtimes.set(lockPath, Date.now() - 120_000);
     await runHook(codemapRefreshHook);
+    expect(fs.openSync).toHaveBeenCalledWith(lockPath, 'wx');
     expect(mockSpawn).toHaveBeenCalledTimes(1); // reclaimed and rescheduled
+    expect(lockFiles.get(lockPath)).not.toBe(seeded);
+    expect([...lockFiles.keys()]).toEqual([lockPath]);
   });
 
 });
