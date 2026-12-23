@@ -8,7 +8,7 @@ permalink: /docs/skills/
 
 *[← Start here](/rosetta/docs/introduction/)*
 
-All 43 skills in alphabetical order, with when and why to use each one. The 12 core skills have more detail in [Core skills](/rosetta/docs/core-skills/).
+All 44 skills in alphabetical order, with when and why to use each one. The 12 core skills have more detail in [Core skills](/rosetta/docs/core-skills/).
 
 Use skills if the task is small or medium, or needs only specific steps. They are cheaper, and you choose the skills and their order. Workflows (names that end in `-flow`) are expensive because they include all the work, so run one for a large task or when you want the work done end to end: see the [Workflow cheat sheet](/rosetta/docs/workflows/). The [README](/rosetta/docs/introduction/#the-idea-in-three-words) shows how to type a skill name.
 
@@ -59,6 +59,7 @@ A skill marked "No" cannot be called with a command. The agent loads it itself w
 | `subagent-directives` | The orchestrator gives it to every subagent. It keeps the subagent in scope, makes it stop and report when it is blocked, and makes it prove each claim with links and line ranges. | No. The agent loads it | [README](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/subagent-directives/README.md) |
 | `tech-specs` | Use it to turn requirements into a spec, because the spec states the target in a short form that can be tested. | Yes | [Core skills](/rosetta/docs/core-skills/), [README](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/tech-specs/README.md) |
 | `testing` | Use it to write or update tests, because it keeps them isolated and repeatable and mocks only external calls. | Yes | [Core skills](/rosetta/docs/core-skills/), [README](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/testing/README.md) |
+| `tutorial` | Use it to learn Rosetta on your own repository, because it simulates any workflow, skill or rule on a real task from your repo, writes nothing, stops wherever you would step in, and critiques each reply you give. | Yes | [README](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/tutorial/README.md) |
 
 ## Sources
 The description and the trigger text in `instructions/r3/core/skills/<name>/SKILL.md`, and the `README.md` of each skill.
