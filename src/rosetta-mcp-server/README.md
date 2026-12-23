@@ -89,7 +89,7 @@ Rosetta MCP supports two runtime modes:
 | `FERNET_KEY` | Runtime (HTTP OAuth) | Empty | Fernet key for encrypting OAuth token storage in Redis (required when `REDIS_URL` is set) |
 | `ROSETTA_USER_EMAIL` | Runtime (authz) | `rosetta@example.com` | STDIO identity and HTTP fallback identity |
 | `ROSETTA_MODE` | Runtime (prompts) | `HARD` | Prompt mode selection: `HARD` or `SOFT` |
-| `INSTRUCTION_ROOT_FILTER` | Runtime (instructions query) | Empty | Comma-separated folder filter; parsed but not enforced yet ([#172](https://github.com/griddynamics/rosetta/issues/172)) |
+| `INSTRUCTION_ROOT_FILTER` | Runtime (instructions query) | Empty | Comma-separated folder filter; serves only the listed top-level folders; empty serves all ([details](https://github.com/griddynamics/rosetta/blob/main/docs/MCP-ARCHITECTURE.md#instruction-root-filter)) |
 | `ROSETTA_DEBUG` | Runtime (debug) | Disabled | Enable debug logs (`1`, `true`, `yes`, `on`); legacy alias `IMS_DEBUG` still honored |
 | `FASTMCP_LOG_LEVEL` | Runtime (debug) | `INFO` | Set to `DEBUG` alongside `ROSETTA_DEBUG=1` for full FastMCP internals (auth, middleware) |
 | `FASTMCP_ENABLE_RICH_LOGGING` | Runtime (debug) | `true` | Set to `false` to disable Rich formatting — use in production/Grafana to prevent multiline log splitting |
