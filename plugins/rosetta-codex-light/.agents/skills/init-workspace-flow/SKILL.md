@@ -75,7 +75,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 2. Output: CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, TODO.md, AGENT MEMORY.md, README.md, gain.json updates.
 3. APPLY SKILL FILE `phases/init-workspace-flow-documentation.md`
 4. Update state. Log gaps for Phase 5.
-5. Composite: spawn the per-repository architects and the top-level registry architect in ONE parallel batch. Sub-repo doc paths are fixed (`<repo>/docs/<DOC>.md`, `<repo>/agents/<DOC>.md`), so the registry architect links them without waiting; it documents workspace-level and cross-repo context from phase 3 docs and sources, never from sibling docs still being written.
+5. Composite: spawn the per-repository architects and the top-level registry architect in ONE parallel batch. Sub-repo doc paths are fixed (`<repo>/docs/<DOC>.md`, `<repo>/agents/<DOC>.md`), so the registry architect links them without waiting; it documents workspace-level and cross-repo context from phase 2 docs and sources, never from sibling docs still being written.
 6. Runtimes cap concurrent subagents, nested ones included (Claude Code: 20); when several architects run in parallel, MUST split the cap minus one free slot across the architects running in parallel as their reader-subagent budgets (architects included in the count); never a lower budget.
 
 </documentation>

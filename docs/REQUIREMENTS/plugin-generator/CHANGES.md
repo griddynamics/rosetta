@@ -5,7 +5,7 @@
 **Files:** `FR-CLI.md`, `FR-COPY.md`, `FR-CUST.md`, `FR-SET.md`, `MODEL.md`, `GLOSSARY.md`, `SCOPE.md`, `ASSUMPTIONS.md`, `plugins.json`
 
 - Only release `r3` is known. Criteria that selected `--release r2` (`FR-CLI-0010`, `FR-SET-0040.AC5`, `FR-SET-0060.AC6`) were removed or repointed at `r3`.
-- `FR-COPY-0011` excludes one mode-selection rule, `rules/local-files-mode.md`.
+- `FR-COPY-0011` excludes two mode-selection rules, `rules/mcp-files-mode.md` (older checkouts) and `rules/local-files-mode.md`.
 - Historical mentions of the removed release and servers were scrubbed from this folder.
 
 ---

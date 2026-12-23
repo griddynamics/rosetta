@@ -60,6 +60,7 @@ import { pluginWrite } from '../plugin-processors/plugin-write.js';
 
 // Standard excludes (FR-COPY-0011, GT-8)
 const RULES_EXCLUDES = [
+  'rules/mcp-files-mode.md', // present in older checkouts; never ship it
   'rules/local-files-mode.md',
 ];
 

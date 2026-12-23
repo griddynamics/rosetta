@@ -210,10 +210,10 @@ describe('pluginProcessSpecEntries', () => {
     expect(hardErrors.length).toBe(0);
   });
 
-  // FR-COPY-0011: the shipped RULES_EXCLUDES (src/spec/targets.ts) names one mode-selection
-  // rule no plugin ships.
-  it('excludes the mode-selection rule (FR-COPY-0011)', () => {
-    const RULES_EXCLUDES = ['rules/local-files-mode.md'];
+  // FR-COPY-0011: the shipped RULES_EXCLUDES (src/spec/targets.ts) names two mode-selection
+  // rules no plugin ships; mcp-files-mode.md can still exist in older checkouts.
+  it('excludes both mode-selection rules (FR-COPY-0011)', () => {
+    const RULES_EXCLUDES = ['rules/mcp-files-mode.md', 'rules/local-files-mode.md'];
     const entry: SpecEntry = {
       source: 'rules/**',
       target: 'rules',
@@ -221,7 +221,7 @@ describe('pluginProcessSpecEntries', () => {
       processors: [contentProc],
     };
     const p = makePluginFrame(
-      ['rules/local-files-mode.md', 'rules/keep.md'],
+      ['rules/mcp-files-mode.md', 'rules/local-files-mode.md', 'rules/keep.md'],
       [entry],
     );
     const result = pluginProcessSpecEntries(RELEASE)(p);
@@ -236,7 +236,7 @@ describe('pluginProcessSpecEntries', () => {
 describe('FR-COPY-0011 — shipped output never carries the excluded rules', () => {
   const REPO_ROOT = path.resolve(__dirname, '..', '..', '..', '..', '..');
   const SHIPPED_PLUGINS_DIR = path.join(REPO_ROOT, 'plugins');
-  const EXCLUDED = ['rules/local-files-mode.md'];
+  const EXCLUDED = ['rules/mcp-files-mode.md', 'rules/local-files-mode.md'];
 
   it('no shipped plugin folder ships any of the excluded rules', () => {
     if (!fs.existsSync(SHIPPED_PLUGINS_DIR)) return; // not built in this environment — skip

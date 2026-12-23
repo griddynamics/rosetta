@@ -34,8 +34,7 @@ Each orchestrator/subagent instance can handle at most 7 prompt files (hard cap)
 ## How to think about Rosetta
 
 `instructions` folder has a folder per release (currently r3).
-One agent works with only one release (no cross refs), upgrades switch releases to latest. 
-N-1 is supported.
+One agent works with only one release (no cross refs), upgrades switch releases to latest.
 Instructions are copied and adapted by plugin generator to generate coding agent plugins.
 Instructions (skills, rules, templates, prompts, workflows, commands, agents, subagents) are used by AI coding agents themselves, those are not user facing.
 We only support large SOTA models (by Anthropic, OpenAI, Google, z.ai, DeepSeek, Kimi) of different tiers (fast, workhorse, complex) minding overall cost. AI coding agent on every call passes the entire conversation history and we pay for all of those tokens every time (this is how LLMs work, cached tokens though payed with 80% discount), thus reducing history by using progressive disclosure, utilizing subagents and by compressing text especially in bootstraps is very important to reduce the actual cost. Note, every action (to load skill, to read files, to write file, to execute tool call, etc, and results of those) is full round trip. AI coding agents can only handle 5 steps at once (if more - LLM skip steps, etc) and our primary goal is reliability.

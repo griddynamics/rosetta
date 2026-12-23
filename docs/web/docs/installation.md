@@ -292,6 +292,16 @@ After initialization, Rosetta maintains these files in your repository. Read mor
 - **Plugins (standalone):** Redownload the zip from [releases](https://github.com/griddynamics/rosetta/releases/latest) and replace the extracted files (install again).
 - **Offline:** Download the latest `instructions.zip` from [releases](https://github.com/griddynamics/rosetta/releases/latest) and replace the contents of `instructions/`.
 
+**Coming from the Rosetta MCP server:**
+
+1. Disable the Rosetta MCP entry in your IDE.
+2. Remove the `mcp-files-mode` rule, or its content, from your IDE's instruction file.
+3. Install the [plugin](#plugin-based-installation), or use [Offline Installation](#offline-installation).
+
+**Coming from R2 offline files:** also replace the `local-files-mode.md` content you copied into your IDE's instruction file with the current file (step 3 of [Offline Installation](#offline-installation)). The old content points to `instructions/r2/`.
+
+**Still building R2 plugins:** use `npx -y rosettify-plugins@3.5.11 --release r2` on a checkout of the `mcp-final` tag. Later generator versions do not accept `r2`.
+
 ## Uninstalling
 
 **Plugins:**
