@@ -19,9 +19,24 @@ from rosetta_mcp.typing_utils import DatasetLike, DocumentLike, JsonObject, as_j
 _logger = logging.getLogger("rosetta_mcp.tracing")
 
 
+def _root_folder(doc: DocumentLike) -> str:
+    """Top-level instruction folder ("domain" metadata), trimmed and lower-cased; "" when unknown."""
+    meta: object = getattr(doc, "meta_fields", None)
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except (ValueError, RecursionError):
+            return ""
+    value = meta.get("domain") if isinstance(meta, dict) else getattr(meta, "domain", None)
+    return value.strip().lower() if isinstance(value, str) else ""
+
+
 class DocumentClient:
     def __init__(self, root_filter: Iterable[str] = ()) -> None:
-        del root_filter  # not applied yet
+        """``root_filter`` names the top-level folders to serve; empty serves all."""
+        self._root_filter = frozenset(
+            name.strip().lower() for name in root_filter if name.strip()
+        )
 
     @staticmethod
     def _is_ownership_lookup_error(message: str) -> bool:
@@ -84,6 +99,63 @@ class DocumentClient:
         page_size: int = 1000,
         doc_id: str | None = None,
         metadata_condition: str | None = None,
+    ) -> list[DocumentLike]:
+        """List documents, limited to the folders of the root filter.
+
+        With a filter, further pages are read until ``page_size`` allowed
+        documents are found, so filtered-out documents cannot hide them.
+        """
+        if not self._root_filter:
+            return self._list_page(
+                dataset, name, keywords, page, page_size, doc_id, metadata_condition
+            )
+
+        allowed: list[DocumentLike] = []
+        seen: set[str] = set()
+        folders: set[str] = set()
+        without_folder = 0
+        while True:
+            docs = self._list_page(
+                dataset, name, keywords, page, page_size, doc_id, metadata_condition
+            )
+            new = [doc for doc in docs if doc.id not in seen]
+            seen.update(doc.id for doc in new)
+            for doc in new:
+                folder = _root_folder(doc)
+                if not folder:
+                    without_folder += 1
+                    continue
+                folders.add(folder)
+                if folder in self._root_filter:
+                    allowed.append(doc)
+            if doc_id or not new or len(docs) < page_size or len(allowed) >= page_size:
+                break
+            page += 1
+
+        # Only a full listing says something about the dataset as a whole.
+        if not (name or keywords or doc_id or metadata_condition):
+            if not allowed:
+                _logger.warning(
+                    "INSTRUCTION_ROOT_FILTER=%s matches no document; folders found: %s",
+                    ",".join(sorted(self._root_filter)),
+                    ", ".join(sorted(folders)) or "none",
+                )
+            if without_folder:
+                _logger.warning(
+                    "INSTRUCTION_ROOT_FILTER is set: not serving %d document(s) without a folder",
+                    without_folder,
+                )
+        return allowed[:page_size]
+
+    def _list_page(
+        self,
+        dataset: DatasetLike,
+        name: str | None,
+        keywords: str | None,
+        page: int,
+        page_size: int,
+        doc_id: str | None,
+        metadata_condition: str | None,
     ) -> list[DocumentLike]:
         if metadata_condition is not None:
             # SDK's list_documents() doesn't expose metadata_condition,

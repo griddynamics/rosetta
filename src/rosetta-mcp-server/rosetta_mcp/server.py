@@ -352,7 +352,7 @@ def _build_oauth_client_storage() -> AsyncKeyValue | None:
 _RAGFLOW = RagflowClient(_CONFIG).client if _CONFIG.api_key else None
 instrument_ragflow_client(_RAGFLOW)
 _DATASET_LOOKUP = DatasetLookup(_RAGFLOW) if _RAGFLOW else None
-_DOCUMENT_CLIENT = DocumentClient()
+_DOCUMENT_CLIENT = DocumentClient(root_filter=_CONFIG.root_filter)
 _QUERY_BUILDER = QueryBuilder()
 _BUNDLER = Bundler(_DOCUMENT_CLIENT)
 _DOC_CACHE = InstructionDocCache(_DOCUMENT_CLIENT)
@@ -374,7 +374,11 @@ _TOOL_CACHE: TTLCache[tuple[Any, ...], str] = TTLCache(maxsize=256, ttl=DOC_CACH
 
 def _config_fingerprint(config: RosettaConfig) -> tuple[Any, ...]:
     """Configuration values that change what a cached response may contain."""
-    return (config.server_url, config.instruction_dataset)
+    return (
+        config.server_url,
+        config.instruction_dataset,
+        tuple(sorted(set(config.root_filter))),
+    )
 
 
 _CONFIG_FINGERPRINT = _config_fingerprint(_CONFIG)
