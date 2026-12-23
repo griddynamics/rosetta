@@ -154,7 +154,7 @@ Top-level config sketch:
 }
 ```
 
-**Plugins.** A `provision.plugins` entry is `{ "name": "...", "path": "<dir-or-.zip>" }`; a relative `path` resolves against the case directory (a plugin without a `path` is a config error). Only `claude-code` provisions plugins today — rendered as a session-scoped `claude --plugin-dir <path>` flag per plugin, so `~/.claude` is never touched; `codex` doesn't support plugins yet. MCPs are unchanged (the claude-code adapter still renders them into a workspace `.mcp.json`; codex renders MCPs its own way, via `-c` overrides).
+**Plugins.** A `provision.plugins` entry is `{ "name": "...", "path": "<dir-or-.zip>" }`; a relative `path` resolves against the case directory (a plugin without a `path` is a config error). Only `claude-code` provisions plugins today — rendered as a session-scoped `claude --plugin-dir <path>` flag per plugin, so `~/.claude` is never touched; `codex` doesn't support `provision.plugins` yet. To give Codex plugins, hooks or a provider config, set the profile field `codexHomeSeed` to a directory: its contents are copied into the throwaway per-trial `CODEX_HOME` before launch, and `~/.codex` is never touched. MCPs are unchanged (the claude-code adapter still renders them into a workspace `.mcp.json`; codex renders MCPs its own way, via `-c` overrides).
 
 **Setup/teardown and the `command` evaluator run user-authored shell lines** (`shell:true`) — they take shell syntax by design and are trusted at the case-authoring level. The `external` evaluator invokes a program with an explicit argv (no shell). No agent output is ever interpolated into a shell command.
 

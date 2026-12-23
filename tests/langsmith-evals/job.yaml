@@ -1,0 +1,34 @@
+# Harbor job: Rosetta /coding-flow on Claude Code and Codex, in LangSmith sandboxes.
+# Run it with run_eval.py, which loads .env, applies --harness/--ref/--attempts and
+# adds the LangSmith plugin. `harbor run -c job.yaml --plugin langsmith` also works
+# once the variables in env.template are exported.
+jobs_dir: jobs
+n_attempts: 1
+# One sandbox per trial; both harnesses run side by side.
+n_concurrent_trials: 2
+
+environment:
+  # Harbor's `langsmith` environment plus a Git mount (rosetta_harbor/environment.py).
+  import_path: rosetta_harbor.environment:RosettaLangSmithEnvironment
+  kwargs:
+    # Toolchain only: agent CLIs, Curiocity, tracing plugins, JDK. No keys, no Rosetta.
+    snapshot_name: rosetta-eval-toolchain
+    # The Rosetta under test. Change the ref to evaluate another branch or tag.
+    git_mount_url: https://github.com/griddynamics/rosetta.git
+    git_mount_ref: main
+    git_mount_ref_type: branch
+
+agents:
+  - import_path: rosetta_harbor.agent:CuriocityAgent
+    model_name: anthropic/claude-sonnet-5-5
+    kwargs:
+      harness: claude-code
+      effort: low
+  - import_path: rosetta_harbor.agent:CuriocityAgent
+    model_name: openai/gpt-6-luna
+    kwargs:
+      harness: codex
+      effort: medium
+
+datasets:
+  - path: tasks
