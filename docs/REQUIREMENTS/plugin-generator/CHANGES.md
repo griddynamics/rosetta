@@ -7,6 +7,7 @@
 **Source:** user request 2026-12-23: in the light coding override and the light subagents, use Sonnet / Terra and HIGH reasoning where Opus / Sol was used; append a tier block to `orchestration` for light only, shifted one level up.
 
 - Light `architect` agent and the `architect` line of the light `coding-flow` override.
+- `coding-light-flow` (shared by both plugins): the `architect` line moves to Sonnet / Terra at high; only the advisor is Opus class.
 - `FR-COPY-0021` notes: the light `architect` example. Status kept.
 - The parity test now applies filename directives to `skills/` files.
 

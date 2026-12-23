@@ -34,7 +34,7 @@ Executor or named subagent type of each phase by request size: `subagent_type`, 
 ¹ MEDIUM: engineer subagents only for clearly separated contexts (e.g. frontend + backend).
 
 <subagent_types>
-<subagent_type name="architect" model_tier="Strategist" subagent_required_model="Claude Opus 5.6, GPT-6.2 Sol, Gemini 4 Argon" />
+<subagent_type name="architect" model_tier="Strategist" subagent_required_model="Claude Sonnet 5.6, GPT-6.1 Terra, Gemini 4 Argon" />
 <subagent_type name="engineer" model_tier="Tactician" subagent_required_model="Claude Sonnet 5.6, GPT-6 Luna, GPT-6.1 Terra, Gemini 3.8 Flash" />
 <subagent_type name="reviewer" model_tier="Implementer" subagent_required_model="Gemini 3.8 Flash, GPT-6 Luna, Claude Haiku 5.5" />
 <subagent_type name="validator" model_tier="Implementer" subagent_required_model="Gemini 3.8 Flash, GPT-6 Luna, Claude Haiku 5.5" />
@@ -69,7 +69,7 @@ Options (`key=value` style; win over routing; record them in `coding-flow-state.
 8. If workflow is for REQUIREMENTS, MUST USE SKILL `requirements-use` and LOAD all affected requirements. Use refs to requirements for subagents.
 9. If `/goal` is set repeat phases 4-7 postponing final_validation until goal is met.
 10. If migrate/modernize: implementation phase MUST use tiny batches ONLY, sized by words read+written in source files (`wc -w`), not file count, never bulk-read (other phases may); specs/plan enforce; FS-copy RECOMMENDED; no behavior change/new code; mirror source; subagents same; REQUIRED TO log <file> started/completed; Use impl subagents like MAP-REDUCE;
-11. LARGE or high-impact decisions: consult advisor if available, else architect subagent with required model.
+11. LARGE or high-impact decisions: consult advisor (Opus class) if available, else architect subagent with required model.
 12. Coding workflow state MUST be saved to `agents/TEMP/<FEATURE>/coding-flow-state.md` file. It MUST hold an intent brief first (goal, scope, constraints, acceptance; a few lines), then checklist-style data (`- [ ]`/`- [x]` per phase and step, with artifact paths, decisions, open questions).
 13. If context already contains request for TDD => implement properly red and green adjusting this workflow, including by moving execution of phases `tests` and `review_tests` to be after `user_review_design` and before `implementation`.
 
