@@ -203,7 +203,7 @@ The hypothetical `modelOverrides` example in `docs/REQUIREMENTS/plugin-generator
 
 ## TODO: models — not verified in the 2026-12-23 upgrade (Claude Opus 5.6 / Sonnet 5.6)
 
-- **Cursor ids.** `claude-opus-5-6` and `claude-sonnet-5-6` follow the generator's existing naming pattern. They are not confirmed from Cursor. The Claude Code ids and Copilot display names are listed on models.dev.
+- **Cursor ids.** `claude-opus-5-6` and `claude-sonnet-5-6` follow the generator's existing naming pattern. They are not confirmed from Cursor. Owner decision 2026-12-23: "cursor is fine, we follow the format". The Claude Code ids and Copilot display names are listed on models.dev.
 - **Opus 5.6 data retention.** The model needs 30-day data retention. A zero-data-retention organization without Anthropic's authorization gets a 400 from the agents that pin `claude-opus-5-6`.
 - **Live calls.** No live request was made to 5.6: not the `rosettify-prompts` judge, not the curiocity e2e run, not the e2e workflow. Curiocity model SDK, read from the installed `@ai-sdk/anthropic` 4.0.7 `getModelCapabilities`: `claude-sonnet-5-6` matches `claude-sonnet-5` and gets native structured output; `claude-opus-5-6` matches nothing and gets the default without it, the same risk the note above records for `claude-opus-5-5`.
 - **Sonnet 5.6 and Claude Code auto permission mode.** The curiocity cost policy says Sonnet at low effort supports auto mode. That was not observed on 5.6.
