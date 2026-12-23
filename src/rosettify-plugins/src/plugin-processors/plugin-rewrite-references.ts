@@ -25,13 +25,14 @@ export function pluginRewriteReferences(
 
   if (renamePairs.length === 0) return p;
 
-  // Rewrite content in all text frames
+  // Rewrite content in all text frames; matcher and per-pair regexes are built once per call
+  const plan = createRewritePlan(renamePairs);
   let changed = false;
   const rewrittenFrames = frames.map((frame) => {
     if (frame.isBinary || frame.target_contents === null || frame.verbatim) return frame;
 
     const content = frame.target_contents as string;
-    const newContent = applyRenamePairs(content, renamePairs);
+    const newContent = applyRenamePairs(content, renamePairs, plan);
 
     if (newContent === content) return frame;
     changed = true;
@@ -195,23 +196,17 @@ export function buildRenamePairs(
 }
 
 /**
- * Apply rename pairs to a content string.
- * Applies longest/most-specific first (pairs must already be sorted).
- * Only complete boundary-delimited path tokens are replaced (FR-ARCH-0037).
+ * Per-call rewrite plan: each pair's regex is compiled at most once per call, on first use,
+ * so a call with nothing to rewrite pays nothing.
  */
-function applyRenamePairs(content: string, pairs: Array<[string, string]>): string {
-  let result = content;
-  for (const [from, to] of pairs) {
-    if (from === to) continue; // no-op pair
-    if (result.includes(from)) {
-      result = rewritePathToken(result, from, to);
-    }
-  }
-  return result;
+type RewritePlan = Array<RegExp | undefined>;
+
+function createRewritePlan(pairs: Array<[string, string]>): RewritePlan {
+  return new Array(pairs.length);
 }
 
 /**
- * Replace complete boundary-delimited occurrences of `from` in content with `to`.
+ * Regex matching complete boundary-delimited occurrences of `from`, compiled once per pair per call.
  * Boundaries: string start/end, whitespace, quotes, backticks, parens, brackets, or
  * a preceding path separator `/`. A preceding `-` or alphanumeric is NOT a boundary
  * (so `my-workflows/` must NOT match). FR-ARCH-0037.
@@ -224,9 +219,30 @@ function applyRenamePairs(content: string, pairs: Array<[string, string]>): stri
  *   2. (?<![A-Za-z0-9_-]) — existing word-boundary guard: not preceded by alphanumeric,
  *      underscore, or hyphen.
  */
-function rewritePathToken(content: string, from: string, to: string): string {
+function pathTokenRegex(from: string): RegExp {
   const escaped = escapeRegExp(from);
-  // Block dot-directory prefixes (.windsurf/, .cursor/, .github/, etc.) AND word-like prefixes
-  const regex = new RegExp('(?<!\\.[A-Za-z][A-Za-z0-9_-]*/)(?<![A-Za-z0-9_-])' + escaped, 'g');
-  return content.replace(regex, to);
+  return new RegExp('(?<!\\.[A-Za-z][A-Za-z0-9_-]*/)(?<![A-Za-z0-9_-])' + escaped, 'g');
+}
+
+/**
+ * Apply rename pairs to a content string.
+ * Applies longest/most-specific first (pairs must already be sorted).
+ * Only complete boundary-delimited path tokens are replaced (FR-ARCH-0037).
+ * The `includes` check skips the regex for a pair whose `from` is absent; a present `from`
+ * uses the pair's regex compiled once for the call (FR-ARCH-0049).
+ */
+function applyRenamePairs(
+  content: string,
+  pairs: Array<[string, string]>,
+  plan: RewritePlan = createRewritePlan(pairs),
+): string {
+  let result = content;
+  for (let i = 0; i < pairs.length; i++) {
+    const [from, to] = pairs[i];
+    if (from === to) continue; // no-op pair
+    if (result.includes(from)) {
+      result = result.replace((plan[i] ??= pathTokenRegex(from)), to);
+    }
+  }
+  return result;
 }
