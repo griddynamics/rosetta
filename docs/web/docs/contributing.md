@@ -47,6 +47,8 @@ Prompt changes have outsized impact and need extra care. A prompt change modifie
 
 For the full process — which workflow to run, which model to use, the concrete invocations, what to include in the PR, and the automated review pipelines — see [Developer Guide → Overall Development Flow (step 2)](/rosetta/docs/developer-guide/#overall-development-flow).
 
+Prompt changes require `rosettify-prompts` and `curiocity`, including a comparison of old vs new. [Step 2](/rosetta/docs/developer-guide/#overall-development-flow) says when to use each and gives the commands.
+
 ## AI-Assisted Contributions
 
 AI help is welcome. These norms apply:
