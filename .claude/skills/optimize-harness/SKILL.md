@@ -6,16 +6,16 @@ disable-model-invocation: false
 
 # Optimize harness
 
-Goal: lower cost and wall time with same or better output quality; every change proven by run evidence, every non-compliance explained.
+**Goal: identify and optimize for 10x improvements: 10x lower cost, 10x faster, 10x fewer tokens, etc.**, with same or better output quality; every change proven by run evidence, every non-compliance explained.
 
-**AIM FOR 10x, NOT 10%!** Before choosing what to change, look BOLDLY at the whole task: what would make it 10 times cheaper, faster or better? Question whole files, phases, agents and the architecture first, single lines last. Write at least three 10x ideas in METHOD.md BEFORE any small one, and test the strongest. Editing stays surgical; choosing what to change does NOT.
+Look BOLDLY at the whole task before choosing what to change: 10x, NOT 10%! Question whole files, phases, agents and the architecture first, single lines last. Write at least three 10x ideas in METHOD.md BEFORE any small one, and test the strongest. Editing stays surgical; choosing what to change does NOT.
 
 ## Modes
 
 The mode says which result is wanted; the methods say how the evidence is obtained. Any mode uses any methods. Pick the mode first and write it, with the reason, in METHOD.md.
 
 - **Optimization**: improve a known target. Result: changed artifacts PLUS the record of what worked, what did not and why, so the next optimization starts from it.
-- **Experiments**: answer open questions. Do NOT focus on one thing; ALSO think at a higher level: re-architecture, larger refactoring, another carrier for a rule (bootstrap, skill, workflow phase, subagent prompt, hook, code). Variants may converge into one, and one may replace another. The Objective in METHOD.md is the list of questions, not the cost and wall targets; set the run budget and the stop condition before the first run. Result: what worked, what did not, recommendations, each with its evidence; a shipped change is optional.
+- **Experiments**: answer open questions. Do NOT focus on one thing; ALSO think at a higher level: re-architecture, larger refactoring, another carrier for a rule (bootstrap, skill, workflow phase, subagent prompt, hook, code). Variants may converge into one, and one may replace another. The Objective in METHOD.md is the 10x goal plus the list of questions; set the run budget and the stop condition before the first run. Result: what worked, what did not, recommendations, each with its evidence; a shipped change is optional.
 - **Multi-step**: the evidence comes from many people doing their own tasks, so the work is split across sessions and people. Follow "Multi-step".
 
 ## Principles
@@ -87,7 +87,8 @@ When mixing:
 
 ## Method: Controlled-Series (write to `<eval>/METHOD.md`)
 
-- Objective (Optimization; Experiments use their questions; this is the floor for accepting a change, the aim is 10x): cost ≤ 0.8 × baseline median, wall ≤ baseline median, quality no regression, every changed line followed or explained.
+- Objective: 10x lower cost, 10x faster, 10x fewer tokens, quality same or better, every changed line followed or explained; Experiments add their questions.
+- Floor for accepting a change in Optimization, NEVER the target: cost ≤ 0.8 × baseline median, wall ≤ baseline median, quality no regression.
 - Run settings: models and efforts come either from the DEFAULT (Claude: `claude-sonnet-5-6` medium; Codex: `gpt-6.1-terra` medium) or from the target skill/prompt documentation. Before any run, read once the target's documented model and effort settings (docs, quickstart, workflow file), present them to the user as defaults with their source, and confirm. Commands in this skill are templates, never settings.
 - Controls: same repo state (reset clean copy per run), same CLI version, prompt, sandbox, root model; plugin build verified on disk AND in the rollout (bootstrap marker, plugin path); runs per arm sized from the measured same-build spread, never judged at n=2; a pass/fail line inside that spread decides nothing, judge on medians and spread; interleave variants; never swap plugin during a run.
 - Runs per arm: same-build spread on saleor is about ±9% for cost and about ±25% for wall time. Detecting a 20% effect needs about 4 runs per arm for cost, and many more for wall time.
