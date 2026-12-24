@@ -8,6 +8,8 @@ disable-model-invocation: false
 
 Goal: lower cost and wall time with same or better output quality; every change proven by run evidence, every non-compliance explained.
 
+**AIM FOR 10x, NOT 10%!** Before choosing what to change, look BOLDLY at the whole task: what would make it 10 times cheaper, faster or better? Question whole files, phases, agents and the architecture first, single lines last. Write at least three 10x ideas in METHOD.md BEFORE any small one, and test the strongest. Editing stays surgical; choosing what to change does NOT.
+
 ## Modes
 
 The mode says which result is wanted; the methods say how the evidence is obtained. Any mode uses any methods. Pick the mode first and write it, with the reason, in METHOD.md.
@@ -85,7 +87,7 @@ When mixing:
 
 ## Method: Controlled-Series (write to `<eval>/METHOD.md`)
 
-- Objective (Optimization; Experiments use their questions): cost ≤ 0.8 × baseline median, wall ≤ baseline median, quality no regression, every changed line followed or explained.
+- Objective (Optimization; Experiments use their questions; this is the floor for accepting a change, the aim is 10x): cost ≤ 0.8 × baseline median, wall ≤ baseline median, quality no regression, every changed line followed or explained.
 - Run settings: models and efforts come either from the DEFAULT (Claude: `claude-sonnet-5-6` medium; Codex: `gpt-6.1-terra` medium) or from the target skill/prompt documentation. Before any run, read once the target's documented model and effort settings (docs, quickstart, workflow file), present them to the user as defaults with their source, and confirm. Commands in this skill are templates, never settings.
 - Controls: same repo state (reset clean copy per run), same CLI version, prompt, sandbox, root model; plugin build verified on disk AND in the rollout (bootstrap marker, plugin path); runs per arm sized from the measured same-build spread, never judged at n=2; a pass/fail line inside that spread decides nothing, judge on medians and spread; interleave variants; never swap plugin during a run.
 - Runs per arm: same-build spread on saleor is about ±9% for cost and about ±25% for wall time. Detecting a 20% effect needs about 4 runs per arm for cost, and many more for wall time.
