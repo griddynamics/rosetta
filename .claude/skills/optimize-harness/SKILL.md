@@ -6,7 +6,7 @@ disable-model-invocation: false
 
 # Optimize harness
 
-**Goal: identify and optimize for 10x improvements: 10x lower cost, 10x faster, 10x fewer tokens, 10x better quality, etc.**; every change proven by run evidence, every non-compliance explained.
+**Goal: identify and optimize for 10x improvements: 10x lower cost, 10x faster, 10x fewer tokens, 10x better quality, 10x fewer defects and missed requirements, etc.**; every change proven by run evidence, every non-compliance explained.
 
 Look BOLDLY at the whole task before choosing what to change: 10x, NOT 10%! Question whole files, phases, agents and the architecture first, single lines last. Write at least three 10x ideas in METHOD.md BEFORE any small one, and test the strongest. Editing stays surgical; choosing what to change does NOT.
 
@@ -87,7 +87,7 @@ When mixing:
 
 ## Method: Controlled-Series (write to `<eval>/METHOD.md`)
 
-- Objective: 10x lower cost, 10x faster, 10x fewer tokens, 10x better quality (10x fewer defects and missed requirements), every changed line followed or explained; Experiments add their questions.
+- Objective: 10x lower cost, 10x faster, 10x fewer tokens, 10x better quality, 10x fewer defects and missed requirements, every changed line followed or explained; Experiments add their questions.
 - Floor for accepting a change in Optimization, NEVER the target: cost ≤ 0.8 × baseline median, wall ≤ baseline median, quality no regression.
 - Run settings: models and efforts come either from the DEFAULT (Claude: `claude-sonnet-5-6` medium; Codex: `gpt-6.1-terra` medium) or from the target skill/prompt documentation. Before any run, read once the target's documented model and effort settings (docs, quickstart, workflow file), present them to the user as defaults with their source, and confirm. Commands in this skill are templates, never settings.
 - Controls: same repo state (reset clean copy per run), same CLI version, prompt, sandbox, root model; plugin build verified on disk AND in the rollout (bootstrap marker, plugin path); runs per arm sized from the measured same-build spread, never judged at n=2; a pass/fail line inside that spread decides nothing, judge on medians and spread; interleave variants; never swap plugin during a run.
