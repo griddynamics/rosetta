@@ -7,11 +7,11 @@ import { ok } from "../../shared/envelope.js";
 import { Census } from "./engine/census/census.js";
 import { fitTables } from "./engine/census/fit.js";
 import { asText } from "./engine/census/text.js";
-import { REQUEST_TABLES, STATS_TABLES, type FullTable, type StatsTable, buildTables, timeOf, totalsOf } from "./engine/census/tables.js";
+import { REQUEST_TABLES, STATS_TABLES, type FullTable, type StatsTable, type TablesInput, buildTables, timeOf, totalsOf } from "./engine/census/tables.js";
 import { OUTPUT_CEILING, measure } from "./engine/page.js";
 import { isRecorded } from "./engine/recorded.js";
 import { TranscriptError } from "./errors.js";
-import { openOverview } from "./extract.js";
+import { type Overview, openOverview } from "./extract.js";
 import type { StatsResult, StatsText } from "./output-types.js";
 import type { Params, Warning } from "./types.js";
 
@@ -26,19 +26,30 @@ const HOW_TO_READ =
 
 const quote = (s: string): string => (/^[\w./~:@,-]+$/.test(s) ? s : `'${s.replace(/'/g, "'\\''")}'`);
 
-export async function cmdStats(p: Params): Promise<RunEnvelope<StatsResult | StatsText>> {
+export interface Analyzed { o: Overview; census: Census; input: TablesInput; full: Record<StatsTable, FullTable> }
+
+/** One session with its census and every table, before anything is chosen or cut. */
+export async function analyze(p: Params): Promise<Analyzed | RunEnvelope<never>> {
   let census!: Census;
-  const o = await openOverview({ ...p, top_n: ENGINE_TOP }, (d) => (census = new Census(d, Object.fromEntries(REQUEST_TABLES.map((n) => [n, p.sections?.includes(n) === true])))));
+  const on = { steps: (p.context_steps ?? []).map(Number), ...Object.fromEntries(REQUEST_TABLES.map((n) => [n, p.sections?.includes(n) === true])) };
+  const o = await openOverview({ ...p, top_n: ENGINE_TOP }, (d) => (census = new Census(d, on)));
   if (!("builder" in o)) return o;
-  const { builder, state, warnings } = o;
-  const table = builder.o.table;
-  const named = p.area && p.area.length > 0 ? new Set(builder.o.area!.map((a) => a.alias)) : undefined;
-  const input = {
-    census, state, alias: builder.alias, failuresRecorded: isRecorded(table, "per_call_failures"), timesRecorded: isRecorded(table, "tool_durations"), outputRecorded: isRecorded(table, "tool_output_chars"),
-    ...(named ? { named } : {}),
+  const { table, area } = o.builder.o;
+  const input: TablesInput = {
+    census, state: o.state, alias: o.builder.alias, failuresRecorded: isRecorded(table, "per_call_failures"), timesRecorded: isRecorded(table, "tool_durations"), outputRecorded: isRecorded(table, "tool_output_chars"),
+    ...(area && area.length > 0 ? { named: new Set(area.map((x) => x.alias)) } : {}),
   };
+  return { o, census, input, full: buildTables(input) };
+}
+
+export async function cmdStats(p: Params): Promise<RunEnvelope<StatsResult | StatsText>> {
+  if (p.also || p.sections?.includes("sessions")) return (await import("./sessions.js")).cmdSessions(p);
+  const a = await analyze(p);
+  if (!("full" in a)) return a;
+  const { o, census, input, full } = a;
+  const { builder, warnings } = o;
+  const table = builder.o.table;
   const want = (s: string): boolean => !p.sections || p.sections.length === 0 || p.sections.includes(s);
-  const full = buildTables(input);
   const tables: Partial<Record<StatsTable, FullTable>> = {};
   for (const n of [...STATS_TABLES, ...REQUEST_TABLES.filter((x) => p.sections?.includes(x))]) if (want(n) && (full[n].rows.length > 0 || p.sections)) tables[n] = full[n];
   const names = Object.keys(tables);
@@ -70,8 +81,9 @@ export async function cmdStats(p: Params): Promise<RunEnvelope<StatsResult | Sta
     ...(whole ? { next: [
       `one thread: ${call("stats", " --area <thread>")}`,
       `rows a table does not show: ${call("stats", `${scope} <its more options>`)}`,
-      `on request only: ${call("stats", `${scope} --sections <${REQUEST_TABLES.join(" | ")}>`)} (one line per prompt, text, call and error | tokens of every response, for prices | the briefs subagents got: read them early, they explain most of what a subagent does)`,
+      `on request only: ${call("stats", `${scope} --sections <${REQUEST_TABLES.join(" | ")}>`)} (one line per prompt, text, call and error | tokens of every response | tokens per thread, model and context size, ready for prices | the briefs subagents got: read them early, they explain most of what a subagent does | start cost, time split and last sign of life per thread)`,
       `summary, turn by turn: ${call("extract", `${scope} --sections turns,diagnostics`)}`,
+      `list any kind of thing: ${call("lookup", `${scope} --what tool:Bash,text --last 20 --format text`)} (kinds: help topic what)`,
       `find: ${call("lookup", `${scope} "<text>"`)}`,
       `read entries: ${call("dig", " <ref or thread:from-to>")}`,
     ] } : {}),

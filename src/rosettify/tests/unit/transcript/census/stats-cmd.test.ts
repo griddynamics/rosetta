@@ -136,7 +136,7 @@ describe("0132 context, 0134 waits", () => {
     expect(rows(r, "waits")).toEqual([expect.objectContaining({ tool: "Bash", role: "sleep", calls: 1, blocked_s: 170 })]);
     expect(rows(r, "context_growth")[0]).toMatchObject({ thread: "main", wait_only_calls: 1, wait_only_input: 30_510 });
     // the command that does the work names the row, not the `cd` before it
-    expect(rows(r, "shell").map((x) => x["command"]).sort()).toEqual(["cat", "sleep"]);
+    expect(rows(r, "shell").map((x) => [x["command"], x["calls"], x["in_calls"]]).sort()).toEqual([["cat", 1, 2], ["sleep", 1, 1]]);
   });
 });
 
@@ -190,7 +190,7 @@ describe("0137 attention, 0138 tables on request", () => {
     ]);
     expect(rows(r, "attention")[2]).toMatchObject({ count: 1, size: "31200 tokens written again" });
     for (const n of ["timeline", "responses", "agent_prompts"]) expect(r[n]).toBeUndefined();
-    expect(r.next!.join("\n")).toContain("--sections <timeline | responses | agent_prompts>");
+    expect(r.next!.join("\n")).toContain("--sections <timeline | responses | token_classes | agent_prompts | thread_state>");
   });
 
   it("timeline: one line per prompt, text, call and error in time order", async () => {

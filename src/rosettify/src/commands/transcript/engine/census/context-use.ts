@@ -9,7 +9,7 @@ export const FIRST_CALL = "(system prompt, tool schemas and other text not in th
 const CHARS_PER_TOKEN = 4;
 export const MODEL_OUTPUT = "(model output: texts, thinking, call inputs)";
 const UNKNOWN = "(not seen in the log)";
-/** A cache write of at least this share of the context, and this size, rebuilt the cache instead of adding to it. */
+/** A cache write of at least this share of the context, and this size, that read less than this share of the context before it, rebuilt the cache; growth on top of a cache that was read is no rebuild. */
 const REWRITE_SHARE = 0.5;
 const REWRITE_MIN = 20_000;
 const SAMPLES = 10;
@@ -78,7 +78,7 @@ export class ContextUse {
     else {
       this.grow(u.ctx - p.ctx, p.out, o.pending);
       if (u.ctx > p.ctx) this.jumps.push({ pos, increase: u.ctx - p.ctx, ...(o.top ? { cause: o.top.pos, label: o.top.label } : {}) });
-      if (u.cacheWrite >= REWRITE_MIN && u.cacheWrite >= REWRITE_SHARE * u.ctx) {
+      if (u.cacheWrite >= REWRITE_MIN && u.cacheWrite >= REWRITE_SHARE * u.ctx && u.cacheRead < REWRITE_SHARE * p.ctx) {
         const from = p.last ?? p.ms;
         this.rewrites.push({
           pos, ...(o.at !== undefined ? { ms: o.at } : {}), write: u.cacheWrite, read: u.cacheRead, ...(from !== undefined && o.at !== undefined ? { gapS: Math.round((o.at - from) / 1000) } : {}),

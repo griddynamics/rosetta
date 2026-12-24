@@ -43,6 +43,18 @@ export interface MoreMarker {
 /** One table of `stats`; `more` = options of the call that continues after the shown rows. */
 export interface StatsTableShown { total: number; cols: string[]; rows: Array<Array<string | number | boolean | null>>; more?: string }
 
+/** Result of `lookup --what` (FR-TRNS-0139). `by`, `sums` and `by_thread` cover every match, shown or not. */
+export interface LookupListResult {
+  total: number;
+  by: Record<string, number>;
+  sums: Record<string, number>;
+  by_thread?: Array<{ thread: string; count: number } & Record<string, unknown>>;
+  cols: string[];
+  rows: Array<Array<string | number | boolean | null>>;
+  next_offset?: number;
+  warnings: Warning[];
+}
+
 /** Result of `stats` with `format` text: the same rows as lines (FR-TRNS-0138). The CLI prints `text` as it is. */
 export interface StatsText { format: "text"; text: string }
 
@@ -54,6 +66,8 @@ export interface StatsResult {
   totals?: Record<string, unknown>;
   time?: Record<string, unknown>;
   empty?: string[];
+  /** Calls over several sessions: the folder all paths share. */
+  folder?: string;
   /** Calls that go deeper, ready to fill in. */
   next?: string[];
   warnings: Warning[];
@@ -928,6 +942,6 @@ export const OUTPUT_TYPE_NAMES = [
   "LayerCount", "Layers", "TurnRow", "CallItem", "CollapsedRun", "CallsPerModelCall", "TurnRange", "Gap",
   "AggregatesSection", "Aggregates", "FileAgg", "ToolAgg", "SkillAgg", "SkillAvailable", "RuleAgg",
   "HookAgg", "WebAgg", "CandidateAgg", "McpAgg", "SpawnAgg", "OmittedItems", "Compaction", "Diagnostics", "ClassOutput", "ContextJump", "RepeatedCall", "FailureRun", "RewrittenFile", "PollingRun", "FailureSignature", "Intervention", "SpawnRow", "CrossThreadRead", "Ledger", "LedgerEvent", "InstructionTimeline", "InstructionLoad", "InstructionDup", "OutcomeFile", "Outcome", "CacheDrop", "CutEntry", "CutCall", "EventRefSummary",
-  "Warning", "Artifact", "DigResult", "DigEntry", "Omission", "LookupResult", "LookupMatch", "ProbeRow", "ProbeOrder", "ProbeSummary",
+  "Warning", "Artifact", "DigResult", "DigEntry", "Omission", "LookupListResult", "LookupResult", "LookupMatch", "ProbeRow", "ProbeOrder", "ProbeSummary",
   "Descriptor", "DescriptorBody", "TruncatedString", "TruncatedBody", "MoreMarker", "MoreBody",
 ] as const;

@@ -166,6 +166,16 @@ export interface Params {
   /** lookup: validated probes, set by the delegate checks (FR-TRNS-0097). */
   probes?: TranscriptProbe[];
   max_matches: number;
+  /** lookup: kinds of things to list, each with an optional name (FR-TRNS-0139). */
+  what?: string[];
+  width: number;
+  last?: number;
+  since?: string;
+  until?: string;
+  /** stats: further sessions, `<agent>:<path>` or a path of the same agent (FR-TRNS-0140). */
+  also?: string[];
+  /** stats: context sizes at which prices change, ascending (FR-TRNS-0141). */
+  context_steps?: string[];
   /** extract: given = page mode, each list shows top_n items from this one; lookup: matches skipped (FR-TRNS-0100). */
   offset?: number;
   /** lookup: probe rows skipped, to page a long probe list (FR-TRNS-0100). */

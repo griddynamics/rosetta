@@ -52,7 +52,7 @@ describe("transcript help text", () => {
     const r = transcriptHelpContent.first_call.join("\n");
     // stats comes first, the summary second, entries last (FR-TRNS-0135)
     expect(transcriptHelpContent.first_call.map((x) => x.split(" (")[0])).toEqual([
-      expect.stringMatching(/^1\. ORIENT: transcript stats <agent> <path>/), expect.stringMatching(/^2\. SUMMARY: transcript extract/), expect.stringMatching(/^3\. DIG: transcript lookup/), expect.any(String),
+      expect.stringMatching(/^1\. ORIENT: transcript stats <agent> <path>/), expect.stringMatching(/^2\. SUMMARY: transcript extract/), expect.stringMatching(/^3\. LIST any kind of thing/), expect.stringMatching(/^4\. DIG: transcript lookup/), expect.any(String),
     ]);
     expect(r).toContain("--sections diagnostics --top-n 5");
     expect(r).toContain("--regex --role <role> --max-matches 300");
@@ -86,7 +86,7 @@ describe("FR-HELP-0002 (amended): help topic schemas", () => {
   it("the help gives units, the first-call recipe with thread paging and the default path class table", () => {
     const h = transcriptHelpContent;
     expect(h.field_notes.join(" ")).toMatch(/context_jumps\.increase are in tokens/);
-    expect(h.field_notes.join(" ")).toMatch(/no_hook_context[^"]*no hook-injected context/);
+    expect(EXTRACT_FIELD_NOTES.join(" ")).toMatch(/no_hook_context[^"]*no hook-injected context/);
     expect(h.first_call.join(" ")).toMatch(/transcript stats[\s\S]*--sections diagnostics[\s\S]*--sections threads/);
     expect(PATH_CLASSES_TOPIC.default_path_classes.items).toEqual(DEFAULT_PATH_CLASSES);
   });

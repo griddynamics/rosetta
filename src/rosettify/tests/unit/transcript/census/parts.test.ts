@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { looseText, writtenText, claudeContext, codexContext, copilotCliContext, copilotVscodeContext, cursorContext } from "../../../../src/commands/transcript/dialects/context-text.js";
 import { emptyTable } from "../../../../src/commands/transcript/dialects/types.js";
-import { workVerb } from "../../../../src/commands/transcript/engine/census/census.js";
+import { allVerbs, workVerb } from "../../../../src/commands/transcript/engine/census/census.js";
 import { ContextUse, FIRST_CALL } from "../../../../src/commands/transcript/engine/census/context-use.js";
 import { fitTables } from "../../../../src/commands/transcript/engine/census/fit.js";
 import { Inventory } from "../../../../src/commands/transcript/engine/census/inventory.js";
@@ -87,6 +87,14 @@ describe("workVerb", () => {
   it.each([
     ["cd /a && FOO=1 npm test", "npm"], ["# note\nset -e; python3 x.py", "python3"], ["cd /a", "cd"], ["X=1", undefined], ["", undefined],
   ])("%s", (cmd, verb) => expect(workVerb(cmd)).toBe(verb));
+});
+
+describe("allVerbs", () => {
+  it("every command of the line; heredoc bodies, quoted text and shell words are none", () => {
+    expect(allVerbs("cd /w && cat a | grep 'x; rm y' ; ./mvnw -q test || echo \"a && b\"")).toEqual(["cat", "grep", "mvnw", "echo"]);
+    expect(allVerbs("python3 - <<'E'\nimport os; os.system('ls')\nE\nnpm test")).toEqual(["python3", "npm"]);
+    expect(allVerbs("for i in 1 2; do sleep 1; done; if true; then FOO=1 make; fi")).toEqual(["sleep", "make"]);
+  });
 });
 
 describe("fitTables", () => {

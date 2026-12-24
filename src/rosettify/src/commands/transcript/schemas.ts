@@ -14,6 +14,7 @@ type Schema = Record<string, unknown>;
 function propertyFor(row: ParamRow): Schema {
   const description = PARAM_DESCRIPTIONS[row.field as TranscriptField];
   switch (row.type) {
+    case "path-list":
     case "string-list":
       return { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }], description };
     case "json-list":
@@ -60,6 +61,7 @@ const REQUIRED = { stats: ["agent", "path"], extract: ["agent", "path"], dig: ["
  */
 function helpProperty(row: ParamRow): Schema {
   switch (row.type) {
+    case "path-list":
     case "string-list": return { $ref: "TranscriptStringList" };
     case "json-list": return { $ref: "TranscriptPathClasses" };
     case "probe-list": return { $ref: "TranscriptProbeList" };
@@ -123,6 +125,7 @@ const outputShapes: Record<(typeof OUTPUT_TYPE_NAMES)[number], Schema> = {
   StatsResult: obj(
     {
       how_to_read: str, session: { type: "object" }, totals: { type: "object" }, time: { type: "object" },
+      folder: str, sessions: ref("StatsTableShown"),
       ...Object.fromEntries([...STATS_TABLES, ...REQUEST_TABLES].map((n) => [n, ref("StatsTableShown")])), empty: arr(str), next: arr(str), warnings: arr(ref("Warning")),
     },
     ["warnings"],
@@ -319,6 +322,7 @@ const outputShapes: Record<(typeof OUTPUT_TYPE_NAMES)[number], Schema> = {
     ["ref", "type", "record"],
   ),
   Omission: obj({ type: str, path: str, count: num }, ["type", "path", "count"]),
+  LookupListResult: obj({ total: num, by: rec(num), sums: rec(num), by_thread: arr({ type: "object" }), cols: arr(str), rows: arr(arr({})), next_offset: num, warnings: arr(ref("Warning")) }, ["total", "by", "sums", "cols", "rows", "warnings"]),
   LookupResult: obj(
     {
       total: num, matches: arr(ref("LookupMatch")), more_refs: arr(str), unshown: num, next_offset: num, missing: arr(str), probes: arr(ref("ProbeRow")), probe_summary: ref("ProbeSummary"), probe_total: num, probes_next_offset: num,

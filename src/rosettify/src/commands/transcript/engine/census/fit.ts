@@ -5,6 +5,9 @@
 import { measure } from "../page.js";
 import type { Cell, FullTable, StatsTable } from "./tables.js";
 
+/** `sessions` is the table of a call over several sessions (FR-TRNS-0140). */
+type Name = StatsTable | "sessions";
+
 export interface ShownTable {
   /** Rows of the whole table, shown or not. */
   total: number;
@@ -15,7 +18,7 @@ export interface ShownTable {
 }
 
 export interface FitInput {
-  tables: Partial<Record<StatsTable, FullTable>>;
+  tables: Partial<Record<Name, FullTable>>;
   /** Bytes for all tables together. */
   room: number;
   offset: number;
@@ -26,12 +29,12 @@ export interface FitInput {
 }
 
 /** Rows a table gets per round: the threads and tools say most about an unknown session. */
-const WEIGHT: Partial<Record<StatsTable, number>> = { threads: 3, tools: 2, context_sources: 2, repeats: 2 };
+const WEIGHT: Partial<Record<Name, number>> = { threads: 3, tools: 2, context_sources: 2, repeats: 2 };
 /** Bytes of the `more` text and the counts of one table. */
 const FRAME = 95;
 
-export function fitTables(i: FitInput): Partial<Record<StatsTable, ShownTable>> {
-  const names = Object.keys(i.tables) as StatsTable[];
+export function fitTables(i: FitInput): Partial<Record<Name, ShownTable>> {
+  const names = Object.keys(i.tables) as Name[];
   const shown = new Map(names.map((n) => [n, 0]));
   const left = new Map(names.map((n) => [n, Math.max(0, i.tables[n]!.rows.length - i.offset)]));
   let used = names.reduce((s, n) => s + n.length + measure(i.tables[n]!.cols) + FRAME, 0);
@@ -50,7 +53,7 @@ export function fitTables(i: FitInput): Partial<Record<StatsTable, ShownTable>> 
       }
     }
   }
-  const out: Partial<Record<StatsTable, ShownTable>> = {};
+  const out: Partial<Record<Name, ShownTable>> = {};
   for (const n of names) {
     const t = i.tables[n]!;
     const end = i.offset + shown.get(n)!;

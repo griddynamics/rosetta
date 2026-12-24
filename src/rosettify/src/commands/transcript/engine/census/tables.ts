@@ -13,7 +13,7 @@ export const STATS_TABLES = [
   "cache_rewrites", "waits", "largest_texts", "largest_inputs", "repeats", "shared_texts", "files", "errors", "records", "names_offered", "fields",
 ] as const;
 /** Tables given only when `sections` names them: one row per event, so they are as long as the session. */
-export const REQUEST_TABLES = ["timeline", "responses", "agent_prompts"] as const;
+export const REQUEST_TABLES = ["timeline", "responses", "token_classes", "agent_prompts", "thread_state"] as const;
 export type StatsTable = (typeof STATS_TABLES)[number] | (typeof REQUEST_TABLES)[number];
 /** Every section of `stats`: the three objects, then the tables. */
 export const STATS_SECTIONS = ["session", "totals", "time", ...STATS_TABLES, ...REQUEST_TABLES] as const;
@@ -28,7 +28,7 @@ const totalOut = (t: ThreadAnalysis): number => t.tokens.reduce((n, u) => n + (u
 const by = <T>(f: (x: T) => number) => (a: T, b: T): number => f(b) - f(a);
 
 /** Drops the columns no row fills: a value the format does not record is absent, never 0 (FR-TRNS-0070). */
-function table(cols: string[], rows: Cell[][]): FullTable {
+export function table(cols: string[], rows: Cell[][]): FullTable {
   const keep = cols.map((_, i) => rows.length === 0 || rows.some((r) => r[i] !== null && r[i] !== ""));
   return { cols: cols.filter((_, i) => keep[i]), rows: rows.map((r) => r.filter((_, i) => keep[i])) };
 }
@@ -113,6 +113,7 @@ export function buildTables(i: TablesInput): Record<StatsTable, FullTable> {
   const allInput = [...c.fill.values()].reduce((n, f) => n + f.replay, 0);
   const cost = (f: { tokens: number; replay: number }): Cell[] => (anyIn ? [num(f.tokens), num(f.replay), `${Math.round((1000 * f.replay) / (allInput || 1)) / 10}%`] : [null, null, null]);
   const at = (ms: number | undefined): number | null => (ms !== undefined && start !== undefined ? sec(ms - start) : null);
+  const end = Math.max(0, ...[...c.threads.values()].map((x) => x.lastMs ?? 0)) || undefined;
   const inOrder = <T extends { ms?: number }>(list: T[]): T[] => (list.every((x) => x.ms !== undefined) ? [...list].sort((a, b) => a.ms! - b.ms!) : list);
   const sg = state.diag?.signatures;
   const sig = sg ? [...sg.items, ...sg.turnItems].sort(by((e) => e.count)) : [];
@@ -123,9 +124,19 @@ export function buildTables(i: TablesInput): Record<StatsTable, FullTable> {
     timeline: table(["ref", "at_s", "kind", "what"], inOrder(c.timeline).map((x) => [ref(x), at(x.ms), x.kind, x.what])),
     responses: table(["ref", "at_s", "model", "input", "cache_read", "cache_write", "of_which_1h", "output"],
       inOrder(c.responses).map((x) => [ref(x), at(x.ms), x.model, x.input ?? null, x.cache_read ?? null, x.cache_write ?? null, x.cache_write_1h ?? null, x.output ?? null])),
+    token_classes: table(["thread", "model", "from_context", "responses", "input", "cache_read", "cache_write", "of_which_1h", "output"],
+      [...c.classes.values()].sort((a, b) => inputOf(b) - inputOf(a)).map((x) => [i.alias(x.thread), x.model, x.from, x.responses, x.input ?? null, x.cache_read ?? null, x.cache_write ?? null, x.cache_write_1h ?? null, x.output ?? null])),
     agent_prompts: table(["ref", "tool", "to", "thread", "chars", "text"], c.sent.map((x) => [
       ref(x), x.tool, x.to.slice(0, 90), x.child !== undefined ? i.alias(x.child) : null, x.text.length, x.text.length > SENT_CHARS ? `${x.text.slice(0, SENT_CHARS)} ...(cut; dig the ref with --level full)` : x.text,
     ])),
+    thread_state: table(["thread", "title", "background", "first_input", "first_cache_read", "first_cache_write", "model_s", "tool_s", "wait_subagents_s", "wait_user_s", "wait_parent_s", "last_at_s", "silent_s_at_end", "last_ref", "last_what"], threads.map((t) => {
+      const x = of(t);
+      return [
+        t.alias, c.titles.get(t.nativeId) ?? null, c.background.get(t.nativeId) ?? null, t.firstCall?.input ?? null, t.firstCall?.cache_read ?? null, t.firstCall?.cache_write ?? null,
+        t.time?.model_s ?? null, t.time?.tool_s ?? null, t.time?.wait_subagents_s ?? null, t.isMain ? (t.time?.wait_user_s ?? null) : null, t.isMain ? null : (t.time?.wait_parent_s ?? null),
+        at(x?.lastMs), x?.lastMs !== undefined && end !== undefined ? sec(end - x.lastMs) : null, x?.lastWhat ? `${t.alias}:${x.lastWhat.pos}` : null, x?.lastWhat?.what ?? null,
+      ];
+    })),
     threads: table(["thread", "id", "parent", "role", "title", "model", "brief_chars", "start_s", "span_s", "model_calls", "tool_calls", "failed", "context_first", "context_last", "context_peak", "input_total", "output", "file_text_chars", "repeated_chars", "last_text"], threadRows),
     roles: table(["role", "threads", "models", "model_calls", "tool_calls", "context_first_sum", "input_total", "output"],
       [...roles].sort(by(([, r]) => r.inp || r.calls)).map(([k, r]) => [k, r.n, [...r.models].join("+") || null, anyTokens ? r.mc : null, r.calls, anyIn ? r.first : null, anyIn ? r.inp : null, anyTokens ? r.out : null])),
@@ -142,8 +153,8 @@ export function buildTables(i: TablesInput): Record<StatsTable, FullTable> {
       tools.map((t) => [t.tool, t.kind, t.calls, fail(t.failed), t.threads.size, t.inChars, out(t.outChars), time(t.ms), time(t.maxMs), ref(t.at)])),
     mcp: table(["server", "tools_used", "calls", "failed", "result_chars", "time_s", "first_ref"],
       [...servers].sort(by(([, s]) => s.row.calls)).map(([k, s]) => [k, s.tools, s.row.calls, fail(s.row.failed), out(s.row.outChars), time(s.row.ms), ref(s.row.at)])),
-    shell: table(["command", "calls", "failed", "result_chars", "time_s", "first_ref"],
-      [...c.verbs.values()].sort(by((v) => v.calls)).map((v) => [v.verb.slice(0, 60), v.calls, fail(v.failed), out(v.outChars), time(v.ms), ref(v.at)])),
+    shell: table(["command", "calls", "in_calls", "time_s_in_calls", "failed", "result_chars", "time_s", "first_ref"],
+      [...c.verbs.values()].sort((a, b) => b.calls - a.calls || b.inCalls - a.inCalls).map((v) => [v.verb.slice(0, 60), v.calls, v.inCalls, time(v.inMs), fail(v.failed), out(v.outChars), time(v.ms), ref(v.at)])),
     skills: table(["skill", "loads", "file_reads", "threads", "chars", "first_ref"],
       [...c.skills.values()].sort((a, b) => b.loads + b.reads - a.loads - a.reads || b.chars - a.chars).map((s) => [s.skill, s.loads, s.reads, s.threads.size, s.chars, ref(s.at)])),
     hooks: table(["event", "name", "command", "runs", "failed", "time_s", "context_chars", "first_ref"],
@@ -182,14 +193,19 @@ const SENT_CHARS = 8_000;
 /** A pause after which the usual cache lifetime (5 minutes) has passed. */
 const PAUSE_S = 300;
 
+/** Subagents that wrote after the last record of the main thread. */
+export function lateThreads(threads: readonly ThreadAnalysis[], c: Census): ThreadAnalysis[] {
+  const main = threads.find((t) => t.isMain);
+  const end = main ? c.threads.get(main.nativeId)?.lastMs : undefined;
+  return end === undefined ? [] : threads.filter((t) => !t.isMain && (c.threads.get(t.nativeId)?.lastMs ?? 0) > end + 1000);
+}
+
 /** Things that often mean waste or a broken run: heuristics that point at a table, never verdicts (FR-TRNS-0137). */
 function attention(i: TablesInput, threads: ThreadAnalysis[], c: Census): Cell[][] {
   const out: Cell[][] = [];
-  const main = threads.find((t) => t.isMain);
   const uses = threads.flatMap((t) => (c.threads.get(t.nativeId)?.use.uses ?? []).map((u) => ({ t, u })));
   const input = uses.reduce((n, x) => n + x.u.ctx, 0);
-  const mainEnd = main ? c.threads.get(main.nativeId)?.lastMs : undefined;
-  const late = mainEnd === undefined ? [] : threads.filter((t) => !t.isMain && (c.threads.get(t.nativeId)?.lastMs ?? 0) > mainEnd + 1000);
+  const late = lateThreads(threads, c);
   if (late.length > 0) {
     out.push(["subagents still writing after the main thread's last record (main ended first, or the session is still running)", late.length, null, `${late[0]!.alias}:${late[0]!.lastPos ?? ""}`, "threads"]);
   }

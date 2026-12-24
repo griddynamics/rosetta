@@ -79,12 +79,12 @@ Requirements TBD. Starting points from user input for future batches.
   <notes>Full requirements in future batch. Initially only plan and help commands handled via hooks.</notes>
 </req>
 
-## FR-TRNS-0201 transcript over several sessions (Placeholder)
+## FR-TRNS-0201 Groups of sessions (Placeholder)
 
 <req id="FR-TRNS-0201" type="FR" level="System">
-  <title>transcript over several sessions</title>
-  <statement>One call SHALL accept several sessions and give one line per session (models, tokens, wall time, calls, failed calls, peak context), the pass rate per probe, and for two groups of sessions the median, spread and number of runs per value.</statement>
-  <rationale>Asked for by an agent that analysed about 38 sessions; today one call reads one session and the caller joins the results.</rationale>
+  <title>Compare groups of sessions</title>
+  <statement>For sessions the caller puts into groups, stats SHALL give per group and value the median, spread and number of runs, and lookup SHALL give the pass rate per probe over several sessions.</statement>
+  <rationale>Asked for by an agent that analysed about 38 sessions. `stats --also` (FR-TRNS-0140) gives one row per session; the caller computes over them.</rationale>
   <source>Inferred</source>
   <ticketId>CTORNDGAIN-1333</ticketId>
   <priority>Could</priority>
@@ -92,25 +92,12 @@ Requirements TBD. Starting points from user input for future batches.
   <notes>Not approved by the user. Full requirements in a future batch.</notes>
 </req>
 
-## FR-TRNS-0202 Dollars from caller prices (Placeholder)
-
-<req id="FR-TRNS-0202" type="FR" level="System">
-  <title>Dollars from caller prices</title>
-  <statement>stats SHALL compute dollars per thread when the caller passes a price table, with a price per token class and context step, priced per response.</statement>
-  <rationale>Asked for by the same agent. `responses` (FR-TRNS-0138) gives the token classes; the command ships no prices because they change and it makes no network call.</rationale>
-  <source>Inferred</source>
-  <ticketId>CTORNDGAIN-1333</ticketId>
-  <priority>Could</priority>
-  <status>Draft</status>
-  <notes>Not approved by the user. Full requirements in a future batch.</notes>
-</req>
-
-## FR-TRNS-0203 Who touched given files (Placeholder)
+## FR-TRNS-0203 Rework of written lines (Placeholder)
 
 <req id="FR-TRNS-0203" type="FR" level="System">
-  <title>Who touched given files</title>
-  <statement>stats SHALL list reads, edits and builds per thread for paths the caller gives, and whether a check ran after the last edit.</statement>
-  <rationale>Asked for by the same agent and by a review of public session-review guides. `lookup --role file_write` finds the writes today.</rationale>
+  <title>Rework of written lines</title>
+  <statement>stats SHALL tell which lines were written in one round and changed again in a later one, and whether a check ran after the last edit.</statement>
+  <rationale>Asked for by the same agent and by a review of public session-review guides. `lookup --what file:<name>` lists who touched a file today (FR-TRNS-0139).</rationale>
   <source>Inferred</source>
   <ticketId>CTORNDGAIN-1333</ticketId>
   <priority>Could</priority>

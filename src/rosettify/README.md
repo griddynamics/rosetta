@@ -33,6 +33,16 @@ transcript stats claude /path/to/session.jsonl --area main --sections timeline -
 transcript stats claude /path/to/session.jsonl --sections agent_prompts
 transcript stats claude /path/to/session.jsonl --sections responses
 
+# several runs, one row each; then their tokens per thread, model and context size, to multiply by your prices
+transcript stats claude /path/to/a.jsonl --also /path/to/b.jsonl,codex:/path/to/c.jsonl --format text
+transcript stats claude /path/to/a.jsonl --also /path/to/b.jsonl --sections token_classes --context-steps 100000,272000
+
+# lookup --what: any kind of thing, one line each (kinds, names, times: help transcript --topic what)
+transcript lookup claude /path/to/session.jsonl --what text,spawn,error --last 5 --format text
+transcript lookup claude /path/to/session.jsonl pkill --what tool
+transcript lookup claude /path/to/session.jsonl --what 'file:*.ts'
+transcript lookup claude /path/to/session.jsonl --what response --until main:57
+
 # extract: summary, narrowed (its section `stats` holds the counts that the subcommand gives as `totals`)
 transcript extract claude /path/to/session.jsonl --sections stats,facets,warnings
 

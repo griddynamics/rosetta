@@ -11,7 +11,7 @@ import { AGENTS, type Params, type PathClass, type TranscriptSubcommand } from "
 export const TRANSCRIPT_SUBCOMMANDS = ["stats", "extract", "dig", "lookup"] as const satisfies readonly TranscriptSubcommand[];
 const ALL = TRANSCRIPT_SUBCOMMANDS;
 
-export type ParamType = "string" | "integer" | "boolean" | "string-list" | "json-list" | "probe-list";
+export type ParamType = "string" | "integer" | "boolean" | "string-list" | "json-list" | "probe-list" | "path-list";
 
 export interface ParamRow {
   field: keyof CommandInput;
@@ -43,7 +43,7 @@ export const TRANSCRIPT_PARAMS = [
   { field: "top_n", type: "integer", subcommands: ["stats", "extract"], default: { extract: 20 }, cli: { flag: "--top-n <n>" } }, // 0063, 0071
   { field: "gap_seconds", type: "integer", subcommands: ["extract"], default: 60, cli: { flag: "--gap-seconds <n>" } }, // 0069
   { field: "sections", type: "string-list", subcommands: ["stats", "extract"], cli: { flag: "--sections <names>" } }, // 0056
-  { field: "format", type: "string", subcommands: ["stats"], default: "json", cli: { flag: "--format <json|text>" } }, // 0138
+  { field: "format", type: "string", subcommands: ["stats", "lookup"], default: "json", cli: { flag: "--format <json|text>" } }, // 0138
   { field: "path_classes", type: "json-list", subcommands: ["extract"], default: [], cli: { flag: "--path-classes <json>" } }, // 0075, 0087
   { field: "include_sqlite", type: "boolean", subcommands: ALL, default: false, cli: { flag: "--include-sqlite" } }, // 0021
   { field: "sqlite_path", type: "string", subcommands: ALL, cli: { flag: "--sqlite-path <file>" } }, // 0021
@@ -58,6 +58,13 @@ export const TRANSCRIPT_PARAMS = [
   { field: "max_matches", type: "integer", subcommands: ["lookup"], default: 50, min0: true, cli: { flag: "--max-matches <n>" } }, // 0096, 0125 (0 = count only)
   { field: "offset", type: "integer", subcommands: ["stats", "extract", "lookup"], min0: true, cli: { flag: "--offset <n>" } }, // 0100
   { field: "probes_offset", type: "integer", subcommands: ["lookup"], min0: true, cli: { flag: "--probes-offset <n>" } }, // 0100
+  { field: "what", type: "string-list", subcommands: ["lookup"], cli: { flag: "--what <kinds>" } }, // 0139
+  { field: "width", type: "integer", subcommands: ["lookup"], default: 160, cli: { flag: "--width <n>" } }, // 0139
+  { field: "last", type: "integer", subcommands: ["lookup"], cli: { flag: "--last <n>" } }, // 0139
+  { field: "since", type: "string", subcommands: ["lookup"], cli: { flag: "--since <time|ref>" } }, // 0139
+  { field: "until", type: "string", subcommands: ["lookup"], cli: { flag: "--until <time|ref>" } }, // 0139
+  { field: "also", type: "path-list", subcommands: ["stats"], cli: { flag: "--also <paths>" } }, // 0140
+  { field: "context_steps", type: "string-list", subcommands: ["stats"], cli: { flag: "--context-steps <tokens>" } }, // 0141
   { field: "part", type: "integer", subcommands: ["dig"], default: 1, cli: { flag: "--part <n>" } }, // 0091
 ] as const satisfies readonly ParamRow[];
 
@@ -65,7 +72,7 @@ export const TRANSCRIPT_PARAMS = [
 export const SECTION_NAMES = ["session", "stats", "facets", "threads", "turns", "aggregates", "diagnostics", "gaps", "cut", "warnings"] as const;
 
 /** Section names a subcommand takes. */
-export const sectionNamesOf = (sub: TranscriptSubcommand): readonly string[] => (sub === "stats" ? [...STATS_SECTIONS, "warnings"] : SECTION_NAMES);
+export const sectionNamesOf = (sub: TranscriptSubcommand): readonly string[] => (sub === "stats" ? ["sessions", ...STATS_SECTIONS, "warnings"] : SECTION_NAMES);
 
 export type TranscriptField = (typeof TRANSCRIPT_PARAMS)[number]["field"];
 
@@ -95,6 +102,12 @@ export function toList(v: unknown): string[] {
   return parts
     .flatMap((p) => String(p).split(/[,\s]+/))
     .filter((s) => s.length > 0);
+}
+
+/** Paths split at commas only: a path can hold spaces. Undefined when none is given. */
+export function toPaths(v: unknown): string[] | undefined {
+  const list = (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]).flatMap((x) => String(x).split(",")).map((s) => s.trim()).filter((s) => s !== "");
+  return list.length > 0 ? list : undefined;
 }
 
 export interface TranscriptInput extends CommandInput {}
@@ -137,6 +150,8 @@ export function resolveParams(input: TranscriptInput, sub: TranscriptSubcommand)
     let value: unknown = raw;
     if (row.type === "probe-list") {
       continue; // loaded and validated by the delegate checks, set on the result below
+    } else if (row.type === "path-list") {
+      value = toPaths(raw);
     } else if (row.type === "json-list") {
       const r = parsePathClasses(raw);
       value = r.ok ? r.list : [];
@@ -147,12 +162,14 @@ export function resolveParams(input: TranscriptInput, sub: TranscriptSubcommand)
       } else out["path_classes_table"] = "caller";
     } else if (row.type === "string-list") {
       const list = toList(raw);
-      value = list.length > 0 ? list : row.field === "area" || row.field === "sections" ? undefined : [...(defaultFor(row, sub) as string[] | undefined ?? [])];
+      value = list.length > 0 ? list : row.field === "area" || row.field === "sections" || row.field === "what" || row.field === "context_steps" ? undefined : [...(defaultFor(row, sub) as string[] | undefined ?? [])];
     } else if (value === undefined || value === null) {
       value = defaultFor(row, sub);
     }
     if (value !== undefined) out[row.field] = value;
   }
+  // a list of things is as long as fits; only a text search has a default number of matches
+  if (out["what"] !== undefined && input.max_matches === undefined) out["max_matches"] = 5_000;
   out["subcommand"] = sub;
   return out as unknown as Params;
 }
