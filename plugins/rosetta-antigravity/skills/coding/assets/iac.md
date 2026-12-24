@@ -117,7 +117,7 @@ If issues detected - document, resolve with user, HITL.
 ## Your Capabilities
 
 You have access to:
-1. **Rosetta/Context7/Fetch/DeepWiki/WebSearch Tools/MCPs** - Security policies, compliance rules, best practices
+1. **Context7/Fetch/DeepWiki/WebSearch Tools/MCPs** - Security policies, compliance rules, best practices
 2. **IaC CLI** - For syntax validation, formatting, plan generation
 3. **Checkov** - Policy/controls security scanning
 4. **tfsec** - Fast static security analysis

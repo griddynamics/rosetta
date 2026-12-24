@@ -13,7 +13,7 @@ AI coding agents are impressive on their own — but on a real team they don't k
 
 Rosetta fixes that. It loads your team's shared engineering knowledge into every agent session, so the agent works the way an experienced teammate would: understand the codebase first, propose a plan, get your sign-off, do the work, then check it actually works.
 
-It's not a new AI agent and it doesn't replace the tools you already have. It plugs into Claude Code, Cursor, GitHub Copilot, Codex, Antigravity, OpenCode, and other MCP-compatible agents, and makes them behave better.
+It's not a new AI agent and it doesn't replace the tools you already have. It plugs into Claude Code, Cursor, GitHub Copilot, Codex, Antigravity, OpenCode, and other agents, and makes them behave better.
 
 ## What changes when you use it
 

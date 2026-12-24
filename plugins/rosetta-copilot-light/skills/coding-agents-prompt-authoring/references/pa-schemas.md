@@ -38,7 +38,7 @@ Using templates:
 
 Note:
 
-- Root-level `tags` is for KB publishing (file/path tags are automatically added on publishing, keep field even if empty, do not define tags on your own).
+- Root-level `tags`: keep field even if empty, do not define tags on your own.
 
 </schema_based_authoring>
 

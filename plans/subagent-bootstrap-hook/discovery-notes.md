@@ -250,7 +250,7 @@ Folder is `docs/requirements/plugin-generator/` (lowercase). `docs/REQUIREMENTS/
   - `.../template-codex/.codex-plugin/plugin.json`
   - `.../template-antigravity/plugin.json`
   - `.claude-plugin/marketplace.json`, `.cursor-plugin/marketplace.json`, `.github/plugin/marketplace.json`, `.agents/plugins/marketplace.json`
-- Also bumped: `src/rosetta-cli/pyproject.toml`, `src/rosetta-mcp-server/pyproject.toml`, `src/ims-mcp-server/pyproject.toml` (`:185-187`), `src/helm-charts/rosetta-mcp-server/Chart.yaml` (`:255`), `src/rosettify/package.json` (`:270`), `src/rosettify-plugins/package.json` (`:274`), `src/rosettify-prompts/package.json` (`:278`), `src/curiocity/package.json` (`:282`).
+- Also bumped: `src/rosettify/package.json` (`:270`), `src/rosettify-plugins/package.json` (`:274`), `src/rosettify-prompts/package.json` (`:278`), `src/curiocity/package.json` (`:282`).
 - Bump types: patch default per brief; `bump_semver` `:~62-70`; prerelease `bump_pre` `:~30-40`. The `"n"` argument in `bump_file_json ... "n"` (`:270-282`) is not interpreted by me [NC].
 - **Current versions (read):**
   - `rosettify-plugins` package: **3.5.6** (`src/rosettify-plugins/package.json:3`).

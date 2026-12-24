@@ -1,4 +1,4 @@
-// FR-ARCH-0048 — pluginRenderTemplates: raw {{{}}}, {{#if}}, r2 false-block no stray blank line
+// FR-ARCH-0048 — pluginRenderTemplates: raw {{{}}}, {{#if}}, false-block no stray blank line
 import { describe, it, expect } from 'vitest';
 import { pluginRenderTemplates } from '../../../src/plugin-processors/plugin-render-templates.js';
 import type { FileProcessingFrame, PluginProcessingFrame, PluginSpec } from '../../../src/types.js';
@@ -41,7 +41,7 @@ describe('pluginRenderTemplates', () => {
     expect(rendered!.target_contents as string).toBe('"<raw>"');
   });
 
-  it('r2: false {{#if}} block removes entire block — no stray blank lines (GT-1/PARITY-7)', () => {
+  it('false {{#if}} block removes entire block — no stray blank lines (GT-1/PARITY-7)', () => {
     const template = `{\n  "hooks": {\n    "SessionStart": []\n  }{{#if flag}},{{/if}}\n{{#if flag}}\n  "extra": true\n{{/if}}\n}`;
     const tmpl = makeTmplFrame('hooks/hooks.json.tmpl', template);
     const p = makePluginFrame([tmpl], { flag: false });

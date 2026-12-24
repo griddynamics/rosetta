@@ -10,7 +10,7 @@ permalink: /docs/external-lib-flow/
 
 ## TL;DR
 
-Use External Library Flow when AI agents need to work with a private or external codebase that is not inside the current workspace. The workflow asks for one thing up front: the project path. After that, the coding agent detects metadata, packages the codebase into compressed Repomix XML, writes a short onboarding document, updates architecture guidance so later agents know where to look, and verifies that the reference material can be found again. You should review detected metadata before packaging continues and review the published onboarding artifacts plus architecture update before treating onboarding as complete.
+Use External Library Flow when AI agents need to work with a private or external codebase that is not inside the current workspace. The workflow asks for one thing up front: the project path. After that, the coding agent detects metadata, packages the codebase into compressed Repomix XML, writes a short onboarding document, updates architecture guidance so later agents know where to look, and verifies that the reference material can be found again. You should review detected metadata before packaging continues and review the saved onboarding artifacts plus architecture update before treating onboarding as complete.
 
 ## When To Use This Workflow
 
@@ -62,8 +62,8 @@ Use External Library Flow when AI agents need to work with a private or external
 |---|---|---|---|---|
 | 1. Discovery | External project path | Validate access, detect project name, version, and tech stack | Detected metadata | Confirm or correct detected metadata |
 | 2. Analysis | Confirmed project path and metadata | Package the codebase as compressed XML, read README, find entry points, draft the learning flow | Repomix package output plus onboarding draft content | No explicit gate in source |
-| 3. Publishing | Confirmed metadata and generated artifacts | Publish `{project-name}.xml` and `{project-name}-onboarding.md`, confirm both IDs, clean temp files, update architecture guidance | Durable `refsrc` artifacts and architecture rule | Review published artifacts and architecture update |
-| 4. Verification | Published artifacts | Search by project name, verify tags, display learning flow, confirm onboarding succeeded | Proof that later agents can find and use the reference set | Review verification evidence |
+| 3. Saving | Confirmed metadata and generated artifacts | Save `{project-name}.xml` and `{project-name}-onboarding.md`, confirm both files, clean temp files, update architecture guidance | Durable `refsrc` artifacts and architecture rule | Review saved artifacts and architecture update |
+| 4. Verification | Saved artifacts | Search by project name, display learning flow, confirm onboarding succeeded | Proof that later agents can find and use the reference set | Review verification evidence |
 
 ## Workflow Overview
 
@@ -76,12 +76,12 @@ flowchart TD
   D -- "Yes" --> E["Phase 2: package codebase<br/>with compressed Repomix XML"]
   E --> F["Read README and entry points"]
   F --> G["Draft short learning flow"]
-  G --> H["Phase 3: publish refsrc/<project>.xml"]
-  H --> I["Publish refsrc/<project>-onboarding.md"]
+  G --> H["Phase 3: save refsrc/<project>.xml"]
+  H --> I["Save refsrc/<project>-onboarding.md"]
   I --> J["Update ARCHITECTURE.md rule"]
-  J --> K["Confirm document IDs and cleanup"]
+  J --> K["Confirm files and cleanup"]
   K --> L["Phase 4: search by project name"]
-  L --> M["Verify tags and display learning flow"]
+  L --> M["Display learning flow"]
   M --> N["Confirm AI can use onboarded reference"]
 
   style A fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
@@ -122,8 +122,8 @@ sequenceDiagram
   A->>F: Create {project-name}.xml
   A->>F: Create {project-name}-onboarding.md
   A->>F: Update ARCHITECTURE.md with refsrc usage rule
-  A->>U: Show published artifacts and IDs
-  A->>T: Search by project name and verify tags
+  A->>U: Show saved artifacts
+  A->>T: Search by project name
   A->>U: Display learning flow and confirm onboarding
 ```
 
@@ -176,7 +176,7 @@ Turn the external codebase into a compact AI-readable reference and extract the 
 
 - Packages the codebase with `mcp_repomix_pack_codebase` using `compress: true` and `style: "xml"`
 - Keeps the package focused on the target project and excludes tests or demo projects where possible
-- Stores the packaging output identifier for later publishing and verification
+- Stores the packaging output identifier for later saving and verification
 - Reads the project README when it exists, looking for installation, setup, usage, and getting-started instructions
 - Identifies main entry points such as package scripts, `main.py`, `__main__.py`, `Main` classes, `main.rs`, or equivalent language-specific entry files
 - Generates a short learning flow with three sections: setup, usage, and key components
@@ -194,11 +194,11 @@ Turn the external codebase into a compact AI-readable reference and extract the 
 - Large or noisy repos need careful packaging boundaries so the XML stays useful
 - The learning flow should stay brief; if it starts reading like prose documentation, it is off-spec
 
-### Phase 3. Publishing
+### Phase 3. Saving
 
 **Goal**
 
-Publish durable workspace artifacts that later agents can search and use.
+Save durable workspace artifacts that later agents can search and use.
 
 **What you provide**
 
@@ -206,10 +206,10 @@ Publish durable workspace artifacts that later agents can search and use.
 
 **What the agent does**
 
-- Publishes the compressed XML as `{project-name}.xml` without modifying the Repomix output
+- Saves the compressed XML as `{project-name}.xml` without modifying the Repomix output
 - Creates `{project-name}-onboarding.md` as a short learning-flow document
-- Makes the onboarding document specify the Rosetta title and search instructions required by the workflow
-- Confirms both published document IDs
+- Makes the onboarding document specify the title and search instructions required by the workflow
+- Confirms both files exist
 - Cleans up temporary files used during packaging
 - Updates `docs/ARCHITECTURE.md` with the required rule telling later agents to use `refsrc/{project-name}.xml` and `refsrc/{project-name}-onboarding.md` with grep or search because the files are large
 - Combines that architecture rule cleanly when multiple external dependencies already exist
@@ -222,23 +222,22 @@ Publish durable workspace artifacts that later agents can search and use.
 
 **What to watch for**
 
-- The source names the publishing outcomes and required architecture rule, but does not define an exact temporary-file pattern or exact placement mechanics beyond the `refsrc` targets
+- The source names the saved files and required architecture rule, but does not define an exact temporary-file pattern or exact placement mechanics beyond the `refsrc` targets
 - The onboarding document must stay brief and operational, not become a long narrative
 
 ### Phase 4. Verification
 
 **Goal**
 
-Prove that the newly published reference set is searchable and usable by later AI tasks.
+Prove that the newly saved reference set is searchable and usable by later AI tasks.
 
 **What you provide**
 
-- Final review of the published artifacts and verification evidence
+- Final review of the saved artifacts and verification evidence
 
 **What the agent does**
 
 - Searches by project name
-- Verifies that the expected tags are present
 - Displays the learning flow back to you
 - Confirms that AI onboarding succeeded
 
@@ -267,7 +266,7 @@ For phase 3 and 4, verify:
 
 - `{project-name}.xml` exists and looks like raw compressed Repomix output rather than a hand-edited file
 - `{project-name}-onboarding.md` is short, searchable, and explains setup, usage, and key components clearly
-- The onboarding document includes the required Rosetta title and search guidance
+- The onboarding document includes the required title and search guidance
 - `docs/ARCHITECTURE.md` now tells future agents to use the `refsrc` artifacts with search tools because the files are large
 - Searching by project name actually finds the onboarded reference set
 
@@ -287,7 +286,7 @@ If any of those checks fail, later workflows will either miss the dependency ent
 - `refsrc/{project-name}-onboarding.md`
 - Updated `docs/ARCHITECTURE.md` rule for external-reference usage
 - Detected metadata summary for project name, version, and tech stack
-- Confirmation of published document IDs
+- Confirmation of saved files
 
 ## Common Mistakes
 

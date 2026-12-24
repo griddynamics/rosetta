@@ -12,7 +12,7 @@ Closes #
 
 - [ ] Prompt artifact (agent, skill, workflow, rule, template) in `instructions/`
 - [ ] Plugin or hook (`plugins/`, `src/hooks`, `src/rosettify-plugins`)
-- [ ] MCP server, CLI, or tooling (`src/rosetta-mcp-server`, `src/rosetta-cli`, `src/ims-mcp-server`, `src/rosettify`, `src/curiocity`)
+- [ ] CLI or tooling (`src/rosettify`, `src/curiocity`)
 - [ ] CI, workflows, or automation (`.github/`)
 - [ ] Documentation or website (`docs/`, `*.md`, `docs/web/`)
 - [ ] Bug fix
@@ -35,7 +35,6 @@ For other changes: describe user-visible or contract-level impact, or write "Non
 <!-- Paste evidence, not claims: command output, run logs, screenshots, scenario comparison. -->
 
 - [ ] `scripts/pre_commit.py` passes (hooks build, plugin sync, `scripts/verify/` checks, type checks, tests; regenerates `plugins/`). Result, and any skipped suites (missing dependencies are skipped and still exit 0):
-- [ ] MCP server changes: `src/rosetta-mcp-server/validation/verify_mcp.py` passes (needs `.env` and `VERSION`, see `DEVELOPER_GUIDE.md`). Result:
 - [ ] Prompt changes: static AI review and scenario comparison pipelines checked, no unresolved flags
 
 ## Environments tested
@@ -46,7 +45,7 @@ Delete this section for everything else.
 -->
 
 - **Coding agent:** <!-- Claude Code / Codex / GitHub Copilot / Cursor / Antigravity / other -->
-- **Delivery mode:** <!-- Plugin (see `docs/TESTING-PLUGINS.md`) / Rosetta MCP / Local files -->
+- **Delivery mode:** <!-- Plugin (see `docs/TESTING-PLUGINS.md`) / Local files -->
 - **Models, OS, Rosetta version or commit:**
 
 ## Risk and rollback

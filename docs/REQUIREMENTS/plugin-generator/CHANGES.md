@@ -1,5 +1,15 @@
 # plugin-generator — Requirements Change Log
 
+## 2026-12-23 — Release `r2` support dropped from the generator
+
+**Files:** `FR-CLI.md`, `FR-COPY.md`, `FR-CUST.md`, `FR-SET.md`, `MODEL.md`, `GLOSSARY.md`, `SCOPE.md`, `ASSUMPTIONS.md`, `plugins.json`
+
+- Only release `r3` is known. Criteria that selected `--release r2` (`FR-CLI-0010`, `FR-SET-0040.AC5`, `FR-SET-0060.AC6`) were removed or repointed at `r3`.
+- `FR-COPY-0011` excludes two mode-selection rules, `rules/mcp-files-mode.md` (older checkouts) and `rules/local-files-mode.md`.
+- Historical mentions of the removed release and servers were scrubbed from this folder.
+
+---
+
 ## 2026-12-21 — Antigravity light description, OpenCode subagent placeholder
 
 **Files:** `FR-HOOK.md`, `plugins.json`
@@ -124,7 +134,7 @@
 **Files:** `FR-CLI.md`, `FR-VAR.md`
 
 - `FR-CLI-0030`: the empty-domain rejection from `main` (#377) is kept as one statement sentence and one criterion, worded for the set filter: an empty `--domain` value does not mean "every set"; the criterion's existing output folder is `rosetta-claude/`.
-- `FR-CLI-0010`: both sides set the default-release criterion to `r3`; both release criteria are kept: explicit `r3` (from `main`) and `--release r2` (from this branch).
+- `FR-CLI-0010`: both sides set the default-release criterion to `r3`; the explicit-release criteria are kept.
 - `FR-VAR-0060`: criterion and `Implemented` notes from `main` (#386) taken as is.
 
 ---
@@ -180,7 +190,7 @@
 
 **Files:** `FR-CLI.md`
 
-**Source:** owner. The statement says the default release is `r3`; the first criterion said `r2`.
+**Source:** owner. The statement says the default release is `r3`; the first criterion named another release.
 
 - `FR-CLI-0010` criteria: "no release argument" now expects release `r3`. `<changed>` -> 2026-10-29.
 
@@ -251,7 +261,7 @@
 **Outcome across the 72 units tagged `ticketId="315"`** (81 counting the nine that carry `138, 315` and are shared with that ticket): 45 `ToBeModified` + 33 `NotStarted` -> **71 `Implemented`, 10 `ToBeModified`, 0 `NotStarted`**. Every unit flipped to `Implemented` carries `<implementationNotes>` naming artifacts by symbol, never by line range. This change adds 12 new units: the eight `FR-SET-*`, plus `DATA-CFG-0007`, `DATA-CFG-0008`, `FR-CLI-0034` and `FR-ARCH-0025`.
 
 - **Implemented (54).** All eight `FR-SET-*` except `FR-SET-0050`; `FR-GEN-0010`; `FR-HOOK-0001/0007/0020`; `FR-ARCH-0001/0023/0025/0049/0057/0058/0060`; all three `FR-STRUCT-*`; `FR-SEED-0001/0002` and `FR-COPY-0020/0021/0022/0080/0081/0082/0083/0084`; `DATA-CFG-0002/0003/0005/0006`; `FR-PROF-0001/0010/0020/0030/0040`; `FR-CLI-0001/0032/0040/0041`; `FR-VAR-0010/0020/0041/0042/0080/0081`; `NFR-0001`; `INT-IDE-0001/0002/0003`. Key evidence: the new `plugins.json` catalog with `loadPluginCatalog`/`selectSets`/`allDeclaredDestinations`/`resolveHookModules`/`defaultConfigPath` and closed field allow-lists raising `PluginCatalogError` at pre-flight; `buildSpecsForSet`/`TARGET_BUILDERS` replacing `buildAllSpecs`; `HOOK_LAYOUTS` making per-IDE hook shape data; `buildHooksDocument` serializing via `JSON.stringify`; 49 folders from one invocation, exit 0; suites 919/919, 1441/1441, 432/432, e2e 132/132.
-- **`FR-HOOK-0007` counts corrected.** The recorded fixed payload counts (Claude and Copilot 9/5, Codex 8/4) were stale; the real counts are **7 for r2 and 3 for r3** on both Claude and Codex, the two index entries having left the payload. Asserted in `tests/e2e/bootstrap-session-start.e2e.test.ts`.
+- **`FR-HOOK-0007` counts corrected.** The recorded fixed payload counts (Claude and Copilot 9/5, Codex 8/4) were stale; the real count is **3 for r3** on both Claude and Codex, the two index entries having left the payload. Asserted in `tests/e2e/bootstrap-session-start.e2e.test.ts`.
 - **Still `ToBeModified` (20), each for a named, verified reason** — the spec requires something the code does not do, so marking them Implemented would be false: `FR-SET-0050` (`requires` is not derived into the manifest description — the wording in `plugins.json` is hand-authored); `FR-GEN-0011` and `FR-VAR-0083` (templates no longer iterate a hook list — every `hooks.json.tmpl` is the single line `{{{hooks_json}}}`); `FR-HOOK-0004` and `FR-HOOK-0009` (`includeIndexEntries` was NOT removed, only pinned `false`, and `BOOTSTRAP_MANIFEST_ORDER` still lists the two `__*_index__` entries); `FR-HOOK-0022` (undeclared stale bundles are never swept from a hook folder); `FR-ARCH-0020`/`0021` (the `~1a~` order-token grammar does not exist and duplicate tokens are silently de-duplicated rather than rejected); `FR-CLI-0030`/`0031` (no missing-folder check, and an empty selection always exits non-zero); `FR-CLI-0034` (a relative `--config` is not resolved against `<source>`); `FR-CLI-0060` (help never enumerates the descriptor fields); `FR-CLI-0042` (all progress goes to stderr, nothing to stdout); `FR-PROF-0021` (marketplace names DO carry a `rosetta-` prefix); `FR-COPY-0011` (three rules are excluded, not the two named); `DATA-CFG-0007` (`id` vs shipped `name`; `template`/`releases`/`bootstrap` are required, not defaulted); `FR-VAR-0030` (the copilot `hooks/hooks.json` is not the standalone form); `FR-VAR-0072`/`0050`/`0051` (see below).
 - **Behavioural gap found during verification.** The standalone plugin-root injection never fires against the real `r3` tree: `pluginInjectSections` skips when its `# PREP STEP 1:` anchor is absent, and `instructions/r3/core/rules/plugin-files-mode.md` has no such anchor. Only `tests/fixtures/sample-instructions/r3/core/rules/plugin-files-mode.md` contains it, so the unit tests pass while the shipped standalone plugins carry no injected plugin-root text. Recorded on `FR-VAR-0072`, `FR-VAR-0050` and `FR-VAR-0051`.
 - **`FR-GEN-0001..0004` stay `NotStarted` (dormant).** `pluginGenerateIndexes` is retained and still composed in the pipeline with a unit test, but no set declares an index, so no `INDEX.md` reaches any output. Capability retained is not capability implemented.
@@ -284,7 +294,7 @@
 - `MODEL.md` `DATA-CFG-0005`: preserved-file source `<preservedFilesSource>/<target>/` -> `<preservedFilesSource>/<template>-<ide>/` in the statement, all three criteria (plus a fourth) and the notes enumeration; templates are shared across sets, so the source holds five folders (`template-claude|cursor|copilot|codex|antigravity`) and grows only per IDE or per template. `Implemented` -> `ToBeModified`.
 - `MODEL.md` `DATA-CFG-0006`: profile descriptor "exactly four fields" -> exactly one, `modelOverrides`; `destinationSuffix`, `pluginNameSuffix`, `pluginDescriptionSuffix` become INVALID top-level fields; AC1/AC2 rewritten, AC9 restated, AC10 replaced by an empty-descriptor-`{}`-is-valid criterion, AC11 removed; outer keys and the key-space table moved to bare IDE identities; the reference JSON reduced. `Implemented` -> `ToBeModified`.
 - `MODEL.md` `DATA-CFG-0002`: index and injection-index declarations dropped from the descriptor field list, the set's bootstrap flag and hook list added; "the seven variants" criterion made count-free; notes record that `pluginGenerateIndexes` stays available but is composed by no spec, and that the `configure` and `templates` `SpecEntry`s are gone.
-- `MODEL.md` `DATA-CFG-0007` **new**: plugin-set descriptor — `id`, `folders`, `variants`, `template`, `manifest`, `requires`, `releases`, `bootstrap`, `hooks`, with defaults, a closed field set, and a reference configuration. `releases` is what keeps r2 on its legacy single-set path: a set declared for `r2` alone, id `core`, folder `core`, two variants, reproducing the `core-<ide>` and `core-<ide>-light` folder names r2 ships today. Set-id uniqueness is therefore per release, not per document.
+- `MODEL.md` `DATA-CFG-0007` **new**: plugin-set descriptor — `id`, `folders`, `variants`, `template`, `manifest`, `requires`, `releases`, `bootstrap`, `hooks`, with defaults, a closed field set, and a reference configuration. Set-id uniqueness is therefore per release, not per document.
 - `FR-CLI.md` `FR-CLI-0034` **new**: `--config <path>`, resolved against `<source>` exactly as `--pluginsSource`/`--profileSource` are; a new `## Plugin-set configuration` section.
 - `FR-CLI.md` `FR-CLI-0030` REDEFINED: "domain-selected instruction source" -> "domain folder filter over plugin sets". It no longer resolves the instruction source; it selects which declared sets build, and a named folder that does not exist under the release still aborts. `FR-CLI-0031` REDEFINED: "multi-domain layer bundling" -> filter matching semantics (all of a set's folders must be named; argument order immaterial; unused values ignored) plus the empty-selection outcome (no output, exit zero). Layering itself moved to `FR-SET-0020`.
 - `FR-CLI.md` `FR-CLI-0032` restated: `--profile` no longer decides whether a profile is active — variants do — and now overrides the profile of every variant while leaving variant suffixes untouched; a fifth criterion added. `FR-CLI-0040`/`0041`/`0042` extended from per-target to per-(set variant × IDE target) pair. `FR-CLI-0001` argument list and `FR-CLI-0060` help text now name `--config`, the plugin-set descriptor fields and the four namespaced directive tokens, and drop the three profile suffix fields.
@@ -304,7 +314,7 @@
 
 **Pre-existing defects fixed in the same pass, not caused by #315:**
 
-- `FR-CLI-0010` contradicted itself: the statement said the release default is `r3` while its first criterion said `r2`. `src/rosettify-plugins/src/cli.ts` declares `.option('--release <r>', …, 'r3')`, and `FR-CLI-0012` independently states a no-argument invocation uses `r3`, so the criterion was wrong. Criterion 1 now says `r3`; criterion 2 was repointed at `r2` to keep the non-default case covered. `GLOSSARY.md` "Release … Default `r2`" corrected to `r3`.
+- `FR-CLI-0010` contradicted itself: the statement said the release default is `r3` while its first criterion named another release. `src/rosettify-plugins/src/cli.ts` declares `.option('--release <r>', …, 'r3')`, and `FR-CLI-0012` independently states a no-argument invocation uses `r3`, so the criterion was wrong. Criterion 1 now says `r3`. `GLOSSARY.md` default release corrected to `r3`.
 - `FR-ARCH-0021`'s fifth criterion asserted that "`claude-only` matches no target", contradicting `FR-ARCH-0023` as amended 2026-08-19 (an IDE-family key IS a valid token). `CHANGES.md` records the same contradiction being fixed in `FR-ARCH-0060` on 2026-08-19; `FR-ARCH-0021` was missed then. Fixed here as part of the retokening.
 - The root `docs/REQUIREMENTS/INDEX.md` described the generator as producing "six IDE plugin distributions" (seven since ticket #138) and listed no entry for `FR-PROF.md` or `TRACE.md`. Corrected and both entries added.
 
@@ -469,14 +479,14 @@
 
 **Files:** `FR-HOOK.md`, `GLOSSARY.md`, `ASSUMPTIONS.md`, `NFR.md`
 
-**Source:** User-approved fix found by inspecting real generated output. Hooks are now small and `get_context_instructions` is no longer used in this flow, making the fixed lead-in string obsolete.
+**Source:** User-approved fix found by inspecting real generated output. Hooks are now small making the fixed lead-in string obsolete.
 
 - `FR-HOOK-0003` marked `Deprecated` (`implementation: Removed`) with a note explaining hooks are now small and the prefix string is removed; the record is kept, not deleted, since `FR-HOOK-0009`'s manifest-order/lead-position semantics survive.
 - Removed the `BOOTSTRAP_PREFIX` constant from `src/spec/bootstrap-manifest.ts` and its application in `src/bootstrap/payload.ts`; every document's body is now emitted as-is. The leading-newline strip is retained but applies UNIFORMLY to all entries rather than only the former lead — all bodies come from `stripFrontmatter` and all carried a leading newline, so stripping just the first was arbitrary.
 - `FR-HOOK-0009` updated: its statement and rationale had promised an explicit, non-positional lead designation, which existed only to place the prefix. With the prefix gone the `isLead` flag was removed rather than left as a field no behavior reads; the requirement now states that no entry carries a lead designation and that manifest order governs payload sequence and determinism only. Its acceptance criterion about the lead carrying the prefix was replaced, and the record moved to `Implemented` with file/test evidence.
 - Removed the now-orphaned `isLead` field from `BootstrapEntryRef` (`types.ts`) and from all 9 `BOOTSTRAP_MANIFEST_ORDER` entries.
 - `GLOSSARY.md`'s "Bootstrap prefix" term and the manifest-order line referencing it updated to reflect removal; `ASSUMPTIONS.md` QF-1 updated to note the prefix is now gone (not just resolved); `NFR.md` NFR-0004's criterion and implementation notes updated — "after the bootstrap prefix" no longer applies to the size-check pipeline.
-- Scope: only the prefix string. `get_context_instructions` remains a live MCP tool (`src/rosetta-mcp-server/`) and is untouched, as are all `instructions/` references to it.
+- Scope: only the prefix string.
 - Session-hook entry counts are unaffected (9/5 Claude, 9/5 Copilot, 8/4 Codex) — only the lead entry's content shrinks.
 
 ---
@@ -492,7 +502,6 @@
 - `types.ts`: removed `PluginSpec.literalRewritePairs?: ReadonlyArray<readonly [string, string]>`. `plugin-rewrite-references.ts`: removed step 3 of `buildRenamePairs` (the literal-pair append/re-sort).
 - `spec/targets.ts`: `WORKFLOW_GLOB_TO_SKILLS_FLOW_LITERAL_PAIR` (`['WORKFLOW/COMMAND \`workflows/*.md\`', 'WORKFLOW/COMMAND \`skills/*-flow/SKILL.md\`']`, unchanged) is now supplied to `pluginReplaceLiterals()` and composed into the pipeline via `buildPipeline`'s existing `extraAfterIndexes` parameter — Codex: `[pluginReplaceLiterals([WORKFLOW_GLOB_TO_SKILLS_FLOW_LITERAL_PAIR])]`; Antigravity: the same call appended after `pluginAntigravityReduceFrontmatter, pluginAntigravitySubagentModel`. Runs after `pluginGenerateIndexes()` and before the bootstrap assembler, so hook payloads inherit the substitution. Still keyed on the long literal (including the `WORKFLOW/COMMAND ` prefix), not the bare `workflows/*.md` token, because that bare token also appears unrelated in `skills/rosetta/README.md`, which must stay unchanged.
 - Why reverted: (1) `PluginSpec` surface — a data field used by only 2 of 7 specs is a worse fit than a processor composed only where needed (FR-ARCH-0004/0005's "supply specificity as data at composition time" is better served by pipeline composition than by a spec-level field consumed inside a shared processor); (2) wrong semantics — folding the pair into `pluginRewriteReferences()`'s lookup meant it inherited (or had to specially bypass) that processor's complete-boundary-token/dot-directory matching rules, which are correct for path references but not for prose; (3) a global per-target lookup inside one processor is a worse fit than per-spec pipeline composition, which makes "which targets get this correction" visible directly in `spec/targets.ts` rather than as an implicit consequence of which specs happen to populate a field.
-- Companion fix (non-requirements, unchanged from the original entry): `instructions/r2/core/rules/plugin-files-mode.md`'s AGENT/WORKFLOW bullets normalized (`, ` → `/`, drop "in") to match r3's existing phrasing, so both releases carry the identical literal that the pair targets.
 - Generated output is byte-equivalent to the reverted field-based approach; only the internal composition mechanism changed.
 
 ---
@@ -532,7 +541,7 @@ Observed corruption motivating this: `rules/plugin-files-mode.md` (the bootstrap
 
 **Source:** User-approved correction of a pre-existing defect surfaced during Phase 8 code review. Requirements only.
 
-- `FR-HOOK-0007` — the r3 acceptance counts were derived on the assumption that r3 loses only the workflows index relative to r2. r3 in fact consolidates the five split `bootstrap-*` rules into a single `bootstrap-alwayson.md`, and `BOOTSTRAP_MANIFEST_ORDER` skips the four absent basenames, so every r3 count was overstated by three. Corrected Claude/Copilot r3 from 8 to 5 and `core-codex` r3 from 7 to 4. The r2 counts (9 and 8) were already correct and are unchanged.
+- `FR-HOOK-0007` — the r3 acceptance counts were derived on the assumption that r3 loses only the workflows index relative to the earlier release. r3 in fact consolidates the five split `bootstrap-*` rules into a single `bootstrap-alwayson.md`, and `BOOTSTRAP_MANIFEST_ORDER` skips the four absent basenames, so every r3 count was overstated by three. Corrected Claude/Copilot r3 from 8 to 5 and `core-codex` r3 from 7 to 4.
 
 Counts verified empirically by generating both releases for all seven targets from `instructions/`.
 
@@ -563,7 +572,7 @@ All six affected requirement units were approved by the user on 2026-07-27.
 **Added — a single combined `core-antigravity` target** serving all three Antigravity products (Antigravity, Antigravity CLI, Antigravity IDE), which all read `plugin.json`. No separate standalone target (in-repo use = extract the plugin; the extra `plugin.json` is ignored).
 - `DATA-CFG-0003` — target inventory six → **seven** (+`core-antigravity`); status Approved → Draft pending re-approval.
 - `DATA-CFG-0005` — preserved-file set for `core-antigravity`: `plugin.json`, `hooks.json.tmpl` (both at plugin root); note that `.tmpl` renders to a real output file and never ships as `.tmpl`.
-- `FR-VAR-0080/0081/0082/0083` — combined-plugin output; content mapping (`rules`+`templates`→`rules/`; `workflows`+`skills`→`skills/`; `agents`→`agents/`; `configure`→`configure/` verbatim); bootstrap via `trigger: always_on` rule (no session-start hook); hook template (PreInvocation, no bootstrap payload) and exclusion of the advisory PostToolUse hooks `lint-format`/`md-file`/`loose-files` (Antigravity ignores hook output on PostToolUse — not synced to `hooks/dist`, not in `hooks.json.tmpl`). No `mcp_config.json` produced (no Rosetta MCP server for Antigravity).
+- `FR-VAR-0080/0081/0082/0083` — combined-plugin output; content mapping (`rules`+`templates`→`rules/`; `workflows`+`skills`→`skills/`; `agents`→`agents/`; `configure`→`configure/` verbatim); bootstrap via `trigger: always_on` rule (no session-start hook); hook template (PreInvocation, no bootstrap payload) and exclusion of the advisory PostToolUse hooks `lint-format`/`md-file`/`loose-files` (Antigravity ignores hook output on PostToolUse — not synced to `hooks/dist`, not in `hooks.json.tmpl`).
 - `FR-COPY-0080/0081/0082` (Antigravity-only) — workflow→skill transform (phases under `skills/<name>/phases/`; phase references rewritten to `APPLY SKILL FILE \`phases/<file>.md\``); frontmatter reduction to `name`+`description` (drops `model`, `mode`, `readonly`, `baseSchema`); `subagent_required_model`→`inherit`.
 
 **Grounded in owner's verified work:** the Antigravity hooks contract is VERIFIED/COMPLETE (`docs/hooks/antigravity.md`, branch `feat/antigravity-hooks-138`) and confirmed identical across all three products — `SessionStart` is not an event (bootstrap uses an always-on rule), `PostToolUse` output is ignored (advisory hooks excluded). Additional decisions: rule frontmatter (including any authored `trigger:`) is preserved unchanged — the generator never sets activation (the human owns always-on vs not); `configure/` kept verbatim (an Antigravity install can author for other tools); workflows→skills is required because the CLI has no workflows and one combined plugin avoids engineers mis-selecting among separate plugins. Pending owner confirmation: folder-index generation (AG-5) and `mcp_config.json` omission.
@@ -576,11 +585,11 @@ All six affected requirement units were approved by the user on 2026-07-27.
 
 ---
 
-## 2026-07-13 — Default release r2 → r3 (FR-CLI-0010)
+## 2026-07-13 — Default release → r3 (FR-CLI-0010)
 
 **Files:** `FR-CLI.md`
 
-**Original:** FR-CLI-0010 defaulted the release argument to `r2`.
+**Original:** FR-CLI-0010 defaulted the release argument to an earlier release.
 
 **Changed:** Default is `r3` — at v3 release r3 becomes the stable release, and the rationale ("the stable release is the default") resolves to r3. Requested by project owner; lands via branch `on-v3-release` (PR #130), merged only at v3 release. Code: `src/rosettify-plugins/src/cli.ts` `--release` default.
 
@@ -588,7 +597,7 @@ All six affected requirement units were approved by the user on 2026-07-27.
 
 ## 2026-06-04 — Baseline reconciliation (three contradictions)
 
-**Context:** Implementation planning for the TypeScript/npx re-implementation revealed three contradictions between the reverse-engineered requirements and the actual generator baseline output (`agents/TEMP/old-gen-r2/`, `agents/TEMP/old-gen-r3/`). Per project owner's instruction, requirements are corrected to match baseline; status set to Draft pending owner review.
+**Context:** Implementation planning for the TypeScript/npx re-implementation revealed three contradictions between the reverse-engineered requirements and the actual generator baseline output (`agents/TEMP/old-gen/`). Per project owner's instruction, requirements are corrected to match baseline; status set to Draft pending owner review.
 
 ---
 
@@ -632,7 +641,7 @@ All six affected requirement units were approved by the user on 2026-07-27.
 
 **Original:** FR-VAR-0030 implied the root `hooks.json` was produced by a `SpecEntry`/`fileRename()` operation, which would eliminate the source path from the output and result in only one file.
 
-**Baseline reality:** Both `hooks.json` (root) and `.github/plugin/hooks.json` are present simultaneously with byte-identical content (r2 MD5: `b53bc4cfbc0c19eb6ceebd4717211b6c` for both). This is an alternate-name duplication (FR-COPY-0033 pattern), not a rename. A `fileRename()` would remove one of them.
+**Baseline reality:** Both `hooks.json` (root) and `.github/plugin/hooks.json` are present simultaneously with byte-identical content (identical MD5 for both). This is an alternate-name duplication (FR-COPY-0033 pattern), not a rename. A `fileRename()` would remove one of them.
 
 **Changes:** FR-VAR-0031 (new unit) explicitly requires the alternate-name copy mechanism (`SpecEntry`, not `fileRename()`), the coexistence of both files, and their byte-identity. FR-VAR-0030 depends updated to include FR-COPY-0033 and FR-VAR-0031.
 
@@ -646,7 +655,7 @@ All six affected requirement units were approved by the user on 2026-07-27.
 
 **Files:** `FR-HOOK.md`
 
-**Baseline reality:** The plugin-root path entry is a distinct, final entry appended to each session-hook target's bootstrap payload — NOT folded into the lead document. Payload entry count = (present manifest docs) + 1. Confirmed: claude/codex/copilot emit **9 entries for r2, 8 for r3**. Exact per-IDE plugin-root command strings decoded (claude `${CLAUDE_PLUGIN_ROOT}`; codex workspace-root probe → `.agents`; copilot agentPlugins-base probe via `commands/coding-flow.md` → `$root`). Cursor emits no bootstrap payload at all (no template placeholder).
+**Baseline reality:** The plugin-root path entry is a distinct, final entry appended to each session-hook target's bootstrap payload — NOT folded into the lead document. Payload entry count = (present manifest docs) + 1. Confirmed: claude/codex/copilot emit **8 entries**. Exact per-IDE plugin-root command strings decoded (claude `${CLAUDE_PLUGIN_ROOT}`; codex workspace-root probe → `.agents`; copilot agentPlugins-base probe via `commands/coding-flow.md` → `$root`). Cursor emits no bootstrap payload at all (no template placeholder).
 
 **Changes:** FR-HOOK-0007 statement + acceptance enriched with the separate-entry rule, the 9/8 counts, the exact claude/codex/copilot strings, and the cursor-no-payload fact; status → `Draft`.
 
@@ -670,14 +679,6 @@ Owner review of the implementation surfaced overfitting and bolt-on options that
 
 ### RECONCILIATION-9 — `--source` model replaces repo-root (FR-CLI-0001/0020/0021/0030)
 **Files:** `FR-CLI.md`. The tool is a self-contained utility: global `--source` (default `.`) with derived inputs `<source>/instructions`, `<source>/src/rosettify-plugins/plugins`, `<source>/hooks`, output `<source>/plugins`, each independently overridable via `--instructionsSource`/`--pluginsSource`/`--hooksSource`/`--output`. No repository-root argument. Status `Draft`.
-
-### RECONCILIATION-6 — Exclude templates/shell-schemas entirely (FR-COPY-0011)
-
-**Files:** `FR-COPY.md`, `GROUND-TRUTH.md`, `plugin-generator-SPECS.md`
-
-**Context:** Owner instruction 2026-06-05: `templates/shell-schemas/*` (agent-shell.md, skill-shell.md, workflow-shell.md) are authoring-only frontmatter schemas, not needed in any plugin. Exclude them.
-
-**Changes:** FR-COPY-0011 statement/acceptance extended to exclude the whole `templates/shell-schemas/**` folder (exclude now supports folder globs); status → `Draft`. The parity baseline (`agents/TEMP/old-gen-r2|r3`) was regenerated and the 12 shell-schemas files per release removed so the baseline equals the new generator's intended output. New generator code MUST add `templates/shell-schemas/**` to the templates SpecEntry exclude for every target.
 
 ## 2026-06-09 — No identity branching / no identity-discriminant flags (owner instruction)
 

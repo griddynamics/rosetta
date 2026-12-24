@@ -228,6 +228,5 @@ describe('core-antigravity — generated output shape (FR-VAR-0080, FR-STRUCT-00
     const hooksPath = path.join(targetRoot, 'hooks.json');
     const hooks = fs.readFileSync(hooksPath, 'utf-8');
     expect(hooks).not.toContain('ALWAYS MUST FULLY');
-    expect(hooks).not.toContain('get_context_instructions');
   });
 });

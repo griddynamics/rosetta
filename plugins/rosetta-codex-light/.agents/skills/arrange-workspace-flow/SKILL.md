@@ -103,7 +103,7 @@ Guide user through workspace arrangement: layout, reference code, business/techn
 </next_steps>
 
 <pitfalls>
-- Confusing this with `init-workspace-flow`: this flow assumes Rosetta setup is done and only arranges layout/context/ecosystem, not shells/discovery/patterns/code-graph.
+- Confusing this with `init-workspace-flow`: this flow assumes Rosetta setup is done and only arranges layout/context/ecosystem, not discovery/patterns/code-graph.
 - Skipping a phase's gate condition (`applies=` / inline skip rule) instead of evaluating it.
 </pitfalls>
 

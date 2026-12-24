@@ -6,7 +6,7 @@ A user-invoked practice run. The learner picks any Rosetta workflow, skill, or r
 
 "Teach me the coding flow" normally gets one of two bad answers: a wall of paraphrased workflow prose, or an eager model that runs the real flow to "demonstrate" it and mutates the repo. This skill makes learning practice on the learner's own code: artifacts name real files, stops fall where the definition involves the person, and nothing is written. The learner practises driving the target (what to send, what to check, what to approve) and learns why each move matters, not how the target works inside.
 
-The lesson is built at runtime from the definition read in this session. The skill holds no per-workflow, per-skill, or per-rule content, so it covers every definition in the KB and a changed definition needs no change here. The idea mirrors `reverse-engineering`: recover intent and the person's experience, do not transcribe mechanics.
+The lesson is built at runtime from the definition read in this session. The skill holds no per-workflow, per-skill, or per-rule content, so it covers every definition in Rosetta and a changed definition needs no change here. The idea mirrors `reverse-engineering`: recover intent and the person's experience, do not transcribe mechanics.
 
 ## When to engage
 

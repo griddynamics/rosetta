@@ -69,7 +69,7 @@ describe('validateCustomizationRoots', () => {
   });
 
   it('FR-CUST-0003.AC3: root without <release>/ is not an error', () => {
-    const root = makeRoot(['r2/core/', 'r2/bogus/']);
+    const root = makeRoot(['r1/core/', 'r1/bogus/']);
     expect(validateCustomizationRoots([root], 'r3', declared)).toEqual([]);
   });
 

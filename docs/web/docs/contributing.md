@@ -22,7 +22,7 @@ permalink: /docs/contributing/
 
 - **Documentation** — fixes, clarifications, new guides
 - **Prompt artifacts** — new or improved agents, skills, workflows, rules, templates
-- **Tooling** — CLI improvements, MCP enhancements, publishing tools
+- **Tooling** — publishing tools
 - **Bug fixes** — in any component
 - **Website** — content and layout updates in `docs/web/`
 - **Feature requests** — open an issue describing the problem and your proposed solution
@@ -34,7 +34,7 @@ Not sure where your idea fits? Open an issue first.
 
 1. Pick a small, scoped issue (or open one with your proposal)
 2. Make focused edits. One concern per PR.
-3. Validate locally (build, lint, type validation, verify MCP, checks relevant to your change)
+3. Validate locally (build, lint, type validation, checks relevant to your change)
 4. Submit a PR with rationale and expected behavioral impact
 
 That's it. Small PRs get reviewed faster and merged sooner.

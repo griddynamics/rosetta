@@ -43,7 +43,7 @@ export interface PluginSetDecl {
   folders: string[];
   /** Preserved-files template family: `<template>-<ide>` under the plugins source root. */
   template: string;
-  /** Releases this set is available for. `instructions/r2` holds only `core/`, so r2 lists one set. */
+  /** Releases this set is available for. */
   releases: string[];
   /** Other sets a user must also install. Declarative metadata; surfaced in the manifest text. */
   requires: string[];
@@ -314,10 +314,8 @@ function readVariants(value: unknown, file: string, setName: string): SetVariant
 /**
  * The sets to build for a run.
  *
- * `release` selects on the set's declared availability — this is what keeps the r2 legacy path
- * working: `instructions/r2/` contains ONLY `core/`, and resolveLayerDirs THROWS on a missing
- * directory (turning into a whole-run exit 1), so r2 must resolve to the one set built from
- * `core/`. It is declared availability, never a silent skip of a missing folder: a typo in
+ * `release` selects on the set's declared availability.
+ * It is declared availability, never a silent skip of a missing folder: a typo in
  * plugins.json must not quietly degrade into an empty build.
  *
  * `domain`, when supplied, is a FOLDER FILTER over sets: a set is built only if every folder it

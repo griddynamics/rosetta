@@ -14,7 +14,7 @@ import type { GenError, PluginProcessingFrame, WriteMode } from '../types.js';
 
 /**
  * pluginSyncBundles: r3 → copy <hooksSource>/dist/bundles/<bundleSource>/*.js to target hook folder.
- * r2 → remove stale .js files (from any previous r3 run).
+ * deterministicHooks false → remove stale .js files (from any previous run).
  * hooksSource: absolute path to hooks root (FR-CLI-0020, e.g. <source>/src/hooks).
  * Reads bundleSource and hookFolder from PluginSpec data (DATA-CFG-0002).
  * dry-run → no disk writes; each bundle a real run would copy is reported to `out`, in the form
@@ -65,7 +65,7 @@ export function pluginSyncBundles(
       return p;
     }
 
-    // r2 (deterministicHooks false) ships no bundles at all, so nothing is kept.
+    // deterministicHooks false ships no bundles at all, so nothing is kept.
     const keep = new Set<string>(deterministicHooks ? declared : []);
 
     if (deterministicHooks && declared.length > 0) {

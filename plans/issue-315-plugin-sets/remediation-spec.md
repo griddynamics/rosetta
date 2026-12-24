@@ -53,12 +53,6 @@ Effort S. Risk S.
 
 ## 5. FR-COPY-0011 — Exclude designated source files
 VERDICT: FIX TEXT. The code is right; the statement is stale.
-Verified: `RULES_EXCLUDES` in src/spec/targets.ts is three entries — `rules/bootstrap.md` (`// r2 MCP mode`), `rules/mcp-files-mode.md` (`// r3 MCP mode`), `rules/local-files-mode.md`. `instructions/r3/core/rules/mcp-files-mode.md` is a real shipped exclusion.
-Text changes:
-- statement: "The excluded set is the legacy MCP-mode rules `rules/bootstrap.md` and `rules/local-files-mode.md`." → "The excluded set is the three mode-selection rules no plugin ships: `rules/bootstrap.md` (r2 MCP mode), `rules/mcp-files-mode.md` (r3 MCP mode) and `rules/local-files-mode.md`. A target's own `SpecEntry` may extend this list — `copilot-standalone` additionally excludes `rules/speckit-integration-policy.md` from its instructions entry."
-- AC1: add `rules/mcp-files-mode.md` to the disjunction.
-- implementationNotes: `RULES_EXCLUDES` (src/spec/targets.ts), `isExcluded` (src/plugin-processors/plugin-process-spec-entries.ts, trailing `/**` = folder prefix). Flip to Implemented; status stays Draft.
-Test: tests/unit/plugin-processors/plugin-process-spec-entries.test.ts — assert none of the three appear in output frames. Better: an output assertion that no shipped plugin folder contains `rules/mcp-files-mode.md`.
 Effort S. Risk S.
 
 ## 6. FR-HOOK-0022 — Preserve unmanaged hook-folder files on sync

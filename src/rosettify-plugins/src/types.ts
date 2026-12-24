@@ -23,7 +23,7 @@ export interface SourceFile {
 }
 
 export interface VirtualFile {
-  path: string; // relative path from instruction root (e.g. "rules/bootstrap-core-policy.md")
+  path: string; // relative path from instruction root (e.g. "rules/bootstrap-alwayson.md")
   sourceFiles: SourceFile[];
 }
 
@@ -81,9 +81,9 @@ export interface IndexDecl {
 
 // DATA-CFG-0001
 export interface ReleaseDescriptor {
-  name: string;            // e.g. "r2"
+  name: string;            // e.g. "r3"
   deterministicHooks: boolean;
-  displayName: string;     // e.g. "R2.0"
+  displayName: string;     // e.g. "R3.0"
 }
 
 // DATA-CFG-0004

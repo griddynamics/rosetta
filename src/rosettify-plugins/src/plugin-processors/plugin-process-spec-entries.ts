@@ -58,7 +58,7 @@ export function pluginProcessSpecEntries(
 
       for (const vfsPath of sortedPaths) {
         // Check excludes (supports exact match, folder prefix, and glob patterns ending in /**)
-        // FR-COPY-0011, GT-8: 'templates/shell-schemas/**' matches all files under that folder
+        // FR-COPY-0011, GT-8: 'templates/foo/**' matches all files under that folder
         const isExcludedFile = entry.exclude.some((ex) => isExcluded(vfsPath, ex));
 
         const vf = vfs.find((v) => v.path === vfsPath);
@@ -181,9 +181,9 @@ function isVerbatimPath(vfsPath: string, verbatimPaths: string[] | undefined): b
 /**
  * Check if a VFS path matches an exclude pattern.
  * Supports:
- *   - Exact path: 'rules/mcp-files-mode.md'
- *   - Folder prefix: 'rules/mcp-files-mode.md' also matches children via startsWith
- *   - Glob ending in **: 'templates/shell-schemas/**' matches any path under that folder
+ *   - Exact path: 'rules/local-files-mode.md'
+ *   - Folder prefix: 'rules/local-files-mode.md' also matches children via startsWith
+ *   - Glob ending in **: 'templates/foo/**' matches any path under that folder
  * GT-8, FR-COPY-0011
  */
 function isExcluded(vfsPath: string, excludePattern: string): boolean {
@@ -208,7 +208,7 @@ function matchVfsGlob(paths: string[], pattern: string): string[] {
 
 /**
  * Compute the target path from a source pattern, target base, and actual VFS path.
- * Example: source="rules/**", target="rules", vfsPath="rules/mcp-files-mode.md" → "rules/mcp-files-mode.md"
+ * Example: source="rules/**", target="rules", vfsPath="rules/local-files-mode.md" → "rules/local-files-mode.md"
  */
 function computeTargetPath(sourcePattern: string, targetBase: string, vfsPath: string): string {
   // Strip the glob part to get the source prefix

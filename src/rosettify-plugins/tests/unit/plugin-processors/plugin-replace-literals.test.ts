@@ -308,22 +308,6 @@ describe('codex drift guards as composed (FR-ARCH-0058)', () => {
       .reduce((p, processor) => processor(p), makePluginFrame([host]));
   }
 
-  it('rewrite the r2 wording "SKILL in `...`" to the root-relative glob and report no drift', () => {
-    // The wording of instructions/r2/core/rules/plugin-files-mode.md: the alias line contains the
-    // guard 'SKILL `', and the glob is listed as "SKILL in `...`", which the second SKILL pair keys on.
-    const out = runCodexLiteralProcessors(
-      'USE SKILL `load-context`, if available\n\n' +
-        '- RULE in `rules/*.md`\n' +
-        '- SKILL in `skills/*/SKILL.md`\n' +
-        '- AGENT/SUBAGENT `agents/*.md`\n' +
-        '- WORKFLOW/COMMAND `workflows/*.md`\n',
-    );
-    expect(out.errors).toEqual([]);
-    const content = out.frames[0].target_contents as string;
-    expect(content).toContain('- SKILL in `.agents/skills/*/SKILL.md`');
-    expect(content).toContain('USE SKILL `load-context`, if available');
-  });
-
   it('still report a SKILL glob that no longer matches the key', () => {
     const out = runCodexLiteralProcessors('SKILL `skills/**/SKILL.md` is the layout.');
     expect(out.errors).toHaveLength(1);

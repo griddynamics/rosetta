@@ -236,7 +236,6 @@ describe('pluginAssembleCopilotBootstrap — lead document has no bootstrap pref
     const result = pluginAssembleCopilotBootstrap(p);
     const payload = result.templateContext['bootstrap_hooks'] as string;
     expect(payload).not.toContain('ALWAYS MUST FULLY');
-    expect(payload).not.toContain('get_context_instructions');
   });
 
   it("emits the lead document's body as-is, without a leading blank line, in BOTH the top-level and nested additionalContext copies", () => {

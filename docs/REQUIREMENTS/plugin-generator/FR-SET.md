@@ -196,7 +196,6 @@ variant × IDE target) pair.
     <criteria id="FR-SET-0040.AC2" ears="event" when="set `rosetta` builds for IDE target `copilot-standalone`" system="the generator" shall="write the output folder `rosetta-copilot-standalone`"/>
     <criteria id="FR-SET-0040.AC3" ears="ubiquitous" system="the generator" shall="keep `spec.name` the bare IDE identity, such as `claude`, carrying neither a set name nor a destination suffix"/>
     <criteria id="FR-SET-0040.AC4" ears="event" when="set `core` builds for IDE target `claude`" system="the generator" shall="write `core-claude`"/>
-    <criteria id="FR-SET-0040.AC5" ears="event" when="release `r2` is selected and the configuration declares for it one set with id `core`, folders `[core]`, and two variants whose destination suffixes are the empty string and `-light`" system="the generator" shall="write `core-<ide>` and `core-<ide>-light` for each IDE target and no other folder"/>
     <criteria id="FR-SET-0040.AC6" ears="ubiquitous" system="the generator" shall="write every set variant into the same output directory rather than a per-set or per-variant tree"/>
   </acceptance>
   <implementationNotes>Implemented: src/rosettify-plugins/src/spec/plugin-sets.ts allDeclaredDestinations and
@@ -283,7 +282,6 @@ variant × IDE target) pair.
     <criteria id="FR-SET-0060.AC1" ears="event" when="the configuration declares sets `rosetta` (two variants) and `core` (one variant) over 8 IDE targets and no `--publish` argument is supplied" system="the generator" shall="write 24 output folders in one run — 16 under `rosetta-*` and 8 under `core-*`"/>
     <criteria id="FR-SET-0060.AC2" ears="ubiquitous" system="the generator" shall="require no second invocation to produce a set's lightweight variant"/>
     <criteria id="FR-SET-0060.AC5" ears="event" when="`--domain qe` is supplied and the configuration declares a set `qe` with `folders: [qe]`, as `assets/plugins.split.json` does" system="the generator" shall="build the `qe` set's pairs only and write nothing for any other set (FR-CLI-0030)"/>
-    <criteria id="FR-SET-0060.AC6" ears="event" when="`--release r2` is selected and only the set with id `core` declares `r2`" system="the generator" shall="build every variant that set declares across the IDE targets and write nothing for any set available only to `r3`"/>
   </acceptance>
   <implementationNotes>Implemented: src/rosettify-plugins/src/spec/plugin-sets.ts selectSets filters the catalog by release and
   the --domain folder list; src/rosettify-plugins/src/generate.ts loops every (set, variant) pair, builds

@@ -7,7 +7,7 @@ search_exclude: true
 
 # Documentation
 
-Rosetta is an open-source governance and context layer for AI coding agents. These docs cover setup, concepts, usage, deployment, and contributing.
+Rosetta is an open-source governance and context layer for AI coding agents. These docs cover setup, concepts, usage, and contributing.
 
 <div class="docs-index-grid">
   <a href="/rosetta/docs/introduction/" class="docs-index-card">
@@ -28,7 +28,7 @@ Rosetta is an open-source governance and context layer for AI coding agents. The
   <a href="/rosetta/docs/installation/" class="docs-index-card">
     <p class="docs-index-card-cat">Getting Started</p>
     <p class="docs-index-card-title">Installation</p>
-    <p class="docs-index-card-desc">HTTP, STDIO, plugin, and offline installation for all supported IDEs.</p>
+    <p class="docs-index-card-desc">Plugin and offline installation for all supported IDEs.</p>
   </a>
   <a href="/rosetta/docs/configuration/" class="docs-index-card">
     <p class="docs-index-card-cat">Getting Started</p>
@@ -39,11 +39,6 @@ Rosetta is an open-source governance and context layer for AI coding agents. The
     <p class="docs-index-card-cat">Getting Started</p>
     <p class="docs-index-card-title">Plugins</p>
     <p class="docs-index-card-desc">Install local Rosetta instructions for Claude Code, Cursor, GitHub Copilot, Codex, and Antigravity.</p>
-  </a>
-  <a href="/rosetta/docs/mcps/" class="docs-index-card">
-    <p class="docs-index-card-cat">Getting Started</p>
-    <p class="docs-index-card-title">MCPs</p>
-    <p class="docs-index-card-desc">Optional, secondary path: connect over HTTP MCP when your IDE has no Rosetta plugin.</p>
   </a>
   <a href="/rosetta/docs/faq/" class="docs-index-card">
     <p class="docs-index-card-cat">Getting Started</p>
@@ -58,7 +53,7 @@ Rosetta is an open-source governance and context layer for AI coding agents. The
   <a href="/rosetta/docs/architecture/" class="docs-index-card">
     <p class="docs-index-card-cat">Core Concepts</p>
     <p class="docs-index-card-title">Architecture</p>
-    <p class="docs-index-card-desc">System components, data flow, MCP internals, and instruction structure.</p>
+    <p class="docs-index-card-desc">System components, data flow, and instruction structure.</p>
   </a>
   <a href="/rosetta/docs/context/" class="docs-index-card">
     <p class="docs-index-card-cat">Core Concepts</p>
@@ -85,11 +80,6 @@ Rosetta is an open-source governance and context layer for AI coding agents. The
     <p class="docs-index-card-title">Usage Guide</p>
     <p class="docs-index-card-desc">Workflows, skills, agents, customization, and best practices.</p>
   </a>
-  <a href="/rosetta/docs/deployment/" class="docs-index-card">
-    <p class="docs-index-card-cat">Guides</p>
-    <p class="docs-index-card-title">Deployment</p>
-    <p class="docs-index-card-desc">Deploy Rosetta Server and Rosetta MCP for your organization.</p>
-  </a>
   <a href="/rosetta/docs/troubleshooting/" class="docs-index-card">
     <p class="docs-index-card-cat">Guides</p>
     <p class="docs-index-card-title">Troubleshooting</p>
@@ -109,10 +99,5 @@ Rosetta is an open-source governance and context layer for AI coding agents. The
     <p class="docs-index-card-cat">Development</p>
     <p class="docs-index-card-title">Review Standards</p>
     <p class="docs-index-card-desc">What reviewers check for code, instructions, and AI-generated changes.</p>
-  </a>
-  <a href="/rosetta/docs/rosetta-server/" class="docs-index-card">
-    <p class="docs-index-card-cat">Development</p>
-    <p class="docs-index-card-title">Rosetta Server</p>
-    <p class="docs-index-card-desc">RAGFlow API reference, metadata conditions, and SDK usage.</p>
   </a>
 </div>

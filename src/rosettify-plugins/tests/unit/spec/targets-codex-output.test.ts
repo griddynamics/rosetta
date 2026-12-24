@@ -275,6 +275,5 @@ describe('core-codex — generated output shape (FR-VAR-0041, FR-VAR-0042, FR-ST
     const mirrorPath = path.join(targetRoot, '.codex', 'hooks.json');
     const mirrored = fs.readFileSync(mirrorPath, 'utf-8');
     expect(mirrored).not.toContain('ALWAYS MUST FULLY');
-    expect(mirrored).not.toContain('get_context_instructions');
   });
 });

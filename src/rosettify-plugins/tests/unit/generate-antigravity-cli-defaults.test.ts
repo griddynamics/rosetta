@@ -36,9 +36,9 @@ function copyDirSync(src: string, dest: string): void {
 function buildFakeRepo(): string {
   const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'gen-ag-cli-'));
 
-  const instrR2Core = path.join(tmpRepo, 'instructions', 'r2', 'core');
-  fs.mkdirSync(instrR2Core, { recursive: true });
-  copyDirSync(path.join(SAMPLE_INSTRUCTIONS_DIR, 'r2', 'core'), instrR2Core);
+  const instrBaseCore = path.join(tmpRepo, 'instructions', 'r3', 'core');
+  fs.mkdirSync(instrBaseCore, { recursive: true });
+  copyDirSync(path.join(SAMPLE_INSTRUCTIONS_DIR, 'base', 'core'), instrBaseCore);
 
   const pluginsRoot = path.join(tmpRepo, 'src', 'rosettify-plugins', 'plugins');
   fs.mkdirSync(pluginsRoot, { recursive: true });
@@ -100,7 +100,7 @@ describe('generate() — Antigravity deterministic_hooks CLI default (FR-CLI-001
     const outputDir = path.join(tmpRepo, 'out-ag-default');
     const code = await generate({
       sources: buildSources(tmpRepo, outputDir),
-      release: 'r2',
+      release: 'r3',
       domain: 'core',
       dryRun: false,
       verbose: false,
@@ -131,7 +131,7 @@ describe('generate() — Antigravity deterministic_hooks CLI default (FR-CLI-001
 
     const code = await generate({
       sources: buildSources(tmpRepo, outputDir),
-      release: 'r2',
+      release: 'r3',
       domain: 'core',
       dryRun: false,
       verbose: false,

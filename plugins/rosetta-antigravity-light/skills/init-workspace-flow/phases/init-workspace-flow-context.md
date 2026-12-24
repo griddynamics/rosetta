@@ -5,7 +5,7 @@ Determines workspace state before any changes occur. Without accurate mode detec
 </description_and_purpose>
 
 <workflow_context>
-- Phase 1 of 7 in init-workspace-flow
+- Phase 1 of 6 in init-workspace-flow
 - Input: filesystem, LLM context (bootstrap markers)
 - Output: state.mode, state.plugin_active, state.composite, state.existing_files
 - Prerequisite: state file created by workflow orchestrator (empty template)
@@ -55,7 +55,6 @@ If `No HITL` or `fully autonomous` requested: ask nothing, directly or via orche
 4. If running as subagent: output `gain_json_draft` (template with auto-detected values filled in, all other fields left as template placeholders) to orchestrator; instruct orchestrator to ask user to fill in each placeholder field, and leave any unanswered fields exactly as the placeholder in the template
 5. IDE supported:
    - Plugins: Claude Code, Codex, Copilot (VSCode, IDEA, CLI), Cursor
-   - MCP: Additionally Gemini CLI, Antigravity CLI, CLINE, OpenCode, etc. Only requirement - Full MCP Support with Authentication
 6. Ask in this phase multi-select question about IDE user wants to use.
 
 </gain_json_generation>
@@ -119,7 +118,7 @@ If `No HITL` or `fully autonomous` requested: ask nothing, directly or via orche
 
 Then:
 1. Write detection results to `agents/init-workspace-flow-state.md` per output contract
-2. Log gaps identified for Phase 6
+2. Log gaps identified for Phase 5
 </detect>
 
 <report_mode step="1.3">

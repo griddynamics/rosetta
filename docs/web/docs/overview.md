@@ -25,13 +25,13 @@ Rosetta is **open-source engineering governance and context** for AI coding agen
 
 Design principles:
 
-**Agent-agnostic.** Works across Cursor, Claude Code, VS Code, Windsurf, JetBrains (Copilot, Junie), GitHub Copilot, Codex, Antigravity, OpenCode, and any MCP-compatible IDE — via a plugin where supported, via MCP otherwise. Adopts agent-specific features where available; native hooks remain IDE-specific and require per-IDE validation.
+**Agent-agnostic.** Works across Cursor, Claude Code, VS Code, Windsurf, JetBrains (Copilot, Junie), GitHub Copilot, Codex, Antigravity, OpenCode, and any IDE with plugin support. Adopts agent-specific features where available; native hooks remain IDE-specific and require per-IDE validation.
 
-**Progressive disclosure.** Instructions load in stages (bootstrap, classification, workflow-specific, sub-instructions) to [prevent context overflow](/rosetta/docs/mcp-architecture/#context-overflow-prevention). The agent gets only what it needs for the current task.
+**Progressive disclosure.** Instructions load in stages (bootstrap, classification, workflow-specific, sub-instructions) to prevent context overflow. The agent gets only what it needs for the current task.
 
 **Classification-first.** Every request is auto-classified into a [workflow type](/rosetta/docs/usage-guide/#workflows) before any work begins. Classification drives which instructions, skills, and rules load. Provided workflows are used as templates.
 
-**Release-based versioning.** Instructions are organized by release (r1, r2, r3). R3 is the final numbered release and evolves through incremental updates, without breaking agents on it. Rollback is always possible. See [Architecture — Tradeoffs](/rosetta/docs/architecture/#tradeoffs) for rationale.
+**Release-based versioning.** Instructions are organized by release (r3). R3 is the final numbered release and evolves through incremental updates, without breaking agents on it. Rollback is always possible. See [Architecture — Tradeoffs](/rosetta/docs/architecture/#tradeoffs) for rationale.
 
 **Rules-as-code.** AI behavior is authored, versioned, reviewed, and approved through standard engineering workflows. Same rigor as application code. See [Contributing — Prompt Changes](/rosetta/docs/contributing/#prompt-changes) for the authoring process.
 
@@ -55,14 +55,13 @@ These terms are defined here and referenced everywhere else.
 | **Rule**           | Persistent constraint applied globally or by path pattern. Defines best practices, guardrails, guidelines.                                  |
 | **Subagent**       | Delegated specialist with fresh context and its own system prompt. Alias: **Agent**. Examples: orchestrator, planner, executor, and others. |
 | **Template**       | Parameterized prompt with variables and validated placeholders.                                                                             |
-| **Release**        | Versioned instruction set (r1, r2, r3). R3 is the final numbered release; updates land incrementally within it.                             |
+| **Release**        | Versioned instruction set (r3). R3 is the final numbered release; updates land incrementally within it.                             |
 | **Customization** | Organization-owned instructions merged on top of the library at build time with `--customizations`. No fork needed. |
 | **Guardrails**     | Safety measures: scope limits, data protection, transparency rules, approval gates, risk assessment.                                        |
 | **HITL**           | Human-in-the-loop. Approval gates at critical decision points (specs, plans, risky actions).                                                |
 | **Meta-prompting** | Rosetta consults the AI agent on what should be done and how using meta-prompts.                                                            |
-| **Rosetta**        | Instruction Management System for AI coding agents, delivered primarily as IDE plugins; MCP and CLI are optional delivery modes.             |
+| **Rosetta**        | Instruction Management System for AI coding agents, delivered as IDE plugins.                                                               |
 | **Prompt**         | Skill, Rule, Workflow, Command, Subagent, Agent, Template, or any generic prompt. **Rosetta prompt** prompt for Rosetta.                    |
-| **Shells**         | Small prompt proxies with proper fronmatters created during onboarding so that coding agents are aware of skill, agents, commands.          |
 
 
 ## How Rosetta Fits into Your Workflow

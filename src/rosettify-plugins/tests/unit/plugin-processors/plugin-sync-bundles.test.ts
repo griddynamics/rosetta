@@ -1,4 +1,4 @@
-// FR-HOOK-0020–0022 — pluginSyncBundles: r3 adds .js; r2 removes stale; preserve unmanaged
+// FR-HOOK-0020–0022 — pluginSyncBundles: deterministic hooks add .js; otherwise stale are removed; preserve unmanaged
 import { describe, it, expect } from 'vitest';
 import { PassThrough as LogSink } from 'stream';
 import { initLogger } from '../../../src/logging.js';
@@ -79,7 +79,7 @@ describe('pluginSyncBundles', () => {
     }
   });
 
-  it('r2: removes stale .js files from hook folder', () => {
+  it('deterministicHooks false: removes stale .js files from hook folder', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-stale-'));
     try {
       const hooksSource = path.join(tmpDir, 'hooks');
@@ -101,7 +101,7 @@ describe('pluginSyncBundles', () => {
     }
   });
 
-  it('r2: preserves unmanaged files in hook folder', () => {
+  it('deterministicHooks false: preserves unmanaged files in hook folder', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-preserve-'));
     try {
       const hooksSource = path.join(tmpDir, 'hooks');
@@ -205,8 +205,8 @@ describe('pluginSyncBundles', () => {
     }
   });
 
-  it('r2: hook folder not created (createHookFolderInR2 removed)', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-r2-nodir-'));
+  it('deterministicHooks false: hook folder not created', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-nodir-'));
     try {
       const hooksSource = path.join(tmpDir, 'hooks');
       const outputDir = path.join(tmpDir, 'output');
@@ -220,7 +220,7 @@ describe('pluginSyncBundles', () => {
         hookFolder: '.codex/hooks',
       };
       pluginSyncBundles(hooksSource, outputDir, false)(makePluginFrame(spec));
-      // Hook folder is never created in r2 (createHookFolderInR2 removed, FR-ARCH-0004)
+      // Hook folder is never created when deterministicHooks is false (FR-ARCH-0004)
       expect(fs.existsSync(path.join(targetDir, '.codex', 'hooks'))).toBe(false);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -384,14 +384,14 @@ describe('pluginSyncBundles — sweeps bundles the set no longer declares', () =
     }
   });
 
-  it('r2: sweeps every managed bundle, including names the set never declared', () => {
+  it('deterministicHooks false: sweeps every managed bundle, including names the set never declared', () => {
     const { hooksSource, outputDir, cleanup } = makeTempRepo('claude', BUNDLE_NAMES);
     try {
       const targetDir = path.join(outputDir, 'core-claude');
       const hookDir = seedHookFolder(targetDir, BUNDLE_NAMES);
       fs.writeFileSync(path.join(hookDir, 'hooks.json'), '{}');
 
-      // r2 ships no bundles at all, so nothing is kept — regardless of what the set declares.
+      // deterministicHooks false ships no bundles at all, so nothing is kept — regardless of what the set declares.
       const spec: Partial<PluginSpec> = {
         name: 'claude',
         set: 'core',
@@ -442,7 +442,7 @@ describe('pluginSyncBundles — suppressed', () => {
     }
   });
 
-  it('r2 (deterministicHooks false): removes nothing', () => {
+  it('deterministicHooks false: removes nothing', () => {
     const { hooksSource, outputDir, cleanup } = makeTempRepo('claude', BUNDLE_NAMES);
     try {
       const hookDir = path.join(outputDir, 'core-claude', 'hooks');

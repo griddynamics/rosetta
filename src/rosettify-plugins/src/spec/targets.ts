@@ -60,8 +60,7 @@ import { pluginWrite } from '../plugin-processors/plugin-write.js';
 
 // Standard excludes (FR-COPY-0011, GT-8)
 const RULES_EXCLUDES = [
-  'rules/bootstrap.md', // r2 MCP mode
-  'rules/mcp-files-mode.md', // r3 MCP mode
+  'rules/mcp-files-mode.md', // present in older checkouts; never ship it
   'rules/local-files-mode.md',
 ];
 
@@ -116,8 +115,6 @@ const CODEX_ROOT_RELATIVE_GLOBS: ReadonlyArray<{
   {
     pairs: [
       ['SKILL `skills/*/SKILL.md`', 'SKILL `.agents/skills/*/SKILL.md`'],
-      // r2 words the passage "SKILL in `...`" (instructions/r2/core/rules/plugin-files-mode.md).
-      ['SKILL in `skills/*/SKILL.md`', 'SKILL in `.agents/skills/*/SKILL.md`'],
     ],
     driftGuard: 'SKILL `',
   },

@@ -54,7 +54,7 @@ Packaging and distribution requirements for rosettify.
 
 <req id="FR-PKG-0004" type="FR" level="System">
   <title>Lives under src/ as src/rosettify/</title>
-  <statement>The rosettify package SHALL reside under `src/` as `src/rosettify/` (sibling to `src/rosetta-cli/`). All source, tests, config, and build artifacts SHALL be within this folder.</statement>
+  <statement>The rosettify package SHALL reside under `src/` as `src/rosettify/`. All source, tests, config, and build artifacts SHALL be within this folder.</statement>
   <rationale>User request: move rosettify under `src/` and keep all artifacts in that subfolder.</rationale>
   <source>User</source>
   <ticketId>CTORNDGAIN-1333</ticketId>

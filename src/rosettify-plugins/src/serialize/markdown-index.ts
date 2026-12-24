@@ -3,7 +3,7 @@
 import path from 'path';
 
 export interface IndexEntry {
-  targetPath: string;     // final post-rename plugin-relative path (e.g. "rules/bootstrap-core-policy.md")
+  targetPath: string;     // final post-rename plugin-relative path (e.g. "rules/bootstrap-alwayson.md")
   description: string;    // frontmatter description or title-cased stem (FR-GEN-0002)
 }
 

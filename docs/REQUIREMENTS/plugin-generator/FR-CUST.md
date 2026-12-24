@@ -49,11 +49,11 @@ Customization roots: additional instruction sources that merge into the main ins
      implementation="Implemented">
   <title>Customization root validity</title>
   <statement>Each customization root shall be an existing directory; a missing path or a path that is not a directory shall be a hard error at pre-flight, before any output is written. A customization root with no `<release>/` directory for the selected release shall contribute nothing to that run and shall not be an error.</statement>
-  <rationale>A wrong path must fail loudly. A root that customizes only `r3` stays valid when the run builds `r2`.</rationale>
+  <rationale>A wrong path must fail loudly. A root that customizes only `r3` stays valid when the run builds another release.</rationale>
   <acceptance>
     <criteria id="FR-CUST-0003.AC1" ears="unwanted" if="`--customizations ./missing` names no existing path" system="the generator" shall="exit non-zero naming the resolved path, without writing any output folder"/>
     <criteria id="FR-CUST-0003.AC2" ears="unwanted" if="`--customizations ./notes.md` names a file" system="the generator" shall="exit non-zero naming the resolved path, without writing any output folder"/>
-    <criteria id="FR-CUST-0003.AC3" ears="event" when="customization root `acme` holds only `acme/r3/` and the run builds release `r2`" system="the generator" shall="build `r2` from the main source alone and exit zero"/>
+    <criteria id="FR-CUST-0003.AC3" ears="event" when="customization root `acme` holds only `acme/r3/` and the run builds another release" system="the generator" shall="build that release from the main source alone and exit zero"/>
   </acceptance>
   <implementationNotes>Implemented: validateCustomizationRoots (src/rosettify-plugins/src/vfs/customizations.ts) rejects a missing path or a non-directory root and accepts a root with no `<release>/` directory; resolveLayerDirs (src/rosettify-plugins/src/vfs/source-resolver.ts) skips a missing `<release>/` or folder in a customization root; generate (src/rosettify-plugins/src/generate.ts) runs the check at pre-flight. Tests: tests/unit/vfs/customizations.test.ts, tests/unit/generate.test.ts.</implementationNotes>
   <notes>Proposed by AI and accepted by the user on 2026-11-05.</notes>

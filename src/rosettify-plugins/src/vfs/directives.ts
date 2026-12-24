@@ -110,7 +110,7 @@ export function parseDirectives(filename: string): ParsedFilename {
 export interface TargetMatchContext {
   /** Bare IDE identity — `PluginSpec.name`, never the output folder. */
   target: string;
-  /** Plugin-set name — `PluginSpec.set`; null in contexts with no set (unit tests, r2 legacy). */
+  /** Plugin-set name — `PluginSpec.set`; null in contexts with no set (unit tests). */
   set: string | null;
 }
 

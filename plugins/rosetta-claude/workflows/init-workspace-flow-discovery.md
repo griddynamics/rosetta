@@ -1,6 +1,6 @@
 ---
 name: init-workspace-flow-discovery
-description: "Phase 3 Discovery of init-workspace-flow"
+description: "Phase 2 Discovery of init-workspace-flow"
 tags: ["init", "workspace", "discovery", "phase"]
 disable-model-invocation: true
 user-invocable: false
@@ -14,11 +14,11 @@ Produces foundational technical documentation (TECHSTACK, CODEMAP, DEPENDENCIES)
 </description_and_purpose>
 
 <workflow_context>
-- Phase 3 of 7 in init-workspace-flow
+- Phase 2 of 6 in init-workspace-flow
 - Input: filesystem, state.mode, state.composite
 - Output: TECHSTACK, CODEMAP, DEPENDENCIES on disk, source code file count
 - Count only source code files
-- Prerequisite: Phase 1 complete (mode known), Phase 2 complete or skipped
+- Prerequisite: Phase 1 complete (mode known)
 </workflow_context>
 
 <phase_steps>
@@ -27,13 +27,13 @@ Produces foundational technical documentation (TECHSTACK, CODEMAP, DEPENDENCIES)
 3. Update state
 </phase_steps>
 
-<check_mode step="3.1">
+<check_mode step="2.1">
 1. Read `agents/init-workspace-flow-state.md`
 2. Confirm Phase 1 complete and mode is set
 3. If upgrade mode: note which discovery files already exist
 </check_mode>
 
-<execute_discovery step="3.2">
+<execute_discovery step="2.2">
 
 Act as a senior workspace cartographer — fast, factual technical inventory. Without factual inventory of tech stack, structure, and dependencies, subsequent phases operate blind.
 
@@ -114,13 +114,13 @@ Finally:
 - If state.composite: create registry-style top-level docs: TECHSTACK and DEPENDENCIES link to and summarise each sub-repo's doc (stack summary, per-repo links) instead of copying every version row (reference, not duplicate); no shared or only-in-one-repository lists; fact-check each version or dependency claim the top-level docs still make against the module manifests of every repository it names
 </execute_discovery>
 
-<update_state step="3.3">
+<update_state step="2.3">
 1. Write to `agents/init-workspace-flow-state.md`:
    - TECHSTACK status (created | updated | skipped)
    - CODEMAP status (created | updated | skipped)
    - DEPENDENCIES status (created | updated | skipped)
-   - Phase 3 completion timestamp
-2. Log gaps for Phase 6
+   - Phase 2 completion timestamp
+2. Log gaps for Phase 5
 </update_state>
 
 <validation_checklist>

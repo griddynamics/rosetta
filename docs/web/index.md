@@ -220,7 +220,7 @@ permalink: /
         </div>
         <div class="qs-step-body">
           <h3 class="qs-step-title">Install Rosetta</h3>
-          <p class="qs-step-desc">Use plugins where they are supported. Use MCP only for agents without a Rosetta plugin path — the endpoint below is a public evaluation instance; self-host MCP for production.</p>
+          <p class="qs-step-desc">Use plugins where they are supported.</p>
           <div class="qs-trust-badge">
             <svg class="qs-trust-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             <span>Rosetta is designed to never use or see your data or IP.</span>
@@ -238,9 +238,6 @@ permalink: /
               <button class="qs-tab" data-tab="codex" data-mode="plugin" role="tab">Codex</button>
               <button class="qs-tab" data-tab="antigravity" data-mode="plugin" role="tab">Antigravity</button>
               <button class="qs-tab" data-tab="opencode" data-mode="plugin" role="tab">OpenCode</button>
-              <button class="qs-tab" data-tab="windsurf" data-mode="mcp" role="tab">Windsurf/Devin</button>
-              <button class="qs-tab" data-tab="junie" data-mode="mcp" role="tab">JetBrains Junie</button>
-              <button class="qs-tab" data-tab="other-mcp" data-mode="mcp" role="tab">Other MCP Client</button>
             </div>
           </div>
 
@@ -304,24 +301,6 @@ Download rosetta-copilot-standalone-&lt;version&gt;-&lt;date&gt;.zip from the <a
             </div>
           </div>
 
-          <!-- Tab: Windsurf -->
-          <div class="qs-content" data-tab-content="windsurf">
-            <p class="qs-content-hint">Add Rosetta MCP to Devin (Windsurf), then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#step-1-connect-rosetta-mcp' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport-mcp-optional' | relative_url }}">Installation</a>.</p>
-            <div class="qs-code-wrap">
-              <pre class="qs-code">{
-  "mcpServers": {
-    "Rosetta": {
-      "serverUrl": "https://mcp.rosetta.griddynamics.net/mcp"
-    }
-  }
-}
-
-Bootstrap rule destination:
-.windsurf/rules/mcp-files-mode.md</pre>
-              <button class="qs-copy" data-copy='{"mcpServers":{"Rosetta":{"url":"https://mcp.rosetta.griddynamics.net/mcp"}}}'>Copy</button>
-            </div>
-          </div>
-
           <!-- Tab: OpenCode -->
           <div class="qs-content" data-tab-content="opencode">
             <p class="qs-content-hint">Copy the <code>.opencode/</code> folder from the OpenCode plugin package into your project, then restart OpenCode. Requires OpenCode v2. Start a workflow by naming its skill, for example <code>@coding-flow</code>; there are no <code>/</code> commands. Deep links: <a href="{{ '/docs/plugins/#opencode' | relative_url }}">Plugins</a>, <a href="{{ '/docs/installation/#plugin-based-installation' | relative_url }}">Installation</a>.</p>
@@ -331,36 +310,6 @@ Bootstrap rule destination:
 <span class="qs-comment"># All projects instead of one</span>
 ~/.config/opencode/</pre>
               <button class="qs-copy" data-copy=".opencode/">Copy</button>
-            </div>
-          </div>
-
-          <!-- Tab: JetBrains Junie -->
-          <div class="qs-content" data-tab-content="junie">
-            <p class="qs-content-hint">Add Rosetta MCP in Junie settings, then add the bootstrap rule. Deep links: <a href="{{ '/docs/mcps/#step-1-connect-rosetta-mcp' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport-mcp-optional' | relative_url }}">Installation</a>.</p>
-            <div class="qs-code-wrap">
-              <pre class="qs-code">{
-  "mcpServers": {
-    "Rosetta": {
-      "url": "https://mcp.rosetta.griddynamics.net/mcp"
-    }
-  }
-}
-
-Bootstrap rule destination:
-.junie/guidelines.md</pre>
-              <button class="qs-copy" data-copy='{"mcpServers":{"Rosetta":{"url":"https://mcp.rosetta.griddynamics.net/mcp"}}}'>Copy</button>
-            </div>
-          </div>
-
-          <!-- Tab: Other MCP Client -->
-          <div class="qs-content" data-tab-content="other-mcp">
-            <p class="qs-content-hint">Use the Rosetta HTTP MCP endpoint in any MCP-compatible IDE or coding agent without a Rosetta plugin path. Add the bootstrap rule to that tool's project instruction file. Deep links: <a href="{{ '/docs/mcps/' | relative_url }}">MCPs Installation</a>, <a href="{{ '/docs/installation/#http-transport-mcp-optional' | relative_url }}">Installation</a>.</p>
-            <div class="qs-code-wrap">
-              <pre class="qs-code">https://mcp.rosetta.griddynamics.net/mcp
-
-Bootstrap rule:
-Download mcp-files-mode.md and place it in your IDE or agent's project instruction file.</pre>
-              <button class="qs-copy" data-copy="https://mcp.rosetta.griddynamics.net/mcp">Copy</button>
             </div>
           </div>
 
@@ -389,19 +338,6 @@ Download mcp-files-mode.md and place it in your IDE or agent's project instructi
               <button class="qs-shot" type="button" data-full="{{ '/assets/images/Rosetta-ProperResponse-Copilot.png' | relative_url }}" aria-label="Expand Copilot plugin verification example">
                 <img src="{{ '/assets/images/Rosetta-ProperResponse-Copilot.png' | relative_url }}" alt="Copilot plugin verification example">
                 <span>Copilot example</span>
-              </button>
-            </div>
-          </div>
-          <div class="qs-mode-content" data-mode-content="mcp">
-            <p class="qs-step-desc" style="margin-top:.8rem;">A working MCP setup uses Rosetta MCP to retrieve agents, guardrails, and instructions before answering.</p>
-            <div class="qs-shot-grid" aria-label="MCP verification examples">
-              <button class="qs-shot" type="button" data-full="{{ '/assets/images/Rosetta-ProperResponse1.png' | relative_url }}" aria-label="Expand MCP verification example one">
-                <img src="{{ '/assets/images/Rosetta-ProperResponse1.png' | relative_url }}" alt="MCP verification example one">
-                <span>MCP example 1</span>
-              </button>
-              <button class="qs-shot" type="button" data-full="{{ '/assets/images/Rosetta-ProperResponse2.png' | relative_url }}" aria-label="Expand MCP verification example two">
-                <img src="{{ '/assets/images/Rosetta-ProperResponse2.png' | relative_url }}" alt="MCP verification example two">
-                <span>MCP example 2</span>
               </button>
             </div>
           </div>

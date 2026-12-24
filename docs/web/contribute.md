@@ -63,7 +63,7 @@ permalink: /contribute/
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
       </div>
       <strong>Tooling</strong>
-      <p>CLI, MCP, publishing tools</p>
+      <p>CLI, publishing tools</p>
     </div>
   </div>
 
@@ -113,7 +113,7 @@ permalink: /contribute/
     <div class="workflow-step">
       <div class="workflow-num workflow-num--circle">3</div>
       <div class="workflow-title">Validate</div>
-      <div class="workflow-desc">Build, lint, type-check, verify MCP.</div>
+      <div class="workflow-desc">Build, lint, type-check.</div>
     </div>
     <div class="workflow-arrow" aria-hidden="true"></div>
     <div class="workflow-step">

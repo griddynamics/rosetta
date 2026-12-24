@@ -50,7 +50,7 @@
   The one allowed write is `git restore --worktree --source=7b3e7426 -- <path>`. It is for rolling back a session's own edits to a tracked file that had no unstaged edits at S0. It never touches the index.
 - **INV-2** `plugins/` is written ONLY by the local generator at posture false (§9). Never by hand, never by `npx`, never by the full `scripts/pre_commit.py`.
 - **INV-3** Mutations run only on scratch copies under `agents/TEMP/315-merge-followup/scratch-*` (gitignored, `.gitignore:113` [F]).
-- **INV-4** History is not edited: `CHANGELOG.md`, `**/CHANGES.md`, `docs/stories/**`, `docs/reviews/**`, `archive/**`, `instructions/r2/**`, `agents/TEMP/315-golden/**`, and `agents/IMPLEMENTATION.md` except line 159.
+- **INV-4** History is not edited: `CHANGELOG.md`, `**/CHANGES.md`, `docs/stories/**`, `docs/reviews/**`, `archive/**`, `agents/TEMP/315-golden/**`, and `agents/IMPLEMENTATION.md` except line 159.
 - **INV-5** Generated files are never hand-edited: `plugins/**`; `docs/web/llms-full.txt` (a CI copy, `.github/workflows/pages.yml:40-41` [F]); `docs/web/user-guide/**`; `docs/github-stats.json`.
 - **INV-6** Files with unstaged edits at S0 are backed up before editing and are never restored with git, because a git restore would destroy the earlier edit [F]: `scripts/pre_commit.py`, `.claude/skills/merge-main/SKILL.md`, and the 294 plugin READMEs. The same applies to untracked files (`plans/issue-315-merge-followup/**`, scratch) and to S2's moved files (moved back with `mv`).
 - **INV-7** Any `instructions/**` edit after S8 (regeneration) forces S8 and S9 to re-run (F-23).
@@ -625,7 +625,7 @@ C18 Seventeen workflows cover the SDLC
   - a fake `plugins/newset-claude/` makes the index step exit 1 and name it;
   - without `rosetta-codex`: 48 entries, rc=0;
   - a wrong date suffix: exit 1.
-- AC-F4 [A, CI-only] The real `generate-notes` call and the rendering. **Residual risk (F-12):** merging a change to this workflow to `main` triggers it (`:11-18`). So the first real run of the new logic is a production release: tags `v3`, `v3.1` and `v3.1.13` force-moved, RAGFlow DEV publish. G-IMPL states this plainly.
+- AC-F4 [A, CI-only] The real `generate-notes` call and the rendering. **Residual risk (F-12):** merging a change to this workflow to `main` triggers it (`:11-18`). So the first real run of the new logic is a production release: tags `v3`, `v3.1` and `v3.1.13` force-moved. G-IMPL states this plainly.
 
 ## 9. Regeneration contract
 

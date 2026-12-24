@@ -1,11 +1,5 @@
 This file contains grep compatible list of very concise improvements, suggestions, large TODOs, etc. Do not create TOC, it should come from grep.
 
-## REVIEW: Build dockerimage using UVX
-
-**Status:** Proposed
-
-**What**: src/rosetta-mcp-server/Dockerfile to use `uvx rosetta-mcp@<specific-version>` instead of `Python -m`. 
-
 ## REVIEW: Split plugins from marketplace
 
 **What:** Have plugins.json extracted from marketplace and marketplace just references the file/folder. To make it reusable.
@@ -80,7 +74,7 @@ i.e. recorded evidence, not choices.
 
 ## TODO: instructions — model tier cues overlap now that one Gemini spans all three tiers
 
-The schema tier taxonomy (`docs/schemas/*.md`, `templates/shell-schemas/*.md`) keys tiers off token
+The schema tier taxonomy (`docs/schemas/*.md`) keys tiers off token
 substrings: large `{opus, high, sol, argon}`, medium `{sonnet, medium, ..., luna-high}`, small `{haiku, flash,
 mini, low, luna, ...}`. With every non-Pro Gemini collapsed to `gemini-3.8-flash`, `flash` now appears at all
 three efforts, so `flash` sitting only in the small tier is misleading. The same is now true of `luna`:
@@ -88,12 +82,6 @@ the former workhorse `terra` tier was folded into `gpt-6-luna` (effort raised on
 spans small (`gpt-6-luna`, `-medium`), medium (`-high`) and large (`-xhigh`) by effort alone. The dead
 `pro` cue was removed and `argon` (the Gemini Pro tier since 2026-10-14) joined the large cue; `flash` stays in the small tier. Deciding whether tier membership should key off the effort suffix instead is a
 taxonomy decision.
-
-## DECIDED: r2 is pinned and must not be model-upgraded
-
-`instructions/r2/` still names the pre-#187 models (~91 occurrences) and stays that way. r2 is KTLO:
-the committed plugin trees build from r3, and a frozen release nothing here regenerates or tests must
-not drift. Model upgrades apply to R3 only. Owner decision, 2026-08-19 — do not "fix" these tokens.
 
 ## TODO: plugin-generator — no Copilot identifier established for Grok or Composer
 
@@ -174,7 +162,7 @@ The hypothetical `modelOverrides` example in `docs/REQUIREMENTS/plugin-generator
 
 ## TODO: docs — singular OpenCode folders
 
-**What:** `.opencode/agent/*.md` (singular) in `USAGE_GUIDE.md:463`, `docs/web/docs/usage-guide.md:495`, `docs/web/user-guide/configure.md:86`, `llms-full.txt:329`, `instructions/r2/core/configure/opencode.md`. V2 still discovers singular folders (legacy, not broken); the shipped plugin uses plural `agents/`, `skills/`.
+**What:** `.opencode/agent/*.md` (singular) in `USAGE_GUIDE.md:463`, `docs/web/docs/usage-guide.md:495`, `docs/web/user-guide/configure.md:86`, `llms-full.txt:329`. V2 still discovers singular folders (legacy, not broken); the shipped plugin uses plural `agents/`, `skills/`.
 **Also:** the rest of `harness/references/configure/opencode.md` (opencode.json, permissions, MCP, tools) is V1-era and only flagged; a V2 rewrite needs live checks.
 
 ## TODO: hooks — Cursor `preToolUse` context without `permission` not live-verified

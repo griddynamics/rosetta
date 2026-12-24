@@ -16,7 +16,7 @@ function buildRepo(): string {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gen-readcache-'));
   const core = path.join(repo, 'instructions', 'r3', 'core');
   fs.mkdirSync(core, { recursive: true });
-  copyDirSync(path.join(FIXTURES_DIR, 'sample-instructions', 'r2', 'core'), core);
+  copyDirSync(path.join(FIXTURES_DIR, 'sample-instructions', 'base', 'core'), core);
   const plugins = path.join(repo, 'src', 'rosettify-plugins', 'plugins');
   for (const t of TARGETS) {
     const src = path.join(FIXTURES_DIR, 'sample-plugins', t);

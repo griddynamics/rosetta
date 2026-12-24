@@ -44,7 +44,7 @@ program
   .name('rosettify-plugins')
   .description('Generate Rosetta IDE plugins from instruction sources')
   .version(PACKAGE_VERSION)
-  .option('--release <r>', 'Release name (e.g. r2, r3)', 'r3')
+  .option('--release <r>', 'Release name (e.g. r3)', 'r3')
   .option('--domain <list>', 'Comma-separated instruction-folder filter over plugin sets (e.g. qe). Default: build every set available for the release')
   .option('--source <dir>', 'Source root directory (default: current directory)', process.cwd())
   .option('--instructionsSource <dir>', 'Override instruction source directory (default: <source>/instructions)')
@@ -106,8 +106,7 @@ Plugin sets (--config, --domain):
   A manifest carries: ${MANIFEST_FIELDS.join(', ')}
   Any other field is rejected when the catalog loads.
 
-  Set availability is per release: instructions/r2 holds only core/, so r2 resolves to the one
-  set built from it. A set naming an instruction folder or a template folder that does not
+  Set availability is per release. A set naming an instruction folder or a template folder that does not
   exist is a pre-flight error — never a silent skip.
 
 Directives (in filenames, tilde-separated, opening and closing tilde fence around the

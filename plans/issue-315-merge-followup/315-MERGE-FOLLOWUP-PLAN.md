@@ -567,7 +567,7 @@ git status --porcelain | grep -vE '^( M | D |\?\? )'                 # empty: on
 | G0 | done | owner answers: `coding-flow-state.md:44-61` (D1–D10, P1, P3 at G-DWEB, P5, P6, P7; P2 superseded by D3) | answered |
 | G0-bis | done | Q1–Q3 answered, below | answered |
 | G-DWEB | S11 step 2 | `dweb-table.md` | explicit approval per `.claude/skills/sync-web-site/SKILL.md:73-75`; only approved rows are applied |
-| G-IMPL (Phase 10) | after S13 | `validation.md`, DoD, deviations, anomalies. **Residual risks stated plainly:** (1) F-12: the first real run of the new release logic is a production release (tags force-moved, RAGFlow DEV publish), so watch it; (2) publish-first: a full pre-commit may be red until the generator is published; (3) D8: the full pre-commit was not run (waived), only its steps separately. Also a proposed `agents/IMPLEMENTATION.md` entry, written only if approved | explicit owner approval |
+| G-IMPL (Phase 10) | after S13 | `validation.md`, DoD, deviations, anomalies. **Residual risks stated plainly:** (1) F-12: the first real run of the new release logic is a production release (tags force-moved), so watch it; (2) publish-first: a full pre-commit may be red until the generator is published; (3) D8: the full pre-commit was not run (waived), only its steps separately. Also a proposed `agents/IMPLEMENTATION.md` entry, written only if approved | explicit owner approval |
 | G-ESC | a mini-loop at its limit, any R-rule breach, any unexpected RED in S0/S8/S13 | the finding with evidence | owner decides; work stays stopped |
 
 G0-bis answers (`coding-flow-state.md:63`):
