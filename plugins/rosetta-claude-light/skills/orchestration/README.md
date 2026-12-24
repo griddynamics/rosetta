@@ -16,6 +16,9 @@ SKILL.md body: `<context>` (opens with `Prerequisites: USE SKILL \`hitl\`, \`loa
 - `~1-2 files, one area → SMALL` / `~up to 10 files, one area → MEDIUM` / `10+ files, or several areas → LARGE` — concrete file-count thresholds gate which mode applies; "Complexity may shift one band; re-size as reality changes."
 - `"no longer a worker"` (MEDIUM band) — the explicit line that tells the orchestrator to stop doing hands-on work once a team exists.
 - `"session-level EXECUTION_CONTROLLER (plan ⊃ phases ⊃ steps ⊃ tasks) — execution control, not 'planning'"` — LARGE band is framed as control/tracking, not just an upfront plan.
+- `Intent` block before `Dispatch` — names a concept models know (commander's intent) against a failure they share (action bias): acting on a request before deciding whose work it is. "NEVER invent demands or limits" comes from runs in `plans/orchestration-optimization/FINDINGS.md`: added demands were built, invented limits were obeyed.
+- `"FROM YOUR CONTEXT ONLY"` — a question meant to cost no extra work and not to steer the subagent (five uncontrolled cases, no comparison without the phrase).
+- `approximately every 10-20 minutes` — a range on purpose: an exact number becomes a hard target that the agent bends its work to meet. The reports and the consumption check are for information, not for steering.
 - `"Subagent output = input, not truth"` — every subagent result must be judged, never blind-accepted or discarded outright.
 - `"APPEND to instructions, never paraphrase/duplicate"` — prompts must reference source material by pointer, not restate it.
 - Batch-loop composition list (`{implement · design · tests → run} → review ... · complete → validate ... · author → user annotates`) — quality is structured as produce→check per area/batch, never per small change, check is always a separate/fresh reviewer, "never self-review."
