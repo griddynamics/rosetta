@@ -145,7 +145,7 @@ Seen while a coordinator ran this work with several subagents. One session, no c
 
 - **Idea:** waiting is expensive in proportion to the context held while waiting.
 - **How to check:** `transcript stats`: tables `waits`, `context_growth`, `cache_rewrites`.
-- **Facts (measured):** about 65% of the experimenter's replayed tokens were in turns that only waited. Two waits in one turn outlived the 5-minute cache three times and rewrote 350K, 476K and 557K tokens.
+- **Facts (measured):** about 65% of the experimenter's replayed tokens were in turns that only waited when checked mid-way, 40% over the whole session. Waits longer than the 5-minute cache lifetime made it write its whole context again six times, 3.4M tokens in total; three of these came after it had been told.
 - **Conclusion:** improve. **Next:** a run queue that wakes the agent once per finished run.
 
 ### O6. Leave bulk reading to subagents
@@ -167,7 +167,7 @@ Seen while a coordinator ran this work with several subagents. One session, no c
 
 - **Idea:** where access is direct and easy, the orchestrator looks at the context, time and tokens of its direct subagents approximately every 10-20 minutes, not often.
 - **How to check:** `transcript stats` on the running session; compare how early waste is noticed, and what the checks cost.
-- **Facts:** one check of the experimenter found that about 65% of its replayed tokens were spent in turns that only waited. After it got the numbers, it changed how it waits.
+- **Facts:** one check of the experimenter found that about 65% of its replayed tokens were spent in turns that only waited. After it got the numbers it changed how it waits, but three more waits still outlived the cache.
 - **Conclusion:** improve. **Next:** first trial with the next experimenter, together with O7.
 
 ### O9. An exact number in a prompt becomes a hard target
