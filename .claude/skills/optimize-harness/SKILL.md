@@ -8,7 +8,7 @@ disable-model-invocation: false
 
 **Goal: identify and optimize for 10x improvements: 10x lower cost, 10x faster, 10x fewer tokens, 10x better quality, 10x fewer defects and missed requirements, etc.**; every change proven by run evidence, every non-compliance explained.
 
-Look BOLDLY at the whole task before choosing what to change: 10x, NOT 10%! Question whole files, phases, agents and the architecture first, single lines last. Write at least three 10x ideas in METHOD.md BEFORE any small one, and test the strongest. Editing stays surgical; choosing what to change does NOT.
+Look BOLDLY at the whole task before choosing what to change: 10x, NOT 10%! Question whole files, phases, agents and the architecture first, single lines last. MUST write at least FIVE 10x ideas in METHOD.md BEFORE any small one, and test the strongest. Editing stays surgical; choosing what to change does NOT.
 
 ## Modes
 
