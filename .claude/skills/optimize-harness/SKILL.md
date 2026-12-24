@@ -49,6 +49,7 @@ The mode says which result is wanted; the methods say how the evidence is obtain
 8. Quality is what the output's consumer needs: tasks the consumer must complete with it, accuracy of its claims, required coverage. Fix the task set before any run, built by an agent that has not seen run outputs. Length or overlap with a baseline run is information, never the bar.
 9. Restate the requester's objective before writing the method; the first number the requester mentions is not the objective. Measure and report all four together, every series: cost, tokens per class (input, cache read, cache write, output, thinking), time, quality. Never optimize one alone; a gain in one that regresses another is not a gain unless the requester accepts the trade.
 10. Cost = tokens x price per model, and prices are fixed: dollars move only through tokens. Cut tokens that buy no required output (rereads, rewrites, context replay, waiting, output beyond what the consumer needs). Compare dollars only within one runtime against its own baseline; across runtimes compare token classes per unit of required output. Price parity between models is never a target: reaching it means cutting required output.
+11. High impact, high risk, high severity, low confidence, or key questions: this is where to think longest, to verify, and to ask if a user is there. The rest you decide yourself. When options compete, write the pros/cons/trade-offs before you choose: once they are written, the answer often becomes clear.
 
 ## Editing rules
 
@@ -76,7 +77,7 @@ The mode says which result is wanted; the methods say how the evidence is obtain
 22. For every mechanism, check or gate in an instruction ask: WHO acts, WHEN, and how does the agent observe it? What it cannot observe (a clock, the state of another agent) does not belong there.
 23. One home per fact, at the place where its reader acts; one meaning per term. BEFORE saving, search all instructions for every term and rule you changed: the same thing with another strength or value is a conflict; resolve it first.
 24. BEFORE writing a step, check whether an existing skill, agent or script already does it; then reference it and say WHEN to use it.
-25. Human gates and guardrails are NOT overhead. NEVER remove or weaken one to save cost or time; propose it to the user with the evidence.
+25. HITL gates: the fewer the better, and very soft. The separate `hitl` skill reinforces them when the user wants that; otherwise the agent decides whether a gate is even worth it, by Principle 11. Guardrails for safety and sensitive data are not HITL gates: NEVER weaken those to save cost or time.
 26. Before you freeze a text, report on EVERY editing rule: applied · not applied · n/a, with evidence. The report forces the check.
 
 ## Methods
