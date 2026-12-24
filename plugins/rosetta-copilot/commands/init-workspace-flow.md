@@ -89,7 +89,7 @@ Validation: State file tracks every phase with file inventory; verification conf
 
 </questions>
 
-<verification phase="6" subagent="reviewer" role="Completeness validator" subagent_required_model="Claude Sonnet 5.6, GPT-6.1 Terra, GPT-6 Luna">
+<verification phase="6" subagent="reviewer" role="Completeness validator" subagent_required_model="Claude Sonnet 5.6, GPT-6.1 Terra, GPT-6 Luna, Gemini 4 Neon, Gemini 4 Hydrogen, Gemini 3.8 Flash">
 
 1. Verify all files exist, run validation checklist, suggest next steps.
 2. APPLY PHASE `init-workspace-flow-verification.md`; MUST tell the reviewer to run and report every checkpoint 1-19 of the phase file by number; checks you add are extra, never a replacement; pass facts (mode, skipped phases), never a verdict or judging hint for any checkpoint.
