@@ -55,7 +55,7 @@ The mode says which result is wanted; the methods say how the evidence is obtain
 1. Keep the requester's meaning and strength. "Not good" is not "never". No added conditions, examples or qualifiers unless shown and approved.
 2. Place a line where its reader acts on it. Orchestrator rules go in the orchestrator's process, never inside a prompt template the orchestrator copies to subagents. An orchestrator paraphrases what it passes down: a condition in a rule ("if needed") or a fallback line reaches the child prompt as a permission to skip or a new demand, and a rule only the child reads cannot stop the orchestrator from narrowing the child's scope. A "tell the child X when C" line arrives without C; put conditions only on actions the orchestrator performs itself (counts, order, budgets).
 3. Surgical: change or append only what is needed. Restore original wording before writing new wording. Never replace a block with a pointer; content lost that way is lost behavior.
-4. Before applying, show exact before and after. After applying, audit every removed line vs main: `git diff main -- instructions ':!*README.md' | grep '^-[^-]'`.
+4. Before applying, show exact before and after. After applying, audit every removed line, and every line that became weaker, vs main: `git diff main -- instructions ':!*README.md' | grep '^-[^-]'`.
 5. No em-dashes in instruction text; plain separators (`;` `:` `→`).
 6. Track origin per change in a ledger: requirement and who raised it · implementing lines · text beyond the requirement · run evidence · reverted. Never mix these columns.
 7. Status vocabulary is behavior. Adding states like deferred/partial gives the model an exit; prefer "skipped only by a workflow condition".
@@ -69,6 +69,15 @@ The mode says which result is wanted; the methods say how the evidence is obtain
 15. Match the form to the failure: step skipped → MUST; part missing from the result → a required line for it in the report; wrong shape → a positive recipe; stops too early → a checkable, complete finish condition. Seen: a rule given as advice was named and ignored; with MUST and a required report line it was done in all three runs.
 16. An exact number in an instruction becomes a hard target, and the agent bends its work to meet it. For a soft guide write "approximately" and a range; use an exact number only for a real limit. Look for accidental hard numbers in the target too.
 17. Ask of each mechanical rule whether a script, hook or check can enforce it. If so, build that and delete the text: it costs no tokens per session and does not depend on compliance. Not tried in our runs yet; possibly the largest unexplored lever.
+18. Give the agent ONLY what it does not know or will not do. Obvious or repeated text, and what the description already says, is a candidate to delete; a run without it decides.
+19. Know what EVERY sentence is for and WHY it is there before you keep, change, move or delete it. Read the target's README key points and invariants first; NEVER undo a recorded decision by "optimizing".
+20. Map every requirement to the line that performs it, and every line to a requirement, a decision or a real failure. No origin → question it, and delete it when runs show that nothing is lost. NEVER invent rules, numbers or thresholds, and keep no section or template slot that forces the agent to invent content.
+21. Do not decide for the executing agent: you do not know its context. For a situation you cannot see, do not write "if X do Y"; give responsibility, target state, limits, gates and what to think about. A process is a starter: "ADAPT to context".
+22. For every mechanism, check or gate in an instruction ask: WHO acts, WHEN, and how does the agent observe it? What it cannot observe (a clock, the state of another agent) does not belong there.
+23. One home per fact, at the place where its reader acts; one meaning per term. BEFORE saving, search all instructions for every term and rule you changed: the same thing with another strength or value is a conflict; resolve it first.
+24. BEFORE writing a step, check whether an existing skill, agent or script already does it; then reference it and say WHEN to use it.
+25. Human gates and guardrails are NOT overhead. NEVER remove or weaken one to save cost or time; propose it to the user with the evidence.
+26. Before you freeze a text, report on EVERY editing rule: applied · not applied · n/a, with evidence. The report forces the check.
 
 ## Methods
 
@@ -77,6 +86,7 @@ Mix, match and merge them; change the order or adapt a method when the case need
 Find hypotheses:
 
 - **Read-First**: before paying for any run, a fresh subagent reads the instruction files in the order the agent loads them and lists contradictions, duplicates, loopholes and dead references.
+- **Test-Clean**: before any full run, fresh subagents on a smaller model each do a different possible task with the instruction, deliver only the result, and are then asked what was unclear and how they understood it; steps are in its own section.
 - **Check-Ask-Trace**: let it run, copy the transcript, then FOLLOW UP in the same session: do nothing, reply only from your context, explain honestly your decisions and which rule caused each, one row per line: `File X Line A: <how it affected you, or "no effect"; followed or violated; why>`.
 - **Compare-Good-Bad**: put good and bad runs of the same build side by side and find the first point where they differ, and the line, input or event behind it.
 - **Compare-Products**: compare WHAT was built before how it was built: size, own code against configuration, rounds, and which demand caused each part.
@@ -107,11 +117,23 @@ Record, ALWAYS on:
 
 When mixing:
 
+- Cheapest first: Read-First, Test-Clean, Screen-Wording, then full runs.
 - Remove only in a run's own copy or by run flags, NEVER in the user profile, the source workspace or `main`.
 - What an agent says about itself is a hypothesis: confirm it in the transcript, or by removing the line it blames.
 - Split on a behavior that is clearly present or absent in a run; cost and time are too noisy for one run per split. When neither half shows the issue alone, the parts cause it together: keep one half and split the other.
 - Required output costs output tokens and is replayed from cache on every later turn: keep it only where runs show that it changes behavior.
 - The other methods find and explain; only Controlled-Series proves an improvement (Principle 2).
+
+## Method: Test-Clean
+
+Cheap and fast, so use it FIRST. It gives clues, not proof: an agent can hallucinate and tell you what you expect to hear, so there are false positives and false negatives. The clues show where to verify, and they find gaps and conflicts early. Starter process, ADAPT to context:
+
+1. Spawn a few FRESH read-only subagents on a lower-tier model than the author's. Fresh in EVERY round: never one that saw an earlier draft. Run each task once WITHOUT the instruction as the baseline.
+2. Give each a DIFFERENT task as a real user would write it: at least 3 normal ones, plus a VAGUE one and a BROKEN one (something missing). Do not copy examples from the instruction, and give no clues: they spoil the test. Keep the tasks and rerun ALL of them after every change.
+3. It delivers ONLY the resulting artifact, as a message; it may ask questions. Do not ask it what is right or wrong: a real user will not either.
+4. THEN follow up, verbatim: "Do not make changes, I am only doing audit of the skill itself. What is ambiguous, unclear, missing, gaps, what was its reasoning, understanding, etc."
+5. Analyze. Bad artifact, wrong or missing questions → a real area to improve. Wrong reasoning → the instruction failed to convey what and how. A good suggestion → it ALREADY understood: do not add it as a line, look for the root cause. Ask WHY relentlessly, recursively, down to the bottom.
+6. Improve and repeat until no reasonable finding is left. What only the agents' words show stays a hypothesis until runs confirm it.
 
 ## Method: Controlled-Series (write to `<eval>/METHOD.md`)
 
@@ -269,7 +291,7 @@ Steps 3 to 7 are written for Controlled-Series; other methods bring their own st
 - Turning the "not proven" points of an honest report into new work: nobody asked for it, and it added major defects.
 - Judging a variant by one run, or by quality checks that give everyone full marks.
 
-If you learned something new which is reusable, there are process efficiency improvements, you can prevent future failures, update `## Lessons learned` below for self-improvement. A whole new place to look goes to `## Frontiers` instead. Retire a lesson once a rule above carries it.
+If you learned something new which is reusable, there are process efficiency improvements, you can prevent future failures, update `## Lessons learned` below for self-improvement. A whole new place to look goes to `## Frontiers` instead. Retire a lesson once a rule above carries it. Every correction by the user = TWO actions: apply it, and record it as a rule or lesson, so that the next agent applies it too.
 
 ## Lessons learned (self-improvement, keep updating, first line is template, keep template, follow "<instructions>", high confidence only):
 
