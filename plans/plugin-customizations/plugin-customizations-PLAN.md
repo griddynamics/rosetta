@@ -29,7 +29,7 @@ Decisions/findings: `plans/plugin-customizations/HANDOFF.md` (one line per step:
 | S6a | `src/{cli,cli-args}.ts`, `src/spec/plugin-sets.ts`, `tests/unit/{cli-args,cli-help}.test.ts`, `tests/unit/spec/plugin-sets.test.ts` |
 | S6b | `src/generate.ts`, `tests/unit/generate.test.ts`, `tests/e2e/{customizations,sample}.e2e.test.ts`, new fixtures (SPECS §7), `tests/fixtures/sample-instructions/r2/core/rules/order-swap-fixture~overwrite~ide-claude-only~.md` |
 | S7 | `src/rosettify-plugins/{README.md,package.json,package-lock.json}` |
-| S10 | `instructions/r3/**`, `instructions/r2/core/skills/coding-agents-hooks-authoring/SKILL.md` |
+| S10 | `instructions/r3/**` |
 | S11 | `src/rosettify-plugins/plugins.json`, `plugins/**` (generated) |
 | S18 | `scripts/pre_commit.py` (one argument pair only) |
 | S12–S15b | lists in each step; S16 `docs/REQUIREMENTS/plugin-generator/{FR-*.md,ASSUMPTIONS.md,STRUCTURES.md,GLOSSARY.md,MODEL.md,NFR.md,TRACE.md,INDEX.md,CHANGES.md}` (S1 is finished before S16 starts) |
@@ -135,7 +135,7 @@ Present: S8 evidence, S9 findings, AC→test matrix (below). Proceed to S10 only
 ### S10 — Content collapse + stale hook-template paths · engineer · sonnet · alone
 Goal: SPECS §5 (move, markers, D8 keep, D6 hooks-authoring SKILL r3 + r2). Instruction edits land here so S11 regenerates them.
 Do: re-run collision check (must be 0/0/0 else STOP); `git mv` each file per mapping (plain `git mv`, never `-f`/`-k`; any refusal = STOP); remove empty set dirs; strip the 24 markers, each together with its leading whitespace (lines read `"…"   (requires …)`), regex `\(requires the [^)]*plugins?\)`.
-D8 (keep): split-era text edits inside files that stayed in `core/` are NOT reverted by the move. List: `git diff -M --name-status ff164dd0 HEAD -- instructions/r3/core | grep '^M'` — `rules/{plugin-files-mode,local-files-mode,mcp-files-mode,speckit-integration-policy}.md` (e.g. plugin-files-mode "resolve BY NAME across EVERY installed Rosetta plugin…"), ~22 `skills/*/README.md` + `coding-agents-prompt-authoring/references/pa-{adapt,rosetta,schemas}.md` path rewrites, `workflows/{arrange-workspace-flow,help-flow,init-workspace-flow-shells}.md`. Kept as is; only the 24 marker lines are restored. The `configure/*` deletion moved into the `harness` skill (`skills/harness/references/configure/`, commit 492b6a78) and is not restored.
+D8 (keep): split-era text edits inside files that stayed in `core/` are NOT reverted by the move. List: `git diff -M --name-status ff164dd0 HEAD -- instructions/r3/core | grep '^M'` — `rules/{plugin-files-mode,local-files-mode,speckit-integration-policy}.md` (e.g. plugin-files-mode "resolve BY NAME across EVERY installed Rosetta plugin…"), ~22 `skills/*/README.md` + `coding-agents-prompt-authoring/references/pa-{adapt,rosetta,schemas}.md` path rewrites, `workflows/{arrange-workspace-flow,help-flow,init-workspace-flow-shells}.md`. Kept as is; only the 24 marker lines are restored. The `configure/*` deletion moved into the `harness` skill (`skills/harness/references/configure/`, commit 492b6a78) and is not restored.
 Verify: `ls instructions/r3` = `core` · `git status --porcelain instructions | grep -c '^R'` = 149 · `git grep -nE "\(requires the [^)]*plugins?\)" -- instructions` = empty · for each of the 24 touched lines, the line equals its `ff164dd0` form: `git diff ff164dd0 -- instructions/r3/core/workflows/{help-flow,init-workspace-flow,arrange-workspace-flow}.md` shows no hunk covering those lines (other hunks = D8 kept edits, logged) · D6: `grep -nE "core-(claude|codex|copilot|cursor|antigravity|windsurf)" instructions/r{2,3}/core/skills/coding-agents-hooks-authoring/SKILL.md` = empty and every path the edited lines name exists (`ls`).
 
 ### S11 — Catalog + regenerate · engineer · sonnet · alone
@@ -157,7 +157,7 @@ Target: SPECS §8 R5 (catalog-driven, vacuous pass, skip-not-fail). First action
 Verify: `venv/bin/python scripts/pre_commit.py --only verify-structure --only verify-crossrefs --only verify-hooks-content` · `npm --prefix src/hooks test -- tests/regression`.
 
 ### S14 — Ripple: technical docs · engineer · sonnet · ∥ S12, S13, S15a, S15b, S16
-Files (18): `docs/{ARCHITECTURE,CONTEXT,ASSUMPTIONS,AUTOMATION-ARCHITECTURE,CODEMAP,MCP-ARCHITECTURE,TODO,TESTING-PLUGINS,hooks-verify}.md`, `docs/definitions/folder-structure.md`, `docs/PATTERNS/{domain-set-architecture,document-bundling,pre-commit-plugin-sync,shell-proxy-pattern,tag-based-retrieval,vfs-resource-paths}.md`, `agents/IMPLEMENTATION.md`, `OVERVIEW.md`.
+Files (18): `docs/{ARCHITECTURE,CONTEXT,ASSUMPTIONS,AUTOMATION-ARCHITECTURE,CODEMAP,TODO,TESTING-PLUGINS,hooks-verify}.md`, `docs/definitions/folder-structure.md`, `docs/PATTERNS/{domain-set-architecture,pre-commit-plugin-sync}.md`, `agents/IMPLEMENTATION.md`, `OVERVIEW.md`.
 Target: SPECS §8 R1, R2, R6, R8. ARCHITECTURE hot spots: lines 54–58 diagram, 175–235 (Instruction Structure: one folder now; "Customization is by domain, not by overlay … none planned" → replaced by `--customizations`), 318–346 (plugin table → 2 plugins, `core` dormant), 432, 439 (hook-carrying folders), 450 (release blocks), 458–462 (Extension Points), 475 (Tradeoff "Domain sets over org overlays"); CONTEXT line 87. D6: `docs/hooks-verify.md` `core-<ide>` occurrences (~lines 362, 379, 408) → current names (`src/rosettify-plugins/plugins/template-<ide>/…` for templates, `plugins/rosetta-<ide>/…` for generated output); verify `grep -n "core-\(claude\|codex\|copilot\|cursor\|antigravity\)" docs/hooks-verify.md` = empty. Docs state facts only (MEMORY rule).
 Verify: R1/R2/R8 greps scoped to these files = 0 (history excluded) · `venv/bin/python scripts/pre_commit.py --only verify-links`.
 
@@ -197,7 +197,6 @@ Present validation.md, D-class list, S16 Draft units for approval. Summary check
 - [ ] Generator version 3.5.0 (D9) absent on npm; merge to `main` triggers CI publish (`publish-rosettify-plugins.yml`), which closes the npx-3.3.10 window; first full `pre_commit.py` only after that publish.
 - [ ] `pre_commit.py` diff = the single `--publish rosetta,rosetta-light` argument pair (D1).
 - [ ] Draft requirement units (S16 list) approved → `status="Approved"`.
-- [ ] MCP impact: instruction paths moved `r3/{workflows,qe,search,modernization}/…` → `r3/core/…`, so MCP VFS resource paths/root tags change; instructions must be re-published to MCP (publish-instructions pipeline / Rosetta CLI), and any deployment with `INSTRUCTION_ROOT_FILTER` naming `workflows|qe|search|modernization` must be updated (docs/MCP-ARCHITECTURE.md § Instruction root filter).
 - [ ] Plugin versions untouched (D5); known 3.1.16 vs 3.1.22 drift deferred to the user's later main merge.
 User: approves, decides merge.
 

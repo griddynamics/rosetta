@@ -80,7 +80,7 @@ Post-mortem report:
 
 ```md
 ## Post-Mortem
-**Component:** {skill|agent|workflow|prompt|file} · **Release:** {r2|r3} · **Delivery:** {MCP|plugin} · **IDE/agent:** {name} · **Model:** {id}
+**Component:** {skill|agent|workflow|prompt|file} · **Release:** {r3} · **Delivery:** {plugin|local files} · **IDE/agent:** {name} · **Model:** {id}
 **Task:** {one line} · **Outcome:** {completed | partial | blocked}
 
 **Issues** (repeat per issue)
@@ -106,7 +106,7 @@ GitHub issue draft (Rosetta-attributed findings only):
 Title: [post-mortem] {component}: {root-cause summary}
 
 ## Environment
-{release} · {MCP|plugin} · {IDE/agent} · {model}
+{release} · {plugin|local files} · {IDE/agent} · {model}
 
 ## Repro / trigger
 {sanitized minimal repro}

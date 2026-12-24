@@ -28,11 +28,11 @@ const rel = (files: { relPath: string }[]) => files.map((f) => f.relPath);
 
 describe('resolveLayerDirs', () => {
   it('returns single dir for single domain', () => {
-    const tmpDir = makeTempInstructionDir('r2', ['core']);
+    const tmpDir = makeTempInstructionDir('r3', ['core']);
     try {
-      const dirs = mainLayers(tmpDir, 'r2', 'core');
+      const dirs = mainLayers(tmpDir, 'r3', 'core');
       expect(dirs).toHaveLength(1);
-      expect(dirs[0].dir).toBe(path.join(tmpDir, 'r2', 'core'));
+      expect(dirs[0].dir).toBe(path.join(tmpDir, 'r3', 'core'));
       expect(dirs[0].letter).toBe('A');
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -40,9 +40,9 @@ describe('resolveLayerDirs', () => {
   });
 
   it('returns ordered dirs for multi-domain (left→right)', () => {
-    const tmpDir = makeTempInstructionDir('r2', ['core', 'acme']);
+    const tmpDir = makeTempInstructionDir('r3', ['core', 'acme']);
     try {
-      const dirs = mainLayers(tmpDir, 'r2', 'core,acme');
+      const dirs = mainLayers(tmpDir, 'r3', 'core,acme');
       expect(dirs).toHaveLength(2);
       expect(dirs[0].dir).toContain('core');
       expect(dirs[1].dir).toContain('acme');
@@ -52,18 +52,18 @@ describe('resolveLayerDirs', () => {
   });
 
   it('throws for missing domain', () => {
-    const tmpDir = makeTempInstructionDir('r2', ['core']);
+    const tmpDir = makeTempInstructionDir('r3', ['core']);
     try {
-      expect(() => mainLayers(tmpDir, 'r2', 'missing-domain')).toThrow(/not found/i);
+      expect(() => mainLayers(tmpDir, 'r3', 'missing-domain')).toThrow(/not found/i);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
 
   it('trims spaces around domain names', () => {
-    const tmpDir = makeTempInstructionDir('r2', ['core']);
+    const tmpDir = makeTempInstructionDir('r3', ['core']);
     try {
-      const dirs = mainLayers(tmpDir, 'r2', ' core ');
+      const dirs = mainLayers(tmpDir, 'r3', ' core ');
       expect(dirs).toHaveLength(1);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -73,22 +73,22 @@ describe('resolveLayerDirs', () => {
 
 describe('collectSourceFiles', () => {
   it('collects all files under source dir, tagged with letter and abs path', () => {
-    const tmpDir = makeTempInstructionDir('r2', ['core']);
+    const tmpDir = makeTempInstructionDir('r3', ['core']);
     try {
-      const files = collectSourceFiles(mainLayers(tmpDir, 'r2', 'core'));
+      const files = collectSourceFiles(mainLayers(tmpDir, 'r3', 'core'));
       expect(rel(files)).toContain('rules/core-rule.md');
       const f = files.find((x) => x.relPath === 'rules/core-rule.md')!;
       expect(f.letter).toBe('A');
-      expect(f.absPath).toBe(path.join(tmpDir, 'r2', 'core', 'rules', 'core-rule.md'));
+      expect(f.absPath).toBe(path.join(tmpDir, 'r3', 'core', 'rules', 'core-rule.md'));
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
 
   it('same path in two folders yields two entries in folder order (left→right)', () => {
-    const tmpDir = makeTempInstructionDir('r2', ['core', 'acme']);
+    const tmpDir = makeTempInstructionDir('r3', ['core', 'acme']);
     try {
-      const files = collectSourceFiles(mainLayers(tmpDir, 'r2', 'core,acme'))
+      const files = collectSourceFiles(mainLayers(tmpDir, 'r3', 'core,acme'))
         .filter((f) => f.relPath === 'rules/shared.md');
       expect(files).toHaveLength(2);
       expect(files[0].absPath).toContain('core');
@@ -99,9 +99,9 @@ describe('collectSourceFiles', () => {
   });
 
   it('load order is folder-major then sorted raw path (not raw-path-major)', () => {
-    const tmpDir = makeTempInstructionDir('r2', ['core', 'acme']);
+    const tmpDir = makeTempInstructionDir('r3', ['core', 'acme']);
     try {
-      const files = collectSourceFiles(mainLayers(tmpDir, 'r2', 'core,acme'));
+      const files = collectSourceFiles(mainLayers(tmpDir, 'r3', 'core,acme'));
       expect(files.map((f) => `${path.basename(path.dirname(path.dirname(f.absPath)))}:${f.relPath}`)).toEqual([
         'core:rules/core-rule.md',
         'core:rules/shared.md',
@@ -114,11 +114,11 @@ describe('collectSourceFiles', () => {
   });
 
   it('skips .DS_Store files (FR-COPY-0010)', () => {
-    const tmpDir = makeTempInstructionDir('r2', ['core']);
+    const tmpDir = makeTempInstructionDir('r3', ['core']);
     try {
-      fs.writeFileSync(path.join(tmpDir, 'r2', 'core', '.DS_Store'), '');
-      fs.writeFileSync(path.join(tmpDir, 'r2', 'core', 'rules', '.DS_Store'), '');
-      const files = collectSourceFiles(mainLayers(tmpDir, 'r2', 'core'));
+      fs.writeFileSync(path.join(tmpDir, 'r3', 'core', '.DS_Store'), '');
+      fs.writeFileSync(path.join(tmpDir, 'r3', 'core', 'rules', '.DS_Store'), '');
+      const files = collectSourceFiles(mainLayers(tmpDir, 'r3', 'core'));
       expect(rel(files).some((k) => k.includes('.DS_Store'))).toBe(false);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -156,19 +156,19 @@ describe('customization layers (FR-CUST-0001, FR-CUST-0003.AC3, FR-ARCH-0026)', 
 
   it('skips a customization root without <release>/ or <folder>/ (FR-CUST-0003.AC3)', () => {
     const main = makeTempInstructionDir('r3', ['core']);
-    const r2only = makeRoot('r2only', { 'r2/core/rules/x.md': 'x' });
+    const otherroot = makeRoot('otherroot', { 'r1/core/rules/x.md': 'x' });
     const nofolder = makeRoot('nofolder', { 'r3/other/rules/x.md': 'x' });
     try {
-      const layers = resolveLayerDirs(main, [r2only, nofolder], 'r3', 'core');
+      const layers = resolveLayerDirs(main, [otherroot, nofolder], 'r3', 'core');
       expect(layers).toEqual([{ letter: 'A', dir: path.join(main, 'r3', 'core') }]);
     } finally {
-      for (const d of [main, r2only, nofolder]) fs.rmSync(d, { recursive: true, force: true });
+      for (const d of [main, otherroot, nofolder]) fs.rmSync(d, { recursive: true, force: true });
     }
   });
 
   it('keeps letters by root index even when an earlier root is skipped', () => {
     const main = makeTempInstructionDir('r3', ['core']);
-    const skipped = makeRoot('skipped', { 'r2/core/rules/x.md': 'x' });
+    const skipped = makeRoot('skipped', { 'r1/core/rules/x.md': 'x' });
     const used = makeRoot('used', { 'r3/core/rules/x.md': 'x' });
     try {
       const layers = resolveLayerDirs(main, [skipped, used], 'r3', 'core');

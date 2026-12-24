@@ -41,7 +41,7 @@ GUIDES = {
 # repo path -> site slug under /rosetta/docs/
 WEB_PAGES = {
     'README.md': 'introduction', 'PLUGINS.md': 'plugins', 'INSTALLATION.md': 'installation',
-    'MCPs.md': 'mcps', 'CONFIGURATION.md': 'configuration', 'TROUBLESHOOTING.md': 'troubleshooting',
+    'CONFIGURATION.md': 'configuration', 'TROUBLESHOOTING.md': 'troubleshooting',
     'FAQ.md': 'faq', 'QUICKSTART.md': 'quickstart', 'USAGE_GUIDE.md': 'usage-guide',
     'OVERVIEW.md': 'overview', 'CONTRIBUTING.md': 'contributing', 'DEVELOPER_GUIDE.md': 'developer-guide',
     'docs/ARCHITECTURE.md': 'architecture',

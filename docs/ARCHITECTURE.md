@@ -2,7 +2,7 @@
 
 **Who is this for?** Contributors who need to understand how Rosetta works before changing it.
 
-**When should I read this?** After [OVERVIEW.md](../OVERVIEW.md). Before touching MCP tools, CLI publishing, instruction content, or folder structure.
+**When should I read this?** After [OVERVIEW.md](../OVERVIEW.md). Before touching instruction content, plugins, or folder structure.
 
 For terminology (workflow, skill, rule, subagent, bootstrap, etc.), see [OVERVIEW.md — Key Concepts](../OVERVIEW.md#key-concepts).
 
@@ -14,9 +14,9 @@ For this repository's own GitHub automation (the board-driven analysis/plan/impl
 
 Rosetta operates across two distinct repository types:
 
-**Instructions repository** (this repo). Where common instructions are defined: skills, agents, workflows, rules, templates. Published for delivery via plugins or MCP. Maintained by instruction authors.
+**Instructions repository** (this repo). Where common instructions are defined: skills, agents, workflows, rules, templates. Published for delivery via plugins. Maintained by instruction authors.
 
-**Target repository** (any project). Where Rosetta is applied. The coding agent runs here, receives instructions via a plugin or Rosetta MCP, and maintains workspace files (`docs/CONTEXT.md`, `agents/IMPLEMENTATION.md`, etc.). Maintained by developers using AI coding agents.
+**Target repository** (any project). Where Rosetta is applied. The coding agent runs here, receives instructions via a plugin, and maintains workspace files (`docs/CONTEXT.md`, `agents/IMPLEMENTATION.md`, etc.). Maintained by developers using AI coding agents.
 
 The instructions repo defines **how agents should behave**. The target repo is **where agents do the work**.
 
@@ -67,8 +67,6 @@ Instructions flow up at build time: the plugin generator reads the instructions 
 
 Generator internals (model rewriting, per-IDE format, hooks bundling, standalone variants) are in [Development — Plugins](#plugins) below.
 
-> **MCP is a separate, optional delivery pipeline.** Its system diagram, RAGFlow, CLI publishing, environments, and protocol details live entirely in **[MCP-ARCHITECTURE.md](MCP-ARCHITECTURE.md)** — read it when you touch any of: the `rosetta-mcp` server (FastMCP v3), transports (Streamable HTTP + OAuth 2.1, STDIO), authentication and OAuth modes, Redis schema migrations, VFS resource paths and auto-tagging, the MCP tools and `rosetta://{path}` resource, document bundling, RAGFlow (datasets, processing pipeline), Rosetta CLI (publish/parse/verify commands, auto-tagging), or MCP-specific environments and validation.
-
 ---
 
 ## Key Principles
@@ -79,12 +77,12 @@ Generator internals (model rewriting, per-IDE format, hooks bundling, standalone
 
 ## Command Aliases
 
-Command aliases are used exclusively for Rosetta resources (instructions, knowledge base). Workspace files in the target repository (`docs/CONTEXT.md`, `agents/IMPLEMENTATION.md`, etc.) are read directly from the filesystem. This boundary is intentional: when an agent sees a typed alias (`USE SKILL ...`, `READ RULE ...`), it knows it is loading Rosetta instructions through the active mode; when it reads a file, it knows it is working with target repository files.
+Command aliases are used exclusively for Rosetta resources (instructions). Workspace files in the target repository (`docs/CONTEXT.md`, `agents/IMPLEMENTATION.md`, etc.) are read directly from the filesystem. This boundary is intentional: when an agent sees a typed alias (`USE SKILL ...`, `READ RULE ...`), it knows it is loading Rosetta instructions through the active mode; when it reads a file, it knows it is working with target repository files.
 
-Instructions never call MCP tools directly. Rosetta defines command aliases that work across all IDEs and coding agents. This serves three purposes:
+Rosetta defines command aliases that work across all IDEs and coding agents. This serves three purposes:
 
-- **Portability.** Same instructions work in Cursor, Claude Code, VS Code, JetBrains, Codex, and any MCP-compatible tool. Native hook support is IDE-specific and must be validated separately.
-- **Decoupling.** Instruction content is independent of MCP API changes.
+- **Portability.** Same instructions work in Cursor, Claude Code, VS Code, JetBrains, and Codex. Native hook support is IDE-specific and must be validated separately.
+- **Decoupling.** Instruction content is independent of how each mode loads files.
 - **Authoring.** Workflows, skills, and rules reference each other through aliases, not tool calls.
 
 | Alias                                                              | Semantics                                                                                            |
@@ -97,23 +95,20 @@ Instructions never call MCP tools directly. Rosetta defines command aliases that
 | `INVOKE SUBAGENT <name> to APPLY PHASE <file>.md`                  | Spawn the subagent and have it execute the phase under its assigned identity                         |
 | `INVOKE SUBAGENT <name>` / `READ SUBAGENT <name>`                  | Spawn subagent / load its definition only                                                            |
 | `READ RULE <file>.md` / `APPLY RULE <file>.md`                     | Load / load+execute a rule                                                                           |
-| `READ TEMPLATE <file>.md`                                          | Load a template. **MCP and local mode only** — `templates/` ships in no plugin, so this alias resolves nothing in plugin mode |
-| `LIST <path>`                                                      | Enumerate immediate children of a KB folder                                                          |
-| `ACQUIRE <path> FROM KB`                                           | MCP-only, generated shells: `query_instructions(tags="<path>")`                                      |
+| `LIST <path>`                                                      | Enumerate immediate children of a folder                                                             |
 | `/rosetta`                                                         | Engage only the Rosetta flow                                                                         |
 
-Verbs: `READ` = load into context; `APPLY` = load + fully execute; `USE`/`INVOKE` = activate. In plugin mode the typed aliases need NO mapping — they operate natively on the plugin files; the MCP mode file (`mcp-files-mode.md`: `query_instructions`/`list_instructions` by path-based tags) and local mode file (`local-files-mode.md`: reads from `instructions/r3`) map each alias to their mechanisms. In MCP, typed loads resolve via VFS resource paths (filename, parent/filename, or grandparent/parent/filename); LIST preferred when the folder is known.
+Verbs: `READ` = load into context; `APPLY` = load + fully execute; `USE`/`INVOKE` = activate. In plugin mode the typed aliases need NO mapping — they operate natively on the plugin files; the local mode file (`local-files-mode.md`: reads from `instructions/r3`) maps each alias to its mechanism.
 
 ## Bootstrap Flow
 
-The runtime footprint is minimal: `bootstrap-alwayson.md` (core policies, `reasonable`, tasks, skill engagement, core files) plus exactly one mode file. MCP and local mode files bind command aliases to their mechanisms; plugin mode needs no mapping because aliases operate natively on plugin files. Everything heavy loads on demand behind skills and workflows:
+The runtime footprint is minimal: `bootstrap-alwayson.md` (core policies, `reasonable`, tasks, skill engagement, core files) plus exactly one mode file. The local mode file binds command aliases to its mechanisms; plugin mode needs no mapping because aliases operate natively on plugin files. Everything heavy loads on demand behind skills and workflows:
 
 ```
-1. Agent starts: plugin or local `bootstrap-alwayson.md` loads / MCP connects
+1. Agent starts: plugin or local `bootstrap-alwayson.md` loads
 
 2. Rosetta Prep Steps (bound per mode file, once per session)
    ├── Plugin: USE SKILL load-project-context → USE SKILL hitl (`bootstrap-alwayson.md` auto-loaded)
-   ├── MCP:    get_context_instructions → USE SKILL load-project-context → USE SKILL hitl
    └── Local:  read bootstrap-alwayson.md → USE SKILL load-project-context → USE SKILL hitl
 
 3. Routing — the user chooses the entry
@@ -129,7 +124,7 @@ The runtime footprint is minimal: `bootstrap-alwayson.md` (core policies, `reaso
    └── Applies guardrails and HITL gates throughout
 ```
 
-Requests are classified only when the user invokes `/rosetta`; a plain request legitimately runs lean. In MCP mode the agent calls `get_context_instructions` exactly once per session.
+Requests are classified only when the user invokes `/rosetta`; a plain request legitimately runs lean.
 
 ---
 
@@ -139,7 +134,7 @@ Each individual solution component follows its own version (except major).
 
 All plugins follow the same version.
 
-Every change bumps each affected component (`src/<component>/**`; `instructions/**` or `plugins/**` → plugins) in the same commit, using `scripts/bump_versions.sh` (covers all components). Prefer patch; minor/major only when warranted. Package publish pipelines fail on an already-published version, and the Docker image workflow refuses to push an existing tag. A `version-guard` in each component's PR CI fails when the version its release would publish already exists (`.github/actions/version-unpublished`: npm, PyPI, Docker Hub).
+Every change bumps each affected component (`src/<component>/**`; `instructions/**` or `plugins/**` → plugins) in the same commit, using `scripts/bump_versions.sh` (covers all components). Prefer patch; minor/major only when warranted. Package publish pipelines fail on an already-published version. A `version-guard` in each component's PR CI fails when the version its release would publish already exists (`.github/actions/version-unpublished`).
 
 ---
 
@@ -205,10 +200,8 @@ Instructions live in `/instructions/r3/` in the instructions repository. Every t
     ├── workflows/
     │   ├── <name>.md
     │   └── <name>-<phase>.md
-    ├── rules/
-    │   └── <name>.md
-    └── templates/
-        └── shell-schemas/
+    └── rules/
+        └── <name>.md
 ```
 
 A new folder is a new sibling folder here plus a `folders` entry of a set in `src/rosettify-plugins/plugins.json`.
@@ -217,8 +210,8 @@ A new folder is a new sibling folder here plus a `folders` entry of a set in `sr
 
 | Set | Skills | Workflows | Workflow files | Rules | Agents |
 | --- | ------ | --------- | -------------- | ----- | ------ |
-| `core` | 44 | 17 | 69 | 5 | 10 |
-| **total (`rosetta`)** | **44** | **17** | **69** | **5** | **10** |
+| `core` | 44 | 17 | 68 | 4 | 10 |
+| **total (`rosetta`)** | **44** | **17** | **68** | **4** | **10** |
 
 "Workflows" = entry points (front-matter `tags` contains `workflow`); 15 of them are distinct request types. "Workflow files" = every workflow and phase file.
 
@@ -233,8 +226,6 @@ A new folder is a new sibling folder here plus a `folders` entry of a set in `sr
 - **Without roots.** Output is byte-identical to a run without the capability (FR-CUST-0001.AC5).
 
 Usage: [PLUGINS.md — Build customized plugins](../PLUGINS.md#build-customized-plugins). Requirements: [FR-CUST](REQUIREMENTS/plugin-generator/FR-CUST.md).
-
-Filenames stay unique across the tree, so no two files share a VFS resource path and the MCP Bundler (see [MCP-ARCHITECTURE.md — Bundler](MCP-ARCHITECTURE.md#bundler)) normally has one document to return. `INSTRUCTION_ROOT_FILTER` selects which folders MCP serves, see [MCP-ARCHITECTURE.md](MCP-ARCHITECTURE.md#instruction-root-filter).
 
 **Component relationships.** Workflows invoke subagents. Subagents use skills. Templates live inside skills. Guardrails are primarily on-demand skills engaged through always-on actor lists and skill descriptions. See [Overview — Key Concepts](../OVERVIEW.md#key-concepts) for definitions.
 
@@ -288,9 +279,7 @@ Instructions Repo ──► Rosettify-Plugins (generate) ──► Plugin Packag
 
 1. **Generate.** The generator reads the folders named by `src/rosettify-plugins/plugins.json` under `instructions/<release>/`, rewrites models per IDE, converts agent/workflow formats, renders templates, and bundles hooks — once, at build time.
 2. **Install.** The user installs the generated package from an IDE marketplace or extracts a standalone zip. No server, no credentials, no live connection.
-3. **Prepare, route, load, execute.** Identical to every other mode from this point — see [Bootstrap Flow](#bootstrap-flow) above. The agent reads `bootstrap-alwayson.md` locally, then follows the same classification, loading, and execution model as MCP or local mode.
-
-MCP has its own, separate delivery flow (publish → index → serve) — see [MCP-ARCHITECTURE.md — MCP Delivery Flow](MCP-ARCHITECTURE.md#mcp-delivery-flow).
+3. **Prepare, route, load, execute.** Identical to every other mode from this point — see [Bootstrap Flow](#bootstrap-flow) above. The agent reads `bootstrap-alwayson.md` locally, then follows the same classification, loading, and execution model as local mode.
 
 ---
 
@@ -301,8 +290,6 @@ MCP has its own, separate delivery flow (publish → index → serve) — see [M
 - Python 3.12 — ONE virtual environment at repo root: `venv/`. MUST be used for ALL Python code in this repo: every `src/*` package, tests, validation scripts, tools, ad-hoc runs. MUST NOT create any other venv (no `.venv`, no per-package venvs).
 - `jq` — required by the pre-commit `verify links` check (`scripts/verify/ac_links.sh` exits 2 without it).
 - Pre-commit hook exists
-
-MCP server development, publishing instructions, and RAGFlow/MCP validation are covered in [MCP-ARCHITECTURE.md — Development](MCP-ARCHITECTURE.md#development).
 
 Once everything fully completed and before complete:
 
@@ -319,11 +306,11 @@ Do not directly modify instructions in `plugins` folder instead edit original fi
 Claude Code Plugin: only Anthropic `sonnet`/`opus`/`haiku` models are supported.
 Codex Plugin: only OpenAI `gpt-*` models are supported.
 
-Plugins are the primary delivery mechanism for Rosetta. They deliver instructions directly to the user's profile or repository — no MCP connection or server needed. Instructions are copied at install time, so the agent works entirely from local files.
+Plugins are the primary delivery mechanism for Rosetta. They deliver instructions directly to the user's profile or repository — no server needed. Instructions are copied at install time, so the agent works entirely from local files.
 
 Plugin folders are named `rosetta-<ide>` and `rosetta-<ide>-light`: eight IDE targets, two variants, 16 folders. The content is identical across IDEs; only the format differs.
 
-`plugins.json` declares two *plugin* sets: `rosetta` (bundles the `core` folder (44 skills, 17 workflows, 10 agents, 5 rules); standard and `lightweight` variants) and `core` (declared, not published). `--publish <name>[,<name>...]` limits writing to the named plugins (FR-CLI-0036). `scripts/pre_commit.py` passes `--publish rosetta,rosetta-light`, so only those 16 folders are written. Catalogs may declare more sets and more folders; the split catalog is in [plugins.split.json](REQUIREMENTS/plugin-generator/assets/plugins.split.json).
+`plugins.json` declares two *plugin* sets: `rosetta` (bundles the `core` folder (44 skills, 17 workflows, 10 agents, 4 rules); standard and `lightweight` variants) and `core` (declared, not published). `--publish <name>[,<name>...]` limits writing to the named plugins (FR-CLI-0036). `scripts/pre_commit.py` passes `--publish rosetta,rosetta-light`, so only those 16 folders are written. Catalogs may declare more sets and more folders; the split catalog is in [plugins.split.json](REQUIREMENTS/plugin-generator/assets/plugins.split.json).
 
 | Plugin folder | Contains | Published |
 | ------------- | -------- | --------- |
@@ -348,9 +335,9 @@ Bootstrap and the advisory hooks ship in `rosetta-<ide>` and `rosetta-<ide>-ligh
 
 `rosetta-<ide>-light` is the `lightweight` profile variant of the same set.
 
-All plugins are generated from the **release-selected** source tree (`instructions/<release>/`, folders selected per plugin set by `src/rosettify-plugins/plugins.json`) by the plugin generator (`rosettify-plugins`, `npx -y rosettify-plugins@latest`). **Requirements-first:** spec-before-code from `docs/REQUIREMENTS/plugin-generator/` (authoritative FRs/NFRs; code follows). The release is chosen by `--release` (default **r3**, matching rosetta-mcp's `DEFAULT_VERSION`); each release descriptor carries its own hook posture (r2: bootstrap hooks only, `deterministicHooks: false` in `src/rosettify-plugins/src/spec/releases.ts`; r3: deterministic advisory hooks), but the generator does not use it as the default: the effective value is `--deterministic-hooks true|false` when given, otherwise `false` for every release (FR-CLI-0012; e.g. `--release r3 --deterministic-hooks true` builds r3 with advisory hooks). **Shipped plugins are built with `false`** (FR-CLI-0012): advisory hooks run before and after every tool call, adding per-call overhead, so they are opt-in and enabled progressively. One generator invocation expands sets, variants, and targets into every output folder; `plugins.json` is loaded and validated before anything is written, so a malformed catalog aborts the run. The generator builds main plugins then derives standalone variants. `.tmpl` files are Handlebars templates rendered by the generator.
+All plugins are generated from the **release-selected** source tree (`instructions/<release>/`, folders selected per plugin set by `src/rosettify-plugins/plugins.json`) by the plugin generator (`rosettify-plugins`, `npx -y rosettify-plugins@latest`). **Requirements-first:** spec-before-code from `docs/REQUIREMENTS/plugin-generator/` (authoritative FRs/NFRs; code follows). The release is chosen by `--release` (default **r3**); the release descriptor carries its own hook posture (r3: deterministic advisory hooks), but the generator does not use it as the default: the effective value is `--deterministic-hooks true|false` when given, otherwise `false` for every release (FR-CLI-0012; e.g. `--release r3 --deterministic-hooks true` builds r3 with advisory hooks). **Shipped plugins are built with `false`** (FR-CLI-0012): advisory hooks run before and after every tool call, adding per-call overhead, so they are opt-in and enabled progressively. One generator invocation expands sets, variants, and targets into every output folder; `plugins.json` is loaded and validated before anything is written, so a malformed catalog aborts the run. The generator builds main plugins then derives standalone variants. `.tmpl` files are Handlebars templates rendered by the generator.
 
-**Run it standalone:** `npx -y rosettify-plugins@latest [--release r2|r3] [--output DIR] [--source DIR] [--profile NAME] [--profileSource DIR] [--customizations DIR[,DIR]] [--publish NAME[,NAME]]` — `--release` selects the instructions source (default `r3`), `--output` redirects generated plugins (default `<source>/plugins`; the generator owns that folder and each run removes every subfolder the catalog does not declare, so use a folder that holds only generated plugins), `--source` sets the repo root (default: current directory). `--profile` names a build profile by **name only** (never a path; a value carrying a path separator or a `.json` extension is rejected at parse), and `--profileSource` sets the directory profiles resolve from (default `<source>/src/rosettify-plugins/profiles`), derived from `--source` exactly as `--pluginsSource` and the other per-source inputs are. `pre_commit.py` invokes it with `--release r3 --deterministic-hooks false --publish rosetta,rosetta-light`, so the shipped plugins are r3 content with the SessionStart and SubagentStart bootstrap hooks only (Claude, Codex, Copilot marketplace plugins). The generator copies the set's instructions and adapts them for the target coding agent:
+**Run it standalone:** `npx -y rosettify-plugins@latest [--release r3] [--output DIR] [--source DIR] [--profile NAME] [--profileSource DIR] [--customizations DIR[,DIR]] [--publish NAME[,NAME]]` — `--release` selects the instructions source (default `r3`), `--output` redirects generated plugins (default `<source>/plugins`; the generator owns that folder and each run removes every subfolder the catalog does not declare, so use a folder that holds only generated plugins), `--source` sets the repo root (default: current directory). `--profile` names a build profile by **name only** (never a path; a value carrying a path separator or a `.json` extension is rejected at parse), and `--profileSource` sets the directory profiles resolve from (default `<source>/src/rosettify-plugins/profiles`), derived from `--source` exactly as `--pluginsSource` and the other per-source inputs are. `pre_commit.py` invokes it with `--release r3 --deterministic-hooks false --publish rosetta,rosetta-light`, so the shipped plugins are r3 content with the SessionStart and SubagentStart bootstrap hooks only (Claude, Codex, Copilot marketplace plugins). The generator copies the set's instructions and adapts them for the target coding agent:
 
 - **Model rewriting** — selects the first model from the frontmatter `model:` comma-separated list and normalizes it to the platform's format. Cursor normalizes to short IDs (e.g. `claude-sonnet-5-6`, `gpt-6.1-terra`, `gpt-6-luna`); Copilot to display names (e.g. `Claude Sonnet 5.6`, `GPT-6 Luna`); Claude Code to full model IDs (`claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`). The Claude, Cursor and Copilot vocabularies map old-to-new plus new-to-itself, so a superseded token resolves FORWARD rather than pinning the model it named: the Cursor and Copilot maps upgrade the sol tier (`gpt-6.1-sol*`, `gpt-5.6-sol*`, `gpt-5.5*`) to `gpt-6.2-sol`, the terra tier (`gpt-5.6-terra`, `gpt-5.4`, `gpt-5.3`, `gpt-5.3-codex`, each with its effort forms) to `gpt-6.1-terra`, the luna tier (`gpt-5.6-luna`, `gpt-5.4-mini`) to `gpt-6-luna`, `gemini-4-argon` and the Gemini Pro tier (`gemini-3-pro*`, `gemini-3.1-pro*`) to `gemini-4-carbon` (`Gemini 4 Carbon` on Copilot), older Flash tokens to `gemini-4-hydrogen` (`gemini-4-neon`, `gemini-helium` and `gemini-3.8-flash` keep their own names), and `grok-4.6*`/`grok-4.5` to `grok-4.7`. Cursor and Copilot ids carry no effort, so every effort form of a tier maps to one id. The Codex map carries the same upgrades but keeps effort as a separate field: every tier keeps the effort of the source token, and a bare token stays bare with no effort substituted. A current Codex token (`gpt-6.2-sol*`, `gpt-6.1-terra*`, `gpt-6-luna*`) has no map entry and passes through as written, like any other UNMAPPED `gpt-` token. The Cursor and Copilot Claude maps key every effort-qualified form of each Claude base token (`<base>-xhigh|high|medium|low`), so an authored `claude-sonnet-5-medium` is mapped and does not leak into the output raw. Claude's vocabulary resolves each candidate in **two tiers, exact before general**: the source token itself as a key, then the `opus`/`sonnet`/`haiku` family substring it carries. A map keyed by family alone can name exactly one model per family and so cannot express a model version; the exact tier is what lets a specific token be pinned: an author who names the current version explicitly (`claude-opus-5-6`) keeps getting that version even if the family default later moves, while the exact keys of superseded tokens (`claude-opus-5`, `claude-opus-5-5`, `claude-5-opus*`) resolve forward to the current model. Cursor and Copilot are keyed by exact token throughout, and a token their map lacks is simply unmapped — dropped from `subagent_required_model`, passed through raw if it lands first in a `model:` list. A missing key records that this generator has no established identifier for that model on that IDE; it is not evidence the IDE lacks the model. The Copilot map currently has no Grok or Composer entry on those grounds. The `subagent_required_model` and `subagent_recommended_model` attributes (a required and a recommended model, two separate things) are a **second** model-emission surface: on **every** build (profile or not) its comma-separated list is now normalized per IDE — each token filtered and mapped through that target's effective vocabulary, de-duplicated keeping the first occurrence, re-emitted in source order, or set to `inherit` when none survive (Antigravity and OpenCode keep an unconditional `inherit`). This closed a pre-existing leak of unnormalized multi-vendor tokens and **changed the content of committed plugin files**; maintainers should expect that diff on the next regeneration.
 - **Agent file format** — converts agent markdown to the IDE's expected format (`.agent.md` for Copilot, `.toml` for Codex)
@@ -447,7 +434,7 @@ Cursor and Copilot are the only plugins that need two distinct templates because
 
 ## Pipelines
 
-We use `.github/workflows` pipelines to build and release: MCP PyPi package, Docker Image, Publish Instructions, Publish website.
+We use `.github/workflows` pipelines to build and release: Publish Instructions, Publish website.
 Triggers on push to `main` or manual dispatch. Use actionlint. It lints workflows only, not the composite actions under `.github/actions/`, so those need review by hand.
 
 Website: builds the Jekyll website from `docs/web/`, deploys to GitHub Pages. Original web content is not generated, but adapted and synchronized. Jekyll uses that content to build the website. Two exceptions are generated: `docs/web/user-guide/`, synchronized from `user-guide/` by `scripts/sync_user_guide_web.py` (rewrites relative links to permalinks, `instructions/**` refs to GitHub blob URLs, and wraps mermaid blocks in `{% raw %}` so Liquid does not consume `{{"..."}}` hexagon nodes); and `docs/web/docs/{introduction,first-task,core-skills,workflows,skills}.md`, written word for word from `README.md`, `FIRST_TASK.md`, `CORE_SKILLS.md`, `WORKFLOWS.md` and `SKILLS.md` by `scripts/sync_guides_web.py` (links mapped to site pages; `--check` reports drift).
@@ -460,38 +447,31 @@ Website: builds the Jekyll website from `docs/web/`, deploys to GitHub Pages. Or
 
 Where contributors add or change things:
 
-- **New skill:** Add `instructions/r3/core/skills/<name>/SKILL.md`. Backport to `r2` only for fixes.
+- **New skill:** Add `instructions/r3/core/skills/<name>/SKILL.md`.
 - **New agent:** Add `instructions/r3/core/agents/<name>.md`.
 - **New workflow:** Add `instructions/r3/core/workflows/<name>.md` and its phase files.
 - **New rule:** Add `instructions/r3/core/rules/<name>.md`.
 - **New folder:** Create `instructions/r3/<folder>/` with the same type structure, add it to the `folders` of a set in `src/rosettify-plugins/plugins.json`, then add any new plugin to the four marketplace manifests.
 - **Organization-specific instructions:** Keep them in a customization root and build with `--customizations`. No change to this repository.
-- **MCP tools:** Modify `src/rosetta-mcp-server/rosetta_mcp/server.py`
-- **Tool prompts:** Modify `src/rosetta-mcp-server/rosetta_mcp/tool_prompts.py`
-- **CLI commands:** Add to `src/rosetta-cli/rosetta_cli/commands/`
 - **Website:** Edit pages in `docs/web/`
 
-After adding or changing instructions, publish with the CLI to make them available via MCP, or regenerate plugins with `scripts/pre_commit.py`. See the [Developer Guide — Where to Change What](../DEVELOPER_GUIDE.md#where-to-change-what) for the validation steps per change type.
+After adding or changing instructions, regenerate plugins with `scripts/pre_commit.py`. See the [Developer Guide — Where to Change What](../DEVELOPER_GUIDE.md#where-to-change-what) for the validation steps per change type.
 
 ---
 
 ## Tradeoffs
 
-- **Release-based versioning over branch-based.** Release folders (r2, r3) coexist in the same repo; folder structure carries the version. R3 is the final numbered release — changes ship as incremental updates within `r3`, and `r2` receives backported fixes only.
+- **Release-based versioning over branch-based.** The release folder (`r3`) carries the version. R3 is the final numbered release — changes ship as incremental updates within `r3`.
 - **Customization roots over forks.** Organizations extend the library from their own repository with `--customizations`. Folder-into-folder merge keeps one merge model and one path meaning. Cost: the order key and `overwrite` rules must be learned, and an overwrite with nothing to replace fails the build.
 - **One folder over subject folders.** `core` holds the whole library, so the full plugin needs no cross-folder requirements. Plugin sets remain available if the library is split again.
-- **Command aliases over direct tool calls.** Portable across IDEs, decoupled from MCP API changes. An indirection layer contributors must learn.
-- **Native plugin format.** Coding agents expect subagents, skills, and commands in specific formats and locations. Plugins ship those directly in the IDE's own format — no proxy indirection, no staleness risk. (MCP mode instead needs copy-paste shell files to satisfy the same IDE expectations — see [MCP-ARCHITECTURE.md — Tradeoffs](MCP-ARCHITECTURE.md#tradeoffs).)
-
-MCP-specific tradeoffs (RAGFlow as knowledge layer, tags vs. search, XML bundling threshold, full-folder publishing, single API key, server-controlled `VERSION`, transport choice, OAuth proxy, token encryption, model provisioning) are documented in [MCP-ARCHITECTURE.md — Tradeoffs](MCP-ARCHITECTURE.md#tradeoffs).
+- **Command aliases over direct tool calls.** Portable across IDEs. An indirection layer contributors must learn.
+- **Native plugin format.** Coding agents expect subagents, skills, and commands in specific formats and locations. Plugins ship those directly in the IDE's own format — no proxy indirection, no staleness risk.
 
 ---
 
 ## Related Docs
 
 - [Plugins](../PLUGINS.md) — install and verify a Rosetta plugin
-- [MCPs](../MCPs.md) — install and verify Rosetta MCP (optional, secondary)
-- [MCP Architecture](MCP-ARCHITECTURE.md) — `rosetta-mcp` server internals, RAGFlow, CLI, environments, OAuth modes, Redis migrations, VFS/tags, tools, bundler, listings, overflow prevention
 - [Developer Guide](../DEVELOPER_GUIDE.md) — repo navigation, where to change what
 - [Contributing](../CONTRIBUTING.md) — fastest path to a merged PR
 - [Usage Guide](../USAGE_GUIDE.md) — how to use Rosetta flows

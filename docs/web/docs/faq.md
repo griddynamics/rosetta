@@ -27,22 +27,22 @@ See the [Quick Start Guide](/rosetta/docs/quickstart/) for the fastest path, or 
 
 **Which Rosetta release should I use?**
 
-**R3** is the current release — use it for production work. **R2** is the previous release, still supported but receiving backported fixes only. **R1** is out of support.
+**R3** is the current release — use it for production work.
 
-R3 is the final numbered release — changes ship as incremental updates within it, so there is no future release to migrate to. R2 keeps working with backported fixes while you move to R3. See [OVERVIEW.md](/rosetta/docs/overview/) for the rationale.
+R3 is the final numbered release — changes ship as incremental updates within it, so there is no future release to migrate to. See [OVERVIEW.md](/rosetta/docs/overview/) for the rationale.
 
 **How do I upgrade to R3?**
 
 Open a new chat in your IDE and type: `Initialize this repository using the respective Rosetta workflow (upgrade to R3)`. Rosetta will detect the existing layout (R1 or R2) and migrate it.
 
-**Plugin install or MCP install — which should I use?**
+**Why use the plugin?**
 
-Use the **plugin** when one is available for your IDE. Plugins bundle the bootstrap rule, skills, agents, and workflows directly into the IDE and the agent loads them locally — no live connection to a Rosetta server at request time. In practice this means:
+Plugins bundle the bootstrap rule, skills, agents, and workflows directly into the IDE and the agent loads them locally — no live connection to a Rosetta server at request time. In practice this means:
 
-- Faster session start, no MCP OAuth expirations dropping the agent mid-task, no dependency on the Rosetta server being reachable from your network.
-- No outbound calls to an external service means no data-egress or privacy review — you're using local static instruction files. That's a much shorter conversation with security and compliance than authorizing a new external MCP endpoint.
+- Faster session start, no dependency on a Rosetta server being reachable from your network.
+- No outbound calls to an external service means no data-egress or privacy review — you're using local static instruction files.
 
-Use the **MCP** install when no plugin path exists for your IDE — e.g. Windsurf, OpenCode, or JetBrains Junie. See [PLUGINS.md](/rosetta/docs/plugins/) for the IDEs that currently ship a plugin, and [INSTALLATION.md](/rosetta/docs/installation/) for MCP setup.
+See [PLUGINS.md](/rosetta/docs/plugins/) for the IDEs that currently ship a plugin, and [INSTALLATION.md](/rosetta/docs/installation/) for the offline (local files) setup.
 
 **I ran init — am I ready to go?**
 
@@ -111,7 +111,7 @@ Include the literal phrase `fully autonomous` or `no HITL` in your request. This
 
 **The agent stopped following Rosetta mid-session. What happened?**
 
-Most likely an expired MCP OAuth token. See [TROUBLESHOOTING.md](/rosetta/docs/troubleshooting/#agent-not-using-rosetta) — re-authenticate through your IDE's MCP settings.
+See [TROUBLESHOOTING.md](/rosetta/docs/troubleshooting/#agent-not-using-rosetta).
 
 **When should I start a new chat session versus continue in the same one?**
 

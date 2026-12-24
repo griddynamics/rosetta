@@ -57,7 +57,6 @@ EARS-phrased functional requirements for invocation, source resolution, run mode
   <acceptance>
     <criteria>Given: no release argument When: invoked Then: release `r3` is used.</criteria>
     <criteria>Given: `r3` When: invoked Then: release `r3` and its template variables are used.</criteria>
-    <criteria>Given: `--release r2` When: invoked Then: release `r2` and its template variables are used.</criteria>
   </acceptance>
   <implementation>NotStarted</implementation>
   <implementationNotes></implementationNotes>
@@ -94,7 +93,7 @@ EARS-phrased functional requirements for invocation, source resolution, run mode
   <acceptance>
     <criteria>Given: `npx -y rosettify-plugins@latest` with no arguments When: invoked Then: it generates release `r3` with an effective `deterministic_hooks` value of false, placing no hook bundles.</criteria>
     <criteria>Given: `--release r3 --deterministic-hooks false` When: generated Then: no compiled hook bundle artifacts are placed and rendered configuration is valid JSON without advisory blocks.</criteria>
-    <criteria>Given: `--release r2 --deterministic-hooks true` and present hook build output When: generated Then: hook bundles are placed and rendered configuration contains advisory blocks and is valid JSON.</criteria>
+    <criteria>Given: `--release r3 --deterministic-hooks true` and present hook build output When: generated Then: hook bundles are placed and rendered configuration contains advisory blocks and is valid JSON.</criteria>
     <criteria>Given: `--deterministic-hooks true` and no release argument When: invoked Then: the default release (FR-CLI-0010) is used with an effective `deterministic_hooks` value of true.</criteria>
     <criteria>Given: `--release r3` and no deterministic-hooks argument When: generated Then: the effective `deterministic_hooks` value is false — no hook bundles are placed and rendered configuration has no advisory blocks.</criteria>
     <criteria>Given: no deterministic-hooks argument When: invoked Then: the effective value defaults to `false` regardless of the selected release.</criteria>

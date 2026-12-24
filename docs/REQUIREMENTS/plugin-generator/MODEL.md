@@ -13,7 +13,7 @@ The generator is data-driven: a future release, plugin set, or IDE is added by e
   <changed>2026-06-04</changed>
   <verification>Inspection</verification>
   <acceptance>
-    <criteria>Given: the known releases When: inspected Then: `r2` carries `deterministic_hooks=false` and `r3` carries `deterministic_hooks=true`, each carrying its own `release` name value.</criteria>
+    <criteria>Given: the known releases When: inspected Then: `r3` carries `deterministic_hooks=true` and its own `release` name value.</criteria>
     <criteria>Given: a new release When: a descriptor entry is added Then: generation succeeds with no other code change.</criteria>
   </acceptance>
   <implementation>NotStarted</implementation>
@@ -188,7 +188,7 @@ Reference valid profile:
     <criteria id="DATA-CFG-0007.AC3" ears="event" when="a set descriptor omits `requires` and `hooks`" system="the generator" shall="read an empty `requires` list and an empty hook list"/>
     <criteria id="DATA-CFG-0007.AC4" ears="ubiquitous" system="the generator" shall="read each `hooks` entry as a bare hook module name, such as `dangerous-actions`, resolving its event and matcher from that target's hook configuration templates rather than from the descriptor"/>
     <criteria id="DATA-CFG-0007.AC5" ears="ubiquitous" system="the generator" shall="read `manifest.name` as the set's base marketplace plugin name — for example `rosetta` or `core` — independently of the output folder name, the variant's `manifestNameSuffix` producing the shipped name (so `rosetta` plus `-light` gives `rosetta-light`)"/>
-    <criteria id="DATA-CFG-0007.AC6" ears="event" when="a set declares `releases: [r2]`" system="the generator" shall="build it only when release `r2` is selected"/>
+    <criteria id="DATA-CFG-0007.AC6" ears="event" when="a set declares `releases: [r3]`" system="the generator" shall="build it only when release `r3` is selected"/>
     <criteria id="DATA-CFG-0007.AC7" ears="unwanted" if="two set descriptors declare the same `name`, whatever releases they name" system="the generator" shall="treat the configuration as invalid, naming the duplicated set name"/>
     <criteria id="DATA-CFG-0007.AC8" ears="unwanted" if="a set descriptor carries a top-level field the descriptor does not define, such as `indexes`" system="the generator" shall="treat the configuration as invalid"/>
     <criteria id="DATA-CFG-0007.AC9" ears="unwanted" if="a set descriptor declares an empty `folders`, an empty `releases` or an empty `variants` list" system="the generator" shall="treat the configuration as invalid"/>
@@ -221,7 +221,7 @@ Reference valid profile:
     { "name": "core",
       "folders": ["core"],
       "template": "template",
-      "releases": ["r2", "r3"],
+      "releases": ["r3"],
       "bootstrap": true,
       "hooks": ["dangerous-actions", "read-once", "loose-files",
                 "md-file-advisory", "codemap-refresh", "lint-format-advisory"],
@@ -244,7 +244,7 @@ Reference valid profile:
 }
 ```
 
-`hooks` entries are subject to the effective deterministic-hooks value (FR-CLI-0012): a build with that value false emits none of them and renders only the bootstrap block where `bootstrap` is set. Support modules a declared module imports are resolved from the catalog-level `hookSupportModules` map rather than restated per set (`read-once` pulls `read-once-reset` and `read-once-shared`), per FR-HOOK-0020. Release `r2` keeps its single `core` folder and is served by the one `core` set, whose `releases` names both `r2` and `r3`; that reproduces the folder names `core-<ide>` and `core-<ide>-light` it produces today (FR-SET-0040, FR-SET-0060). A set name is declared once for the whole document — availability across releases is expressed by listing several releases on the one declaration, never by declaring the same name twice.</notes>
+`hooks` entries are subject to the effective deterministic-hooks value (FR-CLI-0012): a build with that value false emits none of them and renders only the bootstrap block where `bootstrap` is set. Support modules a declared module imports are resolved from the catalog-level `hookSupportModules` map rather than restated per set (`read-once` pulls `read-once-reset` and `read-once-shared`), per FR-HOOK-0020. A set name is declared once for the whole document — availability across releases is expressed by listing several releases on the one declaration, never by declaring the same name twice.</notes>
 </req>
 
 <req id="DATA-CFG-0008" type="DATA" level="System" ticketId="315" classification="technical"

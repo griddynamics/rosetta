@@ -72,8 +72,7 @@ folders the catalog no longer declares are swept from the output directory.
 
 ### Selecting what to build
 
-- `--release <r>` — a set is built only when it lists that release. `instructions/r2/` holds only
-  `core/`, so `--release r2` resolves to the single set built from it.
+- `--release <r>` — a set is built only when it lists that release.
 - `--domain <list>` — a **folder filter** over sets: a set is built only when every folder it
   layers is named in the list. `--domain qe` builds only `qe-*`. Omit it to build every set
   available for the release.

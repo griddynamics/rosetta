@@ -285,7 +285,6 @@ Use this rule when `rosettify` MCP fails AND `npx -y rosettify@latest` also fail
 ### `load-context-instructions` skill — dissolved (mode logic → mode files; body was duplication)
 - **Source:** `instructions/r3/core/skills/load-context-instructions/SKILL.md` (entire skill).
 - **Disposition:** `DELETED-as-dissolved` — one surviving atom `MOVED-to-bootstrap.md` (Workspace Startup Procedure: "output truncated + file path provided → read the entire file; preview is NOT enough").
-- **Rationale:** mode-detection IF/THEN chain is superseded by one-mode-file-per-environment; plugin/MCP/fallback bodies duplicate `plugin-files-mode.md` aliases, Phase 0 gates, and `load-project-context`; next-steps duplicate the `bootstrap.md` startup chain. Refs removed: `bootstrap.md` startup chain now calls `get_context_instructions` directly; `load-context` prereq line deleted; rosettify templates already rewritten.
 
 ```
 ---
@@ -306,14 +305,12 @@ baseSchema: docs/schemas/skill.md
 <mode-detection>
 
 - If `RUNNING AS A PLUGIN` is in context → Plugin mode
-- Else if `get_context_instructions` tool is available → MCP mode
 - Else → Fallback mode
 
 </mode-detection>
 
 <plugin-mode>
 
-1. Instructions already loaded via startup hook — `get_context_instructions` is complete; do NOT call Rosetta MCP
 2. Create todo tasks using OPERATION_MANAGER
 3. Locate and execute ALL `ph-prep` plan steps from loaded bootstrap rules in full
 4. Gate: DO NOT proceed to any action until all ph-prep steps confirmed complete
@@ -322,7 +319,6 @@ baseSchema: docs/schemas/skill.md
 
 <mcp-mode>
 
-1. Call `get_context_instructions` MCP tool — blocking gate, do not proceed until complete
 2. If output truncated and file path provided — read the entire file; preview is NOT enough
 3. Create todo tasks using OPERATION_MANAGER 
 4. Execute ALL `ph-prep` steps upserted by returned instructions — no skipping, no partial execution
@@ -991,7 +987,6 @@ Step 2+: Call OPERATION_MANAGER `next <plan_file> [limit] [--target <phase_id>]`
 2. MUST USE SKILL `load-context`.
 3. MUST USE SKILL `load-workflow`.
 
-- `GET PREP STEPS` → `get_context_instructions()`.
 
 </MUST>
 ```
@@ -1000,15 +995,11 @@ Step 2+: Call OPERATION_MANAGER `next <plan_file> [limit] [--target <phase_id>]`
 **Source**: `instructions/r3/core/rules/plugin-files-mode.md`, `local-files-mode.md`.
 **Disposition**:
 - plugin `GET PREP STEPS`, `EXECUTE PREP STEPS` → execute `ph-prep` steps — DELETED-as-obsolete (zero callers; ph-prep lives in EC templates).
-- plugin `get_context_instructions` binding "continue with `ph-prep` steps" — COMPRESSED-in-place to "already loaded, continue".
-- local `call "get_context_instructions"` binding "read all `instructions/r3/core/rules/bootstrap-*.md` files as one bundle" — rebound to `bootstrap-alwayson.md` only (old glob would now wrongly pull the MCP mode file `bootstrap.md`).
 - local `# Available Workflows` list — DELETED-as-duplicate: descriptions live in the workflow files' frontmatter; discovery = `LIST workflows IN KB`; routing = user-invoked `rosetta`.
 **Rationale**: alias bindings stay; everything that assumed the Phase-0/prep machinery or duplicated per-file metadata goes.
 
 ```markdown
 - `GET PREP STEPS`, `EXECUTE PREP STEPS` → execute `ph-prep` steps.
-- `get_context_instructions` => already loaded, continue with `ph-prep` steps. Instruct subagents to not call Rosetta MCP.
-- `call "get_context_instructions"` or `execute prep steps` => read all `instructions/r3/core/rules/bootstrap-*.md` files as one bundle
 
 # Available Workflows (format: `Tag` - Description)
 
@@ -1414,7 +1405,6 @@ Ruling: alwayson defines no aliases. "memory does NOT satisfy" relocated into al
 ### `SEARCH` alias — dropped from the contract (zero real callers). Verbatim bindings removed from the 3 mode files:
 
 ```markdown
-- `SEARCH <SMTH> IN KB` → `query_instructions(query="<SMTH>")`.
 ```
 
 ```markdown

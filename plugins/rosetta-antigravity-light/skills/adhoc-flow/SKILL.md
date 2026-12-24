@@ -36,7 +36,7 @@ Match to cognitive demand. Match to current tool.
 
 Compose any of these (not limited) into plan phases/steps to build any execution workflow:
 
-- **discover-research**: scan project context and KB; research external knowledge if needed; deliver summarized references
+- **discover-research**: scan project context; research external knowledge if needed; deliver summarized references
 - **requirements-capture**: reverse-engineer or interrogate requirements; persist intent as source of truth
 - **reasoning-decomposition**: USE SKILL `reasoning` (8D) to decompose into sub-problems with decisions and trade-offs
 - **plan-wbs**: USE SKILL `planning` to build sequenced WBS

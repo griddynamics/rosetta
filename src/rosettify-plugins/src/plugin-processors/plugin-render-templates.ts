@@ -1,5 +1,5 @@
 // FR-ARCH-0048, FR-GEN-0010/0011 — Handlebars render of .tmpl files
-// PARITY-7: {{#if}} standalone-block stripping must produce no leftover blank lines for r2
+// PARITY-7: {{#if}} standalone-block stripping must produce no leftover blank lines for templates
 
 import Handlebars from 'handlebars';
 import { updatePluginFrame } from '../frames.js';

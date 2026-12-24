@@ -8,7 +8,7 @@ function makeCtx(): TargetContext {
   return {
     spec: { name: 'core-claude', modelVocabulary: CLAUDE_VOCABULARY } as unknown as PluginSpec,
     vfs: [] as unknown as Vfs,
-    release: { name: 'r2', deterministicHooks: false, displayName: 'R2' },
+    release: { name: 'r3', deterministicHooks: false, displayName: 'R3' },
     activeProfile: null,
   };
 }

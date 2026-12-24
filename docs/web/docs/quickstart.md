@@ -30,8 +30,6 @@ permalink: /docs/quickstart/
 | Option                              | Best for                                                                       |
 | ----------------------------------- | ------------------------------------------------------------------------------ |
 | **[Plugins](/rosetta/docs/plugins/)** — recommended | Everyone with a supported IDE (Claude Code · Cursor · Copilot · Codex · Antigravity · OpenCode). Files install locally — no server, no live connection needed. Install `rosetta` for everything; see [which plugin](/rosetta/docs/plugins/#which-plugin-do-i-install) if you want a smaller footprint. |
-| **[Hosted MCP](/rosetta/docs/mcps/)** — evaluation only | Try Rosetta with zero setup, or use any other MCP-compatible agent (Devin/Windsurf · Junie · OpenCode). Public demo endpoint — do not point production or sensitive repos at it. |
-| **[Self-hosted MCP](/rosetta/docs/deployment/)** — optional | MCP in production: your own MCP server and RAGFlow inside your perimeter. Only needed if you specifically require centrally-managed, always-fresh instructions with nothing copied into repos — most teams don't. |
 
 ## Step 2: Initialize (once per repository and commit)
 
@@ -159,11 +157,9 @@ To explore all workflows (coding, requirements authoring, modernization, and mor
 - [Overview](/rosetta/docs/overview/) — mental model and terminology
 - [Contributing](/rosetta/docs/contributing/) — make your first contribution
 - [Architecture](/rosetta/docs/architecture/) — system internals
-- [Deployment Guide](/rosetta/docs/deployment/) — self-hosted MCP (optional, rarely needed)
 
 ## Video Tutorials
 
-- [Install without MCP](https://vimeo.com/1174124213/c50179147c?fl=ml&fe=ec) — limited internet access
-- [Install Using MCP](https://vimeo.com/1174124251/f38e017d8d?fl=ml&fe=ec) — step-by-step setup
+- [Install](https://vimeo.com/1174124213/c50179147c?fl=ml&fe=ec) — limited internet access
 - [Initialize with Antigravity](https://vimeo.com/1174124165/8f5fbd7775?fl=ml&fe=ec) — project initialization
 - [Subagents and Workflows in Claude Code](https://vimeo.com/1174124272/96056d5cc5?fl=ml&fe=ec) — advanced configuration

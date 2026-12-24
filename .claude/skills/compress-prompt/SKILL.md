@@ -43,10 +43,8 @@ Grammar — directive commands the system ACTS ON; protect verbatim + their args
 | `APPLY PHASE <file>.md` | load + fully execute the next phase body of a running workflow |
 | `INVOKE SUBAGENT <name>` / `READ SUBAGENT <name>` | spawn subagent / load its definition only |
 | `READ RULE <file>.md` / `APPLY RULE <file>.md` | load / load+execute a rule |
-| `READ TEMPLATE <file>.md` | load a template |
 | `READ CONFIGURE <tool>.md` | load an IDE/agent configure spec |
 | `LIST <path>` | enumerate immediate children of a KB folder |
-| `ACQUIRE <path> FROM KB` | MCP-only, generated shells: `query_instructions(tags="<path>")` |
 
 ## KEEP verbatim (never shrink / drop)
 - MANDATORY scope tags + nesting — structure is signal. OPTIONAL scopes EARN keep (load-bearing audit).

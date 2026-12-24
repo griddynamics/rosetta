@@ -28,7 +28,7 @@ const VALID = {
       name: 'core',
       folders: ['core'],
       template: 'template',
-      releases: ['r2', 'r3'],
+      releases: ['r1', 'r3'],
       requires: [],
       bootstrap: true,
       hooks: ['dangerous-actions', 'read-once'],
@@ -203,10 +203,10 @@ describe('loadPluginCatalog — every violation aborts and names the file', () =
 });
 
 describe('selectSets', () => {
-  it('selects by release — r2 resolves to the one set built from core/', () => {
+  it('selects by release — r1 resolves to the one set available for it', () => {
     withCatalog(VALID, (p) => {
       const catalog = loadPluginCatalog(p);
-      expect(selectSets(catalog, 'r2', undefined).map((s) => s.name)).toEqual(['core']);
+      expect(selectSets(catalog, 'r1', undefined).map((s) => s.name)).toEqual(['core']);
     });
   });
 
@@ -257,7 +257,7 @@ describe('allDeclaredDestinations — the orphan sweep keep-list', () => {
   it('spans every release, set, variant and target, not the current selection', () => {
     withCatalog(VALID, (p) => {
       const declared = allDeclaredDestinations(loadPluginCatalog(p));
-      // 2 sets x 1 variant x 7 targets — including the r2-only set, which an r3 run does not build.
+      // 2 sets x 1 variant x 7 targets — including the r1-only set, which an r3 run does not build.
       expect(declared.size).toBe(14);
       expect(declared.has('core-claude')).toBe(true);
       expect(declared.has('qe-copilot-standalone')).toBe(true);
@@ -271,14 +271,6 @@ describe('the committed plugins.json', () => {
   it('is valid and declares exactly 24 output folders', () => {
     const catalog = loadPluginCatalog(REPO_CONFIG);
     expect(allDeclaredDestinations(catalog).size).toBe(24);
-  });
-
-  it('builds 8 folders for r2 — the legacy path, whose instructions tree has only core/', () => {
-    const catalog = loadPluginCatalog(REPO_CONFIG);
-    const r2 = selectSets(catalog, 'r2', undefined);
-    expect(r2.map((s) => s.name)).toEqual(['core']);
-    expect(r2[0].folders).toEqual(['core']);
-    expect(r2.length * r2[0].variants.length * catalog.targets.length).toBe(8);
   });
 
   // Antigravity and OpenCode agents carry no model (OC-2), so rosetta-light there has no smaller
@@ -382,8 +374,6 @@ describe('plugin-name helpers (FR-CLI-0036, FR-CUST-0002)', () => {
 
   it('declaredFoldersForRelease unions folders of sets available for the release, whole catalog', () => {
     const c = loadPluginCatalog(REPO_CONFIG);
-    const r2 = declaredFoldersForRelease(c, 'r2');
-    expect([...r2]).toEqual(['core']);
     const r3Expected = new Set(c.sets.filter((s) => s.releases.includes('r3')).flatMap((s) => s.folders));
     expect(declaredFoldersForRelease(c, 'r3')).toEqual(r3Expected);
     expect(declaredFoldersForRelease(c, 'r9').size).toBe(0);

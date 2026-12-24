@@ -97,89 +97,6 @@ permalink: /overview/
   </div>
 </div>
 
-<p class="section-subtitle" style="margin-top:2.5rem;">MCP — optional, secondary. For IDEs without a Rosetta plugin, or centrally-managed instructions via RAGFlow. Most teams don't need this.</p>
-
-<div class="arch-v2 arch-v2-anim" id="arch-v2-mcp">
-
-  <div class="arch-v2-flow">
-    <!-- Left: IDE -->
-    <div class="arch-v2-satellite">
-      <div class="arch-v2-sat-icon">
-        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="4" y="6" width="40" height="28" rx="3" stroke="currentColor" stroke-width="2.5"/>
-          <path d="M16 38h16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M24 34v4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M14 16l4 4-4 4" stroke="var(--gd-gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M21 24h8" stroke="var(--gd-gold)" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-      </div>
-      <div class="arch-v2-sat-label">Your IDE</div>
-      <div class="arch-v2-sat-sub">Cursor · Claude Code · VS Code<br>JetBrains · Windsurf · Codex<br>Antigravity · OpenCode</div>
-    </div>
-
-    <!-- Connector left -->
-    <div class="arch-v2-conn">
-      <div class="arch-v2-conn-line">
-        <span class="arch-v2-particle"></span>
-        <span class="arch-v2-particle arch-v2-particle--delay"></span>
-      </div>
-      <span class="arch-v2-conn-label">HTTPS + OAuth, PULL</span>
-    </div>
-
-    <!-- Center: Rosetta MCP (hero) -->
-    <div class="arch-v2-hub">
-      <div class="arch-v2-hub-glow"></div>
-      <div class="arch-v2-hub-inner">
-        <img src="{{ '/assets/brand/rosetta-favicon.png' | relative_url }}" alt="Rosetta" class="arch-v2-hub-logo">
-        <div class="arch-v2-hub-title">Rosetta MCP</div>
-        <div class="arch-v2-hub-desc">VFS · Bundler · Tags · Context headers</div>
-        <div class="arch-v2-layers-label">Instructions</div>
-        <div class="arch-v2-layers">
-          <span class="arch-v2-layer">Core</span>
-        </div>
-        <div class="arch-v2-lifecycle">
-          <span class="arch-v2-lc-step" data-step="1">Start</span>
-          <span class="arch-v2-lc-arrow">→</span>
-          <span class="arch-v2-lc-step" data-step="2">Bootstrap</span>
-          <span class="arch-v2-lc-arrow">→</span>
-          <span class="arch-v2-lc-step" data-step="3">Classify</span>
-          <span class="arch-v2-lc-arrow">→</span>
-          <span class="arch-v2-lc-step" data-step="4">Load</span>
-          <span class="arch-v2-lc-arrow">→</span>
-          <span class="arch-v2-lc-step" data-step="5">Execute</span>
-          <span class="arch-v2-lc-arrow">→</span>
-          <span class="arch-v2-lc-step" data-step="6">Evolve</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Connector right -->
-    <div class="arch-v2-conn">
-      <div class="arch-v2-conn-line">
-        <span class="arch-v2-particle"></span>
-        <span class="arch-v2-particle arch-v2-particle--delay"></span>
-      </div>
-      <span class="arch-v2-conn-label">Tags + Search, PULL</span>
-    </div>
-
-    <!-- Right: Server -->
-    <div class="arch-v2-satellite">
-      <div class="arch-v2-sat-icon">
-        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <ellipse cx="24" cy="12" rx="16" ry="6" stroke="currentColor" stroke-width="2.5"/>
-          <path d="M8 12v12c0 3.3 7.2 6 16 6s16-2.7 16-6V12" stroke="currentColor" stroke-width="2.5"/>
-          <path d="M8 24v12c0 3.3 7.2 6 16 6s16-2.7 16-6V24" stroke="currentColor" stroke-width="2.5"/>
-          <ellipse cx="24" cy="24" rx="16" ry="6" stroke="currentColor" stroke-width="1.5" opacity=".3"/>
-          <circle cx="32" cy="34" r="2" fill="var(--gd-gold)"/>
-          <circle cx="18" cy="16" r="2" fill="var(--gd-gold)"/>
-        </svg>
-      </div>
-      <div class="arch-v2-sat-label">Rosetta Server</div>
-      <div class="arch-v2-sat-sub">RAGFlow · parse<br>chunk · embed · retrieve</div>
-    </div>
-  </div>
-</div>
-
 <script>
 (function(){
   document.querySelectorAll('.arch-v2-anim').forEach(function(section){
@@ -209,7 +126,7 @@ permalink: /overview/
 <div class="principles-list">
   <div class="principle">
     <h4>Agent-agnostic</h4>
-    <p>Works across Cursor, Claude Code, VS Code, Windsurf, JetBrains, GitHub Copilot, Codex, Antigravity, and any MCP-compatible IDE. Adopts agent-specific features where available, simulates them where not.</p>
+    <p>Works across Cursor, Claude Code, VS Code, Windsurf, JetBrains, GitHub Copilot, Codex, Antigravity, and any IDE with plugin support. Adopts agent-specific features where available, simulates them where not.</p>
   </div>
   <div class="principle">
     <h4>Progressive disclosure</h4>
@@ -221,7 +138,7 @@ permalink: /overview/
   </div>
   <div class="principle">
     <h4>Release-based versioning</h4>
-    <p>Instructions organized by release (r2, r3): r3 current, r2 KTLO (backports only). R3 is the final numbered release; updates land incrementally without breaking stable agents. Rollback is always possible.</p>
+    <p>Instructions organized by release: r3 current. R3 is the final numbered release; updates land incrementally without breaking stable agents. Rollback is always possible.</p>
   </div>
   <div class="principle">
     <h4>Rules-as-code</h4>

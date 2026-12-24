@@ -25,7 +25,6 @@
       {"prefix": "instructions/r3/core/rules/example.md", "reason": "sample, .github/prompts/prompt-comparison.md"},
       {"prefix": "instructions/r3/core/skills/example.md", "reason": "sample, .github/prompts/prompt-comparison.md"},
       {"prefix": "instructions/r3/core/rules/deleted-rule.md", "reason": "sample, .github/prompts/prompt-comparison.md"},
-      {"prefix": "instructions/r3/core/skills/my-skill/", "reason": "sample, docs/definitions/folder-structure.md:15"},
       {"prefix": "instructions/r3/aqa/", "reason": "example, docs/REQUIREMENTS/plugin-generator/FR-SET.md:80"},
       {"prefix": "instructions/r3/workflows/", "reason": "split-catalog example, docs/REQUIREMENTS/plugin-generator/assets/plugins.split.json; folder returns at re-split"},
       {"prefix": "instructions/r3/qe/", "reason": "split-catalog example, docs/REQUIREMENTS/plugin-generator/assets/plugins.split.json; folder returns at re-split"},

@@ -6,10 +6,10 @@ description: >-
 
 inputs:
   registry:
-    description: "npm | pypi | dockerhub"
+    description: "npm"
     required: true
   package:
-    description: "Package name (npm, PyPI) or Docker Hub repository (<namespace>/<name>)"
+    description: "npm package name"
     required: true
   version:
     description: "Version that the release pipeline would publish"
@@ -38,22 +38,8 @@ runs:
           npm)
             HTTP_CODE="$(curl -sS --max-time 20 --retry 3 -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/${PACKAGE}/${VERSION}")"
             ;;
-          pypi)
-            HTTP_CODE="$(curl -sS --max-time 20 --retry 3 -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/${PACKAGE}/${VERSION}/json")"
-            ;;
-          dockerhub)
-            TOKEN="$(curl -fsS --max-time 20 --retry 3 "https://auth.docker.io/token?service=registry.docker.io&scope=repository:${PACKAGE}:pull" | jq -r '.token')"
-            if [ -z "${TOKEN}" ] || [ "${TOKEN}" = "null" ]; then
-              echo "::error::Could not obtain an anonymous pull token from Docker Hub for ${PACKAGE}"
-              exit 1
-            fi
-            HTTP_CODE="$(curl -sS --max-time 20 --retry 3 -o /dev/null -w '%{http_code}' -I \
-              -H "Authorization: Bearer ${TOKEN}" \
-              -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json" \
-              "https://registry-1.docker.io/v2/${PACKAGE}/manifests/${VERSION}")"
-            ;;
           *)
-            echo "::error::Unknown registry '${REGISTRY}' (expected npm, pypi or dockerhub)"
+            echo "::error::Unknown registry '${REGISTRY}' (expected npm)"
             exit 1
             ;;
         esac

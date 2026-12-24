@@ -31,7 +31,7 @@ Generalized, compressed example of each IDE target's output tree, with provenanc
 
 ## copilot — marketplace (bootstrap: session-start and subagent-start hooks, bash+PowerShell)
 
-Three `hooks.json` files are produced at distinct paths. `hooks.json` (root) and `.github/plugin/hooks.json` are byte-identical (alternate-name copy; MD5 confirmed in r2 baseline). `hooks/hooks.json` is the standalone-form rendered output (distinct content; `"sessionStart": []`).
+Three `hooks.json` files are produced at distinct paths. `hooks.json` (root) and `.github/plugin/hooks.json` are byte-identical (alternate-name copy; MD5 confirmed in baseline). `hooks/hooks.json` is the standalone-form rendered output (distinct content; `"sessionStart": []`).
 
 ```
 <set>-copilot/

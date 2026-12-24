@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a defect in Rosetta code (rosettify, rosetta-mcp-server, rosetta-cli, hooks, helm-charts, website)
+about: Report a defect in Rosetta code (rosettify, hooks, website)
 title: "[Bug]: "
 labels: bug
 ---
@@ -25,7 +25,7 @@ labels: bug
 
 ## Environment
 
-- Component (e.g. rosettify, rosetta-mcp-server, rosetta-cli, hooks, helm-charts, website):
+- Component (e.g. rosettify, hooks, website):
 - Version / commit:
 
 ## Additional Context

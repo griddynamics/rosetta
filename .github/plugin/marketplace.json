@@ -2,7 +2,7 @@
   "name": "rosetta",
   "metadata": {
     "description": "Rosetta 3 - Software Engineering Accelerator providing AI agents with unified access to instructions, workflows, skills, and business context",
-    "version": "3.1.44",
+    "version": "3.1.45",
     "pluginRoot": "./plugins"
   },
   "owner": {
@@ -13,12 +13,12 @@
     {
       "name": "rosetta",
       "source": "rosetta-copilot",
-      "description": "Rosetta for Copilot - Software Engineering Accelerator instruction set, workflows, and guardrails. Includes Rosetta MCP for knowledge base access."
+      "description": "Rosetta for Copilot - Software Engineering Accelerator instruction set, workflows, and guardrails."
     },
     {
       "name": "rosetta-light",
       "source": "rosetta-copilot-light",
-      "description": "Rosetta for Copilot - Software Engineering Accelerator instruction set, workflows, and guardrails. Includes Rosetta MCP for knowledge base access. (lightweight profile: simpler workflows, smaller models)"
+      "description": "Rosetta for Copilot - Software Engineering Accelerator instruction set, workflows, and guardrails. (lightweight profile: simpler workflows, smaller models)"
     }
   ]
 }

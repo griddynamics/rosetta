@@ -1,23 +1,17 @@
 /**
  * Bootstrap SessionStart count E2E — real-instruction numeric guard (FR-HOOK-0007).
  *
- * Phase 12 finding: FR-HOOK-0007's numeric session-start entry counts (the acceptance criteria's
- * "9 entries for r2 / 5 for r3" for Claude/Copilot, "8 for r2 / 4 for r3" for Codex) were asserted
- * NOWHERE — the r3 counts were silently wrong by three for months before this flow corrected them.
+ * FR-HOOK-0007's numeric session-start entry counts were once asserted NOWHERE.
  * `parity.e2e.test.ts` runs against the same real `instructions/` tree but is explicitly PATHS-ONLY
  * (never reads file content); `sample.e2e.test.ts` runs against synthetic fixtures, so a real-count
- * regression would never surface there either. This suite closes that gap: it generates BOTH r2 and
- * r3 from the REAL `instructions/` tree (not fixtures) and asserts the numeric SessionStart entry
+ * regression would never surface there either. This suite closes that gap: it generates r3
+ * from the REAL `instructions/` tree (not fixtures) and asserts the numeric SessionStart entry
  * counts, plus that the final entry in each payload is the plugin-root entry (FR-HOOK-0007's
  * "exactly one additional, SEPARATE... the final entry" contract) — pairing count with finality so
  * the guard can't pass on a payload that has the right length but the wrong last entry.
  *
- * r3 counts are lower than r2 because r3 consolidates the five split `bootstrap-*` rules into a
- * single `bootstrap-alwayson.md`; `BOOTSTRAP_MANIFEST_ORDER` (src/spec/bootstrap-manifest.ts) skips
- * the four r2-only basenames that are absent under r3, so the manifest naturally yields four fewer
- * entries (five split rules replaced by one consolidated rule) for Claude/Copilot, and the same
- * delta for Codex (whose payload is already one entry shorter than Claude/Copilot because the
- * workflows index is omitted for that target, per FR-VAR-0041).
+ * r3 consolidates the bootstrap rules into a single `bootstrap-alwayson.md`; `BOOTSTRAP_MANIFEST_ORDER`
+ * (src/spec/bootstrap-manifest.ts) lists the manifest basenames, and absent ones are skipped.
  *
  * Payload shape differs by target — verified by direct inspection of the generated JSON, not
  * assumed:
@@ -78,30 +72,16 @@ function flattenGrouped(sessionStart: GroupedSessionStart[]): CommandHook[] {
   return sessionStart.flatMap((group) => group.hooks);
 }
 
-// Real, generated repo state for both releases — built once, reused by every assertion below.
+// Real, generated repo state — built once, reused by every assertion below.
 // D6 count change: every set now declares `indexes: []`, so the two virtual index entries
 // (__rules_index__, __workflows_index__) are never present in the payload. Claude and Copilot
-// therefore drop 2 entries each (9→7 for r2, 5→3 for r3) and Codex drops the 1 index it declared
-// (8→7, 4→3), which is why all three now agree.
+// therefore drop 2 entries each (5→3) and Codex drops the 1 index it declared
+// (4→3), which is why all three now agree.
 describe('Bootstrap SessionStart real-instruction counts (FR-HOOK-0007)', () => {
-  let tmpR2: string;
   let tmpR3: string;
-  let outR2: string;
   let outR3: string;
 
   beforeAll(async () => {
-    tmpR2 = fs.mkdtempSync(path.join(os.tmpdir(), 'bootstrap-count-r2-'));
-    outR2 = path.join(tmpR2, 'output');
-    fs.mkdirSync(outR2, { recursive: true });
-    await generate({
-      sources: buildSources(outR2),
-      release: 'r2',
-      domain: 'core',
-      dryRun: false,
-      verbose: false,
-      deterministicHooks: false,
-    });
-
     tmpR3 = fs.mkdtempSync(path.join(os.tmpdir(), 'bootstrap-count-r3-'));
     outR3 = path.join(tmpR3, 'output');
     fs.mkdirSync(outR3, { recursive: true });
@@ -116,7 +96,6 @@ describe('Bootstrap SessionStart real-instruction counts (FR-HOOK-0007)', () => 
   }, 180000);
 
   afterAll(() => {
-    if (tmpR2) fs.rmSync(tmpR2, { recursive: true, force: true });
     if (tmpR3) fs.rmSync(tmpR3, { recursive: true, force: true });
   });
 
@@ -128,15 +107,6 @@ describe('Bootstrap SessionStart real-instruction counts (FR-HOOK-0007)', () => 
       expect(Array.isArray(data.hooks.SessionStart)).toBe(true);
       return flattenGrouped(data.hooks.SessionStart);
     }
-
-    it('r2: 7 SessionStart entries, last entry is the plugin-root entry', () => {
-      const entries = loadEntries(outR2);
-      expect(entries.length, 'core-claude r2 SessionStart entry count').toBe(7);
-      const last = entries.at(-1)!;
-      expect(last.once).toBe(true);
-      expect(last.command).toContain('CLAUDE_PLUGIN_ROOT');
-      expect(last.command).toContain('Rosetta Plugin Path:');
-    });
 
     it('r3: 3 SessionStart entries, last entry is the plugin-root entry', () => {
       const entries = loadEntries(outR3);
@@ -160,15 +130,6 @@ describe('Bootstrap SessionStart real-instruction counts (FR-HOOK-0007)', () => 
       return data.hooks.sessionStart;
     }
 
-    it('r2: 7 sessionStart entries, last entry is the plugin-root entry', () => {
-      const entries = loadEntries(outR2);
-      expect(entries.length, 'core-copilot r2 sessionStart entry count').toBe(7);
-      const last = entries.at(-1)!;
-      expect(last.bash).toContain('agentPlugins');
-      expect(last.powershell).toContain('agentPlugins');
-      expect(last.bash).toContain('Rosetta Plugin Path:');
-    });
-
     it('r3: 3 sessionStart entries, last entry is the plugin-root entry', () => {
       const entries = loadEntries(outR3);
       expect(entries.length, 'core-copilot r3 sessionStart entry count').toBe(3);
@@ -188,17 +149,6 @@ describe('Bootstrap SessionStart real-instruction counts (FR-HOOK-0007)', () => 
       return flattenGrouped(data.hooks.SessionStart);
     }
 
-    it('r2: 7 SessionStart entries, last entry is the plugin-root entry', () => {
-      const entries = loadEntries(outR2);
-      expect(entries.length, 'core-codex r2 SessionStart entry count').toBe(7);
-      const last = entries.at(-1)!;
-      expect(last.statusMessage).toBe('Loading Rosetta bootstrap');
-      expect(last.timeout).toBe(30);
-      expect(last.once).toBeUndefined();
-      expect(last.command).toContain('workspace_root/.agents');
-      expect(last.command).toContain('Rosetta Plugin Path:');
-    });
-
     it('r3: 3 SessionStart entries, last entry is the plugin-root entry', () => {
       const entries = loadEntries(outR3);
       expect(entries.length, 'core-codex r3 SessionStart entry count').toBe(3);
@@ -212,27 +162,18 @@ describe('Bootstrap SessionStart real-instruction counts (FR-HOOK-0007)', () => 
   });
 
   // FR-HOOK-0003 (Deprecated) — the removed BOOTSTRAP_PREFIX must not appear in any real,
-  // fully-generated bootstrap payload, for any target, under either release. This runs against
+  // fully-generated bootstrap payload, for any target, . This runs against
   // the SAME real-instruction generation as the counts above, so a regression that reintroduced
   // the prefix would also be caught here without needing a separate generate() run.
   describe('no removed BOOTSTRAP_PREFIX text in any generated payload (FR-HOOK-0003 Deprecated)', () => {
     const payloadPaths: Array<[string, string]> = [
-      ['core-claude r2', path.join('core-claude', 'hooks', 'hooks.json')],
       ['core-claude r3', path.join('core-claude', 'hooks', 'hooks.json')],
-      ['core-copilot r2', path.join('core-copilot', '.github', 'plugin', 'hooks.json')],
       ['core-copilot r3', path.join('core-copilot', '.github', 'plugin', 'hooks.json')],
-      ['core-codex r2', path.join('core-codex', '.codex-plugin', 'hooks.json')],
       ['core-codex r3', path.join('core-codex', '.codex-plugin', 'hooks.json')],
     ];
 
     it.each(payloadPaths)('%s payload does not contain the removed prefix sentence', (label, relPath) => {
-      // NOTE: real bootstrap content legitimately mentions "get_context_instructions" (an MCP
-      // tool name referenced in plugin-files-mode.md's own prose) — only the removed prefix
-      // SENTENCE ("ALWAYS MUST FULLY READ...") is a defect if it reappears; the bare tool-name
-      // substring is not distinctive enough to assert on here (see unit-level assemble-bootstrap
-      // suites for the "Rosetta get_context_instructions:" prefix-phrase-specific check against
-      // synthetic bodies that don't legitimately contain the phrase).
-      const outputDir = label.endsWith('r2') ? outR2 : outR3;
+      const outputDir = outR3;
       const raw = fs.readFileSync(path.join(outputDir, relPath), 'utf-8');
       expect(raw).not.toContain('ALWAYS MUST FULLY READ THIS ENTIRE CONTEXT');
     });
@@ -255,9 +196,9 @@ describe('Bootstrap SessionStart real-instruction counts (FR-HOOK-0007)', () => 
       ['copilot root mirror', ['core-copilot', 'hooks.json'], 'sessionStart', 'subagentStart'],
     ];
 
-    for (const release of ['r2', 'r3'] as const) {
+    for (const release of ['r3'] as const) {
       it.each(cases)(`${release} %s: session and subagent entries name their event, counts derived`, (_label, rel, sessionKey, subagentKey) => {
-        const doc = readJson(path.join(release === 'r2' ? outR2 : outR3, ...rel)) as any;
+        const doc = readJson(path.join(outR3, ...rel)) as any;
         const session = sessionOf(doc, sessionKey);
         const subagent = sessionOf(doc, subagentKey);
         const count = session.length;
@@ -283,16 +224,16 @@ describe('Bootstrap SessionStart real-instruction counts (FR-HOOK-0007)', () => 
       });
     }
 
-    it.each(['r2', 'r3'])('%s claude: SubagentStart group matcher is "" and entries keep once:true', (release) => {
-      const doc = readJson(path.join(release === 'r2' ? outR2 : outR3, 'core-claude', 'hooks', 'hooks.json')) as any;
+    it.each(['r3'])('%s claude: SubagentStart group matcher is "" and entries keep once:true', (release) => {
+      const doc = readJson(path.join(outR3, 'core-claude', 'hooks', 'hooks.json')) as any;
       expect(doc.hooks.SubagentStart).toHaveLength(1);
       expect(doc.hooks.SubagentStart[0].matcher).toBe('');
       expect(doc.hooks.SubagentStart[0].hooks.every((e: CommandHook) => e.once === true)).toBe(true);
     });
 
     // FR-VAR-0070 AC6: forms that do not inject the payload register no subagent key.
-    it.each(['r2', 'r3'])('%s standalone/cursor/antigravity outputs register no subagent event', (release) => {
-      const out = release === 'r2' ? outR2 : outR3;
+    it.each(['r3'])('%s standalone/cursor/antigravity outputs register no subagent event', (release) => {
+      const out = outR3;
       const found = [
         ['core-copilot', 'hooks', 'hooks.json'],
         ['core-copilot-standalone', '.github', 'hooks', 'hooks.json'],

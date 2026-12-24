@@ -34,18 +34,17 @@ Each workflow is invoked with its slash command. Use the slash command, add your
 
 Sets up a repository so AI coding agents can work with Rosetta context from the first real task. Use it for fresh repositories, upgrades, plugin-based setups, and composite workspaces that need a top-level documentation registry.
 
-**Use when:** initialize or upgrade a repo, generate IDE/agent shell files, create workspace documentation, or inspect an existing codebase before feature work.
+**Use when:** initialize or upgrade a repo, create workspace documentation, or inspect an existing codebase before feature work.
 
 **Phases:**
 1. Context — detect fresh, upgrade, plugin, or composite mode; inventory existing Rosetta files and create `agents/init-workspace-flow-state.md`
-2. Shells — generate shell files for skills, agents, and workflows unless plugin mode makes local shells unnecessary
-3. Discovery — analyze project structure and produce `docs/TECHSTACK.md`, `docs/CODEMAP.md`, and `docs/DEPENDENCIES.md`
-4. Code graph: choose a code navigation backend (built-in `CODEMAP.md`, LSPs, Graphify, or GitNexus)
-5. Documentation — create or update `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`, `agents/IMPLEMENTATION.md`, `docs/ASSUMPTIONS.md`, and memory
-6. Questions — ask targeted gap questions and update affected docs through subagents
-7. Verification — validate completeness, report remediation, and require a new chat session
+2. Discovery — analyze project structure and produce `docs/TECHSTACK.md`, `docs/CODEMAP.md`, and `docs/DEPENDENCIES.md`
+3. Code graph: choose a code navigation backend (built-in `CODEMAP.md`, LSPs, Graphify, or GitNexus)
+4. Documentation — create or update `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`, `agents/IMPLEMENTATION.md`, `docs/ASSUMPTIONS.md`, and memory
+5. Questions — ask targeted gap questions and update affected docs through subagents
+6. Verification — validate completeness, report remediation, and require a new chat session
 
-**Expect:** built-in subagents for mode detection, discovery, documentation, gap filling, and verification. Your responsibility is to answer domain and architecture questions, review generated docs, and restart the chat after initialization so new shell/context files are loaded.
+**Expect:** built-in subagents for mode detection, discovery, documentation, gap filling, and verification. Your responsibility is to answer domain and architecture questions, review generated docs, and restart the chat after initialization so new context files are loaded.
 
 **Greenfield (new repository):**
 
@@ -94,7 +93,7 @@ Read full workflow: [Init Workspace Flow](/rosetta/docs/init-workspace-flow/)
 <details markdown="1">
 <summary><b>Arrange Workspace</b></summary>
 
-Arranges an already-initialized workspace: picks a layout for multi-repo work, onboards read-only reference code, interviews you about missing business and technical context, captures modernization goals if applicable, and shows ecosystem tooling recommendations. Distinct from Init Workspace, which handles shells and discovery — this flow assumes Rosetta setup is already done.
+Arranges an already-initialized workspace: picks a layout for multi-repo work, onboards read-only reference code, interviews you about missing business and technical context, captures modernization goals if applicable, and shows ecosystem tooling recommendations. Distinct from Init Workspace, which handles discovery — this flow assumes Rosetta setup is already done.
 
 **Use when:** deciding between a single-repo or composite workspace layout, bringing in reference codebases the agent cannot otherwise see, documenting missing business or technical context, setting up a modernization project, or getting guidance on recommended MCPs/CLIs/plugins.
 
@@ -553,7 +552,6 @@ Reusable units of work that workflows and subagents invoke. Each skill focuses o
 | **Init Workspace Context** | Classify initialization mode and build existing file inventory |
 | **Init Workspace Discovery** | Produce TECHSTACK.md, CODEMAP.md, DEPENDENCIES.md from workspace analysis |
 | **Init Workspace Documentation** | Create CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md, MEMORY.md |
-| **Init Workspace Shells** | Generate IDE/CodingAgent shell files from Rosetta schemas |
 | **Init Workspace Verification** | Verify initialization completeness and run catch-up for missed artifacts |
 | **Backward Compatibility** | Ensure changes preserve backward compatibility |
 | **Code Review** | Structured code review against standards and intent |
@@ -767,8 +765,7 @@ Main goal:
 ## Video Tutorials
 
 **Setup:**
-- [Install without MCP](https://vimeo.com/1174124213/c50179147c?fl=ml&fe=ec) (2 min)
-- [Install Using MCP](https://vimeo.com/1174124251/f38e017d8d?fl=ml&fe=ec) (3 min)
+- [Install](https://vimeo.com/1174124213/c50179147c?fl=ml&fe=ec) (2 min)
 - [Initialize Repo](https://vimeo.com/1174124165/8f5fbd7775?fl=ml&fe=ec) (4 min)
 
 **Configuration:**
@@ -795,6 +792,3 @@ These videos were recorded in different IDEs to show that Rosetta works everywhe
 - [Architecture](/rosetta/docs/architecture/) — system structure, components, data flow
 - [Contributing](/rosetta/docs/contributing/) — fastest path to a merged PR
 - [Troubleshooting](/rosetta/docs/troubleshooting/) — symptom-first diagnosis
-- [Deployment](/rosetta/docs/deployment/) — self-hosted MCP (optional, rarely needed)
-
----

@@ -1,5 +1,5 @@
 // FR-HOOK-0009 — ordered bootstrap manifest + prefix text
-// Decoded from baseline agents/TEMP/old-gen-r2/core-claude/hooks/hooks.json
+// Decoded from baseline agents/TEMP/old-gen/core-claude/hooks/hooks.json
 
 import type { BootstrapEntryRef } from '../types.js';
 import type { BootstrapHookEvent } from './hook-events.js';
@@ -11,10 +11,9 @@ import type { BootstrapHookEvent } from './hook-events.js';
  * FR-HOOK-0009, GT-2.1
  */
 export const BOOTSTRAP_MANIFEST_ORDER: ReadonlyArray<BootstrapEntryRef> = [
-  { basename: 'plugin-files-mode' },   // both releases; first in the manifest (FR-HOOK-0009)
-  { basename: 'bootstrap-alwayson' },  // r3-only; absent docs are skipped (FR-HOOK-0001)
-  // The five below are r2-only: r3 consolidates all of them into the single
-  // `bootstrap-alwayson` above, so in r3 every one of them is absent and skipped.
+  { basename: 'plugin-files-mode' },   // first in the manifest (FR-HOOK-0009)
+  { basename: 'bootstrap-alwayson' },  // absent docs are skipped (FR-HOOK-0001)
+  // The five below are not present in the current instructions; they are skipped when absent.
   { basename: 'bootstrap-core-policy' },
   { basename: 'bootstrap-execution-policy' },
   { basename: 'bootstrap-hitl-questioning' },

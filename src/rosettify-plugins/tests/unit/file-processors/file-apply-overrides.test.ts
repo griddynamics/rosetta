@@ -9,7 +9,7 @@ function makeCtx(specName = 'claude', activeProfile: string | null = null): Targ
   return {
     spec: { name: specName, destination: `${specName}-out` } as unknown as PluginSpec,
     vfs: [] as unknown as Vfs,
-    release: { name: 'r2', deterministicHooks: false, displayName: 'R2' },
+    release: { name: 'r3', deterministicHooks: false, displayName: 'R3' },
     repoRoot: '',
     activeProfile,
   } as unknown as TargetContext;

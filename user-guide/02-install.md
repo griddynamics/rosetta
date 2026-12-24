@@ -4,7 +4,7 @@
 
 Installing Rosetta means adding a **plugin** to your IDE. The plugin bundles everything the agent needs and runs locally — no server, no live connection, no source code leaving your machine.
 
-> This guide covers the plugin path, which is what almost everyone should use. There are advanced hosted/self-hosted options for special cases; if you think you need one, see the developer [INSTALLATION guide](../INSTALLATION.md).
+> This guide covers the plugin path, which is what almost everyone should use.
 
 ## Before you install
 

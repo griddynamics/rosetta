@@ -23,7 +23,6 @@ The plugin generator produces ready-to-install IDE plugin distributions from the
 - Authoring or editing instruction content (skills, agents, workflows, rules, templates).
 - Building the hook source bundles. The generator consumes pre-built bundles from `src/hooks/dist/`; compiling TypeScript hook sources is a separate concern.
 - The pre-commit orchestration that invokes the generator (`scripts/pre_commit.py`).
-- Publishing instructions to the Rosetta server / RAGFlow (the CLI's job).
 - Installing or distributing the generated plugins into IDEs or marketplaces. For Antigravity specifically, the install/extraction location is documented for the user and is not a generator concern.
 - Migrating existing requirement units to a different schema.
 - Profile-driven selection of which sets or targets build.
@@ -33,7 +32,6 @@ The plugin generator produces ready-to-install IDE plugin distributions from the
 - Authoring the plugin-set configuration's content; the generator consumes it, it does not compose it.
 - Profile influence over release selection or hook posture.
 - Changing Antigravity's model handling.
-- Customization for the MCP delivery path (`rosetta-cli` publish, server bundling); see ASSUMPTIONS OQ-14.
 
 ## Deprecations
 

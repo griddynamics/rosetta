@@ -48,17 +48,14 @@ Not reactive like gateways. Not static like prompt libraries. Verified, project-
 
 ### For Directors
 
-- Adoption and usage tracking with per-feature visibility *(opt-in, self-hosted MCP — see [MCP-CONTEXT.md](MCP-CONTEXT.md))*
 - Department-wide governance with centralized management
 - Always-current technology information and curated business knowledge
-- A/B testing capability for SDLC experimentation
 - Risk mitigation through secure internal deployment
 
 ### For VPs and Executive Leadership
 
 - Measurable outcomes with reduced implementation risk
 - Governance and compliance coverage
-- Transparent adoption and usage metrics *(opt-in, self-hosted MCP — see [MCP-CONTEXT.md](MCP-CONTEXT.md))*
 - Cost efficiency when introducing AI to the organization
 - IP protection preventing intellectual property leakage
 - Future-proofing: adapts to new models and tools with minimal effort
@@ -83,7 +80,7 @@ Not reactive like gateways. Not static like prompt libraries. Verified, project-
 
 - Same instructions, same behavior across all teams and projects
 - Organization-wide rollout from a single instructions repository
-- Release-based versioning (r1, r2, r3) for safe evolution and rollback
+- Release-based versioning (r3) for safe evolution and rollback
 - Customizations: an organization adds its own instructions on top of one shared library, without forking it
 - Plugin distribution via IDE marketplaces (Claude Code, Cursor) for instant installation across projects. See [Installation — Plugin-Based Installation](../INSTALLATION.md#plugin-based-installation)
 
@@ -91,7 +88,6 @@ Not reactive like gateways. Not static like prompt libraries. Verified, project-
 
 - Instructions are versioned, reviewed, and approved like code (rules-as-code)
 - Built-in guardrails, risk assessment, and human-in-the-loop checkpoints
-- Adoption tracking and usage analytics per feature, team, and project
 - Runs inside the organization's perimeter (works with limited internet access)
 
 ### Quality
@@ -104,8 +100,8 @@ Not reactive like gateways. Not static like prompt libraries. Verified, project-
 ## Domain and Operating Context
 
 - Rosetta operates across the full Software Development Lifecycle: planning, requirements, implementation, QA, release, and operations
-- Agent-agnostic: works with Cursor, Claude Code, VS Code, Windsurf, JetBrains (Copilot, Junie), GitHub Copilot, Codex, Antigravity, OpenCode, and any MCP-compatible IDE — via a plugin where supported, via MCP otherwise. Native hook support is IDE-specific; OpenCode hooks are not currently supported or tested.
-- Security model: Rosetta is designed to only serve knowledge and instructions to agents — it does not see or process source code. No code leaves the organization's perimeter by design. Rosetta itself does not store any project data. Self-hosted MCP deployments can opt into additional features (execution tracking, adoption analytics) — see [MCP-CONTEXT.md](MCP-CONTEXT.md) for what those involve and who's responsible for the data. None of them exist in plugin mode.
+- Agent-agnostic: works with Cursor, Claude Code, VS Code, Windsurf, JetBrains (Copilot, Junie), GitHub Copilot, Codex, Antigravity, and OpenCode — via a plugin where supported, via offline local files otherwise. Native hook support is IDE-specific; OpenCode hooks are not currently supported or tested.
+- Security model: Rosetta is designed to only serve knowledge and instructions to agents — it does not see or process source code. No code leaves the organization's perimeter by design. Rosetta itself does not store any project data.
 - Grounded in production experience, not theory. Active feedback loop from real projects.
 
 ## Target State
@@ -121,7 +117,7 @@ Not reactive like gateways. Not static like prompt libraries. Verified, project-
 
 - **Rosetta:** Fully open-source, complete source code, self-hosted, community-driven. Includes all public agents, workflows, skills, rules, and templates.
 
-For a comparison of installation modes (Plugin, Offline, and the optional MCP transports HTTP and STDIO), see the [Installation — Choose Your Mode](../INSTALLATION.md#choose-your-mode) table.
+For a comparison of installation modes (Plugin and Offline), see the [Installation — Choose Your Mode](../INSTALLATION.md#choose-your-mode) table.
 
 ## Design Philosophy
 
@@ -140,12 +136,10 @@ These principles shape every product and architectural decision:
 - [README](../README.md): What Rosetta is and where to start
 - [Overview](../OVERVIEW.md): Mental model, terminology, design principles
 - [Architecture](ARCHITECTURE.md): System structure, components, data flow
-- [MCP Context](MCP-CONTEXT.md): Business case, data responsibility, and opt-in features for self-hosted MCP (optional, secondary)
 - [Developer Guide](../DEVELOPER_GUIDE.md): Repo navigation, where to change what
 - [Contributing](../CONTRIBUTING.md): Fastest path to merged PR
 - [Review](../REVIEW.md): What reviewers verify, what authors provide
 - [Quickstart](../QUICKSTART.md): Zero to working setup
 - [Usage Guide](../USAGE_GUIDE.md): How to use Rosetta day-to-day
-- [Deployment Guide](mcp/DEPLOYMENT_GUIDE.md): Self-hosted MCP server and infrastructure setup (optional, rarely needed)
 - [Troubleshooting](../TROUBLESHOOTING.md): Symptom-first diagnosis
 - [Installation](../INSTALLATION.md): Full setup reference for complex environments

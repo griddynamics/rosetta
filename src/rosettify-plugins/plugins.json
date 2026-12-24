@@ -59,7 +59,7 @@
       "name": "core",
       "folders": ["core"],
       "template": "template",
-      "releases": ["r2", "r3"],
+      "releases": ["r3"],
       "requires": [],
       "bootstrap": true,
       "hooks": [

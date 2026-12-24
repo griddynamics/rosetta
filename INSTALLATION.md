@@ -1,7 +1,7 @@
 # Installation
 
 **Who is this for?** Complete setup reference for all installation modes.
-**When should I read this?** When you need the full picture: plugins, offline, or the optional MCP modes (HTTP, STDIO) and their environment variables. For the fastest path, see [QUICKSTART.md](QUICKSTART.md).
+**When should I read this?** When you need the full picture: plugins or offline. For the fastest path, see [QUICKSTART.md](QUICKSTART.md).
 
 > [!CAUTION]
 > You must receive prior approval from your manager and company to use Rosetta.
@@ -16,17 +16,16 @@
 
 ## Choose Your Mode
 
-|                    | Plugin                              | HTTP (MCP, optional)                                             | STDIO (MCP, optional)                       | Offline                                     |
-| ------------------ | ------------------------------------ | ------------------------------------------------------------------ | -------------------------------------------- | -------------------------------------------- |
-| Setup              | IDE-specific install or extract zip  | Single URL, OAuth automatic                                       | Env vars, API key per user                   | Download zip, copy files                     |
-| Local dependencies | None                                  | None                                                                | Python 3.12+, uvx                            | None                                          |
-| Auth               | None                                  | OAuth via browser                                                   | API key from Rosetta Server                  | None                                          |
-| Network            | Download only                        | Requires internet                                                   | Requires internet                            | No network needed (with local models)        |
-| Best for           | Most users — recommended             | IDEs with no Rosetta plugin, or centrally-managed deployments      | Custom configs, controlled MCP environments  | Very rarely needed — developing Rosetta itself, or a plugin genuinely unavailable |
+|                    | Plugin                               | Offline                                      |
+| ------------------ | ------------------------------------ | -------------------------------------------- |
+| Setup              | IDE-specific install or extract zip  | Download zip, copy files                     |
+| Local dependencies | None                                 | None                                         |
+| Network            | Download only                        | No network needed (with local models)        |
+| Best for           | Most users — recommended             | Very rarely needed — developing Rosetta itself, or a plugin genuinely unavailable |
 
 ## Step 1: Install
 
-Pick one mode and follow its section. Start with Plugin unless you have a specific reason to use MCP (HTTP or STDIO) — see [MCPs.md](MCPs.md) for when that applies.
+Pick one mode and follow its section. Start with Plugin.
 
 ### Plugin-Based Installation
 
@@ -174,407 +173,13 @@ To update or uninstall, first delete the files of the installed version: `.openc
 
 </details>
 
-### HTTP Transport (MCP, optional)
-
-Use this only if your IDE has no Rosetta plugin, or you specifically need centrally-managed instructions — see [MCPs.md](MCPs.md).
-
-> [!NOTE]
-> Rosetta is designed to never use or see data or IP.
-> Instead it uses inversion of control, by providing a "menu" to AI coding agents.
-
-> [!NOTE]
-> The endpoint below (`mcp.rosetta.griddynamics.net`) is a **public hosted instance for evaluation only** — do not point production or sensitive repositories at it. Production use of MCP means deploying your own MCP server and RAGFlow inside your organization's perimeter — see [Deployment Guide](docs/mcp/DEPLOYMENT_GUIDE.md).
-
-Rosetta uses HTTP MCP transport with OAuth.
-
-1. Pick your IDE and add the configuration.
-2. Authenticate to MCP using GitHub account according to IDE.
-
-<details>
-<summary><b>Cursor</b></summary>
-
-Add to `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project):
-
-```json
-{
-  "mcpServers": {
-    "Rosetta": {
-      "url": "https://mcp.rosetta.griddynamics.net/mcp"
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Claude Code</b></summary>
-
-```sh
-claude mcp add --transport http Rosetta https://mcp.rosetta.griddynamics.net/mcp
-```
-
-</details>
-
-<details>
-<summary><b>Codex</b></summary>
-
-```sh
-codex mcp add Rosetta --url https://mcp.rosetta.griddynamics.net/mcp
-codex mcp login Rosetta
-```
-
-</details>
-
-<details>
-<summary><b>VS Code / GitHub Copilot</b></summary>
-
-Add to `.vscode/mcp.json` or `~/.mcp.json`:
-
-```json
-{
-  "servers": {
-    "Rosetta": {
-      "url": "https://mcp.rosetta.griddynamics.net/mcp"
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>GitHub Copilot (JetBrains)</b></summary>
-
-`Settings` > `Tools` > `GitHub Copilot` > `MCP Settings`. Add to `~/.config/github-copilot/intellij/mcp.json`:
-
-```json
-{
-  "servers": {
-    "Rosetta": {
-      "url": "https://mcp.rosetta.griddynamics.net/mcp"
-    }
-  }
-}
-```
-
-Restart IDE after changes.
-
-</details>
-
-<details>
-<summary><b>JetBrains Junie</b></summary>
-
-`Settings` > `Tools` > `Junie` > `MCP Settings` > `+ Add` > `As JSON`:
-
-```json
-{
-  "mcpServers": {
-    "Rosetta": {
-      "url": "https://mcp.rosetta.griddynamics.net/mcp"
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Windsurf</b></summary>
-
-Add to your Windsurf MCP config:
-
-```json
-{
-  "mcpServers": {
-    "Rosetta": {
-      "url": "https://mcp.rosetta.griddynamics.net/mcp"
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Antigravity</b></summary>
-
-Add to your Antigravity MCP config:
-
-```json
-{
-  "mcpServers": {
-    "Rosetta": {
-      "serverUrl": "https://mcp.rosetta.griddynamics.net/mcp"
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>OpenCode</b></summary>
-
-Add to `opencode.json`:
-
-```json
-{
-  "mcp": {
-    "Rosetta": {
-      "type": "http",
-      "url": "https://mcp.rosetta.griddynamics.net/mcp",
-      "enabled": true
-    }
-  }
-}
-```
-
-</details>
-
-Any MCP client that supports HTTP transport can connect using the endpoint URL. Complete the OAuth flow when prompted.
-
-### STDIO Transport (MCP, optional)
-
-STDIO runs Rosetta MCP as a local process. Your IDE launches it and communicates over stdin/stdout.
-
-#### Get Your API Key
-
-1. Open Rosetta Server (RAGFlow) using `https://<production server URL>/`
-2. Create an account or sign in
-3. Generate an API key from your profile
-
-#### Join Your Team's Datasets
-
-Your team lead shares Instructions datasets. You must accept the invite before you can see them. Check your Rosetta Server inbox for pending invitations.
-
-#### Configure Your IDE
-
-Required environment variables:
-
-| Variable             | Value                                         |
-| -------------------- | --------------------------------------------- |
-| `ROSETTA_SERVER_URL` | `https://<production server URL>/` |
-| `ROSETTA_API_KEY`    | Your personal API key                         |
-| `ROSETTA_USER_EMAIL` | Your email address                            |
-
-<details>
-<summary><b>Cursor</b></summary>
-
-Add to `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project):
-
-```json
-{
-  "mcpServers": {
-    "Rosetta": {
-      "command": "uvx",
-      "args": ["rosetta-mcp@latest"],
-      "env": {
-        "ROSETTA_SERVER_URL": "https://<production server URL>/",
-        "ROSETTA_API_KEY": "your-api-key",
-        "ROSETTA_USER_EMAIL": "you@example.com"
-      }
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Claude Code</b></summary>
-
-```sh
-claude mcp add --transport stdio Rosetta \
-  --env ROSETTA_SERVER_URL=https://<production server URL>/ \
-  --env ROSETTA_API_KEY=your-api-key \
-  --env ROSETTA_USER_EMAIL=you@example.com \
-  -- uvx rosetta-mcp@latest
-```
-
-</details>
-
-<details>
-<summary><b>Codex</b></summary>
-
-```sh
-codex mcp add Rosetta \
-  --env ROSETTA_SERVER_URL=https://<production server URL>/ \
-  --env ROSETTA_API_KEY=your-api-key \
-  --env ROSETTA_USER_EMAIL=you@example.com \
-  -- uvx rosetta-mcp@latest
-```
-
-</details>
-
-<details>
-<summary><b>VS Code / GitHub Copilot</b></summary>
-
-Add to `.vscode/mcp.json` or `~/.mcp.json`:
-
-```json
-{
-  "servers": {
-    "Rosetta": {
-      "type": "stdio",
-      "command": "uvx",
-      "args": ["rosetta-mcp@latest"],
-      "env": {
-        "ROSETTA_SERVER_URL": "https://<production server URL>/",
-        "ROSETTA_API_KEY": "your-api-key",
-        "ROSETTA_USER_EMAIL": "you@example.com"
-      }
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>GitHub Copilot (JetBrains)</b></summary>
-
-Add to `~/.config/github-copilot/intellij/mcp.json`:
-
-```json
-{
-  "servers": {
-    "Rosetta": {
-      "type": "stdio",
-      "command": "uvx",
-      "args": ["rosetta-mcp@latest"],
-      "env": {
-        "ROSETTA_SERVER_URL": "https://<production server URL>/",
-        "ROSETTA_API_KEY": "your-api-key",
-        "ROSETTA_USER_EMAIL": "you@example.com"
-      }
-    }
-  }
-}
-```
-
-Restart IDE after changes.
-
-</details>
-
-<details>
-<summary><b>JetBrains Junie</b></summary>
-
-`Settings` > `Tools` > `Junie` > `MCP Settings` > `+ Add` > `As JSON`:
-
-```json
-{
-  "mcpServers": {
-    "Rosetta": {
-      "command": "uvx",
-      "args": ["rosetta-mcp@latest"],
-      "env": {
-        "ROSETTA_SERVER_URL": "https://<production server URL>/",
-        "ROSETTA_API_KEY": "your-api-key",
-        "ROSETTA_USER_EMAIL": "you@example.com"
-      }
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Windsurf</b></summary>
-
-Add to your Windsurf MCP config:
-
-```json
-{
-  "mcpServers": {
-    "Rosetta": {
-      "command": "uvx",
-      "args": ["rosetta-mcp@latest"],
-      "env": {
-        "ROSETTA_SERVER_URL": "https://<production server URL>/",
-        "ROSETTA_API_KEY": "your-api-key",
-        "ROSETTA_USER_EMAIL": "you@example.com"
-      }
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>Antigravity</b></summary>
-
-Add to your Antigravity MCP config:
-
-```json
-{
-  "mcpServers": {
-    "Rosetta": {
-      "command": "uvx",
-      "args": ["rosetta-mcp@latest"],
-      "env": {
-        "ROSETTA_SERVER_URL": "https://<production server URL>/",
-        "ROSETTA_API_KEY": "your-api-key",
-        "ROSETTA_USER_EMAIL": "you@example.com"
-      }
-    }
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>OpenCode</b></summary>
-
-Add to `opencode.json`:
-
-```json
-{
-  "mcp": {
-    "Rosetta": {
-      "type": "local",
-      "command": ["uvx", "rosetta-mcp@latest"],
-      "enabled": true,
-      "env": {
-        "ROSETTA_SERVER_URL": "https://<production server URL>/",
-        "ROSETTA_API_KEY": "your-api-key",
-        "ROSETTA_USER_EMAIL": "you@example.com"
-      }
-    }
-  }
-}
-```
-
-</details>
-
-#### Environment Variables Reference
-
-Required for STDIO transport. Optional otherwise.
-
-| Variable                  | Default                    | Description                                                                                                                                                 |
-| ------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ROSETTA_SERVER_URL`      | `http://localhost:80`      | Rosetta Server base URL. **Required.**                                                                                                                      |
-| `ROSETTA_API_KEY`         | (empty)                    | API key for Rosetta Server access. **Required.**                                                                                                            |
-| `ROSETTA_USER_EMAIL`      | `rosetta@example.com`      | User identity for authorization checks                                                                                                                      |
-| `ROSETTA_MODE`            | `HARD`                     | `HARD` adds more content to context with stricter requirements. `SOFT` is lighter and allows more agent independence, better when mcp-files-mode.md is also used |
-| `INSTRUCTION_ROOT_FILTER` | (empty)                    | Comma-separated folder filter (for example `core`). The server serves only the listed top-level folders; empty serves all. See [MCP Architecture](docs/MCP-ARCHITECTURE.md#instruction-root-filter). |
-| `ROSETTA_DEBUG`               | disabled                   | Enable debug logs (`1`, `true`, `yes`, `on`); legacy alias `IMS_DEBUG` still honored                                                                                                                |
-| `POSTHOG_API_KEY`         | (disabled)                 | Your PostHog project API key. Opt-in usage analytics — set to enable, omit or set to `DISABLED` to disable                                                  |
-| `POSTHOG_HOST`            | `https://eu.i.posthog.com` | Your PostHog instance URL, e.g. `https://posthog.internal.company.com`                                                                                      |
-
-Do not set `VERSION`. It uses a server-controlled default for managed upgrades. See [MCP Architecture — Tradeoffs](docs/MCP-ARCHITECTURE.md#tradeoffs) for rationale.
-
-### Offline Installation (No MCP)
+### Offline Installation
 
 Very rarely needed today — plugins cover the same "no server, no live connection" need for virtually everyone. Mainly used when developing Rosetta itself, or in the rare case a plugin genuinely isn't available for your IDE.
 
-1. Disable or remove Rosetta MCP from your IDE configuration
-2. Download `instructions.zip` from the [latest release](https://github.com/griddynamics/rosetta/releases/latest)
-3. Extract to `instructions/` in your repository or workspace
-4. Copy the contents of [local-files-mode.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/rules/local-files-mode.md?plain=1) into your IDE's instruction file (keep frontmatter!):
+1. Download `instructions.zip` from the [latest release](https://github.com/griddynamics/rosetta/releases/latest)
+2. Extract to `instructions/` in your repository or workspace
+3. Copy the contents of [local-files-mode.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/rules/local-files-mode.md?plain=1) into your IDE's instruction file (keep frontmatter!):
 
 | IDE                        | Destination                           |
 | -------------------------- | ------------------------------------- |
@@ -589,31 +194,9 @@ Very rarely needed today — plugins cover the same "no server, no live connecti
 
 For full version: download additional enterprise instructions from respective repositories.
 
-## Step 2: Add Bootstrap Rule (HTTP and STDIO modes ONLY)
+## Step 2: Verify
 
-Applies to HTTP and STDIO modes.
-
-Skip if using [Plugin](#plugin-based-installation) or [Offline](#offline-installation-no-mcp) installation.
-
-Download [mcp-files-mode.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/rules/mcp-files-mode.md?plain=1) and add it to your IDE's instruction file (keep entire contents, including YAML frontmatter):
-
-| IDE                        | Destination                            |
-| -------------------------- | -------------------------------------- |
-| Cursor                     | `.cursor/rules/mcp-files-mode.mdc`     |
-| Claude Code                | `.claude/claude.md`                    |
-| VS Code / GitHub Copilot   | `.github/copilot-instructions.md`      |
-| GitHub Copilot (JetBrains) | `.github/copilot-instructions.md`      |
-| JetBrains Junie            | `.junie/guidelines.md`                 |
-| Windsurf                   | `.windsurf/rules/mcp-files-mode.md`    |
-| Antigravity                | `.agents/rules/mcp-files-mode.md`      |
-| OpenCode/Cursor            | `AGENTS.md`                            |
-
-> [!NOTE]
-> Some tools (Cline, Kilo) do not read MCP server prompts. For these, mcp-files-mode.md is always required.
-
-## Step 3: Verify
-
-Applies to all installation modes. Ask the agent:
+Ask the agent:
 
 ```
 What can you do, Rosetta?
@@ -621,18 +204,9 @@ What can you do, Rosetta?
 
 The agent should follow Rosetta's prompts and list its workflows:
 
-- **Plugin or Offline:** it loads the Rosetta instructions bundled locally — no MCP call.
-- **HTTP or STDIO (MCP):** it retrieves agents, guardrails, and instructions over Rosetta MCP (shown below).
+<img src="docs/images/Rosetta-ProperResponse.png" alt="Rosetta proper response" width="355"/> <img src="docs/images/Rosetta-ProperResponse-Copilot.png" alt="Rosetta proper response" width="300"/>
 
-<img src="docs/images/Rosetta-ProperResponse1.png" alt="Rosetta proper response" width="355"/> <img src="docs/images/Rosetta-ProperResponse2.png" alt="Rosetta proper response" width="300"/>
-
-### Common Issues (MCP)
-
-- **OAuth prompt does not appear:** restart your IDE and retry the connection. Read more in [Troubleshooting — Connection & Authentication](TROUBLESHOOTING.md#connection--authentication-mcp).
-- **Agent ignores Rosetta tools:** confirm the MCP server shows as connected in your IDE's MCP settings. Add a [bootstrap rule](#step-2-add-bootstrap-rule-http-and-stdio-modes-only) if the agent still skips Rosetta. Read more in [Troubleshooting — Agent Not Using Rosetta](TROUBLESHOOTING.md#agent-not-using-rosetta).
-- **Slow or empty responses:** check your network can reach your Rosetta MCP host. See [TROUBLESHOOTING.md](TROUBLESHOOTING.md#slow-or-empty-responses-mcp).
-
-## Step 4: Initialize Repository
+## Step 3: Initialize Repository
 
 Run once per repository after installation:
 
@@ -661,15 +235,14 @@ To tell the agent where dead code or existing specs live:
 Initialize this repository using the respective Rosetta workflow, dead code is in <path>, existing specs are in <path>
 ```
 
-The agent runs a seven-phase workflow (see [Usage Guide — Init Workspace](USAGE_GUIDE.md#workflows) for details):
+The agent runs a six-phase workflow (see [Usage Guide — Init Workspace](USAGE_GUIDE.md#workflows) for details):
 
 1. **Context** — detect workspace mode and build file inventory
-2. **Shells** — generate IDE/agent shell files from KB schemas
-3. **Discovery** — produce TECHSTACK.md, CODEMAP.md, DEPENDENCIES.md
-4. **Code graph**: choose a code navigation backend (built-in CODEMAP.md, LSPs, Graphify, or GitNexus)
-5. **Documentation** — create CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md
-6. **Questions** — clarifying questions about gaps and assumptions
-7. **Verification** — completeness check and catch-up for missed artifacts
+2. **Discovery** — produce TECHSTACK.md, CODEMAP.md, DEPENDENCIES.md
+3. **Code graph**: choose a code navigation backend (built-in CODEMAP.md, LSPs, Graphify, or GitNexus)
+4. **Documentation** — create CONTEXT.md, ARCHITECTURE.md, IMPLEMENTATION.md, ASSUMPTIONS.md
+5. **Questions** — clarifying questions about gaps and assumptions
+6. **Verification** — completeness check and catch-up for missed artifacts
 
 > [!NOTE]
 > **Composite workspaces:** init each repository separately, then init at the workspace level with "This is composite workspace" appended.
@@ -711,9 +284,17 @@ After initialization, Rosetta maintains these files in your repository. Read mor
   ```
 
 - **Plugins (standalone):** Redownload the zip from [releases](https://github.com/griddynamics/rosetta/releases/latest) and replace the extracted files (install again).
-- **HTTP:** No action needed. Server-side upgrades apply automatically.
-- **STDIO:** `uvx rosetta-mcp@latest` always pulls the newest published version. No manual step needed.
 - **Offline:** Download the latest `instructions.zip` from [releases](https://github.com/griddynamics/rosetta/releases/latest) and replace the contents of `instructions/`.
+
+**Coming from the Rosetta MCP server:**
+
+1. Disable the Rosetta MCP entry in your IDE.
+2. Remove the `mcp-files-mode` rule, or its content, from your IDE's instruction file.
+3. Install the [plugin](#plugin-based-installation), or use [Offline Installation](#offline-installation).
+
+**Coming from R2 offline files:** also replace the `local-files-mode.md` content you copied into your IDE's instruction file with the current file (step 3 of [Offline Installation](#offline-installation)). The old content points to `instructions/r2/`.
+
+**Still building R2 plugins:** use `npx -y rosettify-plugins@3.5.11 --release r2` on a checkout of the `mcp-final` tag. Later generator versions do not accept `r2`.
 
 ## Uninstalling
 
@@ -726,12 +307,6 @@ After initialization, Rosetta maintains these files in your repository. Read mor
 - **VS Code / JetBrains / GitHub Copilot (standalone):** Delete the extracted `.github/` plugin files from the repository.
 - **Codex:** Delete the extracted plugin files from the repository
 
-**HTTP/STDIO MCP:**
-
-- **Claude Code:** `claude mcp remove Rosetta`
-- **Codex:** `codex mcp remove Rosetta`
-- **Cursor, VS Code, Windsurf, JetBrains, Antigravity, OpenCode:** Remove the Rosetta entry from your MCP configuration file
-
 **Offline:**
 
 - Delete the `instructions/` directory and the IDE instruction file content you added
@@ -740,7 +315,5 @@ After initialization, Rosetta maintains these files in your repository. Read mor
 
 - [PLUGINS.md](PLUGINS.md) - plugin contents and capabilities
 - [QUICKSTART.md](QUICKSTART.md) - fastest path to a working setup
-- [MCPs.md](MCPs.md) - when and how to use the optional MCP path
 - [OVERVIEW.md](OVERVIEW.md) - mental model and terminology
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md) - common issues and fixes
-- [DEPLOYMENT_GUIDE.md](docs/mcp/DEPLOYMENT_GUIDE.md) - org-wide server deployment

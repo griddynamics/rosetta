@@ -15,7 +15,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TYPECHECK_SCRIPT = REPO_ROOT / "src" / "validate-types.sh"
 TEST_SCRIPT = REPO_ROOT / "src" / "run-tests.sh"
-MYPY_CONFIG = REPO_ROOT / "mypy.ini"
+
+
 @dataclass(frozen=True)
 class Check:
     name: str
@@ -41,31 +42,7 @@ def run_type_validation() -> int:
         if bash_path:
             return run_command([bash_path, str(TYPECHECK_SCRIPT)])
 
-    if not MYPY_CONFIG.is_file():
-        print(f"ERROR: mypy config not found: {MYPY_CONFIG}", file=sys.stderr)
-        return 1
-
-    uvx_path = shutil.which("uvx")
-    if uvx_path:
-        return run_command([uvx_path, "mypy", "--config-file", str(MYPY_CONFIG)])
-
-    if subprocess.run(
-        [sys.executable, "-m", "mypy", "--version"],
-        cwd=REPO_ROOT,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        check=False,
-    ).returncode == 0:
-        return run_command([sys.executable, "-m", "mypy", "--config-file", str(MYPY_CONFIG)])
-
-    mypy_path = shutil.which("mypy")
-    if mypy_path:
-        return run_command([mypy_path, "--config-file", str(MYPY_CONFIG)])
-
-    print(
-        "ERROR: No mypy runner found. Install dependencies in the root venv or install uv.",
-        file=sys.stderr,
-    )
+    print(f"ERROR: typecheck script not found or unsupported platform: {TYPECHECK_SCRIPT}", file=sys.stderr)
     return 1
 
 

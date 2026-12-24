@@ -83,9 +83,9 @@ Example: `/research Compare event sourcing vs CRUD for our order service` — fi
 
 </prerequisites>
 
-<list_capabilities phase="1" subagent="discoverer" role="KB catalog lister">
+<list_capabilities phase="1" subagent="discoverer" role="Catalog lister">
 
-1. List capabilities from KB with XML format:
+1. List capabilities with XML format:
    - `LIST workflows`
    - `LIST skills`, then `LIST skills/<name>` for each.
    - `LIST agents`

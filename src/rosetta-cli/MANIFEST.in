@@ -1,9 +1,0 @@
-include README.md
-include env.template
-recursive-include rosetta_cli *.py
-recursive-exclude tests *
-exclude .env
-exclude .env.dev
-exclude .env.prod
-exclude .DS_Store
-prune logs

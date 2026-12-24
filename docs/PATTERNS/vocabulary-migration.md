@@ -12,7 +12,7 @@ When the command vocabulary changes (aliases renamed, dropped, or added; files r
 Classify every hit, then act:
 
 1. **Teaching text → convert.** Text that tells a reader or agent what to type (install steps, download links, authoring one-liners, tool descriptions, FAQ examples) is rewritten to the current closed vocabulary.
-2. **Mechanism text → keep.** Text that documents machinery whose content genuinely contains the old form (generated MCP shells use `ACQUIRE … FROM KB` verbatim; mode files bind aliases) stays — converting it would make the doc lie about what is on disk.
+2. **Mechanism text → keep.** Text that documents machinery whose content genuinely contains the old form (mode files bind aliases) stays — converting it would make the doc lie about what is on disk.
 3. **Dated records → out of scope.** Reviews, change logs, and anything with a date in its header are records; never resync them.
 
 ## Sweep Mechanics

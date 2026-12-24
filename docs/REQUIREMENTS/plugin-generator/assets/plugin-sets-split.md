@@ -21,10 +21,10 @@ The catalog also declares a set `rosetta` (folders `core, workflows, qe, search,
 ### `core`
 
 - Purpose: Rosetta Core - foundation instruction set, rules, skills, and guardrails.
-- Releases: r2, r3. `requires`: none. Bootstrap: yes. Hooks: dangerous-actions, read-once, loose-files, md-file-advisory, codemap-refresh, lint-format-advisory.
+- Releases: r3. `requires`: none. Bootstrap: yes. Hooks: dangerous-actions, read-once, loose-files, md-file-advisory, codemap-refresh, lint-format-advisory.
 - Files: 223 (`git ls-files instructions/r3/core`).
 - Target path: unchanged.
-- File list: not repeated here; run `git ls-files instructions/r3/core`. The 33 split-era text edits to core files are listed under Split-era text edits.
+- File list: not repeated here; run `git ls-files instructions/r3/core`. The 31 split-era text edits to core files are listed under Split-era text edits.
 
 ### `workflows`
 
@@ -259,10 +259,9 @@ These 24 lines end with a `(requires the ... plugin)` marker. Collapse removes e
 
 ## Split-era text edits that stay in core
 
-These 33 core files carry text edits made during the split. They stay after collapse (decision D8). Only the marker lines above change. List source: `git diff --name-status ff164dd0 HEAD -- instructions/r3/core | grep ^M`.
+These 31 core files carry text edits made during the split. They stay after collapse (decision D8). Only the marker lines above change. List source: `git diff --name-status ff164dd0 HEAD -- instructions/r3/core | grep ^M`.
 
 - `instructions/r3/core/rules/local-files-mode.md`
-- `instructions/r3/core/rules/mcp-files-mode.md`
 - `instructions/r3/core/rules/plugin-files-mode.md`
 - `instructions/r3/core/rules/speckit-integration-policy.md`
 - `instructions/r3/core/skills/codemap/README.md`
@@ -292,7 +291,6 @@ These 33 core files carry text edits made during the split. They stay after coll
 - `instructions/r3/core/skills/testing/README.md`
 - `instructions/r3/core/workflows/arrange-workspace-flow.md`
 - `instructions/r3/core/workflows/help-flow.md`
-- `instructions/r3/core/workflows/init-workspace-flow-shells.md`
 - `instructions/r3/core/workflows/init-workspace-flow.md`
 
 ## How to re-split

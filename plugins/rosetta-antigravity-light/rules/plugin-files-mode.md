@@ -13,6 +13,6 @@ Rosetta bootstrap, release R3 of instructions itself (the tool developing this w
 
 Rosetta Prep Steps = execute once per session: USE SKILL `load-project-context` (unless requested otherwise) and `hitl` (not for subagents!).
 
-PLUGIN FILES ONLY — any Rosetta/KB MCP mention resolves to installed Rosetta plugin files, NEVER Rosetta MCP. SKILL, AGENT/SUBAGENT and WORKFLOW/COMMAND resolve BY NAME across EVERY installed Rosetta plugin, not only the one the hook reports; each path is relative to the plugin that OWNS that unit: RULE `rules/*.md`, SKILL `skills/*/SKILL.md`, AGENT/SUBAGENT `agents/*.md`, WORKFLOW/COMMAND `skills/*-flow/SKILL.md`. Load the actual plugin file; reconstruction/assumption != loading.
+PLUGIN FILES ONLY — SKILL, AGENT/SUBAGENT and WORKFLOW/COMMAND resolve BY NAME across EVERY installed Rosetta plugin, not only the one the hook reports; each path is relative to the plugin that OWNS that unit: RULE `rules/*.md`, SKILL `skills/*/SKILL.md`, AGENT/SUBAGENT `agents/*.md`, WORKFLOW/COMMAND `skills/*-flow/SKILL.md`. Load the actual plugin file; reconstruction/assumption != loading.
 
 </rosetta:plugin_files_mode>

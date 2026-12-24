@@ -20,7 +20,7 @@ fork/clone → branch → edit → validate → push → PR
    - Commit messages: short summary line, body if needed. No special format enforced.
 
 2. **Develop Rosetta using claude code / codex / cursor** or **use the prompting flow.**
-   - **Development:** use rosetta plugins to develop rosetta. [TESTING-PLUGINS.md](docs/TESTING-PLUGINS.md) shows how to install/test plugins locally. Plugins allow contributors to see their in-progress instruction changes reflected almost immediately. End users should use plugins built from `main` or the production MCP endpoints.
+   - **Development:** use rosetta plugins to develop rosetta. [TESTING-PLUGINS.md](docs/TESTING-PLUGINS.md) shows how to install/test plugins locally. Plugins allow contributors to see their in-progress instruction changes reflected almost immediately. End users should use plugins built from `main`.
    - **Prompting:** use the [`coding-agents-prompting-flow`](USAGE_GUIDE.md#workflows) with the `coding-agents-prompt-authoring` skill to author, design, refactor, harden, and modernize prompt families (agents, skills, workflows, workflow phases, rules). It understands Rosetta internals. Use it with the Opus 5.6 model.
 
      Example invocations:
@@ -43,12 +43,6 @@ fork/clone → branch → edit → validate → push → PR
        MUST FULLY EXECUTE `instructions/r3/core/workflows/coding-agents-prompting-flow.md` to author a new R3 Rosetta <skill/agent/workflow/rule/prompt family> `<name>`: <description of what it should be>
        ```
 
-     - Author a new prompt via Rosetta MCP:
-
-       ```
-       MUST USE FLOW coding-agents-prompting-flow.md to author a new R3 Rosetta <skill/agent/workflow/rule/prompt family> `<name>`: <description of what it should be>
-       ```
-
      Include in every prompt-change PR: a prompt brief (goal, non-goals, constraints), before/after behavior examples, and validation evidence (attach to the PR description).
 
      Automated review pipelines run on prompt-change PRs — **static AI review** (structure, quality, correctness, governance) and **scenario comparison** (runs scenarios with the old and new prompts, then validates the behavioral difference). Both must pass before merge.
@@ -60,28 +54,20 @@ fork/clone → branch → edit → validate → push → PR
    - [Instruction Review Criteria](REVIEW.md#instruction-review-criteria)
 
 4. **Test locally on a target repo.**
-   - Disable Rosetta MCP
    - Set up [Local Instructions Mode](#local-development-instructions) on **target** repository.
    - Test your prompts against a real codebase.
    - Modify your prompts in `instructions` in **target** repository
    - Restart coding agents or new sessions after changes made
    - Copy back changed files to the Rosetta repository
 
-5. **Test on DEV environment.**
-   - Uninstall `local-files-mode.md` from target repository
-   - [Publish to dev](#dev-environment-integration-testing)
-   - Enable Rosetta MCP or follow [Quick Start Guide](QUICKSTART.md) to install it
-   - Use dev server URL `<rosetta MCP development server URL>`
-   - Test end-to-end through the HTTP MCP
-
-6. **Open a PR.**
+5. **Open a PR.**
    - Go through the checklist in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md)
    - GitHub pre-fills the template only in the web UI. From the CLI use `gh pr create --template .github/PULL_REQUEST_TEMPLATE.md`.
    - Prompting: include a prompt brief, before/after examples, and validation evidence
    - Coding: include tests and validation changes
    - All: update documentation, including web site
 
-7. **Pipelines.**
+6. **Pipelines.**
    - Automated pipelines run on your PR: static AI review and scenario comparison (detailed in step 2 above)
    - Both must pass before merge
 
@@ -92,21 +78,11 @@ fork/clone → branch → edit → validate → push → PR
 ```
 rosetta/
 ├── instructions/         ← Prompts: skills, agents, workflows, rules, templates
-│   ├── r2/               ← Previous release (supported; backports only)
 │   └── r3/               ← Current release
 │       └── core/         ← Skills, agents, workflows, rules, templates
-├── src/rosetta-mcp-server/       ← Rosetta MCP server (PyPI: rosetta-mcp)
-│   ├── rosetta_mcp/          ← Server source code
-│   ├── tests/            ← Unit tests (pytest)
-│   └── validation/       ← verify_mcp.py integration test
-├── src/rosetta-cli/      ← Rosetta CLI package (PyPI: rosetta-cli)
-│   ├── rosetta_cli/      ← CLI source package
-│   ├── pyproject.toml    ← Package metadata + entrypoints
-│   └── tests/            ← CLI unit tests
-├── deployment/           ← Helm charts (RAGFlow)
+├── src/                  ← Solution components (hooks, rosettify, plugins generator, ...)
 ├── plugins/              ← IDE plugin definitions
 ├── docs/                 ← Deep documentation (Architecture, Context)
-│   ├── mcp/              ← MCP-only deep reference (Authentication, RAGFlow, self-hosted Deployment Guide)
 │   └── web/              ← Jekyll website (GitHub Pages)
 └── refsrc/               ← Reference sources (read-only, resolves AI stale knowledge)
 ```
@@ -114,9 +90,7 @@ rosetta/
 ## Prerequisites
 
 - **Python 3.12+**
-- **uvx** (included with [uv](https://docs.astral.sh/uv/getting-started/installation/))
 - **jq** (required by the pre-commit `verify links` check)
-- **Podman or Docker** (optional, for Redis, used by full MCP execution_controller tests)
 
 ---
 
@@ -124,11 +98,9 @@ rosetta/
 
 Use this when editing prompts (skills, agents, workflows, rules, templates).
 
-Instructions run locally without MCP.
-
 Copy them into a target repository and point your IDE using the local-files-mode.md bootstrap file.
 
-Follow [Offline Installation](INSTALLATION.md#offline-installation-no-mcp), except you copy your new instructions files:
+Follow [Offline Installation](INSTALLATION.md#offline-installation), except you copy your new instructions files:
 
 ```bash
   cp -r instructions/ /path/to/target-repo/instructions/
@@ -138,153 +110,7 @@ No server, no API key, no network. Edit instructions, reload, test.
 
 ---
 
-## Local Development: MCP
-
-Use this when changing MCP server code, tool prompts, or bundler logic.
-
-Run MCP locally in STDIO mode against the dev RAGFlow instance.
-
-### Redis (optional, for execution_controller)
-
-Start a Redis-compatible container:
-
-```bash
-# Podman
-podman run -d --name rosetta-redis -p 6379:6379 docker.io/valkey/valkey:latest
-
-# Docker
-docker run -d --name rosetta-redis -p 6379:6379 valkey/valkey:latest
-```
-
-### Connect your IDE to local MCP
-
-**Claude Code:**
-
-```bash
-claude mcp add --transport stdio Rosetta \
-  --env ROSETTA_SERVER_URL=https://<development server URL>/ \
-  --env ROSETTA_API_KEY=ragflow-xxxxx \
-  --env VERSION=r3 \
-  --env REDIS_URL=redis://localhost:6379/0 \
-  -- uvx --prerelease=allow rosetta-mcp@latest
-```
-
-**Codex:**
-
-```bash
-codex mcp add Rosetta \
-  --env ROSETTA_SERVER_URL=https://<development server URL>/ \
-  --env ROSETTA_API_KEY=ragflow-xxxxx \
-  --env VERSION=r3 \
-  --env REDIS_URL=redis://localhost:6379/0 \
-  -- uvx --prerelease=allow rosetta-mcp@latest
-```
-
-**Cursor** (`.cursor/mcp.json`):
-
-```json
-{
-  "mcpServers": {
-    "Rosetta": {
-      "command": "uvx",
-      "args": ["--prerelease=allow", "rosetta-mcp@latest"],
-      "env": {
-        "ROSETTA_SERVER_URL": "https://<development server URL>/",
-        "ROSETTA_API_KEY": "ragflow-xxxxx",
-        "VERSION": "r3",
-        "REDIS_URL": "redis://localhost:6379/0"
-      }
-    }
-  }
-}
-```
-
-**VS Code** (`.vscode/mcp.json`):
-
-```json
-{
-  "servers": {
-    "Rosetta": {
-      "type": "stdio",
-      "command": "uvx",
-      "args": ["--prerelease=allow", "rosetta-mcp@latest"],
-      "env": {
-        "ROSETTA_SERVER_URL": "https://<development server URL>/",
-        "ROSETTA_API_KEY": "ragflow-xxxxx",
-        "VERSION": "r3",
-        "REDIS_URL": "redis://localhost:6379/0"
-      }
-    }
-  }
-}
-```
-
-**API key:** Get yours from the RAGFlow UI. The dataset you test against must be **owned by user of this API key**.
-
-**VERSION:** Set explicitly here for local development testing. Always test with `VERSION=r3`; also test `VERSION=r2` when backporting.
-
-**Pre-release builds:** Version suffixes like `b00` trigger automatic pre-release publishing. Use `--prerelease=allow` with uvx to pull these builds.
-
-Add the bootstrap rule to your IDE as defined in [MCPs — Add Bootstrap Rule](MCPs.md#step-2-add-bootstrap-rule).
-
----
-
-## Local Development: CLI
-
-Use this when changing publish, verify, or cleanup commands.
-
-```bash
-python3 -m venv venv
-venv/bin/pip install -r requirements.txt
-cp .env.dev .env  # Points at dev RAGFlow instance
-venv/bin/rosetta-cli verify
-```
-
-Use two stages when developing the CLI: first test your checkout from the repo virtualenv, then test the packaged CLI with `uvx` after push/merge.
-
-Preview changes without publishing:
-
-```bash
-cd src/rosetta-cli
-../../venv/bin/python -m rosetta_cli version
-../../venv/bin/python -m rosetta_cli verify --env dev
-../../venv/bin/python -m rosetta_cli publish ../../instructions --dry-run --env dev
-```
-
-After the package is published, test the packaged CLI with `uvx`:
-
-```bash
-uvx rosetta-cli@latest verify --env dev
-uvx rosetta-cli@latest publish ../instructions --dry-run --env dev
-```
-
-The `--dry-run` flag shows what would be published (new, changed, unchanged files) without writing anything to RAGFlow.
-
----
-
 ## Validation
-
-### MCP integration tests
-
-```bash
-# From repo root, with the root venv activated
-cp .env.dev .env && VERSION=r3 venv/bin/python src/rosetta-mcp-server/validation/verify_mcp.py
-
-# With Redis (tests OAuth client/token storage — the dual-backend store path)
-cp .env.dev .env && REDIS_URL="redis://localhost:6379/0" VERSION=r3 venv/bin/python src/rosetta-mcp-server/validation/verify_mcp.py
-```
-
-Run r3; also r2 when backporting. If your change touches Redis-dependent features, run with and without `REDIS_URL`.
-
-### Unit tests
-
-```bash
-# MCP server tests
-venv/bin/pytest src/rosetta-mcp-server/tests
-
-# CLI tests
-venv/bin/pytest src/rosetta-cli/tests
-```
 
 ### Type checking
 
@@ -326,115 +152,20 @@ venv/bin/python scripts/pre_commit.py
 
 ---
 
-## Dev Environment: Integration Testing
-
-After local validation passes, test end-to-end against the dev environment.
-
-**Environments (two separate servers):**
-
-- **Rosetta Server (RAGFlow) prod:** `https://<production server URL>/` — document engine backend, dataset management, API keys
-- **Rosetta Server (RAGFlow) dev:** `https://<development server URL>/` — used by STDIO MCP and CLI for publishing
-- **Rosetta HTTP MCP prod:** `<rosetta MCP production server URL>` — production MCP endpoint for end users
-- **Rosetta HTTP MCP dev:** `<rosetta MCP development server URL>` — dev MCP endpoint for integration testing
-
-### 1. Publish instructions to dev
-
-```bash
-cp .env.dev .env
-uvx rosetta-cli@latest publish instructions
-```
-
-This publishes to the dev RAGFlow instance. Only changed files are uploaded (MD5-based change detection). Use `--force` to republish everything.
-
-### 2. Test MCP (STDIO against dev)
-
-Connect your IDE using the STDIO configs from [Local Development: MCP](#local-development-mcp).
-This validates that your published instructions are served correctly through the MCP layer.
-
-### 3. Test Instructions from MCP (HTTP, default mode)
-
-This is the mode end users run. Connect your IDE to the hosted dev MCP endpoint over HTTP.
-
-**Claude Code:**
-
-```bash
-claude mcp add --transport http Rosetta <rosetta MCP development server URL>
-```
-
-**Codex:**
-
-```bash
-codex mcp add Rosetta --url <rosetta MCP development server URL>
-```
-
-**Cursor** (`.cursor/mcp.json`):
-
-```json
-{
-  "mcpServers": {
-    "Rosetta": {
-      "url": "<rosetta MCP development server URL>"
-    }
-  }
-}
-```
-
-**VS Code** (`.vscode/mcp.json`):
-
-```json
-{
-  "servers": {
-    "Rosetta": {
-      "type": "http",
-      "url": "<rosetta MCP development server URL>"
-    }
-  }
-}
-```
-
-Authenticate via OAuth as required.
-
-Add the bootstrap rule to your IDE as defined in [MCPs — Add Bootstrap Rule](MCPs.md#step-2-add-bootstrap-rule).
-
-### 4. Test CLI changes
-
-If you changed CLI commands, first test the checkout from source with the repo virtualenv:
-
-```bash
-cd src/rosetta-cli
-../../venv/bin/python -m rosetta_cli publish ../../instructions --dry-run --env dev
-../../venv/bin/python -m rosetta_cli publish ../../instructions --env dev
-../../venv/bin/python -m rosetta_cli list-dataset --dataset aia-r3 --env dev
-```
-
-After push/merge and package publish, repeat the same checks through the published package:
-
-```bash
-uvx rosetta-cli@latest publish instructions --dry-run --env dev
-uvx rosetta-cli@latest publish instructions --env dev
-uvx rosetta-cli@latest list-dataset --dataset aia-r3 --env dev
-```
-
----
-
 ## Where to Change What
 
 Instruction sources live in `instructions/r3/core/`. Every top-level folder under a release must be declared in `src/rosettify-plugins/plugins.json`. To add instructions for one organization without changing Rosetta itself, use a customization root, see [Build customized plugins](PLUGINS.md#build-customized-plugins). See [Instruction Structure](docs/ARCHITECTURE.md#instruction-structure).
 
 | Change type            | Location                                              | Validation                               |
 | ---------------------- | ----------------------------------------------------- | ---------------------------------------- |
-| New/modified skill     | `instructions/r3/core/skills/<name>/SKILL.md` | Publish, test via MCP |
-| New/modified agent     | `instructions/r3/core/agents/<name>.md` | Publish, test via MCP   |
-| New/modified workflow  | `instructions/r3/core/workflows/<name>.md` | Publish, test via MCP |
-| New/modified rule      | `instructions/r3/core/rules/<name>.md` | Publish, test via MCP  |
+| New/modified skill     | `instructions/r3/core/skills/<name>/SKILL.md` | Build plugin, install, test|
+| New/modified agent     | `instructions/r3/core/agents/<name>.md` | Build plugin, install, test|
+| New/modified workflow  | `instructions/r3/core/workflows/<name>.md` | Build plugin, install, test|
+| New/modified rule      | `instructions/r3/core/rules/<name>.md` | Build plugin, install, test |
 | Organization-specific additions | A customization root, built into the plugin with `--customizations` ([guide](PLUGINS.md#build-customized-plugins)) | Build plugin, install, test |
-| New top-level folder   | `instructions/r3/<folder>/` plus a `plugins.json` entry | Publish, test via MCP                  |
-| MCP tool or prompt     | `src/rosetta-mcp-server/rosetta_mcp/server.py`, `tool_prompts.py` | verify_mcp.py, pytest, src/validate-types.sh |
-| CLI command            | `src/rosetta-cli/rosetta_cli/commands/`               | pytest, dry-run, publish to dev          |
+| New top-level folder   | `instructions/r3/<folder>/` plus a `plugins.json` entry | Build plugin, install, test|
 | Website                | `docs/web/`                                           | Local Jekyll build                       |
 | Documentation          | `docs/`, repo root `.md` files                        | Use AI to check consistency              |
-
-Always publish the **entire** `/instructions` folder. Never subfolders or single files (breaks tag extraction). See [MCP Architecture — Rosetta CLI](docs/MCP-ARCHITECTURE.md#rosetta-cli) for details on auto-tagging and change detection.
 
 ---
 
@@ -445,15 +176,13 @@ The short version:
 - **README** — orientation, what and why
 - **QUICKSTART** — zero to working setup
 - **PLUGINS** — install as a plugin (recommended)
-- **MCPs** — install via MCP (optional, secondary)
 - **OVERVIEW** — mental model, terminology
 - **CONTRIBUTING** — PR workflow and contribution rules
 - **DEVELOPER_GUIDE** (this doc) — repo navigation, local dev
-- **docs/CONTEXT** — business context, target state (docs/MCP-CONTEXT for the self-hosted MCP business case)
-- **docs/ARCHITECTURE** — system structure, components, data flow (docs/MCP-ARCHITECTURE for MCP server internals)
+- **docs/CONTEXT** — business context, target state
+- **docs/ARCHITECTURE** — system structure, components, data flow
 - **REVIEW** — what reviewers check
 - **USAGE_GUIDE** — how to use Rosetta flows
-- **docs/mcp/DEPLOYMENT_GUIDE** — self-hosted MCP: RAGFlow, MCP, Helm deployment (optional, secondary)
 - **TROUBLESHOOTING** — symptom-first diagnosis
 
 ---
@@ -628,5 +357,4 @@ Upgrading a workspace from R2 to R3 requires no structural migration — the fol
 - [Overview](OVERVIEW.md) — mental model, key concepts
 - [Review Standards](REVIEW.md) — what reviewers verify
 - [Usage Guide](USAGE_GUIDE.md) — how to use Rosetta flows
-- [Deployment Guide](docs/mcp/DEPLOYMENT_GUIDE.md) — RAGFlow, MCP, Helm deployment
 - [Troubleshooting](TROUBLESHOOTING.md) — symptom-first diagnosis
