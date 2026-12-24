@@ -1,6 +1,6 @@
 # FR-TRNS — Transcript Command
 
-Requirements for the `transcript` command: `npx rosettify transcript <subcommand>`. It reads the session logs that AI coding agents write (Claude Code, Codex, GitHub Copilot, Cursor) and returns a compact, addressable view of one session: an overview (`extract`), entry detail (`dig`), and search (`lookup`).
+Requirements for the `transcript` command: `npx rosettify transcript <subcommand>`. It reads the session logs that AI coding agents write (Claude Code, Codex, GitHub Copilot, Cursor) and returns a compact, addressable view of one session: a census of everything in it (`stats`, the first call), a summary (`extract`), entry detail (`dig`), and search (`lookup`).
 
 The command follows the shared rosettify architecture: one registry tool with one run delegate (FR-ARCH-0001, FR-ARCH-0006), CLI and MCP frontends over the same delegate (FR-ARCH-0002), subcommand as a parameter (FR-MCP-0004), common envelope and frontend transformation (FR-ARCH-0011, FR-ARCH-0014), help enrichment (FR-ARCH-0012), input validation (FR-SHRD-0001), error handling (FR-SHRD-0004), dense JSON (FR-SHRD-0008), file-only logging (FR-ARCH-0010), no stdio in the delegate (FR-ARCH-0004, FR-ARCH-0008), no network (NFR-SEC-0001), cross-platform paths (NFR-PORT-0001). These are cited, not restated.
 
@@ -36,11 +36,11 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
      depends="FR-ARCH-0002, FR-ARCH-0006, FR-MCP-0004"
      implementation="Implemented">
-  <title>transcript command with extract, dig and lookup</title>
-  <statement>rosettify SHALL register one command named `transcript` with the subcommands `extract`, `dig` and `lookup`, exposed on both the CLI and the MCP frontend through one run delegate. `extract` and `dig` SHALL be one engine run at different levels (FR-TRNS-0030). `lookup` SHALL search inside one session (FR-TRNS-0095). Any other subcommand value SHALL be rejected as a usage error. When `subcommand` is absent, the command SHALL return the transcript help content as its result.</statement>
-  <rationale>User named the command, the subcommands ("extract, dig, lookup, etc.") and CLI + MCP. Inferred: v1 holds exactly these three; "etc." is left for later units. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
+  <title>transcript command with stats, extract, dig and lookup</title>
+  <statement>rosettify SHALL register one command named `transcript` with the subcommands `stats`, `extract`, `dig` and `lookup`, exposed on both the CLI and the MCP frontend through one run delegate. `extract` and `dig` SHALL be one engine run at different levels (FR-TRNS-0030). `lookup` SHALL search inside one session (FR-TRNS-0095). `stats` SHALL give the census of the session (FR-TRNS-0130). Any other subcommand value SHALL be rejected as a usage error. When `subcommand` is absent, the command SHALL return the transcript help content as its result.</statement>
+  <rationale>User named the command, the subcommands ("extract, dig, lookup, etc.") and CLI + MCP. Inferred: v1 held exactly these three; "etc." was left for later units. Amended 2026-12-24 at the user's request ("at least one new subcommand: stats"); the wording of the amendment awaits approval. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
   <acceptance>
-    <criteria id="FR-TRNS-0001.AC1" ears="event" when="MCP ListTools is called" system="the MCP frontend" shall="list one tool `transcript` whose subcommand enum is exactly extract, dig, lookup"/>
+    <criteria id="FR-TRNS-0001.AC1" ears="event" when="MCP ListTools is called" system="the MCP frontend" shall="list one tool `transcript` whose subcommand enum is exactly stats, extract, dig, lookup"/>
     <criteria id="FR-TRNS-0001.AC2" ears="event" when="`rosettify transcript extract` and MCP CallTool transcript {subcommand: extract} carry the same inputs" system="the transcript delegate" shall="return results whose dense-JSON serializations are identical"/>
     <criteria id="FR-TRNS-0001.AC3" ears="unwanted" if="the subcommand is `summary`" system="the transcript command" shall="return a usage error with help attached"/>
   </acceptance>
@@ -83,24 +83,27 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
 |---|---|---|---|---|
 | `path` (main session file), `agent` | all | required | User | FR-TRNS-0012, FR-TRNS-0002 |
 | `codex_root` | all | derived from `path` | Inferred | FR-TRNS-0015 |
-| `area` | dig (required), extract, lookup | whole session | Inferred | FR-TRNS-0092 |
+| `area` | dig (required), stats, extract, lookup | whole session | Inferred | FR-TRNS-0092 |
 | `level` | dig | `truncated` | Inferred | FR-TRNS-0090 |
 | `large_words`, `large_chars` | all | 100, 1000 | User | FR-TRNS-0032 |
 | `truncate_words` | dig, lookup | 100 | User (example value) | FR-TRNS-0034, FR-TRNS-0096 |
 | `exclude_add`, `exclude_remove` (field-path lists per level) | all | empty | Inferred | FR-TRNS-0031 |
+| `budget_bytes` | stats | 20000 | Inferred | FR-TRNS-0130 |
 | `budget_bytes` | extract | 25000 | User ("about 25 KB") | FR-TRNS-0065 |
 | `budget_bytes` | dig | 28000 | User | FR-TRNS-0091 |
 | `collapse_min` | extract | 2 | Inferred | FR-TRNS-0062 |
+| `top_n` | stats | 15 rows per table (twice that for `threads`, `tools`, `context_sources`, `repeats`); every row that fits when `sections` is given | Inferred | FR-TRNS-0130 |
 | `top_n` | extract | 20 | Inferred | FR-TRNS-0063, FR-TRNS-0071 |
 | `gap_seconds` | extract | 60 | Inferred | FR-TRNS-0069 |
-| `sections` | extract | every section | Inferred | FR-TRNS-0056 |
+| `format` | stats | json | Inferred | FR-TRNS-0138 |
+| `sections` | stats, extract | every section | Inferred | FR-TRNS-0130, FR-TRNS-0056 |
 | `path_classes` (list of `{pattern, class, instruction}`) | extract | built-in table `generic-agent-instructions` (FR-TRNS-0075) | Inferred | FR-TRNS-0075, FR-TRNS-0087 |
 | `include_sqlite`, `sqlite_path` | all | false, FR-TRNS-0021 | User (off) | FR-TRNS-0021 |
 | `include_subagent_meta`, `include_tool_results`, `include_workspace_meta` | all | false | User (off) | FR-TRNS-0022 |
 | `query` | lookup | required unless `probes` is given | User | FR-TRNS-0095 |
 | `regex`, `kind`, `tool`, `role`, `max_matches` | lookup | false, none, none, none, 50 | Inferred | FR-TRNS-0096 |
 | `probes` (file path or JSON list, at most 200) | lookup | none | Inferred | FR-TRNS-0097 |
-| `offset` | extract, lookup | none (extract: page mode off), 0 (lookup) | Inferred | FR-TRNS-0100 |
+| `offset` | stats, extract, lookup | none (extract: page mode off), 0 (stats, lookup) | Inferred | FR-TRNS-0100 |
 | `probes_offset` | lookup | none (rows from the first) | Inferred | FR-TRNS-0100 |
 | `part` | dig | 1 | Inferred | FR-TRNS-0091 | The help payload SHALL list each input as `{name, type, subcommands, default, description}`. A help topic `schemas` (CLI `help transcript --topic schemas` or `transcript --help --topic schemas`; MCP help with topic `schemas`) SHALL return a flat `schemas` dictionary of the named input and output shapes, without defaults or field descriptions, and SHALL NOT be part of the default help. CLI flags SHALL be kebab-case (`--budget-bytes`), with the snake_case form accepted. A non-integer value for an integer input SHALL fail input validation as a usage error (FR-SHRD-0001); `invalid_parameter` SHALL apply to numbers below 1, except `max_matches`, where 0 returns the total only (FR-TRNS-0125).</statement>
   <rationale>User: "All parameters are overridable via optional args"; `path` + `agent` as the only required session inputs; 100 words, 1,000 chars, about 25 KB, truncation "for example 100 words" and defaults-off are user-given. Other defaults are Inferred, as the table states. Inferred: the field names, defaults and edge rules in the final sentences of the statement.</rationale>
@@ -1485,7 +1488,7 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      depends="FR-TRNS-0065, FR-TRNS-0071, FR-TRNS-0091, FR-TRNS-0096"
      implementation="Implemented">
   <title>No output over 28,000 bytes</title>
-  <statement>Every output of extract, dig, lookup and of each help topic SHALL be at or under 28,000 bytes of compact JSON, apart from the warnings a call cannot drop. A `budget_bytes` above 28000 SHALL be lowered to 28000 with a `budget_clamped` warning. extract, when its cut result is still over the budget, SHALL page whole units out and name, in `cut`, a call that shows each page: first whole sections when the call selected several (largest first, each reached by a call of that section alone), then thread rows (pages of thread aliases, `--sections threads --area <aliases>`), then per-thread maps inside diagnostics (pages of thread aliases), then a lone section left with narrower calls. No content SHALL be lost: following the calls named in `cut` SHALL reach every item the call would show without a budget. extract SHALL take `offset`: given, every list of aggregates and every list of measures in diagnostics shows at most `top_n` items from item `offset` on (page mode), the section carries `offset`, and while items follow, `cut` SHALL name the call of the next page. The item cut of a list (FR-TRNS-0071 steps 7 and 9) SHALL name the page call that continues after the items shown. A narrower call SHALL be a smaller `top_n` for a lone section (list sections in page mode, from `offset` 0 when the call gave none), or one call per half of the covered threads for a cut named by the current call; a call that shows what the current call shows, the first page of the same `top_n` included, SHALL never be named. A page call SHALL keep the call's area and, for list sections, its offset. lookup SHALL keep matches with snippets while they fit, then the refs of further matches in `more_refs`, then count the rest in `unshown`; lookup SHALL skip the first `offset` matches (default 0) and, while at least one match is shown and matches follow the shown ones, SHALL give `next_offset`, the offset of the call that continues, always past the call's own `offset`; lookup SHALL keep at least one match shown (with its snippet or in `more_refs`) while the window holds any. lookup SHALL page the probe rows: a call SHALL return the rows from `probes_offset` (default 0) that fit about 9,000 bytes, at least one, with `probe_total` (the probes of the call) and, while rows follow, `probes_next_offset`, the `probes_offset` of the call that continues, always past the call's own; a `probes_offset` at or past `probe_total` SHALL return `invalid_parameter`. The help topic of schemas SHALL be split into `schemas` (extract), `schemas-diagnostics` (the diagnostics section) and `schemas-dig-lookup` so each stays under the ceiling; the default path class table and the probe rules SHALL be served by the help topics `path-classes` and `probes`, and the default help SHALL stay under 15,000 characters. A page call SHALL never name the call that names it.</statement>
+  <statement>Every output of stats, extract, dig, lookup and of each help topic SHALL be at or under 28,000 bytes of compact JSON, apart from the warnings a call cannot drop. A `budget_bytes` above 28000 SHALL be lowered to 28000 with a `budget_clamped` warning. extract, when its cut result is still over the budget, SHALL page whole units out and name, in `cut`, a call that shows each page: first whole sections when the call selected several (largest first, each reached by a call of that section alone), then thread rows (pages of thread aliases, `--sections threads --area <aliases>`), then per-thread maps inside diagnostics (pages of thread aliases), then a lone section left with narrower calls. No content SHALL be lost: following the calls named in `cut` SHALL reach every item the call would show without a budget. extract SHALL take `offset`: given, every list of aggregates and every list of measures in diagnostics shows at most `top_n` items from item `offset` on (page mode), the section carries `offset`, and while items follow, `cut` SHALL name the call of the next page. The item cut of a list (FR-TRNS-0071 steps 7 and 9) SHALL name the page call that continues after the items shown. A narrower call SHALL be a smaller `top_n` for a lone section (list sections in page mode, from `offset` 0 when the call gave none), or one call per half of the covered threads for a cut named by the current call; a call that shows what the current call shows, the first page of the same `top_n` included, SHALL never be named. A page call SHALL keep the call's area and, for list sections, its offset. lookup SHALL keep matches with snippets while they fit, then the refs of further matches in `more_refs`, then count the rest in `unshown`; lookup SHALL skip the first `offset` matches (default 0) and, while at least one match is shown and matches follow the shown ones, SHALL give `next_offset`, the offset of the call that continues, always past the call's own `offset`; lookup SHALL keep at least one match shown (with its snippet or in `more_refs`) while the window holds any. lookup SHALL page the probe rows: a call SHALL return the rows from `probes_offset` (default 0) that fit about 9,000 bytes, at least one, with `probe_total` (the probes of the call) and, while rows follow, `probes_next_offset`, the `probes_offset` of the call that continues, always past the call's own; a `probes_offset` at or past `probe_total` SHALL return `invalid_parameter`. The help topic of schemas SHALL be split into `schemas` (extract), `schemas-stats` (stats), `schemas-diagnostics` (the diagnostics section) and `schemas-dig-lookup` so each stays under the ceiling; the default path class table, the probe rules, the notes on the stats tables and on seldom used extract fields SHALL be served by the help topics `path-classes`, `probes`, `stats-tables` and `extract-fields`, and the default help SHALL stay under 15,000 characters. A page call SHALL never name the call that names it.</statement>
   <rationale>User: every tool output stays at or under 28,000 characters by design; the harness moves a longer output to a file and the reader sees 2 KB. Bytes are never fewer than characters, so a byte ceiling holds the character rule. User: "We still don't cut, but instead we allow to paginate." Inferred: the paging order, the field names, `offset` page mode and the topic split.</rationale>
   <acceptance>
     <criteria id="FR-TRNS-0100.AC1" ears="event" when="extract runs with no options on a session of 98 threads whose cut result is 168 KB" system="extract" shall="return at most 28,000 bytes with overflowed true and cut entries naming the calls for the sections paged out"/>
@@ -1908,6 +1911,184 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
   <implementationNotes>Implemented: dialects/claude-facts.ts, dialects/claude-state.ts, tables/claude.ts (subagent_link text).</implementationNotes>
 </req>
 
+## Session Census
+
+Requested by the user on 2026-12-24; the unit texts are AI-authored and await approval (status Draft).
+
+### FR-TRNS-0130 stats, the census of a session
+
+<req id="FR-TRNS-0130" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="business"
+     source="User"
+     priority="Must" verification="Test"
+     status="Draft" changed="2026-12-24"
+     depends="FR-TRNS-0001, FR-TRNS-0030, FR-TRNS-0070, FR-TRNS-0100"
+     implementation="Implemented">
+  <title>stats, the census of a session</title>
+  <statement>`stats` SHALL return, in one call, the objects `session`, `totals` and `time` and one table per category: `attention` (FR-TRNS-0137), `threads`, `roles`, `models`, `prompts`, `tools`, `mcp`, `shell`, `skills`, `hooks`, `context_sources`, `instructions`, `context_growth`, `context_jumps`, `cache_rewrites`, `waits`, `largest_texts`, `largest_inputs`, `repeats`, `shared_texts`, `files`, `errors`, `records`, `names_offered`, `fields`. A table SHALL be `{total, cols, rows, more?}`: `total` counts every row, `rows` hold the most important ones first, `more` names the options of the stats call that shows the rows after them. A table with no row SHALL be left out and named in `empty`; a column no row fills SHALL be left out (not recorded, never 0). `threads` SHALL hold one row per thread: alias, id, parent, role, title, model, characters of the prompt that started it, start and span (a subagent from its first model call), model calls, tool calls, failed calls, first, last and peak context, summed input, output, characters of the inputs of calls that write files, repeated characters, ref of the last text. `title` SHALL be the description, title or name in the input of the call that spawned the thread, else the first words of its first prompt. `prompts` SHALL list the prompts of the main thread, or of the threads named by `area`, each with the ref of the last assistant text before it. A field of `totals` that the extract section `stats` also gives SHALL come from the same count and carry the same name. `time.longest_gaps` SHALL be measured against the latest time seen, so a record that carries an older time opens no gap. Rows SHALL be added table by table in rounds while the result fits `budget_bytes`, so no table starves another. `sections` SHALL limit the call to the named objects and tables; such a call SHALL leave out `how_to_read`, `next` and the not_recorded warnings. `offset` SHALL skip rows of each selected table; an `offset` past the last row of all of them SHALL return `invalid_parameter`. `area` SHALL limit every count to the area; titles SHALL still be found outside it. Copied history SHALL not be counted (FR-TRNS-0051).</statement>
+  <rationale>User: "I see at least one new subcommand: stats (which covers overall: all things that happen (time, model, tokens input, tokens output, waits,etc) per each category (unique subagents by their ids with their names/title/summary/responsibility, skills, mcps, messages, tool calls per tool, all those hooks per hook, etc. - entire operating environment and entire suite of things ...) for initial orientation". Inferred: the table list, the table shape, the row rounds and the defaults. Tables of columns and rows hold about twice the rows of objects in the same bytes.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0130.AC1" ears="event" when="stats runs on a Claude session with one subagent spawned with description `Blind grader one`" system="stats" shall="give a threads row with that id, title, role, model and token sums"/>
+    <criteria id="FR-TRNS-0130.AC2" ears="event" when="stats and extract --sections stats run on one session" system="stats" shall="give equal values for every field both return"/>
+    <criteria id="FR-TRNS-0130.AC3" ears="event" when="a session has 400 tools" system="stats" shall="stay at or under budget_bytes, give total 400, and reach every tool once by following `more`"/>
+    <criteria id="FR-TRNS-0130.AC4" ears="unwanted" if="offset is 400 on a table of 400 rows" system="the transcript command" shall="return invalid_parameter"/>
+    <criteria id="FR-TRNS-0130.AC5" ears="event" when="area names one subagent" system="stats" shall="count only that thread and still give its title"/>
+    <criteria id="FR-TRNS-0130.AC6" ears="event" when="a queued message carries a time older than the record before it" system="stats" shall="report no gap for it"/>
+  </acceptance>
+  <implementationNotes>Implemented: stats.ts, engine/census/census.ts, engine/census/tables.ts, engine/census/fit.ts; extract.ts:openOverview; engine/collect.ts, engine/diag/index.ts, engine/run.ts (`census`).</implementationNotes>
+</req>
+
+### FR-TRNS-0131 Census taken from the records
+
+<req id="FR-TRNS-0131" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="business"
+     source="User"
+     priority="Must" verification="Test"
+     status="Draft" changed="2026-12-24"
+     depends="FR-TRNS-0130, FR-TRNS-0037"
+     implementation="Implemented">
+  <title>Census taken from the records</title>
+  <statement>What appears in the census SHALL come from the records, not from a list of names. A tool, MCP server, hook, skill, shell command, record type, attachment type, field or list of names that no table of the code lists SHALL appear under its own name. `records` SHALL count every record by its discriminator values, with `in_format_table` `no` for a value the format table does not list; stats SHALL NOT repeat these as unknown_type warnings. `fields` SHALL list every field path up to 3 levels deep with the records holding it and its values: up to 12 distinct values of at most 60 characters with counts, else what the field holds (number with range, time, id, text, list, varies). `names_offered` SHALL list every list of names in records that are neither call data nor model text (tools, skills, servers, agent types offered to the model).</statement>
+  <rationale>User: "including types of records in the session log - not only data but also metadata"; "If it is possible to extract all that directly from sessions - it is the best (so that new tools/capabilities will arrive)". Inferred: the limits. No list of known fields exists, so a new field is listed but not marked as new.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0131.AC1" ears="event" when="a session holds a tool, an MCP server, a hook event, a record type, an attachment type, a field and a list of names unknown to the code" system="stats" shall="list each under its own name, with no code change"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/census/inventory.ts, engine/census/census.ts. A record type that a dialect gives no facts for still reaches `records`; what it adds to the context is counted only where the record holds the text the model got (Claude `rendered`).</implementationNotes>
+</req>
+
+### FR-TRNS-0132 What filled the context
+
+<req id="FR-TRNS-0132" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Must" verification="Test"
+     status="Draft" changed="2026-12-24"
+     depends="FR-TRNS-0130, FR-TRNS-0068"
+     implementation="Implemented">
+  <title>What filled the context</title>
+  <statement>`context_sources` SHALL count, per source, the texts that entered the context, their characters, the characters the thread already had (FR-TRNS-0133) and `tokens_est`. Sources SHALL be: `result:<tool>`, `prompt`, `injected:<kind>`, `attachment:<type>`, messages of other agents, hook context, what the model wrote itself, and what the first call holds beyond the texts of the log (system prompt, tool schemas). The texts before the first call SHALL be taken at 4 characters per token. The growth between two model calls of a thread SHALL be measured from their contexts; what the previous call put out SHALL be taken off first, and the rest SHALL be split over the texts between the two calls in proportion to their characters, as an estimate. `input_est` SHALL sum the tokens of a source over every model call that still held them, a smaller context shrinking all sources alike, so the sources of a thread add up to its input; `input_share` is its share. `instructions` SHALL give the same per instruction: a loaded skill, a rule file, hook context, an agent definition, or a skill or rule file read by a call. `context_growth` SHALL give per thread a timeline of at most 10 samples, the summed input and the compactions. `context_jumps` SHALL list each increase with the largest text before it. `cache_rewrites` SHALL list each call that wrote at least half of its context and at least 20,000 tokens to the cache, the first call of a thread excepted, with its time, the seconds since the last record of the previous model call, and that call. `largest_texts` and `largest_inputs` SHALL list the largest texts the model got and the largest call inputs it wrote. `models` SHALL give the one-hour part of cache writes where the format records it.</statement>
+  <rationale>An agent that analysed about 35 sessions wrote its own scripts for these questions. The command serves an agent that makes instructions cheaper and better: `input_est` leads from an expensive session to the instruction or behavior that caused it, since a text is paid again by every later call. Inferred: every rule and limit of the statement.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0132.AC1" ears="event" when="the context grows by 500 tokens, the previous call put out 100, and one tool result lies between" system="stats" shall="give 400 as tokens_est of that result source"/>
+    <criteria id="FR-TRNS-0132.AC2" ears="event" when="a call writes 31,200 of its 31,210 context tokens to the cache 570 s after the previous call" system="stats" shall="list it in cache_rewrites with 570 and that call"/>
+    <criteria id="FR-TRNS-0132.AC3" ears="event" when="the format records output tokens only" system="stats" shall="leave out the input and context columns"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/census/context-use.ts, dialects/context-text.ts (which texts enter the context, per dialect).</implementationNotes>
+</req>
+
+### FR-TRNS-0133 Duplicated content
+
+<req id="FR-TRNS-0133" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="User"
+     priority="Must" verification="Test"
+     status="Draft" changed="2026-12-24"
+     depends="FR-TRNS-0130"
+     implementation="Implemented">
+  <title>Duplicated content</title>
+  <statement>Texts that enter one thread SHALL be compared line by line (lines of 20 characters or more; a line over 400 characters in sentences) with every earlier text of the thread; the characters found again SHALL be `repeated_chars` of the thread, of the source and of `totals`. A line repeated inside one text SHALL not count. `repeats` SHALL list passages of 200 characters or more: lines that came first, last and equally often together, with the times, the characters of one copy, both sources, first and last ref and the first words. `shared_texts` SHALL list one text of 500 characters or more given whole to more than one thread. When a thread holds more distinct lines than are kept (200,000), an `anomaly` warning SHALL say that the values are lower bounds.</statement>
+  <rationale>User: "Plus those duplicates (if we can address with cli)". Comparing lines finds the same table inside a different output and a fixed wrapper around different reports. Not found: reworded or cut copies, the same content in another format (line numbers added), lines under 20 characters, images. Inferred: every rule and limit of the statement.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0133.AC1" ears="event" when="one tool output is printed again inside a second output" system="stats" shall="list one repeat with times 2 and the characters of the table"/>
+    <criteria id="FR-TRNS-0133.AC2" ears="event" when="three messages carry the same wrapper around different reports" system="stats" shall="list the wrapper once with times 3 and no report"/>
+    <criteria id="FR-TRNS-0133.AC3" ears="event" when="a subagent reads a file the main thread printed" system="stats" shall="list the text in shared_texts with threads 2"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/census/repeats.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0134 Waits
+
+<req id="FR-TRNS-0134" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="User"
+     priority="Must" verification="Test"
+     status="Draft" changed="2026-12-24"
+     depends="FR-TRNS-0130, FR-TRNS-0052"
+     implementation="Implemented">
+  <title>Waits</title>
+  <statement>`waits` SHALL sum, per tool and call role `wait` or `sleep` (FR-TRNS-0052), the calls, the seconds between call and result, the longest, the timeouts and the result characters. In stats a shell call SHALL take its role, and its row of `shell`, from the first command that does work: `cd`, `export`, `set`, `source`, assignments and comments before it are skipped, and a loop that sleeps is `sleep`. `context_growth` SHALL give per thread the model calls whose calls were all waits, and their summed input.</statement>
+  <rationale>User names "waits". Inferred: the rule for the first working command; `cd x; sleep 60` is a wait, though extract `polling_calls`, unchanged, does not count it.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0134.AC1" ears="event" when="a Bash call runs `cd /work; sleep 170; cat out.txt` for 170 s" system="stats" shall="count one sleep wait with blocked_s 170 and one wait-only model call"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/census/census.ts (workVerb), engine/census/context-use.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0135 stats first, then summary, then digging
+
+<req id="FR-TRNS-0135" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="business"
+     source="User"
+     priority="Must" verification="Test"
+     status="Draft" changed="2026-12-24"
+     depends="FR-TRNS-0130, FR-TRNS-0056, FR-TRNS-0100"
+     implementation="Implemented">
+  <title>stats first, then summary, then digging</title>
+  <statement>The command list, the command help and the MCP tool description SHALL tell the caller to start with `stats`. The help SHALL give the order stats, extract, lookup and dig in `first_call`, placed before the inputs, and list `stats` as the first subcommand. A stats result without `sections` SHALL give in `next` the calls that go deeper, with the agent, path, area and codex_root of the call filled in. The subcommand SHALL call its counts `totals`. The extract section `stats` SHALL keep its name and content; the help SHALL describe it as the counts of the subcommand, and `first_call` SHALL NOT name it alone.</statement>
+  <rationale>User: "Make AI to use stats first, then summary, then digging"; "make it be constructive not destructive", so calls that work today keep working. Inferred: the wording.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0135.AC1" ears="event" when="a caller reads only the help" system="the help payload" shall="name the subcommand stats as the first call"/>
+    <criteria id="FR-TRNS-0135.AC2" ears="event" when="extract runs with sections stats" system="extract" shall="return the section stats as before"/>
+  </acceptance>
+  <implementationNotes>Implemented: help-content.ts, stats.ts (`next`).</implementationNotes>
+</req>
+
+### FR-TRNS-0136 Probe not exercised
+
+<req id="FR-TRNS-0136" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Must" verification="Test"
+     status="Draft" changed="2026-12-24"
+     depends="FR-TRNS-0098"
+     implementation="Implemented">
+  <title>Probe not exercised</title>
+  <statement>A row of a probe that passes while its own `area` holds no entry of the session SHALL carry `not_exercised` true and a reason; its verdict SHALL stay `pass`. `probe_summary` SHALL count such rows under `not_exercised` when there is one.</statement>
+  <rationale>A `max` 0 probe on a missing thread passes though nothing was checked. The verdict stays, so callers that read it today see no change.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0136.AC1" ears="event" when="a probe has max 0 and an area naming a thread the session does not have" system="lookup" shall="return pass with not_exercised true and probe_summary.not_exercised 1"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/probe-sink.ts.</implementationNotes>
+</req>
+
+### FR-TRNS-0137 What needs attention
+
+<req id="FR-TRNS-0137" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Must" verification="Test"
+     status="Draft" changed="2026-12-24"
+     depends="FR-TRNS-0130, FR-TRNS-0132, FR-TRNS-0133, FR-TRNS-0134"
+     implementation="Implemented">
+  <title>What needs attention</title>
+  <statement>`attention` SHALL be the first table and SHALL list, each with count, size, first ref and the table to read: subagents that wrote records after the last record of the main thread; model calls that only waited, with the context they replayed; cache rewrites after 300 s or more; text a thread got again; files read by several threads. A line SHALL be given only when it applies. The lines are heuristics and SHALL say what else can explain them.</statement>
+  <rationale>An agent that analysed about 38 sessions found by accident that a main thread ended while a subagent was working, which had destroyed three runs.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0137.AC1" ears="event" when="a subagent writes a record 5,000 s after the last record of the main thread" system="stats" shall="list it first in attention and name a still running session as the other explanation"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/census/tables.ts (attention).</implementationNotes>
+</req>
+
+### FR-TRNS-0138 Tables on request and text form
+
+<req id="FR-TRNS-0138" type="FR" level="System" subsystem="transcript"
+     ticketId="CTORNDGAIN-1333" classification="technical"
+     source="Inferred"
+     priority="Must" verification="Test"
+     status="Draft" changed="2026-12-24"
+     depends="FR-TRNS-0130, FR-TRNS-0067"
+     implementation="Implemented">
+  <title>Tables on request and text form</title>
+  <statement>stats SHALL give three tables only when `sections` names them, and `next` SHALL name them: `timeline` (prompts, model texts, calls and failed results in time order, one line of at most 160 characters each), `responses` (one row per model response: model, input, cache read, cache write with its one-hour part, output) and `agent_prompts` (the text of every spawn prompt and message sent to another agent, cut at 8,000 characters with the way to read the rest, and the thread it started). `format` `text` SHALL return the same rows and paging as `{format, text}`, one line per row with cells separated by ` | `, which the CLI prints as it is; the default SHALL stay `json`. Another value SHALL return `invalid_parameter`.</statement>
+  <rationale>From an agent that wrote its own scripts for them. User: "instead of replacing paged json, it could add additional output format". Prices differ by response (one-hour cache writes, steps at a context size), so thread totals cannot give a correct price; `responses` holds what a caller needs. The command still gives no dollars (FR-TRNS-0067): prices change and it makes no network call.</rationale>
+  <acceptance>
+    <criteria id="FR-TRNS-0138.AC1" ears="event" when="sections names responses" system="stats" shall="return rows whose token classes add up to totals.tokens"/>
+    <criteria id="FR-TRNS-0138.AC2" ears="event" when="format is text" system="stats" shall="return a line per row shown in the JSON form of the same call"/>
+    <criteria id="FR-TRNS-0138.AC3" ears="event" when="stats runs without sections" system="stats" shall="leave the three tables out"/>
+  </acceptance>
+  <implementationNotes>Implemented: engine/census/census.ts, engine/census/tables.ts, engine/census/text.ts, stats.ts, frontends/cli.ts:writeResult.</implementationNotes>
+</req>
+
 ## Non-Functional
 
 ### NFR-TRNS-0001 Read-only
@@ -2020,4 +2201,8 @@ Recorded from the test loop: NFR-TRNS-0002 limits; Codex copy detection (turn_id
 | Harness diagnostics proposals P2-P10, cache reuse, assistant text, sections, instruction-text search (`plans/transcript/harness-diagnostics-proposals.md`; Inferred) | FR-TRNS-0052, 0056, 0059, 0075-0079, 0084-0089, 0096 |
 | Harness diagnostics P1 probes on lookup (Inferred) | FR-TRNS-0096, 0097, 0098, 0099 |
 | Eval fixes 2026-12-09, list B (Codex code-mode collaboration, Claude prompts, polling, failed calls, waits, path classes, warnings, skills, lookup and probes; AI-authored, Approved) | FR-TRNS-0114-0126; amended 0003, 0052, 0066, 0070, 0075, 0077, 0078, 0079, 0096, 0099, 0110 |
+| New subcommand stats: census per category, from the records, duplicates; stats first, then summary, then digging (user, 2026-12-24) | FR-TRNS-0130-0135 |
+| Additional output format, nothing replaced (user, 2026-12-24) | FR-TRNS-0135, 0138 |
+| Review of public session-review guides (coordinator suggestion) | FR-TRNS-0130 (`prompts`, offered skills, written characters), 0136 |
+| Requests of an agent that analysed about 38 sessions | FR-TRNS-0132, 0137, 0138; the rest in FUTURE.md |
 | Specs first; branch shared with others; Process 1-5 | process; no unit |

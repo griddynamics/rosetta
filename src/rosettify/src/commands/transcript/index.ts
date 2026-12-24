@@ -1,5 +1,5 @@
 /**
- * transcript command entry point. Routes extract | dig | lookup and runs the input checks
+ * transcript command entry point. Routes stats | extract | dig | lookup and runs the input checks
  * (FR-TRNS-0099 order). Engine modules are imported lazily so registry load stays light.
  */
 import { compileQuery } from "./engine/search.js";
@@ -12,10 +12,10 @@ import {
 } from "./errors.js";
 import { KNOWN_ROLES_TEXT, isKnownRole, loadProbes } from "./probes.js";
 import {
-  PATH_CLASSES_TOPIC, PROBES_TOPIC, TRANSCRIPT_BRIEF, TRANSCRIPT_DESCRIPTION, transcriptHelpContent,
+  EXTRACT_FIELDS_TOPIC, STATS_TABLES_TOPIC, PATH_CLASSES_TOPIC, PROBES_TOPIC, TRANSCRIPT_BRIEF, TRANSCRIPT_DESCRIPTION, transcriptHelpContent,
 } from "./help-content.js";
 import {
-  NON_NEGATIVE_INTEGER_FIELDS, POSITIVE_INTEGER_FIELDS, SECTION_NAMES, TRANSCRIPT_SUBCOMMANDS, isAgent, parsePathClasses, resolveParams, toList, type TranscriptInput,
+  NON_NEGATIVE_INTEGER_FIELDS, POSITIVE_INTEGER_FIELDS, TRANSCRIPT_SUBCOMMANDS, isAgent, parsePathClasses, resolveParams, sectionNamesOf, toList, type TranscriptInput,
 } from "./params.js";
 import { transcriptInputSchema, transcriptOutputSchema, transcriptSchemasDict } from "./schemas.js";
 import type { TranscriptProbe, TranscriptSubcommand } from "./types.js";
@@ -45,9 +45,12 @@ function checkInput(i: TranscriptInput, sub: TranscriptSubcommand, loaded: { pro
   const pc = parsePathClasses(i.path_classes);
   if (!pc.ok) return invalidPathClasses(pc.detail).toEnvelope();
   // 4c. sections names (FR-TRNS-0056)
+  const names = sectionNamesOf(sub);
   for (const name of toList(i.sections)) {
-    if (!(SECTION_NAMES as readonly string[]).includes(name)) return invalidSection(name, SECTION_NAMES.join(", ")).toEnvelope();
+    if (!names.includes(name)) return invalidSection(name, names.join(", ")).toEnvelope();
   }
+  // 4d. output format of stats (FR-TRNS-0138)
+  if (sub === "stats" && i.format !== undefined && i.format !== "json" && i.format !== "text") return invalidParameter("format", "json or text").toEnvelope();
   // 5. dig
   if (sub === "dig") {
     if (toList(i.area).length === 0) return missingField("area");
@@ -90,6 +93,8 @@ async function runTranscript(i: TranscriptInput): Promise<RunEnvelope<unknown>> 
   const p = resolveParams(i, sub);
   if (loaded.probes) p.probes = loaded.probes;
   switch (sub) {
+    case "stats":
+      return (await import("./stats.js")).cmdStats(p);
     case "extract":
       return (await import("./extract.js")).cmdExtract(p);
     case "dig":
@@ -103,8 +108,10 @@ async function runTranscript(i: TranscriptInput): Promise<RunEnvelope<unknown>> 
 const DIG_LOOKUP = /^(TranscriptDigInput|TranscriptLookupInput|TranscriptProbe|Dig|Lookup|Probe|Omission|Descriptor|Truncated|More)/;
 /** Schema names of the extract diagnostics section and its items. */
 const DIAGNOSTICS = /^(Diagnostics|ClassOutput|ContextJump|RepeatedCall|FailureRun|RewrittenFile|PollingRun|FailureSignature|Intervention|SpawnRow|CrossThreadRead|Ledger|Instruction|Outcome|CacheDrop|Phases|PhaseRow|Compaction|EventRefSummary)/;
-type SchemaPart = "extract" | "diagnostics" | "dig-lookup";
-const partOf = (k: string): SchemaPart => (DIG_LOOKUP.test(k) ? "dig-lookup" : DIAGNOSTICS.test(k) ? "diagnostics" : "extract");
+/** Schema names of stats. */
+const STATS = /^(TranscriptStatsInput|Stats)/;
+type SchemaPart = "stats" | "extract" | "diagnostics" | "dig-lookup";
+const partOf = (k: string): SchemaPart => (STATS.test(k) ? "stats" : DIG_LOOKUP.test(k) ? "dig-lookup" : DIAGNOSTICS.test(k) ? "diagnostics" : "extract");
 function schemasPart(part: SchemaPart): Record<string, unknown> {
   return Object.fromEntries(Object.entries(transcriptSchemasDict).filter(([k]) => partOf(k) === part));
 }
@@ -120,10 +127,13 @@ export const transcriptToolDef: ToolDef<TranscriptInput, unknown> = {
   run: runTranscript,
   helpContent: transcriptHelpContent,
   helpTopics: {
-    // three topics, so each answer stays under the 28,000-byte output ceiling (FR-TRNS-0100)
-    schemas: { description: "Shapes of the extract input and output, as a flat dictionary (diagnostics: topic schemas-diagnostics; dig and lookup: topic schemas-dig-lookup)", schemas: schemasPart("extract") },
+    // four topics, so each answer stays under the 28,000-byte output ceiling (FR-TRNS-0100)
+    schemas: { description: "Shapes of the extract input and output, as a flat dictionary (stats: topic schemas-stats; diagnostics: topic schemas-diagnostics; dig and lookup: topic schemas-dig-lookup)", schemas: schemasPart("extract") },
+    "schemas-stats": { description: "Shapes of the stats input and output, as a flat dictionary", schemas: schemasPart("stats") },
     "schemas-diagnostics": { description: "Shapes of the extract diagnostics section and its items, as a flat dictionary", schemas: schemasPart("diagnostics") },
     "schemas-dig-lookup": { description: "Shapes of the dig and lookup inputs and outputs, probes included, as a flat dictionary", schemas: schemasPart("dig-lookup") },
+    "extract-fields": EXTRACT_FIELDS_TOPIC,
+    "stats-tables": STATS_TABLES_TOPIC,
     "path-classes": PATH_CLASSES_TOPIC,
     probes: PROBES_TOPIC,
   },

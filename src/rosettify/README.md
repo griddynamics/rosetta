@@ -9,23 +9,31 @@ Unified tool runner for Rosetta with dual CLI/MCP frontend.
 Reads one AI coding agent session log (`claude`, `codex`, `copilot`, `cursor`) and returns a compact view. `path` is the full path of the session's main file; a session id is not accepted. Output is JSON lines. Usage is in tokens only.
 
 ```
-npx -y rosettify@latest transcript <extract|dig|lookup> <agent> <path> [options]
+npx -y rosettify@latest transcript <stats|extract|dig|lookup> <agent> <path> [options]
 npx -y rosettify@latest help transcript
 npx -y rosettify@latest help transcript --topic schemas
 ```
 
-First-call recipe. A whole-session `extract` of a large session is over 30 KB, so go narrow first:
+Order of use:
 
-1. `transcript extract claude /path/to/session.jsonl --sections stats,facets,warnings --top-n 200`: counts, facets (every thread alias is under `thread`), what is not recorded.
-2. `transcript extract claude /path/to/session.jsonl --sections threads --area <alias>,<alias>`: rows of those threads, about 20 per page.
-3. `transcript extract claude /path/to/session.jsonl --sections diagnostics`: add `--area main` for the main thread only; `event_refs` gives the first and last ref of each event kind.
-4. `transcript dig claude /path/to/session.jsonl <alias>:<pos>-<pos>`: entries; add `--level full` for complete values.
-5. `transcript lookup claude /path/to/session.jsonl "<text>"`: find the ref, then dig it.
+1. `transcript stats claude /path/to/session.jsonl`: the first call. Everything the session holds, counted, in one answer of about 20 KB: subagents with their titles, models and tokens, tools, MCP servers, shell commands, skills, hooks, what filled the context and what each instruction cost, waits, repeated content, files, errors, record types and fields. Unknown tools, hooks and record types appear under their own names. `--area <thread>` limits it to one thread; a table's `more` gives the options that show its next rows.
+2. `transcript extract claude /path/to/session.jsonl --sections turns` or `--sections diagnostics --top-n 5`: the summary. A whole-session `extract` of a large session is over 30 KB, so select sections; each `cut` entry names the call that shows it.
+3. `transcript lookup claude /path/to/session.jsonl "<text>"`: find refs, then `transcript dig claude /path/to/session.jsonl <alias>:<pos>-<pos>`: read entries; add `--level full` for complete values.
 
 Examples:
 
 ```
-# extract: overview, narrowed
+# stats: the whole session, then every row of two tables, then one thread
+transcript stats claude /path/to/session.jsonl
+transcript stats claude /path/to/session.jsonl --sections tools,hooks
+transcript stats claude /path/to/session.jsonl --area main
+
+# stats: one line per prompt, text, call and error of one thread; the prompts subagents got; tokens of every response
+transcript stats claude /path/to/session.jsonl --area main --sections timeline --format text
+transcript stats claude /path/to/session.jsonl --sections agent_prompts
+transcript stats claude /path/to/session.jsonl --sections responses
+
+# extract: summary, narrowed (its section `stats` holds the counts that the subcommand gives as `totals`)
 transcript extract claude /path/to/session.jsonl --sections stats,facets,warnings
 
 # dig: entries main:5 to main:9, complete values
@@ -39,9 +47,9 @@ transcript lookup claude /path/to/session.jsonl "git (push|pull)" --regex --tool
 transcript lookup claude /path/to/session.jsonl --probes /path/to/probes.json
 ```
 
-A probe is `{id, pattern, regex?, tool?, role?, area?, kind?, min?, max?, before? | after?, order_scope?}`. The verdict is `pass`, `fail` or `not_recorded`.
+A probe is `{id, pattern, regex?, tool?, role?, area?, kind?, min?, max?, before? | after?, order_scope?}`. The verdict is `pass`, `fail` or `not_recorded`; `not_exercised` on a passed row means the probe's own `area` holds no entry.
 
-Size: `extract` aims at 25000 bytes and `dig` at 28000 (`--budget-bytes`). Every output is capped at 28,000 bytes: narrow with `--sections` and `--area`, and use `dig` for detail. When `extract` is over budget it lists each cut with the call that shows it.
+Size: `stats` aims at 20000 bytes, `extract` at 25000 and `dig` at 28000 (`--budget-bytes`). Every output is capped at 28,000 bytes: narrow with `--sections` and `--area`, and use `dig` for detail. When `extract` is over budget it lists each cut with the call that shows it.
 
 MCP: the same inputs as one object, for example `{"subcommand":"dig","agent":"claude","path":"/path/to/session.jsonl","area":"main:5-9","level":"full"}`. CLI flags are kebab-case.
 

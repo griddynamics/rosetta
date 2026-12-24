@@ -10,7 +10,7 @@ export type AgentName = (typeof AGENTS)[number];
 
 export type DialectId = "claude" | "codex" | "copilot-cli" | "copilot-vscode" | "cursor";
 
-export type TranscriptSubcommand = "extract" | "dig" | "lookup";
+export type TranscriptSubcommand = "stats" | "extract" | "dig" | "lookup";
 
 /** Address of an entry. Output form is `<alias>:<pos>`. */
 export interface Ref {
@@ -147,6 +147,8 @@ export interface Params {
   gap_seconds: number;
   /** Top-level result sections to return; absent = all (FR-TRNS-0056). */
   sections?: string[];
+  /** stats: json, or lines of text (FR-TRNS-0138). */
+  format?: string;
   path_classes: PathClass[];
   /** Which table `path_classes` is: the caller's list, or the shipped default (FR-TRNS-0075). */
   path_classes_table?: "caller" | "default";

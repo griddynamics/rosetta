@@ -337,3 +337,14 @@ describe("0097: baseline vs candidate with ONE probe file", () => {
     expect(c["never-called"]!.verdict).toBe("pass");
   });
 });
+
+describe("0136: a probe whose own area holds no entry", () => {
+  it("max 0 there still passes, and the row says that nothing was checked", async () => {
+    const s = session({ main: mainWithCalls(2) });
+    const r = await lookup({ agent: "claude", path: s.main, probes: [
+      { id: "gone", pattern: "x", area: "s99999999", max: 0 }, { id: "here", pattern: "absent-xyz", area: "main", max: 0 }, { id: "must", pattern: "x", area: "s99999999" },
+    ] });
+    expect(r.result!.probes!.map((p) => [p.id, p.verdict, p.not_exercised])).toEqual([["gone", "pass", true], ["here", "pass", undefined], ["must", "fail", undefined]]);
+    expect(r.result!.probe_summary).toEqual({ pass: 2, fail: 1, not_recorded: 0, not_exercised: 1 });
+  });
+});

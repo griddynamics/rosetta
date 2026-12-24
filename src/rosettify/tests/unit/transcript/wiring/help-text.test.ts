@@ -1,6 +1,6 @@
 /** Help text names only forms that work; field notes define the path classes mixed and opaque. FR-TRNS-0003. */
 import { describe, expect, it } from "vitest";
-import { transcriptHelpContent, PATH_CLASSES_TOPIC } from "../../../../src/commands/transcript/help-content.js";
+import { EXTRACT_FIELD_NOTES, transcriptHelpContent, PATH_CLASSES_TOPIC } from "../../../../src/commands/transcript/help-content.js";
 import { dispatch } from "../../../../src/shared/dispatch.js";
 import { helpToolDef } from "../../../../src/commands/help/index.js";
 import { transcriptToolDef } from "../../../../src/commands/transcript/index.js";
@@ -20,7 +20,7 @@ describe("transcript help text", () => {
   });
 
   it("field notes define path classes mixed and opaque", () => {
-    const notes = transcriptHelpContent.field_notes.join("\n");
+    const notes = EXTRACT_FIELD_NOTES.join("\n");
     expect(notes).toMatch(/`mixed` = paths of several classes/);
     expect(notes).toMatch(/`opaque` \(images, encrypted results\) is counted apart/);
   });
@@ -50,11 +50,13 @@ describe("transcript help text", () => {
 
   it("the recipe gives main and all-thread calls, diagnostics, paged threads, role lookups and dig; field notes cover the new fields", () => {
     const r = transcriptHelpContent.first_call.join("\n");
-    expect(r).toContain("--sections stats,facets,warnings --top-n 200");
-    expect(r).toContain("--sections stats,facets --area main --top-n 200");
+    // stats comes first, the summary second, entries last (FR-TRNS-0135)
+    expect(transcriptHelpContent.first_call.map((x) => x.split(" (")[0])).toEqual([
+      expect.stringMatching(/^1\. ORIENT: transcript stats <agent> <path>/), expect.stringMatching(/^2\. SUMMARY: transcript extract/), expect.stringMatching(/^3\. DIG: transcript lookup/), expect.any(String),
+    ]);
     expect(r).toContain("--sections diagnostics --top-n 5");
     expect(r).toContain("--regex --role <role> --max-matches 300");
-    const n = transcriptHelpContent.field_notes.join("\n");
+    const n = [...transcriptHelpContent.field_notes, ...EXTRACT_FIELD_NOTES].join("\n");
     for (const k of ["token_split", "phases", "file_line", "regex-heuristic", "context_window_limit"]) expect(n).toContain(k);
   });
 });
@@ -85,7 +87,7 @@ describe("FR-HELP-0002 (amended): help topic schemas", () => {
     const h = transcriptHelpContent;
     expect(h.field_notes.join(" ")).toMatch(/context_jumps\.increase are in tokens/);
     expect(h.field_notes.join(" ")).toMatch(/no_hook_context[^"]*no hook-injected context/);
-    expect(h.first_call.join(" ")).toMatch(/--sections stats,facets,warnings[\s\S]*--area main[\s\S]*diagnostics[\s\S]*--sections threads/);
+    expect(h.first_call.join(" ")).toMatch(/transcript stats[\s\S]*--sections diagnostics[\s\S]*--sections threads/);
     expect(PATH_CLASSES_TOPIC.default_path_classes.items).toEqual(DEFAULT_PATH_CLASSES);
   });
 });

@@ -14,6 +14,7 @@ import { type ReqInfo, type VsEntry, reqInfo, vsFacts } from "./copilot-vscode-f
 import { LOG_LISTED, type Replay, replay } from "./copilot-vscode-replay.js";
 import { type Rec, isRec, isoOfMs, num, str } from "./copilot-shared.js";
 import type { SessionHeader } from "../output-types.js";
+import { copilotVscodeContext } from "./context-text.js";
 import type { Dialect, RawEntry } from "./types.js";
 
 const quiet: Warnings = { add() {}, list: () => [] };
@@ -164,5 +165,6 @@ export const copilotVscodeDialect: Dialect = {
     return byPos.get(pos);
   },
   facts: vsFacts,
+  contextTexts: copilotVscodeContext,
   endThread: () => [],
 };

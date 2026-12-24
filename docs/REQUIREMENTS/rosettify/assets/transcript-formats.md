@@ -519,3 +519,16 @@ Rules from answer-key scripts that read the raw files of 8 keyed sessions (2 per
 - Time only from `<timestamp>` tags (minute resolution, local offset). Tokens, models, calls, results, per-call failures, hooks, rules, compaction: not recorded.
 - Spawn mapping (call to subagent file) not recorded. Subagents can be spawned through `CallDynamicTool` (namespace `cursor`, toolName `Task`; keyed: 31 calls for 12 subagent files).
 - Interventions: `turn_ended` with status aborted or error starting `User aborted`.
+
+## Product coverage (local check, macOS, 2026-12-24)
+
+| Product | Read by `transcript` | Evidence **[F]** unless marked |
+|---|---|---|
+| Claude Code CLI | yes, `claude` | sections above |
+| Claude Cowork (Claude desktop app, local sessions) | yes, `claude` | `<app support>/Claude/local-agent-mode-sessions/<id>/<id>/<session>/.claude/projects/<dir>/<id>.jsonl` holds the same records; one session counted against an independent count. The `audit.jsonl` beside it is another file and is not the transcript. Cowork sessions that run only in the cloud leave no local file to check **[U]** |
+| Codex CLI | yes, `codex` | sections above; `session_meta.originator` `codex-tui`, `codex_exec`, `codex_cli_rs` |
+| Codex desktop app and its work mode | yes, `codex` | same store and record types; `originator` `Codex Desktop`, `codex_work_desktop` |
+| Copilot CLI, Copilot in VS Code | yes, `copilot` | sections above. JetBrains `jb` partitions and VS Code `transcripts` files are refused (FR-TRNS-0002) |
+| Cursor | yes, `cursor` | sections above |
+| Gemini CLI | no | one local file, `~/.gemini/tmp/<project>/chats/session-<time>-<id>.json`: one JSON object with `sessionId, projectHash, startTime, lastUpdated, messages[]`, and only messages of type `info` (`id, timestamp, type, content`). No model or tool message seen, so their shape is unknown here |
+| Antigravity app, IDE and CLI (`agy`) | no | 30 local files `~/.gemini/antigravity*/brain/<id>/.system_generated/logs/transcript_full.jsonl` (`transcript.jsonl` beside it). One step per line: `step_index, source, type, status, created_at, content`; `PLANNER_RESPONSE` adds `thinking` and `tool_calls[] {name, args}`; `RUN_COMMAND` adds `exit_code`; `ERROR_MESSAGE` adds `error, error_code`. No tokens, no model, no call ids. A dialect is possible from these samples; none is written |

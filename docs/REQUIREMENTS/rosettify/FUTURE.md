@@ -78,3 +78,55 @@ Requirements TBD. Starting points from user input for future batches.
   <status>Draft</status>
   <notes>Full requirements in future batch. Initially only plan and help commands handled via hooks.</notes>
 </req>
+
+## FR-TRNS-0201 transcript over several sessions (Placeholder)
+
+<req id="FR-TRNS-0201" type="FR" level="System">
+  <title>transcript over several sessions</title>
+  <statement>One call SHALL accept several sessions and give one line per session (models, tokens, wall time, calls, failed calls, peak context), the pass rate per probe, and for two groups of sessions the median, spread and number of runs per value.</statement>
+  <rationale>Asked for by an agent that analysed about 38 sessions; today one call reads one session and the caller joins the results.</rationale>
+  <source>Inferred</source>
+  <ticketId>CTORNDGAIN-1333</ticketId>
+  <priority>Could</priority>
+  <status>Draft</status>
+  <notes>Not approved by the user. Full requirements in a future batch.</notes>
+</req>
+
+## FR-TRNS-0202 Dollars from caller prices (Placeholder)
+
+<req id="FR-TRNS-0202" type="FR" level="System">
+  <title>Dollars from caller prices</title>
+  <statement>stats SHALL compute dollars per thread when the caller passes a price table, with a price per token class and context step, priced per response.</statement>
+  <rationale>Asked for by the same agent. `responses` (FR-TRNS-0138) gives the token classes; the command ships no prices because they change and it makes no network call.</rationale>
+  <source>Inferred</source>
+  <ticketId>CTORNDGAIN-1333</ticketId>
+  <priority>Could</priority>
+  <status>Draft</status>
+  <notes>Not approved by the user. Full requirements in a future batch.</notes>
+</req>
+
+## FR-TRNS-0203 Who touched given files (Placeholder)
+
+<req id="FR-TRNS-0203" type="FR" level="System">
+  <title>Who touched given files</title>
+  <statement>stats SHALL list reads, edits and builds per thread for paths the caller gives, and whether a check ran after the last edit.</statement>
+  <rationale>Asked for by the same agent and by a review of public session-review guides. `lookup --role file_write` finds the writes today.</rationale>
+  <source>Inferred</source>
+  <ticketId>CTORNDGAIN-1333</ticketId>
+  <priority>Could</priority>
+  <status>Draft</status>
+  <notes>Not approved by the user. Full requirements in a future batch.</notes>
+</req>
+
+## FR-TRNS-0204 Antigravity and Gemini CLI sessions (Placeholder)
+
+<req id="FR-TRNS-0204" type="FR" level="System">
+  <title>Antigravity and Gemini CLI sessions</title>
+  <statement>transcript SHALL read Antigravity `transcript_full.jsonl` files, and Gemini CLI chat files once a sample with model messages exists.</statement>
+  <rationale>User names both products (2026-12-24). Known shapes: assets/transcript-formats.md, Product coverage. FR-TRNS-0002 limits the command to four agents (User).</rationale>
+  <source>Inferred</source>
+  <ticketId>CTORNDGAIN-1333</ticketId>
+  <priority>Could</priority>
+  <status>Draft</status>
+  <notes>Not approved by the user. Full requirements in a future batch.</notes>
+</req>

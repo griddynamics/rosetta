@@ -13,6 +13,7 @@ import { readWorkspace, yamlPathOf } from "../session/sidecars/copilot.js";
 import type { Params, SessionFile, SessionFiles, ThreadInfo, Warnings } from "../types.js";
 import { type CliEntry, type Shut, cliEnd, cliFacts, privOf } from "./copilot-cli-facts.js";
 import { isRec, str } from "./copilot-shared.js";
+import { copilotCliContext } from "./context-text.js";
 import type { Dialect, RawEntry, SessionFacts } from "./types.js";
 
 /** Base name with either separator, so Windows paths classify the same on any host. */
@@ -92,6 +93,7 @@ export const copilotCliDialect: Dialect = {
   discover,
   read,
   facts: cliFacts,
+  contextTexts: copilotCliContext,
   endThread: cliEnd,
   endSession(st): SessionFacts {
     const all: Shut[] = [...st.threads.values()].flatMap((t) => privOf(t).shut);
