@@ -1,12 +1,20 @@
 ---
 name: optimize-harness
-description: Optimize and prove cost, speed and compliance of Rosetta instructions (workflows, skills, bootstrap, agents) on real coding-agent runs; measure, trace, change surgically, prove.
+description: Optimize, experiment with, and prove cost, speed and compliance of Rosetta instructions (workflows, skills, bootstrap, agents) on real coding-agent runs; measure, trace, change surgically, prove; collect and analyze data from many sessions.
 disable-model-invocation: false
 ---
 
 # Optimize harness
 
 Goal: lower cost and wall time with same or better output quality; every change proven by run evidence, every non-compliance explained.
+
+## Modes
+
+The mode says which result is wanted; the methods say how the evidence is obtained. Any mode uses any methods. Pick the mode first and write it, with the reason, in METHOD.md.
+
+- **Optimization**: improve a known target. Result: changed artifacts PLUS the record of what worked, what did not and why, so the next optimization starts from it.
+- **Experiments**: answer open questions. Do NOT focus on one thing; ALSO think at a higher level: re-architecture, larger refactoring, another carrier for a rule (bootstrap, skill, workflow phase, subagent prompt, hook, code). Variants may converge into one, and one may replace another. The Objective in METHOD.md is the list of questions, not the cost and wall targets; set the run budget and the stop condition before the first run. Result: what worked, what did not, recommendations, each with its evidence; a shipped change is optional.
+- **Multi-step**: the evidence comes from many people doing their own tasks, so the work is split across sessions and people. Follow "Multi-step".
 
 ## Principles
 
@@ -37,9 +45,47 @@ Goal: lower cost and wall time with same or better output quality; every change 
 12. A model-family condition ("For OpenAI / Codex models only: ..." or "For Claude / Anthropic models only: ...") is allowed, since models know what they are; use one ONLY after run evidence shows the same statement conflicts across the two model families FOR SURE (replicated in each family, beyond the grader spread; a single-run gain is a hypothesis).
 13. Distinguish idea/hypothesis did not work or model compliance failed: first check in the transcripts whether agents followed the changed line. Followed with no effect = the idea failed: revert it. Not followed = compliance failed: the idea is untested; strengthen the wording (below) and re-run before judging it. Wording strength follows MoSCoW. Classify each rule: Must · Should · Could · Won't. FIRST write a new or not-followed rule the authoritative way (MUST, ALWAYS, NEVER, IF <x> THEN MUST, WHEN <x> MUST, SHOUTING, **EMPHASIS**), unless evidence warrants softer wording. THEN, once runs show it is followed, reduce it step by step to normal prompting, and keep the softest wording that runs still show followed.
 
-## Method (write to `<eval>/METHOD.md`)
+## Methods
 
-- Objective: cost ≤ 0.8 × baseline median, wall ≤ baseline median, quality no regression, every changed line followed or explained.
+Mix, match and merge them; change the order or adapt a method when the case needs it.
+
+Find hypotheses:
+
+- **Read-First**: before paying for any run, a fresh subagent reads the instruction files in the order the agent loads them and lists contradictions, duplicates, loopholes and dead references.
+- **Check-Ask-Trace**: let it run, copy the transcript, then FOLLOW UP in the same session: do nothing, reply only from your context, explain honestly your decisions and which rule caused each, one row per line: `File X Line A: <how it affected you, or "no effect"; followed or violated; why>`.
+- **Compare-Good-Bad**: put good and bad runs of the same build side by side and find the first point where they differ, and the line, input or event behind it.
+- **CheckMany-AnalyzeEach-MakeDecisions**: orient on a few sessions, let subagents analyze all of them on the same axes, then decide on patterns, not on single cases; steps are in its own section.
+
+Isolate the cause:
+
+- **Remove, Check, Add, Identify**: remove everything questionable, whole files included, check how it works, then add it back by binary splitting to narrow down quickly to what causes the issue, documenting what each part does and how it changes behavior and stats.
+- **Start empty, Check, Add**: the same from the other side: start with nothing, then add one part at a time and document what each does, so every part that stays has earned its place.
+- **Remove-Environment**: take away other plugins, skills, MCPs, hooks, `AGENTS.md` and similar files, because they WILL and DO affect the run (even a list of skill names does, on a non-verbal meta level), then bring the usual ones back to see if the result holds.
+
+Change the behavior:
+
+- **Emphasis-and-non-verbal**: change how strongly a rule acts, not what it says: emphasis (CAPS, exclamation marks, force words), required output (a report per item makes the model do the work, and that output becomes input for all that follows), and meta concepts (types, kinds, categories, reasoning types, methodologies) that make it think and connect the dots.
+
+Prove and scale:
+
+- **Controlled-Series**: compare baseline and candidate in repeated, interleaved, pre-registered runs; settings and controls are in its own section.
+- **Small-To-Large**: do rounds on one model and tool with one simple task until it looks good, then on another model or tool, rechecking the previous one after every change, then on a larger task, and so on.
+
+Record, ALWAYS on:
+
+- **Documentation**: for each idea, write in `<eval>/FINDINGS.md`, concise but clear: assumption, theory or idea · how to check it · resulting facts with refs · conflicts · conclusion [improve | rephrase | remove | re-architect | keep | change others | other] · next actions.
+
+When mixing:
+
+- Remove only in a run's own copy or by run flags, NEVER in the user profile, the source workspace or `main`.
+- What an agent says about itself is a hypothesis: confirm it in the transcript, or by removing the line it blames.
+- Split on a behavior that is clearly present or absent in a run; cost and time are too noisy for one run per split. When neither half shows the issue alone, the parts cause it together: keep one half and split the other.
+- Required output costs output tokens and is replayed from cache on every later turn: keep it only where runs show that it changes behavior.
+- The other methods find and explain; only Controlled-Series proves an improvement (Principle 2).
+
+## Method: Controlled-Series (write to `<eval>/METHOD.md`)
+
+- Objective (Optimization; Experiments use their questions): cost ≤ 0.8 × baseline median, wall ≤ baseline median, quality no regression, every changed line followed or explained.
 - Run settings: models and efforts come either from the DEFAULT (Claude: `claude-sonnet-5-6` medium; Codex: `gpt-6.1-terra` medium) or from the target skill/prompt documentation. Before any run, read once the target's documented model and effort settings (docs, quickstart, workflow file), present them to the user as defaults with their source, and confirm. Commands in this skill are templates, never settings.
 - Controls: same repo state (reset clean copy per run), same CLI version, prompt, sandbox, root model; plugin build verified on disk AND in the rollout (bootstrap marker, plugin path); runs per arm sized from the measured same-build spread, never judged at n=2; a pass/fail line inside that spread decides nothing, judge on medians and spread; interleave variants; never swap plugin during a run.
 - Runs per arm: same-build spread on saleor is about ±9% for cost and about ±25% for wall time. Detecting a 20% effect needs about 4 runs per arm for cost, and many more for wall time.
@@ -53,6 +99,32 @@ Goal: lower cost and wall time with same or better output quality; every change 
 
 For every changed line: expected observable and where it shows in the logs. Judge each line, not totals.
 Write each observable as a probe in `<eval>/probes.json` (`id`, `pattern`, optional `regex`, `tool`, `role`, `area`, `kind`, `min`, `max`, `before` or `after`, `order_scope`; `max: 0` alone = must not occur; shape `TranscriptProbe` in `help transcript --topic schemas`).
+
+## Method: CheckMany-AnalyzeEach-MakeDecisions
+
+Prevents chasing ghosts and single issues. Reading ALL sessions yourself overloads your context: read a few, delegate the rest.
+
+1. Orient: read a few sessions that differ (good, bad, typical, abandoned). From them fix the questions and one row format for all subagents.
+2. Prevent survivorship bias: include failed, interrupted and abandoned sessions; write down how sessions were selected and which are missing.
+3. Delegate: give each subagent SEVERAL sessions; you decide how many from their size. Per session it reports, concise but clear, with refs: the actual problem · what is confirmed · what worked · what did not · what is bad · what needs improvement; by axis: compliance, time, tokens, tool usage, behavior, user experience, environment factors, user factors, what was specific to the case.
+4. Count each pattern BOTH ways, absolute and relative: "7 of 23 sessions, 30%". The base is the sessions where it could occur.
+5. Decide on patterns by frequency and impact. Record a single case; do not chase it.
+6. Verify with the SAME subagents: ask for the missing details, and ask whether the planned change would have helped, hurt or done nothing in their sessions.
+7. Sessions with different tasks show correlation, not cause: a decision from them is a hypothesis until Controlled-Series proves it.
+
+## Multi-step
+
+Two parties, NEVER mixed: **maintainers** own the skills and artifacts; **users** run their own tasks with them. One session does ONE step for ONE party, then STOPS.
+
+PEOPLE do everything between the steps: release, asking users, passing files. You are not involved there. You will want to fill that gap yourself: do NOT. NEVER simulate users or sessions, invent or complete missing data, contact anyone, start the next step, or design how the parties communicate. You may suggest files and formats. End each step by telling the person what is ready and what only people can do next.
+
+1. **Prepare** (maintainers): do what can be done now with the other methods. Then write `<eval>/COLLECT.md`, complete enough to be used alone: the build to use, the open questions, the fields to collect, the questions for the user, where each tool stores its transcripts, and the content of `probes.json`. Do Process steps 8 and 9, then STOP.
+2. **Collect** (users, after their own tasks, in their own workspace): needs only COLLECT.md, this section and Metrics; skip the rest of this skill, except Principle 7: what the log does not show is "not determined". Report tokens, not dollars; maintainers compute dollars. Keep working files outside the user's repository. Change no instructions and give no optimization advice.
+   - Write one `SESSION-<n>.md` per session with the characteristics of the task, NEVER the task itself: scope, size, kind, category, other axes from COLLECT.md · user effort (prompts, corrections, approvals, waiting) · AI effort (models, efforts, tokens, calls, subagents, time) · environment (tool and version, plugin build, how many other plugins, skills and MCPs) · outcome as logged · probe verdicts.
+   - Leave out task text, code, file paths, secrets, and names of people, customers and projects.
+   - ASK the user what the log cannot show, such as whether the result was usable and what got in the way. Record their answer, not yours; no answer = "not answered".
+   - Show the user the file. They correct it and decide whether to share it. STOP.
+3. **Analyze** (maintainers, another session): use only the files that people provided, with CheckMany-AnalyzeEach-MakeDecisions. State how many there are and what they do not cover. No files: say so and STOP.
 
 ## Metrics (from session transcripts; `npx -y rosettify@latest transcript`, or the local build: `node src/rosettify/dist/bin/rosettify.js transcript ...`)
 
@@ -114,15 +186,17 @@ Write each observable as a probe in `<eval>/probes.json` (`id`, `pattern`, optio
 
 ## Process
 
-1. Load context: `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`; read the instruction files involved in full.
-2. Write METHOD.md, ledger, pre-registration.
+Steps 3 to 7 are written for Controlled-Series; other methods bring their own steps in their place. A change without Controlled-Series proof is reported as a hypothesis, and people decide whether it ships. The Collect step of Multi-step does not use this process.
+
+1. Load context: `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`; read the instruction files involved in full, and FINDINGS.md of earlier work on the same target.
+2. Pick the mode and the methods. Write METHOD.md (with both choices and the reasons), ledger, pre-registration.
 3. Baseline: current `main` plugin, runs per arm sized from the measured spread (never n=2), same series as the candidate.
 4. Candidate runs; extract metrics (Metrics); read every agent trace (files read, actions, messages, gaps).
 5. Per changed line: expected → observed → verdict (followed · not followed · not exercised · unverifiable) with log pointer. Observed: `transcript lookup <agent> <path> --probes <eval>/probes.json` per run (rows: verdict, count, first_ref, last_ref); `dig` the refs to set the verdict; probe `not_recorded` → unverifiable.
 6. Per inefficiency: cause class + evidence; negative-side review; then decide a change with expected effect and risk.
 7. Isolate a suspected cause with a variant that differs by one change only when changes overlap (same area or same observable); interleave with the base.
 8. Report: decided · verified from logs · hypotheses · proposals not applied · untested areas · environment state (installed plugin, leftover copies). Prices are third-party unless verified.
-9. Commit with plugin regeneration and pre-commit passing; PR from `.github/PULL_REQUEST_TEMPLATE.md` as draft with the evidence tables.
+9. Commit with plugin regeneration and pre-commit passing; PR from `.github/PULL_REQUEST_TEMPLATE.md` as draft with the evidence tables. Commit the records (METHOD.md, FINDINGS.md, ledger, probes, COLLECT.md) to `plans/<name>/`; NEVER commit raw transcripts, local paths, secrets or personal data.
 
 ## Pitfalls seen
 
