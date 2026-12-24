@@ -25,7 +25,7 @@
  *     FR-COPY-0080).
  *   - deterministicHooks:false ⇒ NO `*.js` hook bundles are expected (so none are derived).
  *   - FilenameDirective resolution (NFR-0001 §9, FR-ARCH-0020/0021, FR-PROF-0030): rules/,
- *     workflows/, agents/ top-level source files may carry a tilde-fenced directive segment
+ *     workflows/, agents/ top-level source files and skills/ files may carry a tilde-fenced directive
  *     (`name~token[~token...]~.ext`). This module independently restates the grammar and the
  *     `<target>-only` / `profile-<name>-only` selection rules (see `splitDirectiveStem` and
  *     `includedForTargetAndProfile` below) — it does NOT import `parseDirectives`/`matchesTarget`/
@@ -173,6 +173,32 @@ function walkRel(dir: string, base: string = dir): string[] {
 }
 
 /**
+ * The recursive counterpart of `directiveAwareStems`, for skill files: keeps only the files selected
+ * for `target`/`activeProfile` and drops the directive segment from each `.md` name, so an appending
+ * file (`SKILL~001~profile-foo-only~.md`) collapses onto its base document.
+ */
+function directiveAwareFiles(
+  sourceDirs: string[],
+  sub: string,
+  target: Target,
+  setName: string,
+  activeProfile: string | null,
+): string[] {
+  const files = new Set<string>();
+  for (const rel of walkRelAcross(sourceDirs, sub)) {
+    const name = path.posix.basename(rel);
+    if (!name.endsWith('.md') || !name.includes('~')) {
+      files.add(rel);
+      continue;
+    }
+    const { cleanStem, tokens } = splitDirectiveStem(name.slice(0, -'.md'.length));
+    if (!includedForTargetAndProfile(tokens, target, setName, activeProfile)) continue;
+    files.add(path.posix.join(path.posix.dirname(rel), `${cleanStem}.md`));
+  }
+  return [...files].sort();
+}
+
+/**
  * Directive-aware top-level `.md` stems for one folder (NFR-0001 §9, FR-PROF-0030): strips the
  * directive segment from each filename (independent restatement, see `splitDirectiveStem` above),
  * drops any file not selected for `target`/`activeProfile` (see `includedForTargetAndProfile`), and
@@ -277,7 +303,8 @@ export function deriveExpectedPaths(
   const workflowStems = directiveAwareStems(sourceDirs, 'workflows', target, setName, activeProfile);
   const agentStems = directiveAwareStems(sourceDirs, 'agents', target, setName, activeProfile);
   // Skill folders pass through with their full relative layout, for every target.
-  const skillFiles = walkRelAcross(sourceDirs, 'skills').map((p) => `skills/${p}`);
+  const skillFiles = directiveAwareFiles(sourceDirs, 'skills', target, setName, activeProfile)
+    .map((p) => `skills/${p}`);
   // templates/ is never copied ⇒ no templates/ folder.
   // configure/ no longer exists in the instruction set — its guides live under
   // skills/harness/references/configure/, which arrives via skillFiles above.

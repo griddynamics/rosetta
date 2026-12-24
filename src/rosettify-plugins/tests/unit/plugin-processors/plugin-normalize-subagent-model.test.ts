@@ -74,8 +74,8 @@ const FIXTURE_D = 'gpt-5.4-medium, gemini-3.1-pro-preview, claude-sonnet-5, grok
 const FIXTURE_E = 'claude-haiku-4-5, gpt-5.4-low, gemini-3-flash, composer-2.5, gpt-5.6-luna';
 
 describe('claudeSubagentModelTokenMapper — exact-token tier (claudeLookup, FR-COPY-0083)', () => {
-  it('resolves an exact-token entry: claude-5-opus-high -> claude-opus-5-5', () => {
-    expect(claudeSubagentModelTokenMapper('claude-5-opus-high', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-5');
+  it('resolves an exact-token entry: claude-5-opus-high -> claude-opus-5-6', () => {
+    expect(claudeSubagentModelTokenMapper('claude-5-opus-high', CLAUDE_VOCABULARY.map)).toBe('claude-opus-5-6');
   });
 
   it('still drops a non-Claude token: gpt-6.2-sol-high -> null', () => {
@@ -88,36 +88,36 @@ describe('pluginNormalizeSubagentRequiredModel — end-to-end with the new vocab
 
   it('Claude vocabulary: only the Claude token survives, resolved through the exact-token tier', () => {
     expect(normalize(content, CLAUDE_VOCABULARY, claudeSubagentModelTokenMapper)).toBe(
-      'subagent_required_model="claude-opus-5-5"',
+      'subagent_required_model="claude-opus-5-6"',
     );
   });
 
   it('Cursor vocabulary: every token the merged map contains survives, in source order, de-duplicated', () => {
     expect(normalize(content, CURSOR_VOCABULARY, cursorSubagentModelTokenMapper)).toBe(
-      'subagent_required_model="gpt-6.2-sol, claude-opus-5-5, grok-4.7, gemini-3.8-flash"',
+      'subagent_required_model="gpt-6.2-sol, claude-opus-5-6, grok-4.7, gemini-3.8-flash"',
     );
   });
 });
 
 describe('pluginNormalizeSubagentRequiredModel — gemini-4-argon beside gemini-3.8-flash (architect list shape)', () => {
   const content =
-    'subagent_required_model="claude-opus-5-5, gpt-6.2-sol-high, gemini-4-argon-high, gemini-3.8-flash-high"';
+    'subagent_required_model="claude-opus-5-6, gpt-6.2-sol-high, gemini-4-argon-high, gemini-3.8-flash-high"';
 
   it('Claude vocabulary: Argon is not claude-compatible, only the opus token survives', () => {
     expect(normalize(content, CLAUDE_VOCABULARY, claudeSubagentModelTokenMapper)).toBe(
-      'subagent_required_model="claude-opus-5-5"',
+      'subagent_required_model="claude-opus-5-6"',
     );
   });
 
   it('Cursor vocabulary: Argon survives as gemini-4-argon, before gemini-3.8-flash, in source order', () => {
     expect(normalize(content, CURSOR_VOCABULARY, cursorSubagentModelTokenMapper)).toBe(
-      'subagent_required_model="claude-opus-5-5, gpt-6.2-sol, gemini-4-argon, gemini-3.8-flash"',
+      'subagent_required_model="claude-opus-5-6, gpt-6.2-sol, gemini-4-carbon, gemini-3.8-flash"',
     );
   });
 
-  it('Copilot vocabulary: Argon survives as the Copilot display name Gemini 4 Argon', () => {
+  it('Copilot vocabulary: Argon survives as the Copilot display name Gemini 4 Carbon', () => {
     expect(normalize(content, COPILOT_VOCABULARY, copilotSubagentModelTokenMapper)).toBe(
-      'subagent_required_model="Claude Opus 5.5, GPT-6.2 Sol, Gemini 4 Argon, Gemini 3.8 Flash"',
+      'subagent_required_model="Claude Opus 5.6, GPT-6.2 Sol, Gemini 4 Carbon, Gemini 3.8 Flash"',
     );
   });
 });
@@ -126,13 +126,13 @@ describe('pluginNormalizeSubagentRequiredModel — Claude mapper, real fixtures'
   it('A: filters to the opus family and maps through the built-in Claude vocabulary', () => {
     expect(
       normalize(`subagent_required_model="${FIXTURE_A}"`, CLAUDE_VOCABULARY, claudeSubagentModelTokenMapper),
-    ).toBe('subagent_required_model="claude-opus-5-5"');
+    ).toBe('subagent_required_model="claude-opus-5-6"');
   });
 
   it('B: filters to the sonnet family', () => {
     expect(
       normalize(`subagent_required_model="${FIXTURE_B}"`, CLAUDE_VOCABULARY, claudeSubagentModelTokenMapper),
-    ).toBe('subagent_required_model="claude-sonnet-5-5"');
+    ).toBe('subagent_required_model="claude-sonnet-5-6"');
   });
 
   it('E: maps via the haiku family key — proves family lookup, not raw string equality', () => {
@@ -156,7 +156,7 @@ describe('pluginNormalizeSubagentRequiredModel — Claude mapper, real fixtures'
 });
 
 // The expected values below changed because every legacy Claude/GPT/Gemini/Grok token these fixtures
-// carry upgrades forward to its Claude 5.5 / GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna / Gemini 4 Argon (Pro tier) or
+// carry upgrades forward to its Claude 5.6 / GPT-6.2 Sol / GPT-6.1 Terra / GPT-6 Luna / Gemini 4 Carbon (Pro tier) or
 // Gemini 3.8 Flash (every other Gemini) / Grok 4.7 successor (same idiom as the existing grok-4.5 upgrade). Two consequences follow purely from that
 // value change, not from any change to the filtering/dedup rule itself: (1) a legacy token and a
 // same-tier current token appearing in the same fixture can map to the SAME value and collapse under
@@ -169,7 +169,7 @@ describe('pluginNormalizeSubagentRequiredModel — Cursor mapper, real fixtures'
     // key since the Argon change; it was unmapped and dropped before) resolves to 'gemini-4-argon'.
     expect(
       normalize(`subagent_required_model="${FIXTURE_A}"`, CURSOR_VOCABULARY, cursorSubagentModelTokenMapper),
-    ).toBe('subagent_required_model="claude-opus-5-5, gpt-6.2-sol, gemini-4-argon"');
+    ).toBe('subagent_required_model="claude-opus-5-6, gpt-6.2-sol, gemini-4-carbon"');
   });
 
   it('D: same filtering with the gpt- token appearing FIRST in source order (not IDE priority order), upgraded tokens de-duplicated', () => {
@@ -177,7 +177,7 @@ describe('pluginNormalizeSubagentRequiredModel — Cursor mapper, real fixtures'
     // collapse to one survivor, keeping the first (source-order) occurrence.
     expect(
       normalize(`subagent_required_model="${FIXTURE_D}"`, CURSOR_VOCABULARY, cursorSubagentModelTokenMapper),
-    ).toBe('subagent_required_model="gpt-6.1-terra, gemini-4-argon, claude-sonnet-5-5, grok-4.7"');
+    ).toBe('subagent_required_model="gpt-6.1-terra, gemini-4-carbon, claude-sonnet-5-6, grok-4.7"');
   });
 });
 
@@ -187,7 +187,7 @@ describe('pluginNormalizeSubagentRequiredModel — Copilot mapper, real fixtures
     // collapse to one survivor, keeping the first (source-order) occurrence.
     expect(
       normalize(`subagent_required_model="${FIXTURE_C}"`, COPILOT_VOCABULARY, copilotSubagentModelTokenMapper),
-    ).toBe('subagent_required_model="Claude Sonnet 5.5, GPT-6.1 Terra, Gemini 4 Argon"');
+    ).toBe('subagent_required_model="Claude Sonnet 5.6, GPT-6.1 Terra, Gemini 4 Carbon"');
   });
 
   it('C: grok is still absent from the Copilot list — no Copilot identifier for it is established here', () => {
@@ -205,7 +205,7 @@ describe('pluginNormalizeSubagentRequiredModel — legacy token upgrade', () => 
         CURSOR_VOCABULARY,
         cursorSubagentModelTokenMapper,
       ),
-    ).toBe('subagent_required_model="claude-sonnet-5-5, grok-4.7"');
+    ).toBe('subagent_required_model="claude-sonnet-5-6, grok-4.7"');
   });
 
   it('grok-4.5 and grok-4.6 in one list de-duplicate to a single grok-4.7', () => {
@@ -235,18 +235,18 @@ describe('pluginNormalizeSubagentRequiredModel — Codex mapper, real fixtures (
   });
 
   it('current gpt-6.1-terra survives on Codex (pass-through), Cursor and Copilot (mapped); dropped on Claude', () => {
-    const list = 'subagent_required_model="claude-sonnet-5-5-medium, gpt-6.1-terra-medium, gpt-6-luna-xhigh"';
+    const list = 'subagent_required_model="claude-sonnet-5-6-medium, gpt-6.1-terra-medium, gpt-6-luna-xhigh"';
     expect(normalize(list, CODEX_VOCABULARY, codexSubagentModelTokenMapper)).toBe(
       'subagent_required_model="gpt-6.1-terra-medium, gpt-6-luna-xhigh"',
     );
     expect(normalize(list, CURSOR_VOCABULARY, cursorSubagentModelTokenMapper)).toBe(
-      'subagent_required_model="claude-sonnet-5-5, gpt-6.1-terra, gpt-6-luna"',
+      'subagent_required_model="claude-sonnet-5-6, gpt-6.1-terra, gpt-6-luna"',
     );
     expect(normalize(list, COPILOT_VOCABULARY, copilotSubagentModelTokenMapper)).toBe(
-      'subagent_required_model="Claude Sonnet 5.5, GPT-6.1 Terra, GPT-6 Luna"',
+      'subagent_required_model="Claude Sonnet 5.6, GPT-6.1 Terra, GPT-6 Luna"',
     );
     expect(normalize(list, CLAUDE_VOCABULARY, claudeSubagentModelTokenMapper)).toBe(
-      'subagent_required_model="claude-sonnet-5-5"',
+      'subagent_required_model="claude-sonnet-5-6"',
     );
   });
 });
@@ -314,7 +314,7 @@ describe('pluginNormalizeSubagentRequiredModel — boundary safety', () => {
   it('does not corrupt an adjacent attribute on the same line', () => {
     const content = 'subagent_required_model="claude-opus-4-8" other="kept"';
     expect(normalize(content, CLAUDE_VOCABULARY, claudeSubagentModelTokenMapper)).toBe(
-      'subagent_required_model="claude-opus-5-5" other="kept"',
+      'subagent_required_model="claude-opus-5-6" other="kept"',
     );
   });
 });
@@ -356,5 +356,28 @@ describe('pluginNormalizeSubagentRequiredModel — pass-through frame kinds', ()
     const result = processor(p);
     expect(result).toBe(p);
     expect(result.frames[0].target_contents).toBe('subagent_required_model="claude-opus-4-8"');
+  });
+});
+
+describe('subagent_recommended_model — normalized like the required form, keeps its own name', () => {
+  const list = 'claude-sonnet-5-6,gpt-6.1-terra,gpt-6-luna-high';
+  const cases: Array<[string, ModelVocabulary, SubagentModelTokenMapper, string]> = [
+    ['claude', CLAUDE_VOCABULARY, claudeSubagentModelTokenMapper, 'claude-sonnet-5-6'],
+    ['cursor', CURSOR_VOCABULARY, cursorSubagentModelTokenMapper, 'claude-sonnet-5-6, gpt-6.1-terra, gpt-6-luna'],
+    ['copilot', COPILOT_VOCABULARY, copilotSubagentModelTokenMapper, 'Claude Sonnet 5.6, GPT-6.1 Terra, GPT-6 Luna'],
+    ['codex', CODEX_VOCABULARY, codexSubagentModelTokenMapper, 'gpt-6.1-terra, gpt-6-luna-high'],
+  ];
+
+  for (const [target, vocabulary, mapper, expected] of cases) {
+    it(`rewrites the list for ${target}`, () => {
+      expect(normalize(`subagent_recommended_model="${list}"`, vocabulary, mapper))
+        .toBe(`subagent_recommended_model="${expected}"`);
+    });
+  }
+
+  it('rewrites both attributes in one document without swapping their names', () => {
+    const content = 'subagent_required_model="claude-opus-5-5" subagent_recommended_model="claude-sonnet-5-5"';
+    expect(normalize(content, CLAUDE_VOCABULARY, claudeSubagentModelTokenMapper))
+      .toBe('subagent_required_model="claude-opus-5-6" subagent_recommended_model="claude-sonnet-5-6"');
   });
 });

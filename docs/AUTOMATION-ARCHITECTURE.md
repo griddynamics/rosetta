@@ -23,7 +23,7 @@ Backlog ─▶ Planning ─▶ Ready ─▶ Scheduled ─▶ In progress ─▶ 
                           user decides                         user decides
 ```
 
-`repo-triage` is separate: it reacts to PR/issue events and does not add cards.
+`repo-triage` is separate: a maintainer starts it for one PR or issue, and it does not add cards.
 
 ## Why the lanes are shaped this way
 
@@ -98,7 +98,7 @@ ROSETTA_AGENT: ${{ inputs.agent || vars.ROSETTA_CI_AGENT || 'codex' }}
 
 - **Per run** — the `agent` dispatch input (`codex` | `claude`, default `codex`).
 - **Repo-wide** — the `ROSETTA_CI_AGENT` repository variable. This is the only control
-  for `repo-triage`, which has no dispatch trigger.
+  for `repo-triage`, which has no `agent` input.
 - **Default** — `codex`.
 
 Every agent-specific step carries `if: env.ROSETTA_AGENT == '<agent>'`, so exactly one
@@ -177,8 +177,8 @@ position in each agent's `model:` candidate list:
 
 | Claude | Codex | Seen in |
 |---|---|---|
-| `claude-opus-5-5` | `gpt-6.2-sol` | `architect`, `planner`, `prompt-engineer`, `requirements-engineer` |
-| `claude-sonnet-5-5` | `gpt-6.1-terra` (same effort) | `engineer`, `reviewer`, `validator` |
+| `claude-opus-5-6` | `gpt-6.2-sol` | `architect`, `planner`, `prompt-engineer`, `requirements-engineer` |
+| `claude-sonnet-5-6` | `gpt-6.1-terra` (same effort) | `engineer`, `reviewer`, `validator` |
 | `claude-haiku-5-5` | `gpt-6-luna` | `discoverer`, `executor`, `researcher`, and the light-profile `engineer`, `reviewer`, `validator`, `researcher` |
 
 Effort is a **separate axis** on both, so the suffixed forms in that frontmatter
@@ -328,11 +328,12 @@ again before it is installed. Only `repo-triage` uses this today.
 
 ### Triage: sender trust
 
-`repo-triage` reviews and comments, nothing else — it is the one pipeline any GitHub
-user can trigger (`allowed_non_write_users` / `allow-users: "*"`), so it never creates
-issues: before this, one `/rosetta` comment could make it open several bot-authored
-issues for problems that did not exist. Its write surface is set per run by the
-**event sender's** repository permission
+`repo-triage` reviews and comments, nothing else. A maintainer starts it by hand with an
+issue or PR number (`workflow_dispatch`, input `item_number`); `/rosetta` comments do not
+start it. It never creates issues: when any GitHub user could trigger it, one `/rosetta`
+comment could make it open several bot-authored issues for problems that did not exist.
+Its write surface is set per run by the repository permission of **whoever started the
+run**
 (`GET repos/{repo}/collaborators/{sender}/permission`, step `trust`,
 `.github/scripts/triage_trust.py`):
 
@@ -350,8 +351,8 @@ denied so a label or comment grant cannot carry them. Comment grants require inl
 `/proc/` are denied outright, because a file read into a public comment would publish
 the tokens in the process environment. `.github/scripts/test_triage_policy.py`
 replays known bypass commands against the workflow's real rules. Trust follows the
-sender, not the content: a maintainer's `/rosetta` on an outsider's issue runs trusted
-while the agent reads outsider text — bounded by the label-only write surface. The Codex branch is the deny-list
+person who starts the run, not the content: a maintainer's run on an outsider's issue is
+trusted while the agent reads outsider text — bounded by the label-only write surface. The Codex branch is the deny-list
 analogue and keeps the gaps prefix matching cannot close: endpoint-first
 `gh api … -X POST`, comments on another item, title/body flags after the item number,
 `--body-file`/`--attach` after the item number (a file read into a public comment), and

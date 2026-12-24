@@ -12,7 +12,7 @@ function run(frames: FileProcessingFrame[]): FileProcessingFrame[] {
   return pluginOpencodeReduceFrontmatter(p).frames as FileProcessingFrame[];
 }
 
-const AGENT = '---\nname: a\ndescription: d\nmode: subagent\nmodel: claude-opus-5-5-high\neffort: high\n---\n\nbody\n';
+const AGENT = '---\nname: a\ndescription: d\nmode: subagent\nmodel: claude-opus-5-6-high\neffort: high\n---\n\nbody\n';
 
 describe('pluginOpencodeReduceFrontmatter (FR-COPY-0090)', () => {
   it('keeps name, description, mode on agents under .opencode/agents/', () => {

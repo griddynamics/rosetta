@@ -125,22 +125,24 @@ export function splitCodexEffort(token: string): CodexModelResult {
 // FR-COPY-0021 — Claude Code full model IDs; update here when models change
 const CLAUDE_CODE_MAP: Record<string, string> = {
   // Family keys — the default for any opus/sonnet/haiku token that names no exact entry below.
-  opus: 'claude-opus-5-5',
-  sonnet: 'claude-sonnet-5-5',
+  opus: 'claude-opus-5-6',
+  sonnet: 'claude-sonnet-5-6',
   haiku: 'claude-haiku-5-5',
   // Exact source tokens, consulted BEFORE the family keys (claudeLookup). A superseded token resolves
-  // FORWARD (FR-ARCH-0057): `claude-opus-5` and its spellings are not pinned to Opus 5, they follow the
+  // FORWARD (FR-ARCH-0057): `claude-opus-5`, `claude-opus-5-5` and their spellings are not pinned, they follow the
   // tier to its current model like every other opus token, so these entries agree with the family key.
   // Their remaining value is version pinning for the CURRENT model: an author who writes
-  // `claude-opus-5-5` explicitly keeps getting Opus 5.5 even if the family default (`opus`) later moves
+  // `claude-opus-5-6` explicitly keeps getting Opus 5.6 even if the family default (`opus`) later moves
   // to a newer model. Adding an exact key changes nothing for any other token — only a byte-equal
   // source token hits it.
-  'claude-5-opus-high': 'claude-opus-5-5',
-  'claude-5-opus': 'claude-opus-5-5',
-  'claude-opus-5': 'claude-opus-5-5',
-  'claude-opus-5-high': 'claude-opus-5-5',
-  'claude-opus-5-5': 'claude-opus-5-5',
-  'claude-opus-5-5-high': 'claude-opus-5-5',
+  'claude-5-opus-high': 'claude-opus-5-6',
+  'claude-5-opus': 'claude-opus-5-6',
+  'claude-opus-5': 'claude-opus-5-6',
+  'claude-opus-5-high': 'claude-opus-5-6',
+  'claude-opus-5-5': 'claude-opus-5-6',
+  'claude-opus-5-5-high': 'claude-opus-5-6',
+  'claude-opus-5-6': 'claude-opus-5-6',
+  'claude-opus-5-6-high': 'claude-opus-5-6',
 };
 
 /**
@@ -187,15 +189,15 @@ export function normalizeClaude(
 const CURSOR_CLAUDE_MAP: Record<string, string> = {
   // Every spelling (and effort-qualified form) of a superseded or current Claude token resolves to the
   // current model of its own tier — FORWARD, never pinned (FR-ARCH-0057). Cursor-native spellings
-  // (`claude-4.8-opus`, `claude-5-sonnet`) and the dash forms (`claude-opus-4-8`, `claude-opus-5-5`) are both keyed.
+  // (`claude-4.8-opus`, `claude-5-sonnet`) and the dash forms (`claude-opus-4-8`, `claude-opus-5-6`) are both keyed.
   ...effortForms(
     ['claude-4.8-opus', 'claude-opus-4-8', 'claude-4.7-opus', 'claude-opus-4-7', 'claude-opus-4-6',
-     'claude-5-opus', 'claude-opus-5', 'claude-opus-5-5'],
-    'claude-opus-5-5',
+     'claude-5-opus', 'claude-opus-5', 'claude-opus-5-5', 'claude-opus-5-6'],
+    'claude-opus-5-6',
   ),
   ...effortForms(
-    ['claude-4.6-sonnet', 'claude-5-sonnet', 'claude-sonnet-4-6', 'claude-sonnet-5', 'claude-sonnet-5-5'],
-    'claude-sonnet-5-5',
+    ['claude-4.6-sonnet', 'claude-5-sonnet', 'claude-sonnet-4-6', 'claude-sonnet-5', 'claude-sonnet-5-5', 'claude-sonnet-5-6'],
+    'claude-sonnet-5-6',
   ),
   ...effortForms(['claude-4.5-haiku', 'claude-haiku-4-5', 'claude-haiku-5-5'], 'claude-haiku-5-5'),
 };
@@ -212,19 +214,18 @@ const CURSOR_GPT_MAP: Record<string, string> = {
   ...effortForms(['gpt-6-luna', 'gpt-5.6-luna', 'gpt-5.4-mini'], 'gpt-6-luna'),
 };
 
-// Gemini on Cursor: the Pro tier resolves to gemini-4-argon (the current Pro-tier model) and every other
-// Gemini token to gemini-3.8-flash (FR-ARCH-0057). Superseded Pro keys are retained and resolve FORWARD.
-// Argon has no effort in its id, so every effort form of each Pro-tier base token is keyed (a token such as
-// `gemini-4-argon-high` is authored in `subagent_required_model` lists and is dropped when unmapped).
+// Gemini on Cursor, FR-ARCH-0057. Current models: gemini-4-carbon (top tier; Argon and the older Pro
+// tokens resolve forward to it), gemini-4-neon, gemini-4-hydrogen (older Flash tokens resolve forward to
+// it), gemini-helium, and gemini-3.8-flash, which is still served. Every effort form is keyed.
 const CURSOR_GEMINI_MAP: Record<string, string> = {
   ...effortForms(
-    ['gemini-4-argon', 'gemini-3.1-pro', 'gemini-3.1-pro-preview', 'gemini-3-pro', 'gemini-3-pro-preview'],
-    'gemini-4-argon',
+    ['gemini-4-carbon', 'gemini-4-argon', 'gemini-3.1-pro', 'gemini-3.1-pro-preview', 'gemini-3-pro', 'gemini-3-pro-preview'],
+    'gemini-4-carbon',
   ),
-  ...effortForms(['gemini-3.8-flash', 'gemini-3.7-flash'], 'gemini-3.8-flash'),
-  'gemini-3.5-flash': 'gemini-3.8-flash',
-  'gemini-3-flash': 'gemini-3.8-flash',
-  'gemini-3-flash-preview': 'gemini-3.8-flash',
+  ...effortForms(['gemini-4-neon'], 'gemini-4-neon'),
+  ...effortForms(['gemini-4-hydrogen', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-3-flash-preview'], 'gemini-4-hydrogen'),
+  ...effortForms(['gemini-helium'], 'gemini-helium'),
+  ...effortForms(['gemini-3.8-flash'], 'gemini-3.8-flash'),
 };
 
 const CURSOR_GROK_MAP: Record<string, string> = {
@@ -273,12 +274,12 @@ export function normalizeCursor(
 const COPILOT_CLAUDE_MAP: Record<string, string> = {
   ...effortForms(
     ['claude-4.8-opus', 'claude-opus-4-8', 'claude-4.7-opus', 'claude-opus-4-7', 'claude-opus-4-6',
-     'claude-5-opus', 'claude-opus-5', 'claude-opus-5-5'],
-    'Claude Opus 5.5',
+     'claude-5-opus', 'claude-opus-5', 'claude-opus-5-5', 'claude-opus-5-6'],
+    'Claude Opus 5.6',
   ),
   ...effortForms(
-    ['claude-4.6-sonnet', 'claude-5-sonnet', 'claude-sonnet-4-6', 'claude-sonnet-5', 'claude-sonnet-5-5'],
-    'Claude Sonnet 5.5',
+    ['claude-4.6-sonnet', 'claude-5-sonnet', 'claude-sonnet-4-6', 'claude-sonnet-5', 'claude-sonnet-5-5', 'claude-sonnet-5-6'],
+    'Claude Sonnet 5.6',
   ),
   ...effortForms(['claude-4.5-haiku', 'claude-haiku-4-5', 'claude-haiku-5-5'], 'Claude Haiku 5.5'),
 };
@@ -290,22 +291,16 @@ const COPILOT_GPT_MAP: Record<string, string> = {
   ...effortForms(['gpt-6-luna', 'gpt-5.6-luna', 'gpt-5.4-mini'], 'GPT-6 Luna'),
 };
 
-// Same Pro-tier split as CURSOR_GEMINI_MAP, as Copilot display names.
+// Same split as CURSOR_GEMINI_MAP, as Copilot display names.
 const COPILOT_GEMINI_MAP: Record<string, string> = {
   ...effortForms(
-    ['gemini-4-argon', 'gemini-3.1-pro', 'gemini-3.1-pro-preview', 'gemini-3-pro', 'gemini-3-pro-preview'],
-    'Gemini 4 Argon',
+    ['gemini-4-carbon', 'gemini-4-argon', 'gemini-3.1-pro', 'gemini-3.1-pro-preview', 'gemini-3-pro', 'gemini-3-pro-preview'],
+    'Gemini 4 Carbon',
   ),
-  ...effortForms(['gemini-3.8-flash', 'gemini-3.7-flash'], 'Gemini 3.8 Flash'),
-  // FR-ARCH-0057 key-retention invariant: a superseded token keeps its key and resolves FORWARD to
-  // the current model of its own cost tier. CURSOR_GEMINI_MAP has carried gemini-3.5-flash since the
-  // forward-upgrade rewrite; Copilot's omission was the only unexplained asymmetry between the two
-  // vocabularies (the missing grok-*/composer-* keys are deliberate — see the note above
-  // COPILOT_VOCABULARY). Value is `Gemini 3.8 Flash`, NOT the superseded model: pinning it on Copilot
-  // while Cursor upgrades it would create a divergence, not close one.
-  'gemini-3.5-flash': 'Gemini 3.8 Flash',
-  'gemini-3-flash': 'Gemini 3.8 Flash',
-  'gemini-3-flash-preview': 'Gemini 3.8 Flash',
+  ...effortForms(['gemini-4-neon'], 'Gemini 4 Neon'),
+  ...effortForms(['gemini-4-hydrogen', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-3-flash-preview'], 'Gemini 4 Hydrogen'),
+  ...effortForms(['gemini-helium'], 'Gemini Helium'),
+  ...effortForms(['gemini-3.8-flash'], 'Gemini 3.8 Flash'),
 };
 
 /**

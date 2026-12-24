@@ -2,7 +2,7 @@
 name: prompt-engineer
 description: "Author and adapt prompts — discover, draft, deliver — under HITL approvals. Full subagent."
 mode: subagent
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: xhigh
 color: pink
 readonly: false

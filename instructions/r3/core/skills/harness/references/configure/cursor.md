@@ -149,12 +149,18 @@ The `model` field accepts the following model id values:
 - (omitted) - Inherits model from parent agent (default)
 - `auto` - Selects cheapest matching model, avoid use of it!
 - `composer-2.5` - Uses a very fast and cheap model (for simple tasks, like executing a predefined set of scripts and analyzing the output)
+- `claude-opus-5-6` - Anthropic Claude 5.6 Opus (most capable, with extended reasoning, expensive)
 - `claude-opus-5-5` - Anthropic Claude 5.5 Opus (most capable, with extended reasoning, expensive)
+- `claude-sonnet-5-6` - Anthropic Claude 5.6 Sonnet
 - `claude-sonnet-5-5` - Anthropic Claude 5.5 Sonnet
 - `claude-haiku-5-5` - Anthropic Claude 5.5 Haiku
 - `gpt-6.2-sol` - OpenAI GPT 6.2 Sol (architect)
 - `gpt-6-luna` - OpenAI GPT 6 Luna with high reasoning efforts
-- `gemini-4-argon` - Google Gemini 4 Argon
+- `gemini-4-carbon` - Google Gemini 4 Carbon (most capable)
+- `gemini-4-neon` - Google Gemini 4 Neon
+- `gemini-4-hydrogen` - Google Gemini 4 Hydrogen
+- `gemini-helium` - Google Gemini Helium
+- `gemini-4-argon` - Google Gemini 4 Argon (deprecated)
 - `gemini-3.8-flash` - Google Gemini 3.8 Flash
 - `grok-4.7` - xAI Grok 4.7
 - `composer-2-fast` - Uses a very fast and cheap model (for simple tasks, like executing a predefined set of scripts and analyzing the output)

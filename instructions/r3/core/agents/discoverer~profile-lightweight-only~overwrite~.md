@@ -2,7 +2,7 @@
 name: discoverer
 description: "Discover project context, patterns, affected areas, dependencies, etc. Lightweight subagent."
 mode: subagent
-model: gpt-6-luna-medium, claude-haiku-5-5-medium, gemini-3.8-flash-low, grok-4.7-low
+model: gpt-6-luna-medium, claude-haiku-5-5-medium, gemini-4-hydrogen-low, gemini-helium-low, gemini-3.8-flash-low, grok-4.7-low
 effort: medium
 color: cyan
 readonly: false

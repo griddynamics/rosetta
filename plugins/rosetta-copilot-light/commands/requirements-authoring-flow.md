@@ -30,7 +30,7 @@ IMPORTANT! If the task is to reverse engineer requirements, spawn MULTIPLE subag
 
 </prerequisites>
 
-<discovery phase="1" priority="must" subagent="discoverer" role="Context analyst collecting project and scope signals" subagent_required_model="Claude Sonnet 5.5, GPT-6.1 Terra, GPT-6 Luna, Gemini 3.8 Flash">
+<discovery phase="1" priority="must" subagent="discoverer" role="Context analyst collecting project and scope signals" subagent_required_model="Claude Sonnet 5.6, GPT-6.1 Terra, GPT-6 Luna, Gemini 4 Neon, Gemini 4 Hydrogen, Gemini 3.8 Flash">
 
 Artifact: Discovery Summary (context, existing requirements, constraints, affected files).
 Done when: scope boundaries and relevant requirement files are identified.
@@ -45,7 +45,7 @@ Done when: scope boundaries and relevant requirement files are identified.
 
 </discovery>
 
-<research phase="2" priority="should" subagent="requirements-engineer" role="Researcher collecting standards and prior decisions" subagent_required_model="Claude Opus 5.5, GPT-6.2 Sol, Gemini 4 Argon, Gemini 3.8 Flash">
+<research phase="2" priority="should" subagent="requirements-engineer" role="Researcher collecting standards and prior decisions" subagent_required_model="Claude Opus 5.6, GPT-6.2 Sol, Gemini 4 Carbon, Gemini 4 Neon, Gemini 4 Hydrogen, Gemini 3.8 Flash">
 
 Artifact: Research Notes (sources, constraints, prior art, reusable requirement patterns).
 Done when: relevant references are gathered OR no additional sources are needed.
@@ -58,7 +58,7 @@ Skip when: local context is complete and no external standards are needed.
 
 </research>
 
-<intent_capture phase="3" priority="must" subagent="requirements-engineer" role="Requirements analyst capturing intent and assumptions" subagent_required_model="Claude Opus 5.5, GPT-6.2 Sol, Gemini 4 Argon, Gemini 3.8 Flash">
+<intent_capture phase="3" priority="must" subagent="requirements-engineer" role="Requirements analyst capturing intent and assumptions" subagent_required_model="Claude Opus 5.6, GPT-6.2 Sol, Gemini 4 Carbon, Gemini 4 Neon, Gemini 4 Hydrogen, Gemini 3.8 Flash">
 
 Artifact: Intent Capture.
 Done when: intent is restated, scope and goals confirmed, assumptions listed, and questions resolved.
@@ -71,7 +71,7 @@ Done when: intent is restated, scope and goals confirmed, assumptions listed, an
 
 </intent_capture>
 
-<outline phase="4" priority="must" subagent="requirements-engineer" role="Information architect proposing MECE requirement layout" subagent_required_model="Claude Opus 5.5, GPT-6.2 Sol, Gemini 4 Argon, Gemini 3.8 Flash">
+<outline phase="4" priority="must" subagent="requirements-engineer" role="Information architect proposing MECE requirement layout" subagent_required_model="Claude Opus 5.6, GPT-6.2 Sol, Gemini 4 Carbon, Gemini 4 Neon, Gemini 4 Hydrogen, Gemini 3.8 Flash">
 
 Artifact: Requirement Outline (areas, file mapping, ID strategy, traceability plan).
 Done when: user approves structure and requirement batching strategy.
@@ -83,7 +83,7 @@ Done when: user approves structure and requirement batching strategy.
 
 </outline>
 
-<draft phase="5" priority="must" subagent="requirements-engineer" role="Author drafting atomic requirement units" subagent_required_model="Claude Opus 5.5, GPT-6.2 Sol, Gemini 4 Argon, Gemini 3.8 Flash">
+<draft phase="5" priority="must" subagent="requirements-engineer" role="Author drafting atomic requirement units" subagent_required_model="Claude Opus 5.6, GPT-6.2 Sol, Gemini 4 Carbon, Gemini 4 Neon, Gemini 4 Hydrogen, Gemini 3.8 Flash">
 
 Artifact: Draft Requirement Units (per the `requirements-authoring` skill's requirement-unit asset).
 Done when: every in-scope requirement has schema-complete draft and explicit user decision.
@@ -98,7 +98,7 @@ Done when: every in-scope requirement has schema-complete draft and explicit use
 
 </draft>
 
-<validate phase="6" priority="must" subagent="reviewer" role="Quality reviewer checking correctness, conflicts, and gaps" subagent_required_model="GPT-6.1 Terra, GPT-6 Luna, Gemini 3.8 Flash, Claude Sonnet 5.5" must-be-subagent>
+<validate phase="6" priority="must" subagent="reviewer" role="Quality reviewer checking correctness, conflicts, and gaps" subagent_required_model="GPT-6.1 Terra, GPT-6 Luna, Gemini 4 Neon, Gemini 4 Hydrogen, Gemini 3.8 Flash, Claude Sonnet 5.6" must-be-subagent>
 
 Artifact: Validation Report (rubric results, conflict checks, gap checks, risks).
 Done when: checklist passes and unresolved issues are either fixed or explicitly deferred.
@@ -125,7 +125,7 @@ Done when: checklist passes and unresolved issues are either fixed or explicitly
 
 </user_review>
 
-<finalization phase="8" priority="must" subagent="requirements-engineer" role="Business analyst finalizing requirement artifacts" subagent_required_model="Claude Opus 5.5, GPT-6.2 Sol, Gemini 4 Argon, Gemini 3.8 Flash">
+<finalization phase="8" priority="must" subagent="requirements-engineer" role="Business analyst finalizing requirement artifacts" subagent_required_model="Claude Opus 5.6, GPT-6.2 Sol, Gemini 4 Carbon, Gemini 4 Neon, Gemini 4 Hydrogen, Gemini 3.8 Flash">
 
 Artifact: Final Requirements Set, Validation Pack, Traceability Matrix, Change Log.
 Done when: artifacts are stored in target location and state file is complete.

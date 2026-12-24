@@ -106,7 +106,7 @@ apart (no effort in their ids). Left unchanged on purpose: `src/curiocity/demo/*
 Further open items from the independent review of this upgrade:
 
 - **Haiku 5.5 and Claude Code auto permission mode.** The curiocity notes (`src/curiocity/src/agents/claude-code/profile.ts`, README) record that Haiku-class models did not support auto mode and hung on permission prompts. The light-profile `engineer`, `reviewer`, `validator` and `researcher` now resolve to `claude-haiku-5-5`. Not verified for Haiku 5.5. The `profile.ts` comment still says "Sonnet 5" because it records an observation, not a choice.
-- **Curiocity model SDK.** `@ai-sdk/anthropic` 4.0.7 knows `claude-sonnet-5*` but not `claude-opus-5-5` or `claude-haiku-5-5`; for an unknown model it falls back to forced-tool JSON mode, which Opus 5.5 rejects (`tool_choice` any/tool is a 400). Matters only if a curiocity role is pointed at `opus-5-5`; the e2e config uses `sonnet-5-5`.
+- **Curiocity model SDK.** `@ai-sdk/anthropic` 4.0.7 knows `claude-sonnet-5*` but not `claude-opus-5-5` or `claude-haiku-5-5`; for an unknown model it falls back to forced-tool JSON mode, which Opus 5.5 rejects (`tool_choice` any/tool is a 400). Matters only if a curiocity role is pointed at `opus-5-5`; the e2e config used `sonnet-5-5` then and uses `sonnet-5-6` now.
 - **First `gpt-` token in a few workflow lists.** `init-workspace-flow.md` (documentation phase) and `research-flow.md` (`prompt_craft`) list `gpt-6-luna-xhigh` (from `gpt-5.6-terra-high`) before `gpt-6.1-sol-high`, so Codex picks luna there. This is the order the lists already had; reorder if sol should lead.
 - **`llms-full.txt`** (root and `docs/web/`) still names `Sonnet 4.6` / `GPT-5.4-medium`. It was already two generations stale before this upgrade.
 - **`rosettify-prompts` judge calls on a 5.5 model** keep thinking on at low effort with extra `max_tokens`; not exercised against the live API.
@@ -150,6 +150,7 @@ The hypothetical `modelOverrides` example in `docs/REQUIREMENTS/plugin-generator
 
 **What:** Since 2026-12-03 every `pull_request_target` run of `validate-prompts.yml` and `repo-triage.yml` ends in `startup_failure`. Run page: "GitHub restricts `pull_request_target` on public repositories by default."
 **Fix:** a repo admin enables the trigger in the repository Actions policy, or both workflows move off `pull_request_target`. Decision pending.
+**Update 2026-12-23:** `validate-prompts.yml` moved off `pull_request_target`: it starts manually with a PR number. `repo-triage.yml` too: it starts manually with an issue or PR number, so `/rosetta` comment commands no longer start it.
 
 ## TODO: harness — hook references still out of sync with `docs/hooks`
 
@@ -187,3 +188,10 @@ The hypothetical `modelOverrides` example in `docs/REQUIREMENTS/plugin-generator
 - #532 generator speed-up: author to end at compile-once (166b388b), rebase on #562, re-bump past 3.5.10.
 - #564 LangSmith evals: author to answer on Harbor and cloud sandboxes; asked for real `plugins_exactly_two`, pinned tracing plugins, least-privilege key, narrower `REPLY_REQUEST`, `codexHomeSeed` docs. Overlap with draft #527 not raised yet.
 - #545 explainer: follow-up review fixed in 153fd28d; omaiesh to re-review and run the triggering round.
+
+## TODO: models — not verified in the 2026-12-23 upgrade (Claude Opus 5.6 / Sonnet 5.6)
+
+- **Opus 5.6 data retention.** The model needs 30-day data retention. A zero-data-retention organization without Anthropic's authorization gets a 400 from the agents that pin `claude-opus-5-6`.
+- **Live calls.** No live request was made to 5.6: not the `rosettify-prompts` judge, not the curiocity e2e run, not the e2e workflow. Curiocity model SDK, read from the installed `@ai-sdk/anthropic` 4.0.7 `getModelCapabilities`: `claude-sonnet-5-6` matches `claude-sonnet-5` and gets native structured output; `claude-opus-5-6` matches nothing and gets the default without it, the same risk the note above records for `claude-opus-5-5`.
+- **Sonnet 5.6 and Claude Code auto permission mode.** The curiocity cost policy says Sonnet at low effort supports auto mode. That was not observed on 5.6.
+- **Effort default.** Sonnet 5.6 defaults to `medium` effort (5.5: `high`). Runs that name no effort now run lower.

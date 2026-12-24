@@ -52,3 +52,4 @@ If you learned something new which is reusable, there are process efficiency imp
 - **A guard in a function the branch deleted must move, not vanish.** Main hardened `resolveSourceDirs` (empty `--domain`); the branch had replaced that function. Port the guard to where input is now parsed, with its tests.
 - **Main's diagrams are facts too.** Main replaced ASCII diagrams with D2 SVGs that named pre-split plugins. Fix the `.d2` source, re-render with `d2 --dark-theme 200` (byte-reproduces committed SVGs), never keep stale art.
 - **Merge one behavior's tests by intent, not by hunk.** Main removed real-tree model assertions (models are owner-tunable) and also dropped a model-agnostic TOML-parse test as collateral; read the commit message to separate intent from collateral.
+- **Equal version numbers on both sides are not a bump.** Both bumped 3.1.43 to 3.1.44 and merged cleanly, but main had already released it. Bump again.

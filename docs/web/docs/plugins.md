@@ -17,7 +17,7 @@ Every plugin supports two installation methods:
 > You must receive prior approval from your manager and company to use Rosetta.
 
 > [!WARNING]
-> Use **Sonnet 5.5 medium**, **GPT-6.1-terra-medium**, **GPT-6-luna-high**, **gemini-3.8-flash-high** or newer models. Avoid Auto model selection.
+> Use **Sonnet 5.6 medium**, **GPT-6.1-terra-medium**, **GPT-6-luna-high**, **gemini-4-hydrogen-high**, **gemini-3.8-flash-high** or newer models. Avoid Auto model selection.
 
 > [!NOTE]
 > There will be conflict if you have similar plugins installed: JUXT, Superpowers, GSD, AI-DevKit. Use the ones you have the most experience with.
@@ -292,7 +292,7 @@ Rosetta ships two plugins: `rosetta`, and `rosetta-light`, which uses smaller mo
 When your organization cannot use a model, a profile replaces the models the plugins name.
 
 1. Copy `src/rosettify-plugins/plugins.json`. Give a variant without a profile your profile name, for example `acme`. Keep the profile names other variants already have: a name also selects content.
-2. In a profile folder, write one file per profile name (`acme.json`, and one per kept name), each with your `modelOverrides` block. A block replaces the whole model map of the IDE it names, so map every model token explicitly. Claude takes family keys (`"opus": "claude-sonnet-5-5"`). Cursor takes exact tokens with Cursor ids (`"claude-opus-5-5-high": "claude-sonnet-5-5"`), Copilot the same keys with display names (`"claude-opus-5-5-high": "Claude Sonnet 5.5"`), and Codex exact `gpt-` tokens.
+2. In a profile folder, write one file per profile name (`acme.json`, and one per kept name), each with your `modelOverrides` block. A block replaces the whole model map of the IDE it names, so map every model token explicitly. Claude takes family keys (`"opus": "claude-sonnet-5-6"`). Cursor takes exact tokens with Cursor ids (`"claude-opus-5-6-high": "claude-sonnet-5-6"`), Copilot the same keys with display names (`"claude-opus-5-6-high": "Claude Sonnet 5.6"`), and Codex exact `gpt-` tokens.
 3. Add `--config <catalog copy> --profileSource <profile folder>` to the build command. The profile folder replaces the default one, so it must hold every profile your catalog names.
 
 The profile format is in the [generator README](https://github.com/griddynamics/rosetta/blob/main/src/rosettify-plugins/README.md).

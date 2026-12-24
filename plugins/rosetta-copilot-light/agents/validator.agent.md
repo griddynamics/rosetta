@@ -2,7 +2,7 @@
 name: validator
 description: "Validate that implementation matches intent via execution and evidence. Full subagent."
 mode: subagent
-model: Gemini 3.8 Flash
+model: Gemini 4 Hydrogen
 effort: high
 color: red
 readonly: false

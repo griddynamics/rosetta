@@ -2,8 +2,8 @@ export type ThinkingEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 export interface ThinkingConfig {
   enabled: boolean;
-  /** 'adaptive' (recommended, required by current-gen models like claude-sonnet-5-5, claude-opus-5-5,
-   * claude-opus-4-7/4-8: depth is controlled by `effort`) vs 'manual' (legacy
+  /** 'adaptive' (recommended, required by claude-opus-4-7 and later, e.g. claude-sonnet-5-6,
+   * claude-opus-5-6: depth is controlled by `effort`) vs 'manual' (legacy
    * `budget_tokens`-based control; deprecated/unsupported on newer models). */
   mode: 'adaptive' | 'manual';
   /** Used when mode === 'manual'. Must be >=1024 and < maxOutputTokens. */

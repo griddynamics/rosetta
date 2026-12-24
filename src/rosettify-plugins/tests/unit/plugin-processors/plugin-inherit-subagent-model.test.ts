@@ -101,3 +101,16 @@ describe('pluginInheritSubagentModel — pass-through cases', () => {
     expect(result.frames[0].target_contents).toBe('subagent_required_model="claude-opus-4-8"');
   });
 });
+
+describe('pluginInheritSubagentModel — recommended form', () => {
+  it('rewrites both attributes to "inherit" and keeps each name', () => {
+    const frame = makeFrame(
+      'workflows/x.md',
+      'subagent_required_model="claude-opus-5-6" subagent_recommended_model="claude-sonnet-5-6,gpt-6.1-terra"',
+    );
+    const result = pluginInheritSubagentModel(makePluginFrame([frame]));
+    expect(result.frames[0].target_contents).toBe(
+      'subagent_required_model="inherit" subagent_recommended_model="inherit"',
+    );
+  });
+});

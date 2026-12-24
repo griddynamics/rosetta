@@ -2,7 +2,7 @@
 name: researcher
 description: "Run deep research with grounded references, systematic exploration, self-validation, etc. Full subagent."
 mode: subagent
-model: Gemini 3.8 Flash
+model: Gemini 4 Hydrogen
 effort: high
 color: yellow
 readonly: false

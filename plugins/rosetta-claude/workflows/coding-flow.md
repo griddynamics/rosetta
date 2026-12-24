@@ -39,10 +39,10 @@ Executor or named subagent type of each phase by request size: `subagent_type`, 
 
 <subagent_types>
 <subagent_type name="discoverer" model_tier="Implementer" subagent_required_model="claude-haiku-5-5" />
-<subagent_type name="architect" model_tier="Strategist" subagent_required_model="claude-opus-5-5" />
-<subagent_type name="engineer" model_tier="Tactician" subagent_required_model="claude-sonnet-5-5" />
-<subagent_type name="reviewer" model_tier="Tactician" subagent_required_model="claude-sonnet-5-5" />
-<subagent_type name="validator" model_tier="Tactician" subagent_required_model="claude-sonnet-5-5" />
+<subagent_type name="architect" model_tier="Strategist" subagent_required_model="claude-opus-5-6" />
+<subagent_type name="engineer" model_tier="Tactician" subagent_required_model="claude-sonnet-5-6" />
+<subagent_type name="reviewer" model_tier="Tactician" subagent_required_model="claude-sonnet-5-6" />
+<subagent_type name="validator" model_tier="Tactician" subagent_required_model="claude-sonnet-5-6" />
 </subagent_types>
 
 Rules:

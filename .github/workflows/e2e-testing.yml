@@ -42,7 +42,7 @@ on:
       agent_model:
         description: 'Agent CLI model (--agent-model <agent>=<v>); empty = the CLI default'
         type: string
-        default: claude-sonnet-5-5
+        default: claude-sonnet-5-6
       agent_effort:
         description: 'Agent CLI reasoning effort (--agent-effort <agent>=<v>)'
         type: string
@@ -50,15 +50,15 @@ on:
       fast_model:
         description: 'Fast-tier model override (--fast-model)'
         type: string
-        default: anthropic/claude-sonnet-5-5
+        default: anthropic/claude-sonnet-5-6
       workhorse_model:
         description: 'Workhorse-tier model override (--workhorse-model)'
         type: string
-        default: anthropic/claude-sonnet-5-5
+        default: anthropic/claude-sonnet-5-6
       judge_model:
         description: 'Judge-tier model override (--judge-model)'
         type: string
-        default: anthropic/claude-sonnet-5-5
+        default: anthropic/claude-sonnet-5-6
       timeout_sec:
         description: 'Per-trial wall-clock cap in seconds (--timeout)'
         type: string

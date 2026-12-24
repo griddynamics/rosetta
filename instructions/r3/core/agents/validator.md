@@ -2,7 +2,7 @@
 name: validator
 description: "Validate that implementation matches intent via execution and evidence. Full subagent."
 mode: subagent
-model: gpt-6.1-terra-medium, gpt-6-luna-high, gemini-3.8-flash-high, claude-sonnet-5-5-medium, grok-4.7-medium
+model: gpt-6.1-terra-medium, gpt-6-luna-high, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, claude-sonnet-5-6-medium, grok-4.7-medium
 effort: medium
 color: red
 readonly: false

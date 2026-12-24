@@ -148,7 +148,7 @@ interface AgentProfile {                 // from top-level config `codingagents`
   command: string; args: string[];       // template vars: {prompt}, {sessionId}, {workspace}, {ctrlDir}
   envRemove: string[];                   // glob patterns stripped from agent PTY env — except ANTHROPIC_API_KEY/OPENAI_API_KEY, exempt via the global AGENT_API_KEY_ALLOWLIST (§4)
   envSet?: Record<string, string>;
-  agentModel?: string;                   // model the agent CLI itself runs (claude: --model X; codex: -m X); D13-mergeable, per-case override via agentModels map, CLI --agent-model <agent>=<model>. Cost policy: cheap tier for the majority of testing (claude: Sonnet 5.5 at LOW reasoning effort — supports auto permission mode, unlike Haiku; codex: gpt-6-luna); smarter/full-effort models only for final validation runs.
+  agentModel?: string;                   // model the agent CLI itself runs (claude: --model X; codex: -m X); D13-mergeable, per-case override via agentModels map, CLI --agent-model <agent>=<model>. Cost policy: cheap tier for the majority of testing (claude: Sonnet 5.6 at LOW reasoning effort — Sonnet supports auto permission mode, unlike Haiku; not yet observed on 5.6; codex: gpt-6-luna); smarter/full-effort models only for final validation runs.
   agentEffort?: string;                  // reasoning effort — a SEPARATE dimension from the model, same D13/agentEfforts-map/CLI plumbing as agentModel. Rendered per adapter: codex `-c model_reasoning_effort="<v>"`; claude via its effort surface (verify mechanism empirically against the installed CLI; the Stop-hook payload reports `effort`, so record requested vs observed like agentModel). Adapter lacking an effort surface: warn + omit, never fail the trial.
   strategy: 'json-only' | 'screen-reader' | 'hybrid';
   readiness: { bannerPattern?: string; quietMs: number };  // TUI ready-for-input signal
@@ -376,10 +376,10 @@ A not-run trial counts as a report error (a planned trial yielded no result) but
 ```jsonc
 {
   "codingagents": { "claude-code": { /* AgentProfile */ }, "codex": { /* AgentProfile */ } },
-  "models": { "fast": "anthropic/claude-haiku-5-5", "workhorse": "anthropic/claude-sonnet-5-5" },
+  "models": { "fast": "anthropic/claude-haiku-5-5", "workhorse": "anthropic/claude-sonnet-5-6" },
   "pricing": {                                          // optional; enables $ in cost-rollup (§12)
     "anthropic/claude-haiku-5-5":  { "inputPer1M": 0.10, "outputPer1M": 0.50 },
-    "anthropic/claude-sonnet-5-5": { "inputPer1M": 2.00, "outputPer1M": 10.00 }
+    "anthropic/claude-sonnet-5-6": { "inputPer1M": 2.00, "outputPer1M": 10.00 }
   },
   "provision": { "mcps": [], "plugins": [] },           // defaults; case merges by name; P11 applies
   "setup": ["./scripts/install-rosetta-hook.sh"],       // D14: concatenated before case setup
@@ -410,7 +410,7 @@ A not-run trial counts as a report error (a planned trial yielded no result) but
     { "use": "llm-judge", "rubric": "evaluation.md", "artifacts": ["plans/**/*.md"], "weight": 1.0 }
   ],
   "combiner": "gated-mean",
-  "models": { "judge": "anthropic/claude-sonnet-5-5" }
+  "models": { "judge": "anthropic/claude-sonnet-5-6" }
 }
 ```
 
@@ -484,7 +484,7 @@ Combiner (§5.4 `gated-mean` default) produces the per-trial verdict `{pass, sco
 ## 12. LLM Layer, Cost & Keys
 
 - **Roles → models:** config maps `fast` / `workhorse` / `judge` (defaults to workhorse) to `"provider/model"` strings; a small provider map in `llm/providers.ts` resolves the prefix to an `@ai-sdk/*` factory. Adding a provider = add dependency + one map entry. Per-agent and per-case `models` overrides merge per D13, with the per-agent `AgentProfile.models` rung sitting between top-level `models` and case `models`: `top-level < agent profile < case < CLI`.
-- **Canonical current Anthropic model ids (avoid inventing variants):** Haiku 5.5 = `claude-haiku-5-5`, Sonnet 5.5 = `claude-sonnet-5-5`, Opus 5.5 = `claude-opus-5-5`. Harness-role strings (`fast`/`workhorse`/`judge`) take the `anthropic/` provider prefix, e.g. `anthropic/claude-sonnet-5-5`; `AgentProfile.agentModel` takes the bare id, e.g. `claude-sonnet-5-5`.
+- **Canonical current Anthropic model ids (avoid inventing variants):** Haiku 5.5 = `claude-haiku-5-5`, Sonnet 5.6 = `claude-sonnet-5-6`, Opus 5.6 = `claude-opus-5-6`. Harness-role strings (`fast`/`workhorse`/`judge`) take the `anthropic/` provider prefix, e.g. `anthropic/claude-sonnet-5-6`; `AgentProfile.agentModel` takes the bare id, e.g. `claude-sonnet-5-6`.
 - **Keys:** resolved once at orchestrator startup — `CURIOCITY_<PROVIDER>_KEY` env, falling back to provider-standard vars, or a `.env` file; typically injected by the CI secret store. Held in memory, shipped to Curions via IPC only (§4 secrets mechanism), masked in logs, never on disk.
 - **Cost meter:** every router call records `{role, model, usage}`; adapter `extractUsage` adds the agent's own tokens from the trajectory. Token counts are always reported. **Dollar amounts are computed only from the config `pricing` map** (`provider/model → {inputPer1M, outputPer1M}`); models missing from the map report tokens-only with a warning. Over configured budget → warn, never abort (P7).
 - **Usage schema (full breakdown, maximal collection):** every usage record — harness-side and agent-side — carries `{ input, output, reasoning, cacheWrite, cacheRead, total }` (fields 0 when the provider doesn't report them) **plus `raw`**, a passthrough of the provider's native usage object so nothing is ever dropped. Sources: Anthropic reports `cache_creation_input_tokens`/`cache_read_input_tokens` (thinking tokens are included in output); OpenAI/Codex report `reasoning_output_tokens` and `cached_input_tokens`; the Claude transcript's per-message `usage` and Codex's `event_msg:token_count` carry the same fields — adapters map ALL of them, not just input/output. Itemization is always **per model × per source** (the agent's own model, and each harness role fast/workhorse/judge), rolled up per trial → per (case×agent) group → suite. `pricing` optionally prices cache tiers (`cacheWritePer1M`, `cacheReadPer1M`, `reasoningPer1M` — falling back to `outputPer1M` for reasoning and `inputPer1M` discounts absent); unpriced components report tokens-only with a warning, never silently. Reporters render the full matrix (suite.md: one table row per model × source with all token classes + $).

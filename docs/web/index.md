@@ -458,7 +458,7 @@ Download rosetta-copilot-standalone-&lt;version&gt;-&lt;date&gt;.zip from the <a
 </script>
 
 <div class="qs-note" style="margin-bottom:2.2rem">
-  Agent-agnostic by design. Use frontier-class models (<strong>Claude Sonnet 5.5</strong>, <strong>GPT-6.1-terra</strong>, <strong>GPT-6-luna-high</strong>, <strong>Gemini 3.8 Flash</strong>) or better for best results.
+  Agent-agnostic by design. Use frontier-class models (<strong>Claude Sonnet 5.6</strong>, <strong>GPT-6.1-terra</strong>, <strong>GPT-6-luna-high</strong>, <strong>Gemini 3.8 Flash</strong>) or better for best results.
 </div>
 
 <!-- ===== WITHOUT vs WITH ROSETTA ===== -->

@@ -545,8 +545,8 @@ describe('judgeThinkingFields', () => {
     expect(judgeThinkingFields('claude-opus-4-8')).toEqual({ thinking: { type: 'disabled' } });
   });
 
-  it('never sends thinking: disabled to Opus 5.5 / Sonnet 5.5 (400); lowers the effort instead', () => {
-    for (const model of ['claude-opus-5-5', 'claude-sonnet-5-5']) {
+  it('never sends thinking: disabled to Opus / Sonnet 5.5 and 5.6 (400); lowers the effort instead', () => {
+    for (const model of ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-opus-5-5', 'claude-sonnet-5-5']) {
       const fields = judgeThinkingFields(model);
       expect(fields).toEqual({ output_config: { effort: 'low' } });
       expect(fields).not.toHaveProperty('thinking');
@@ -564,5 +564,7 @@ describe('judgeThinkingFields / judgeMaxTokens — provider-prefixed ids and hea
     expect(judgeMaxTokens('claude-haiku-5-5', 2048)).toBe(2048);
     expect(judgeMaxTokens('claude-sonnet-5-5', 2048)).toBe(2048 + 8192);
     expect(judgeMaxTokens('claude-opus-5-5', 4096)).toBe(4096 + 8192);
+    expect(judgeMaxTokens('claude-sonnet-5-6', 2048)).toBe(2048 + 8192);
+    expect(judgeMaxTokens('claude-opus-5-6', 4096)).toBe(4096 + 8192);
   });
 });

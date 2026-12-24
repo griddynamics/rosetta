@@ -71,36 +71,36 @@ describe('fileNormalizeCursorModels — guard cases (same instance)', () => {
 // ─── Claude token normalization via CURSOR_CLAUDE_MAP ────────────────────────
 
 describe('fileNormalizeCursorModels — claude token mapping', () => {
-  it('claude-opus-4-6 → CURSOR_CLAUDE_MAP upgrade → claude-opus-5-5', () => {
-    // CURSOR_CLAUDE_MAP: 'claude-opus-4-6' → 'claude-opus-5-5'
+  it('claude-opus-4-6 → CURSOR_CLAUDE_MAP upgrade → claude-opus-5-6', () => {
+    // CURSOR_CLAUDE_MAP: 'claude-opus-4-6' → 'claude-opus-5-6'
     const content = '---\nmodel: claude-opus-4-6\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'claude-opus-4-6');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: claude-opus-5-5');
-    expect((result.source[0]?.frontmatter as any).model).toBe('claude-opus-5-5');
+    expect(result.target_contents as string).toContain('model: claude-opus-5-6');
+    expect((result.source[0]?.frontmatter as any).model).toBe('claude-opus-5-6');
   });
 
-  it('claude-4.8-opus-high → CURSOR_CLAUDE_MAP → claude-opus-5-5', () => {
+  it('claude-4.8-opus-high → CURSOR_CLAUDE_MAP → claude-opus-5-6', () => {
     const content = '---\nmodel: claude-4.8-opus-high\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'claude-4.8-opus-high');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: claude-opus-5-5');
-    expect((result.source[0]?.frontmatter as any).model).toBe('claude-opus-5-5');
+    expect(result.target_contents as string).toContain('model: claude-opus-5-6');
+    expect((result.source[0]?.frontmatter as any).model).toBe('claude-opus-5-6');
   });
 
-  it('claude-opus-4-7 → CURSOR_CLAUDE_MAP upgrade → claude-opus-5-5', () => {
+  it('claude-opus-4-7 → CURSOR_CLAUDE_MAP upgrade → claude-opus-5-6', () => {
     const content = '---\nmodel: claude-opus-4-7\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'claude-opus-4-7');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: claude-opus-5-5');
-    expect((result.source[0]?.frontmatter as any).model).toBe('claude-opus-5-5');
+    expect(result.target_contents as string).toContain('model: claude-opus-5-6');
+    expect((result.source[0]?.frontmatter as any).model).toBe('claude-opus-5-6');
   });
 
-  it('claude-4.6-sonnet → CURSOR_CLAUDE_MAP → claude-sonnet-5-5', () => {
+  it('claude-4.6-sonnet → CURSOR_CLAUDE_MAP → claude-sonnet-5-6', () => {
     const content = '---\nmodel: claude-4.6-sonnet\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'claude-4.6-sonnet');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: claude-sonnet-5-5');
+    expect(result.target_contents as string).toContain('model: claude-sonnet-5-6');
   });
 });
 
@@ -151,35 +151,35 @@ describe('fileNormalizeCursorModels — gpt token map lookup', () => {
 // ─── Gemini token: map via CURSOR_GEMINI_MAP ──────────────────────────────────
 
 describe('fileNormalizeCursorModels — gemini token mapping', () => {
-  it('gemini-3-flash → CURSOR_GEMINI_MAP → gemini-3.8-flash', () => {
+  it('gemini-3-flash → CURSOR_GEMINI_MAP → gemini-4-hydrogen', () => {
     const content = '---\nmodel: gemini-3-flash\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gemini-3-flash');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gemini-3.8-flash');
-    expect((result.source[0]?.frontmatter as any).model).toBe('gemini-3.8-flash');
+    expect(result.target_contents as string).toContain('model: gemini-4-hydrogen');
+    expect((result.source[0]?.frontmatter as any).model).toBe('gemini-4-hydrogen');
   });
 
-  it('gemini-3.7-flash → CURSOR_GEMINI_MAP superseded key → gemini-3.8-flash', () => {
+  it('gemini-3.7-flash → CURSOR_GEMINI_MAP superseded key → gemini-4-hydrogen', () => {
     const content = '---\nmodel: gemini-3.7-flash\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gemini-3.7-flash');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gemini-3.8-flash');
-    expect((result.source[0]?.frontmatter as any).model).toBe('gemini-3.8-flash');
+    expect(result.target_contents as string).toContain('model: gemini-4-hydrogen');
+    expect((result.source[0]?.frontmatter as any).model).toBe('gemini-4-hydrogen');
   });
 
-  it('gemini-4-argon-high → CURSOR_GEMINI_MAP → gemini-4-argon (effort suffix dropped)', () => {
+  it('gemini-4-argon-high → CURSOR_GEMINI_MAP → gemini-4-carbon (effort suffix dropped)', () => {
     const content = '---\nmodel: gemini-4-argon-high\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gemini-4-argon-high');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gemini-4-argon\n');
-    expect((result.source[0]?.frontmatter as any).model).toBe('gemini-4-argon');
+    expect(result.target_contents as string).toContain('model: gemini-4-carbon\n');
+    expect((result.source[0]?.frontmatter as any).model).toBe('gemini-4-carbon');
   });
 
-  it('gemini-3.1-pro → CURSOR_GEMINI_MAP → gemini-4-argon (Pro tier resolves forward, not to Flash)', () => {
+  it('gemini-3.1-pro → CURSOR_GEMINI_MAP → gemini-4-carbon (Pro tier resolves forward, not to Flash)', () => {
     const content = '---\nmodel: gemini-3.1-pro\ntags: []\n---\n# Body\n';
     const frame = makeFrame(content, 'gemini-3.1-pro');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: gemini-4-argon\n');
+    expect(result.target_contents as string).toContain('model: gemini-4-carbon\n');
     expect(result.target_contents as string).not.toContain('gemini-3.8-flash');
   });
 
@@ -195,11 +195,11 @@ describe('fileNormalizeCursorModels — gemini token mapping', () => {
 // ─── Effort-qualified and current-generation tokens ───────────────────────────
 
 describe('fileNormalizeCursorModels — effort-qualified and current tokens', () => {
-  it('claude-sonnet-5-5-medium → claude-sonnet-5-5 (no raw effort-suffixed id leaks into model:)', () => {
-    const content = '---\nmodel: claude-sonnet-5-5-medium, gpt-6-luna-high\ntags: []\n---\n# Body\n';
-    const frame = makeFrame(content, 'claude-sonnet-5-5-medium, gpt-6-luna-high');
+  it('claude-sonnet-5-6-medium → claude-sonnet-5-6 (no raw effort-suffixed id leaks into model:)', () => {
+    const content = '---\nmodel: claude-sonnet-5-6-medium, gpt-6-luna-high\ntags: []\n---\n# Body\n';
+    const frame = makeFrame(content, 'claude-sonnet-5-6-medium, gpt-6-luna-high');
     const result = fileNormalizeCursorModels(frame, makeCtx());
-    expect(result.target_contents as string).toContain('model: claude-sonnet-5-5\n');
+    expect(result.target_contents as string).toContain('model: claude-sonnet-5-6\n');
   });
 
   it('gpt-5.6-terra-medium → gpt-6.1-terra (the terra tier resolves to gpt-6.1-terra)', () => {
