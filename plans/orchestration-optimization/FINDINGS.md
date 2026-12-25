@@ -1,121 +1,67 @@
 # Findings: orchestration optimization
 
-Read this first. It is written so that the next session can continue without any other context. Method and plan of each round: `METHOD.md`. All runs with numbers: `RUNS.md`. Changes one by one: `LEDGER.md`. Results of the earlier rounds, word for word: `FINDINGS-round-1.md`, `FINDINGS-round-2.md`. Run numbers: r05 (two digits) is round 1, r028 (three digits) round 2, 3-r028 round 3. Evidence refs: `<run> <thread>:<position>`.
+Read this first. It is written so that the next session can continue without any other context. Method and plan of each round: `METHOD.md`. All runs with numbers: `RUNS.md`. Changes one by one: `LEDGER.md`. Results of the earlier rounds, word for word: `FINDINGS-round-1.md`, `FINDINGS-round-2.md`, `FINDINGS-round-3.md`. Run numbers: r05 (two digits) is round 1, r028 (three digits) round 2, 3-r028 round 3, 4-r011 round 4.
 
-## Result after three rounds (108 runs)
+## Result after four rounds (124 runs)
 
-1. **SMALL work: solved and shipped in round 2.** One worker, about half the cost and time, equal quality (Claude).
-2. **MEDIUM work on Claude: solved. Review the plan, then one worker builds.** One worker (Sonnet, `low` effort) reads, writes a short plan, lets the strong model refute it once, builds, proves. Against the careful text that ships today: no major defect in any of five runs on three tasks, quality better on two tasks and one item lower on the third (18 against 19, one run), and
-   - unseen task: 0.63 times the cost, 0.35 times the wall time;
-   - known shop task: 0.48 and 0.69 times (one run, first wording of the plan questions);
-   - three repositories: about the same cost ($3.65 on a quiet machine against $3.71), not faster (1844 s against 1682 s), better quality (it does the sibling places that the careful text forgets).
-   Ready to merge: `options/medium-plan-review/`.
-3. **Without the reviewer it is cheaper and not safe.** $1.3 to $2.0, but a major defect or worse in all three runs on the unseen task. By the user's rule ("Major defects or lower quality means the optimization did not complete") it is out.
-4. **MEDIUM work on Codex: not solved, and the delivered text keeps the careful path there.** The best Codex form (the strong model writes the plan, the worker starts with code) was better than the careful text on both known tasks and built nothing usable on the unseen one (0 of 4 tries, two of them in this form).
-5. **10x was not reached.** Largest factor with full quality: 2.9 times faster on the unseen task, 2.1 times cheaper on the known one.
+1. **One set of instructions, one path, for every tool and build.** SMALL: one worker. MEDIUM: the same worker writes a short plan, the strong model refutes it once, the worker builds and proves. LARGE, a wish for a plan or an approval, plan mode, an approved plan: the phases.
+2. **Codex builds now.** The cause of all failures was the model of the worker, not the text: GPT 6.1 Terra gives up on a change that looks big, also as main and also without Rosetta. With GPT 6.2 Sol as the worker (one word in one line; same price as Sonnet) the shared path built all four tasks. Quality is far above the path that shipped; time and cost are higher.
+3. **Codex is not at the level of Claude on the hardest task** (`harbor`): 12 of 20 with three major defects. The old path, the plain tool and Terra built nothing there.
+4. **Claude, final text: every task runs to the end; quality is NOT clean on one of them.** `harbor` shipped a blocker (no participant can be removed from a group any more) that the reviewed plan did not name. By the rule "a major defect means not complete", MEDIUM on Claude is **not complete** for that kind of defect. Next smallest step: see "What to try next" 1.
+5. **The small tasks got dearer on Claude** with the merged text: $1.18 instead of $0.46 and $1.42 instead of $0.59, full quality both times. Once main sized the task MEDIUM (once in one run, never in four on paper), once the worker switched to plan and review because the repair deletes rows of a live database, which is wanted.
+6. **Both open proofs are there:** an interactive session has one writer and gets the findings before its first edit; a small request that hides a data migration comes back as a question before any edit.
 
-## The table
+## Per task: no Rosetta, the original, and each round
 
-Quality = passed of 20, blind graded; majors = blocker + major. Medians, single values in brackets; 3-r018 (control) and 3-r005 (left the path) are only in `RUNS.md`. Costs only within one tool. B = the careful text (shipped 3.1.47 in round 3, 3.1.46 in round 2; the same phases for MEDIUM).
+"Original" = the text before round 1, already optimized before this work. Each cell: cost $ · wall s · quality · major defects (blockers included). "-" = not run. Compare only within one line, and only within one tool. Machines and days differ between the rounds; in round 4 the disk index of the machine kept the load at 18 to 20, so its times are upper bounds.
 
-| Task | Tool | Option | Runs | Cost $ | Wall s | Quality | Majors |
+| Task | Tool | No Rosetta | Original | Round 1 | Round 2 (one worker) | Round 3 (plan review) | **Round 4 (shipped text)** |
 |---|---|---|---|---|---|---|---|
-| **harbor** (unseen; people per participant in an expense splitter, one repository) | Claude | careful (B) | 2 | 4.47 (4.95, 4.00) | 2485 (3147, 1823) | 18, 19 | 0, 0 |
-| | | **plan review, then one worker** (P12, R22) | 2 | 2.84 (2.94, 2.74) | 865 (980, 749) | 19, 20 | 0, 0 |
-| | | plan, no reviewer, `low` (Q12) | 1 | 1.54 | 674 | 19 | 1 |
-| | | plan, no reviewer, `medium` effort (D21) | 1 | 1.82 | 695 | 19 | 1 + 1 blocker |
-| | | the same with the map, `low` (M12) | 1 | 1.70 | 596 | 18 | 1 |
-| | Codex | four tries, two of them with the plan by the architect | 4 | 0.09 to 0.44 | 24 to 221 | not built | - |
-| **shopfeature** (known; sales, one repository) | Claude | careful (B, round 2) | 2 | 6.00 | 1785 | 19, 19 | 0, 0 |
-| | | **plan review** (P1, specific questions) | 1 | 2.87 | 1240 ¹ | 18 ² | 0 |
-| | | plan, no reviewer, specific questions (Q) | 1 | 1.34 | 818 ¹ | 19 | 0 |
-| | | plan, no reviewer, categories, `low` (Q9, Q12) | 2 | 1.84 (1.69, 2.00) | 1114 (1282, 945) | 19, 19 | 1, 1 |
-| | | plan, no reviewer, categories, `medium` (E15) | 1 | 1.81 | 1237 | 19 | 0 |
-| | | one worker, no plan (round 2) | 3 | 2.06 | 1023 | 17 (17, 17, 19) ² | 1 each |
-| | Codex | careful (B, round 2) | 1 | 0.51 | 264 | 12 | 5 |
-| | | plan by architect, worker codes (D17) | 1 | 1.11 | 782 | 16 | 1 |
-| **medium** (known; a new field, three repositories) | Claude | careful (B, round 2) | 2 | 3.71 | 1682 | 17, 17 | 0, 0 |
-| | | **plan review** (P2, R22) | 2 | 3.92 (4.19, 3.65) | 2340 (2835 ¹, 1844) | 20, 20 | 0, 0 |
-| | | one worker, no plan (round 2) | 1 | 2.00 | 1756 | 20 | 0 |
-| | Codex | careful (B, round 1) | 1 | 0.65 | 405 | 13 | 1 |
-| | | plan by architect (R22) | 1 | 0.74 | 582 | 14 | 0 |
+| Small A: health checks (`small`) | Claude | 0.46 · 184 · 18/18 · 0 | 0.89 · 604 · 18/18 · 0 (round 2: 0.76 · 258 · 21/22 · 1) | 0.30 · 138 · 18/18 · 0 | 0.46 · 206 · 22/22 · 0 | unchanged | 1.18 · 366 · 22/22 · 0 ¹ |
+| Small B: wrong bug report (`smallfix`) | Claude | 0.60 · 164 · 19 to 20/20 · 0 | 1.07 · 302 · 20/20 · 0 | - | 0.59 · 181 · 20/20 · 0 | unchanged | 1.42 · 301 · 19/20 · 0 ² |
+| Medium A: a new field in three repositories (`medium`) | Claude | 1.85 · 2173 · 17/20 · 0 | 4.78 · 2711 · 17/20 · 0 (round 2: 3.71 · 1682 · 17/20 · 0) | 2.48 · 1090 · 19/20 · 0 | 2.00 · 1756 · 20/20 · 0 | 3.92 · 2340 · 20/20 · 0 | 4.32 · 2093 · 19/20 · 0 |
+| Medium B: sales in a shop (`shopfeature`) | Claude | 2.24 · 849 · 17/20 · 2 | 6.00 · 1785 · 19/20 · 0 | 2.90 · 2034 · 15/20 · 2 to 3 ³ | 2.06 · 1023 · 17/20 · 1 | 2.87 · 1240 · 18/20 · 0 | **2.97 · 982 · 20/20 · 0** |
+| Medium C: people per participant (`harbor`) | Claude | 1.81 · 876 · 18/20 · 1 | 4.47 · 2485 · 18 to 19/20 · 0 | - | - | 2.84 · 865 · 19 to 20/20 · 0 | 2.57 · 939 · 18/20 · **1** ⁴ |
+| Small A | Codex | 0.04 · 55 · 17/18 · 1 | 0.12 · 84 · 17/18 · 1 | 0.06 · 52 · 16/18 · 1 | 0.10 · 82 · 12/19 scripted (original on that day: 0.05 · 42 · 12/19) | unchanged | 0.29 · 168 · 18/22 · 1 (14/18 scripted) |
+| Medium A | Codex | 0.03 · 43 · 9/20 · 5, gave up | 0.65 · 405 · 13/20 · 1 | 0.55 · 170 · 5/20 · 2 | 0.31 · 362 · 12/20 · 2 | 0.74 · 582 · 14/20 · 0 ⁵ | **2.02 · 681 · 16/20 · 0** |
+| Medium B | Codex | 0.04 · 43 · not built | 0.51 · 264 · 12/20 · 5 | - | 0.38 · 361 · 12/20 · 5 | 1.11 · 782 · 16/20 · 1 ⁵ | **1.91 · 693 · 17/20 · 1** |
+| Medium C | Codex | 0.02 · 11 · not built | 0.08 · 32 · not built | - | - | not built, 4 tries ⁵ | **1.58 · 625 · 12/20 · 3** |
 
-¹ The machine was loaded by the builder of the new task; upper bounds. ² One verdict corrected by hand from the stored screenshot, see "Checks that were wrong".
+¹ Main sized it MEDIUM in this run, so a plan and its review were paid; on paper the same text is sized SMALL in 4 of 4. ² Sized SMALL; the worker switched to plan and review by itself, because the repair deletes rows of a live database. ³ Not the final text of round 1 word for word. ⁴ In an interactive session. ⁵ Not delivered at that time.
 
-**Acceptance (fixed before the runs: majors not above B, items not more than 1 below, cost at most 0.8 x B, time not above B):** passed on `harbor` and on `shopfeature`. On `medium` quality passes and is better, cost and time do not (1.0 x and 1.1 x in the run on the quiet machine): the review costs the same $1.5 there as in the careful text, and nothing else gets cheaper. Exact R22 has one run per Claude task (`harbor`, `medium`); P12 differs from it in the test rule, the switch of small work, and words for Codex.
+One run per cell in round 4, one blind grade per run. Small B has no line for Codex: it was never run there. The checks of Small A changed between the rounds (18, then 22 items).
 
-## From the original to round 3, one line per task
+Honest reading: without Rosetta, Claude Code is cheaper than the shipped text on every task and equal on the small ones; on the medium tasks it had two major defects, one and none. The gain of the shared path is fewer missed places and defects on two of the three medium tasks, not a lower price than the plain tool.
 
-"Original" = the text before round 1, which was already optimized before this work (for MEDIUM the same phases still ship). Each cell: cost $ · wall s · quality · major defects (blockers included). "-" = not run. Compare only within one line: tasks, item counts and machines differ between the rounds.
+## Why Codex built nothing, and what helped
 
-| Task | Tool | Original | Round 1 (final text) | Round 2 (one worker) | Round 3 (plan review) |
-|---|---|---|---|---|---|
-| Small A: health checks (`small`) | Claude | 0.89 · 604 · 18/18 · 0 (round 2: 0.76 · 258 · 21/22 · 1) | 0.30 · 138 · 18/18 · 0 | 0.46 · 206 · 22/22 · 0, **shipped** | unchanged |
-| Small B: wrong bug report (`smallfix`) | Claude | 1.07 · 302 · 20/20 · 0 | - | 0.59 · 181 · 20/20 · 0, **shipped** | unchanged |
-| Medium A: a new field in three repositories (`medium`) | Claude | 4.78 · 2711 · 17/20 · 0 (round 2: 3.71 · 1682 · 17/20 · 0) | 2.48 · 1090 · 19/20 · 0 | 2.00 · 1756 · 20/20 · 0 | 3.92 · 2340 · 20/20 · 0 |
-| Medium B: sales in a shop (`shopfeature`) | Claude | 6.00 · 1785 · 19/20 · 0 | 2.90 · 2034 · 15/20 · 2 to 3 ³ | 2.06 · 1023 · 17/20 · 1 | 2.87 · 1240 · 18/20 · 0 |
-| Medium C: people per participant (`harbor`) | Claude | 4.47 · 2485 · 18 to 19/20 · 0 | - | - | **2.84 · 865 · 19 to 20/20 · 0** |
-| Small A | Codex | 0.12 · 84 · 17/18 · 1 | 0.06 · 52 · 16/18 · 1 | 0.10 · 82 · 12/19 scripted (original on that day: 0.05 · 42 · 12/19), **shipped** | unchanged |
-| Medium A | Codex | 0.65 · 405 · 13/20 · 1 | 0.55 · 170 · 5/20 · 2 | 0.31 · 362 · 12/20 · 2 | 0.74 · 582 · 14/20 · 0 ⁴ |
-| Medium B | Codex | 0.51 · 264 · 12/20 · 5 | - | 0.38 · 361 · 12/20 · 5 | 1.11 · 782 · 16/20 · 1 ⁴ |
-| Medium C | Codex | - | - | - | not built, 4 tries ⁴ |
+- 4-r001: main does the work itself by the worker's file: three calls, 13 s, "I could not complete the change". 4-r002: the careful path: 32 s, nothing. 4-r003 and 4-r005: no Rosetta: 11 s and 43 s, nothing. So the cause is neither ownership nor history nor slices, which round 3 had suspected.
+- Asked afterwards in the same sessions, two of two named their small reasoning budget. A sentence against exactly that was read and not followed (4-r004). The self-report may be right about the cause, but words do not move it.
+- Sol as the worker, same text: built at the first try, four of four.
+- What Sol gets wrong on `harbor` are product decisions: the number of a new participant counts only from the day of creation, an automatic entry of today wins over an earlier day, a repayment to somebody who is away is refused. The reviewer (also Sol) did not refute them.
 
-³ Not the final text of round 1 word for word: its core idea (small-model drafters plus a finisher) in the wording of round 2 (F, H). ⁴ Not delivered: Codex keeps the original path for MEDIUM.
+## The review findings of the merged text
 
-## Does the review of the plan catch what the careful text catches?
+All repaired as clarifications (ledger 55 to 64). Exercised in a run: the waiting line, the question first, the switch, the report line about the review. Not exercised: a review that fails, a plan file that cannot be written, an approved plan, a new worker that gets the report of the first.
 
-Yes, on every task, and before any code exists. It costs $1.2 to $1.6 and 100 to 170 s.
+Interactive session (4-r011): the tool starts every subagent in the background. Main says that the work still runs and ends its turn; the worker writes the plan, starts `architect`, ends its turn with the waiting line; the tool brings the findings to the worker itself; the first edit is two minutes after them. One worker, one reviewer. Main never had to forward anything.
 
-- `shopfeature`: the two defects that one worker shipped in round 2 (mail sent while a new lock is held; a review writes an old count back). In 3-r001 the plan already solved both, because the questions named them; the review found 11 more, among them: a new unlimited sale is dead at once, a photo upload under the same lock, a fractional quantity that can never be ordered.
-- `medium`: the save button would have stayed disabled; the page that the plan wanted to change does not exist; the test suite would have broken on the second schema; category translation would have crashed (3-r003, 20/20 without a defect).
-- `harbor`: both defects that the versions without a reviewer shipped are absent in both reviewed runs (participants cannot be removed any more: M12, D21; somebody who is away is still charged by a repeated expense: Q12, D21).
-
-## What decides the quality (facts of round 3)
-
-1. **The worker often SEES the defect and accepts it.** Plans named the queue behind the slow mail and kept it ("accepted for a small shop", "kept, because moving it changes what a mail failure does"), also r037 and r040 of round 2. One sentence, "a harm that your change causes or makes worse is SOLVED in the plan, never accepted ...", solved it in 4 of 4 plans on paper against 3 of 6 without it.
-2. **Categories are a safety net, not a searchlight.** A complete set of categories (user) finds the class but at `low` effort not always the place: the second writer of a record was missed in 2 of 2 real runs, caught by the specific question in 2 of 2, by the category at `medium` effort in 1 of 1, and by every plan on paper (10 of 10). "Name the affected ones first" was obeyed; on these broad changes nearly all were affected, so it saved nothing and was not misused.
-3. **The map (DDD, Event Storming) added nothing that shows.** One run, 18/20 with a major defect. Skipped after that by the early-exit rule; the idea is not refuted, see "What to try next".
-4. **A pointer to another file was not followed.** With the categories only in `tech-specs`, the worker did not load the skill, although the step said MUST and the line "replaces other process skills" named the exception (3-r009). It also wrote the plan in the same command as the code. Cure: the list inline, the plan in a call of its own, a line per category in the report: followed in all runs since. `tech-specs` holds the same section, `<design_concerns>`, for everybody who writes specs; the strong model on Codex did load it. Not run: a step whose first call is only the skill (`S12`, built).
-5. **A test for every rule.** All first runs on the unseen task had tests that noticed only 3 to 5 of 9 small breaks, the careful text too. With "a test for EVERY rule of the plan, on the exact limit of the rule" both runs passed that item (3-r023, 3-r025); the second careful run did not.
-6. **Why plan review was once dearer than the careful text ($4.19, 3-r003):** an accident. Two commands of over 6 minutes on the loaded machine outlived the 5-minute cache of a SUBAGENT; the next calls wrote 172K and 209K tokens again, $0.95. Main has a cache of one hour, so the careful text, where main builds, is not exposed. In the repeat (3-r022, $3.65) it did not happen.
-
-## Codex
-
-- **A worker that must plan does not build: 0 of 7** (3-r004, r006, r007, r008, r016, r019; r011 on the unseen task). It reads, sends its findings to main and ends the turn. The control, the text of round 2 without a plan step, built on the same day (3-r018).
-- **The strong model plans, the worker codes (D17):** built `shopfeature` (16/20, one major; careful text 12/20, five) and the three repositories (14/20, none; 13/20, one). The plan of GPT 6.2 Sol solved both known defects.
-- **On the unseen task it failed 4 of 4.** Causes found one after the other: main counted the layers of one feature as areas and called it LARGE (repaired, "Area = ...", works: 3-r027, 3-r028) · main spawned with its whole history, and the child took over main's rule "never build" (repaired in 3-r028) · still, the worker builds one slice per turn, and main gives up after two to four rounds although the text says to go on while each round builds something. This last cause is open.
-- **Not determined:** whether the careful text would build the unseen task on Codex. It was never run there.
-- So the delivered text sends MEDIUM on Codex to the phases that ship today. The complete Codex route is in `variants/round-3/R28.patch`.
-
-## Checks that were wrong
-
-- `PRICE-CHANGED` of the shop scorer knows too few words for "a reason". Two verdicts were false: 3-r001 and r037 of round 2; both screenshots show the reason. Corrected by hand here (r037: 17 instead of 16 of 20). The scorer itself is unchanged.
-- `harbor` has little headroom at the top (a lone Sonnet reached 18 of 19). The graded defects separate the options, the count of items hardly does.
+Hidden migration (4-r016, "let our admins enter cents"): main sized it SMALL, the worker read and returned unedited, main raised it to MEDIUM and asked the user with options. About 80 s, $0.30.
 
 ## Limits of this evidence
 
-- One or two runs per cell, one grade per run. Two runs side by side in the final series, also for B.
-- The delivered text (R30) was not run as a whole. Against R22, which was: "Area" is defined, MEDIUM on Codex goes to the careful path, small work on Codex that grows goes back to main, parts only for Codex are gone; and eight repairs of safety after a fresh reader walked through the text on paper (live data, a high risk that the request does not name with a user present, guardrail skills of the reviewer, a limit of the user goes before "solve the harm", the shipped rule for a second worker is back). The sizing was checked on paper: 10 requests, two fresh readers, all as wanted; really large work stays LARGE.
-- "Small work that turns out bigger switches to the plan step" (wish of the user) was never exercised.
-- After the first results on `harbor` the test rule was added, so for that item the task is no longer unseen. The optimizer also learned the domain of the task by reading a failed Codex run before the freeze of R22, not before the freeze of P12, Q12 and M12.
-- Graders worked in one shared temp folder; one of them overwrote the scratch copy of another. No accepted grade is known to depend on it.
-- No run had a user. Main was Sonnet `medium`. Other tools and models, the light build (it builds, checked) and tools without nested subagents: no run.
+- One run and one grade per cell in round 4. The Codex runs of `harbor` and `shopfeature` used N3, of `medium` N4: the same text for them; the later changes are clarifications for cases that did not occur there (ledger 55 to 64). Everything on Claude and Codex `small` ran the shipped text (N6).
+- After an open question nobody answered in 4-r016: what happens after the answer was not run.
+- Not run: the light build (it builds and has the same path), Cursor, Copilot, OpenCode, Antigravity. In a tool where a subagent cannot start a subagent the worker reviews its own plan, and the report says so.
+- `harbor` is no unseen task any more; no new one was made.
 
 ## What to try next
 
-1. **Codex, medium work:** make slices the plan: the architect cuts it into ordered slices, main sends the same worker slice after slice until the list is empty. It works with what Terra does anyway. First run the careful text on `harbor` as the baseline.
-2. The map in the REVIEWER's file instead of the worker's: the strong model has the depth for it, and it is paid once.
-3. A cheaper review: $1.5 is now half of the price. It reads 150K to 200K tokens; the plan names the files, `medium` effort was not tried.
-4. Three repositories: skip the review when the plan has no decision of high impact, high risk or low confidence. One worker without a plan had 20/20 for $2.00 there. Danger: an honest exit.
-5. `S12`: does a first call that only loads the skill bring one home for the categories?
-6. LARGE work: the same review, once, per owner of a coupled rule.
-
-## How to merge
-
-- Copy `options/medium-plan-review/` over `instructions/r3/core/` (10 files, laid out alike; two are the light versions of the agents, with their own model lines). Or apply `variants/round-3/R30.patch` to the commit this round started from; it lacks the two light files.
-- `orchestration/README.md` still describes the old split ("MEDIUM and LARGE keep the phases and the reviews"; "a worker who finds that the work is not small returns"). `tech-specs/README.md`: the new section, the line limits per size are gone (user).
-- What MEDIUM work on Claude no longer has, for the user to know: approval of design, plan and result; `hitl`; `load-project-context`; the state file for resuming; the review of the finished code. Main asks before the start when high impact, high risk or a key question is worth it.
-- Plan mode, a wish for a plan or an approval, and `hitl` still take the careful path.
+1. **Existing functions break unseen.** "No participant can be removed" came in 3 of the 6 Claude runs in which the worker planned on `harbor` (3-r013, 3-r025, 4-r011), with and without a reviewer. Smallest step: one sentence in step "Prove" of `implementer`: every existing action on the things whose data you changed, once each, removal included. Ready as `variants/round-4/N8-not-run.patch`; it needs two runs on `harbor` and one on another medium task.
+2. **Small A on Claude once more** with the shipped text: is it sized SMALL?
+3. **Sol at `medium` effort** as the worker: SMALL work on Codex takes twice the time of Terra.
+4. A cheaper review: it is 30 to 56% of the price of a run.
+5. A new unseen medium task before anybody tunes further.
 
 ## Observations about orchestration, to check and prove
 

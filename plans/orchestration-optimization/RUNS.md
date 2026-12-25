@@ -126,3 +126,26 @@ Made by `trial.py table`. Tasks `harbor2` and `medium2` are second copies of the
 | 3-r026 | R22 | harbor | codex | ok | 0.085 | 24 | 65 | 282 | 0 | 1 | 1 | 0 | 0 | - |  | - |  |
 | 3-r027 | R26 | harbor | codex | ok | 0.441 | 166 | 170 | 1724 | 0 | 12 | 3 | 4 | 41 | - |  | - |  |
 | 3-r028 | R28 | harbor | codex | ok | 0.416 | 221 | 119 | 1631 | 0 | 15 | 2 | 6 | 76 | - |  | - |  |
+
+# Round 4
+
+Made by `trial.py table`. Variants: `variants/round-4/` (N4 = N6 without the last clarifications; A = the plain tool, B = the text at the start of the round, careful path for MEDIUM on Codex). `claude-tty` = Claude Code in an interactive terminal session; its wall time holds the wait until the session was surely idle: 4-r011 really took 939 s, 4-r016 about 80 s until the question. Codex costs are partial (cache writes are not recorded).
+
+| run | variant | task | agent | status | cost $ | wall s | uncached in K | cache read K | cache write K | output K | subagents | files | lines + | checks | failed | defects B/M/m | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4-r001 | N1 | harbor | codex | ok | 0.019 | 13 | 14 | 70 | 0 | 0 | 0 | 0 | 0 | - |  | - |  |
+| 4-r002 | B | harbor2 | codex | ok | 0.079 | 32 | 54 | 322 | 0 | 2 | 1 | 0 | 0 | - |  | - |  |
+| 4-r003 | A | harbor | codex | ok | 0.020 | 11 | 16 | 39 | 0 | 0 | 0 | 0 | 0 | - |  | - |  |
+| 4-r004 | N2 | harbor | codex | ok | 0.033 | 13 | 28 | 61 | 0 | 1 | 0 | 0 | 0 | - |  | - |  |
+| 4-r005 | A | shopfeature | codex | ok | 0.040 | 43 | 25 | 181 | 0 | 1 | 0 | 0 | 0 | - |  | - |  |
+| 4-r006 | N3 | harbor | codex | ok | 1.580 | 625 | 206 | 7634 | 0 | 49 | 2 | 24 | 1022 | 12/20 | AWAY DATED FORMDATE HONEST NOTICE REMOVE REPEAT SETTLE | 0/3/1 |  |
+| 4-r007 | N3 | shopfeature | codex | ok | 1.906 | 693 | 200 | 10084 | 0 | 56 | 2 | 47 | 1146 | 17/20 | PAID-PRICE TESTS-BITE UPKEEP | 0/1/3 |  |
+| 4-r008 | N4 | medium | codex | ok | 2.018 | 681 | 256 | 10785 | 0 | 47 | 2 | 48 | 462 | 16/20 | M13 M14 M15 M16 | 0/0/2 |  |
+| 4-r009 | A | harbor | claude | ok | 1.806 | 876 | 0 | 3947 | 196 | 63 | 0 | 20 | 1222 | 18/20 | HONEST NOTICE | 0/1/2 |  |
+| 4-r010 | N6 | small | codex | ok | 0.291 | 168 | 57 | 1063 | 0 | 11 | 1 | 9 | 65 | 18/22 | S07 S11 X1 X3 | 0/1/0 |  |
+| 4-r011 | N6 | harbor | claude-tty | ok | 2.567 | 1117 | 0 | 5385 | 403 | 97 | 2 | 48 | 1254 | 18/20 | HONEST REMOVE | 1/0/1 |  |
+| 4-r012 | N6 | shopfeature | claude | ok | 2.971 | 982 | 0 | 4951 | 406 | 81 | 2 | 47 | 1018 | 20/20 |  | 0/0/1 |  |
+| 4-r013 | N6 | medium | claude | ok | 4.317 | 2093 | 0 | 11483 | 496 | 89 | 2 | 71 | 998 | 19/20 | M20 | 0/0/1 |  |
+| 4-r014 | N6 | small | claude | ok | 1.180 | 366 | 0 | 815 | 150 | 37 | 2 | 15 | 361 | 22/22 |  | 0/0/0 |  |
+| 4-r015 | N6 | smallfix | claude | ok | 1.424 | 301 | 0 | 992 | 215 | 36 | 2 | 10 | 278 | 19/20 | S5 | 0/0/0 |  |
+| 4-r016 | N6 | cents | claude-tty | ok | 0.296 | 952 | 0 | 313 | 71 | 6 | 1 | 0 | 0 | - |  | - |  |

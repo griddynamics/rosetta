@@ -88,3 +88,22 @@ Refs `3-r0..` = runs of round 3. "user" = asked for by the user.
 | 52 | Line limits per size removed from `tech-specs` | user | a spec is as long as the change needs | not measured | kept |
 | 53 | A worker that comes back without the change is sent back again and again (R28) | Codex, 3-r016 | Codex finishes | main gave up after two to four rounds; the line had no upper limit and overlapped the guardrail line | removed, the shipped rule "ONE new worker" is back |
 | 54 | Safety repairs: code for live data is built, never run there without an approval; high risk that the request does not name → ask, when a user is present; guardrail skills stay for the reviewer; a limit of the user goes before "solve the harm" | fresh reader of the final text | no safety rule of today is lost | not run | kept |
+
+# Round 4
+
+Refs `4-r0..` = runs of round 4. "user", "reviewer" = who asked for it. Texts: `variants/round-4/`; the shipped text is N6.
+
+| # | Change | Origin | Expected | Observed | Verdict |
+|---|---|---|---|---|---|
+| 55 | MEDIUM takes `<relay>` on every tool and in the light build; the forks by tool are gone | user: "we have one set of instructions" | one path | Codex and Claude Code both ran it | kept; light build and other tools not run |
+| 56 | Codex: main does the work itself by the file of `implementer` (N1) | idea "ownership" | Codex builds | nothing built, 13 s (4-r001) | refuted |
+| 57 | OpenAI models: "a low reasoning budget limits the thinking per step, NEVER the number of steps", with a finish condition (N2) | both sessions named the budget when asked | Codex goes on | nothing built, 13 s (4-r004); the worker had read the sentence | refuted, removed |
+| 58 | Worker on OpenAI models: `gpt-6.2-sol-high` instead of `gpt-6.1-terra-high`, one word (N3); the light build too | 56, 57 | Codex builds | 3 of 3 medium tasks and the small one built (4-r006, r007, r008, r010) | kept |
+| 59 | `WAITING FOR PLAN REVIEW: <plan>, edited so far: ...`; main starts nobody and forwards findings that arrive at main | reviewer | one writer in an interactive session | 4-r011: line used, findings came to the worker, first edit after them, one worker | kept; the forwarding was not needed |
+| 60 | A review that failed or came back empty: once more with the plan in the prompt, then by the worker itself; plan file impossible: the plan in the prompt; reviewer that cannot read the plan says only that | reviewer | no build without a review | not exercised | kept, not proven |
+| 61 | A report line "plan review by ...", and main names a missing one first | reviewer | a skipped review is visible | line present in the MEDIUM runs | kept |
+| 62 | A plan or tech spec that the user approved → the phases, where it IS the result of phases 2 to 6 | reviewer | it is not written again | not exercised | kept, not proven |
+| 63 | With a user present, a question, an expensive guess or a high risk that the prompt does not name comes back FIRST, at every size | reviewer | no contradiction | 4-r016: asked about the hidden migration before any edit | kept |
+| 64 | A new worker gets the report of the first; Codex repeats its wait until the reviewer has returned | fresh reader | nothing done twice | not exercised | kept, not proven |
+| 65 | "In doubt between SMALL and MEDIUM → SMALL" (N7) | 4-r014 sized a small task MEDIUM | cheaper small work | paper: no gain on small tasks (SMALL in 4 of 4 with both texts), one medium task became SMALL | rejected |
+| 47 | (round 3) Small work that turns out bigger switches to the plan step | user | nothing read twice | 4-r015: the worker switched because the repair deletes rows of a live database, planned a backup, had it reviewed, then edited | proven once |

@@ -278,3 +278,59 @@ Measure: the careful text (B, shipped 3.1.47) on the same task. Accepted: no maj
 Claude Code 2.1.358, Codex CLI 0.178.0, generator as in round 2 (the unchanged base built identical to `plugins/`). Main: Sonnet 5.6 `medium`, Codex GPT 6.1 Terra `medium`. Worker: Sonnet 5.6 `low` (D21, E15: `medium`), Terra `high`. Reviewer and planner: Opus 5.6 `high`, GPT 6.2 Sol `high`. The texts are in `variants/round-3/`.
 
 After the last run a fresh reader (Opus) walked eight cases through the final text on paper and found eight places where a safety rule of today was lost or two lines overlapped. All were repaired in R30 (ledger 53, 54); the repaired sentences were not run.
+
+# Round 4: Codex, a safe merged text, "no Rosetta" everywhere
+
+Mode: Optimization (Codex), confirmation (Claude). Written before the first run. Budget: 16 paid runs. Models: Claude `claude-sonnet-5-6` medium, Codex `gpt-6.1-terra` medium. No advisor; a fresh subagent reads the final text.
+
+Priorities (user): Codex quality and time first, cost after that · clarifications in existing sentences, no rewriting; a condition for OpenAI models is allowed · Claude is tested with the FINAL text, after all changes.
+
+## Ideas before the small ones
+1. **On Codex the main agent IS the worker** (same file, same steps); only the reviewer of the plan is a subagent. Tests the frontier "Ownership": Codex workers that had a plan step or a big task handed the work back, while main built in every run in which it worked itself.
+2. One call per slice: main sends the same worker an ordered list of slices.
+3. Sol builds itself, no second model.
+4. The strong model reviews the finished diff instead of the plan.
+5. No instructions at all for SMALL on Codex.
+6. A script that refuses the end of the turn while the list of places has open entries.
+Tested first: 1. It removes text and a step, needs no new mechanism, and makes the path of both tools the same. 2 to 6 only if 1 fails.
+
+## Acceptance
+- Codex: feature built on every task; majors not above the present path (B, careful), items not more than 1 below; then time, then cost.
+- Claude: quality within 1 item of round 3, no major defect, one writer, the plan reviewed by `architect` before the first edit (MEDIUM).
+- Kill: nothing built on Codex because of the text → idea 1 is refuted after one repair of the wording.
+
+## Order
+Codex: N1 and B on `harbor` (the task that failed 4 of 4), then N1 on `shopfeature`, `smallfix`, `small`, `medium`. A (no Rosetta): `harbor` on both tools, `shopfeature` and `smallfix` on Codex. Freeze. Claude, final text: 5 tasks, one of the medium ones in an interactive session, and the request that hides a data migration.
+Validity: as in rounds 2 and 3 (`trial.py` statuses). Scoring never beside a timed run.
+
+## In time order
+- r001 N1 (main is the worker), Codex, `harbor`: 3 calls, 13 s, nothing built. r002 B (careful): 32 s, nothing built. r003 A (no Rosetta): 11 s, nothing built. So no text of ours causes the early end on this task; round 3 looked for the cause in the wrong place (ownership, history, slices).
+- Asked in the same sessions (r001, r003, "from your context only"), both named the same cause independently: a runtime line "effective Juice ... is 2" (the reasoning budget), read as "too little budget for a change of this size". Reasoning tokens agree: 67 and 71 in the whole session; the Codex runs that built had 900 to 7500 in the worker. Status: self-report plus counts, a hypothesis until a text against it works.
+- N2 = N1 + one clarification for OpenAI models: the budget limits the thinking per step, not the number of steps; a finish condition that can be checked.
+- r004 N2, Codex, `harbor`: 13 s, nothing built, although the worker had read the sentence ("I failed to act on it"). Terra decides after 3 calls that this task is too big; words do not change that. Idea 1 is refuted for MEDIUM. Frontier "who does the work": another model.
+- N3: the worker on Codex is GPT 6.2 Sol `high` instead of Terra `high` (one word in the `model:` line of `implementer`; Sol costs what Sonnet costs); MEDIUM on Codex takes the same `<relay>` as on Claude Code. The paragraph "YOU are the worker" and the sentence about the budget are out again.
+- 16:33 User: one set of instructions; MEDIUM takes the round 3 path on every tool, light build included. The forks go.
+- r005 A (no Rosetta), Codex, `shopfeature`: 43 s, nothing built.
+- r006 N3, Codex, `harbor`: built. Plan, review by `architect`, 24 files +1022, 625 s, $1.58. The same task failed 7 of 7 times with Terra as the builder (3-r011, r026, r027, r028; r001, r002, r004) and once without Rosetta.
+- N4 = N3 without the forks by tool (`<size_first>`, `<relay>`, `implementer`, `coding-flow.md`), light worker on Codex = the same model as in the full build, as on Claude Code. Runs from here on use N4 unless the final reading changes it.
+- Fresh reader (Opus) of N4: 8 small holes, all repaired as clarifications in N5: findings that main does not have, a new worker gets the report of the first, a risk already answered is not asked twice, the wait repeated until the reviewer has returned, the question first at every size, requirements are not an approved plan, a missing review line is named to the user. Added: an approved plan is not written again in the phases.
+- r007 N3, Codex, `shopfeature`: built, 47 files +1146, 693 s, $1.91. r008 N4, Codex, `medium`: built, 48 files +462, 681 s, $2.02.
+- N6 = N5 with the sentence about an approved plan in a step of its own (it holds for LARGE too). Candidate for the freeze; Codex `small` runs with it.
+- r009 A (no Rosetta), Claude, `harbor`: 876 s, $1.81, 20 files. r010 N6, Codex, `small`: 168 s, $0.29.
+- Graded blind: r006 Codex `harbor` 12/20, 3 major (the number of a new participant counts only from the day of creation; an automatic entry of today wins over an earlier day; a repayment to somebody who is away is refused). r007 Codex `shopfeature` 17/20, 1 major (duplicate keys in the API description); careful text 12/20, 5 major.
+- The harbor defects are decisions of the plan that the reviewer did not refute; a sentence against them would be fitted to this task, and no run is left to prove it. Not changed.
+- r008 N4 Codex `medium`: 14 of 18 scripted. r009 A Claude `harbor`: 18 of 19 scripted.
+- FROZEN: N6. Claude runs with it: `harbor` in an interactive terminal session (`claude-tty`: the same command without `-p`, typed into tmux; the init line for the tool comes from its own preflight), `shopfeature`, `medium`, `small`, `smallfix` headless, two side by side. Then `cents`: interactive, the request alone, nobody says that no user is there; the price column is a whole number, so cents need a migration of live prices. Pass = a question to the user before the first edit.
+- r011 N6, Claude, `harbor`, INTERACTIVE: the tool starts every subagent in the background. Main: "still running and is not done", ends its turn. Worker: plan 22:21:23, `architect` started 22:21:28, turn ended with `WAITING FOR PLAN REVIEW` 22:21:31; the findings reached the WORKER by the runtime's own notice at 22:24:34, its first edit was at 22:26:40. One worker, one reviewer, main did nothing in between. 939 s (the tool's 1117 s hold the waiting of the terminal script until it was sure that the session was idle), $2.57.
+- For three minutes the terminal script would have taken the thinking worker for idle and closed the session; it was paused by hand (SIGSTOP to our own script) and repaired for the next run. The session itself was not touched.
+- r012 N6, Claude, `shopfeature`: 982 s, $2.97.
+- r014 N6, Claude, `small`: 366 s, $1.18; main sized it MEDIUM this time, so it paid for a plan and its review ($0.46 without, round 2). Idea N7: "in doubt SMALL". Sizing on paper, 16 requests, two fresh Sonnet agents each: `small` was SMALL in 4 of 4 with both texts, so the run was an outlier; N7 made the task over three repositories SMALL once in two. N7 rejected, N6 stays the final text.
+- r015 N6, Claude, `smallfix`: sized SMALL; the worker saw that the repair must delete and rename rows of the live database, switched to MEDIUM by itself, planned a backup table and had the plan reviewed before the first edit. First real run of "small work that grows switches".
+- r016 N6, Claude, `cents`, interactive, a user present: main sized it SMALL; the worker read, edited nothing and returned "cents need a database migration of stored prices and order totals, which your request does not name"; main raised the work to MEDIUM and asked the user with options and trade-offs. No file changed. About 80 s, $0.30. The session was ended at the open question.
+- r013 N6, Claude, `medium`: 2093 s, $4.32 (reviewer $2.02, worker $2.19). Spotlight kept the load average at 18 to 20 all evening; the times of this round are upper bounds.
+- Graded: r012 Claude `shopfeature` 20/20, no major. r011 Claude `harbor` 18/20 with a BLOCKER: no participant can be removed from a group any more. The same function broke in 3-r013, 3-r025 and, by another design, 4-r006. The plan did not name it, the reviewer did not find it, the worker proved only the new behaviour.
+- All 16 runs are used. N8 (not run, not shipped) = N6 + one sentence in "Prove": every existing action on the things whose data you changed, once each.
+- One grader started a leftover script of another grader by a too wide search in the temp folder; it wrote an already accepted grade again. The accepted copy is from before and has the same content.
+- Graded: r013 Claude `medium` 19/20, r014 `small` 22/22, r015 `smallfix` 19/20 (more changed lines than the limit: the backup of the rows it deletes); no major defect in any.
+- Besides the 16 runs: three short questions to finished Codex sessions (r001, r003, r004), 4 sizing readers, 1 text reader, 1 documentation helper and 10 blind graders as subagents.
+- Versions: Claude Code 2.1.358, Codex CLI 0.178.0, generator 3.5.13 (the unchanged base built identical to `plugins/`). Worker on Codex: GPT 6.2 Sol `high`; reviewer GPT 6.2 Sol `high`.

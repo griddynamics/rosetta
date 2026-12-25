@@ -14,8 +14,8 @@ OSS. This workflow lives in the core Rosetta instruction set.
 
 Use Coding Flow for implementation work when coding is the main job, including feature work, changes, and bug fixes.
 Rosetta sizes the request first. A small change goes to one subagent that makes, tests, runs, and checks it, without a design, a plan, or approval gates: see [Small Changes](#small-changes).
-In Claude Code a medium change goes to one subagent too. It writes a short plan first, and a stronger model reviews that plan before any code: see [Medium Changes In Claude Code](#medium-changes-in-claude-code).
-Rosetta structures all other work (large, medium in other tools, and any change for which you ask for a plan or an approval) through a design, specs, a plan, review gates, validation, and tests.
+A medium change goes to one subagent too. It writes a short plan first, and a stronger model reviews that plan before any code: see [Medium Changes](#medium-changes).
+Rosetta structures all other work (large, and any change for which you ask for a plan or an approval) through a design, specs, a plan, review gates, validation, and tests.
 That work runs 13 phases: discovery (only when the request is unclear), design, plan, implementation, tests, and the reviews and validations between them.
 It produces architecture notes and a plan package first, then code, review findings, validation findings, tests, and final validation evidence.
 Where the phases run you must explicitly approve the design, the plan, and the implementation.
@@ -47,24 +47,24 @@ About 5 files in one area count as small, and so does a bug whose cause is not k
 - The agent you talk to does not open the code. It passes your request on word for word to one `implementer` subagent, and that subagent does the whole change.
 - You are asked before the start only when something has a high impact, a high risk, or a costly wrong guess. There is no design, spec, plan, or state file, and no approval gate.
 - The subagent reads `docs/ARCHITECTURE.md` and the code, makes the change with tests, runs the product to prove it, tries to refute its own result once, and runs the checks of your repository. There is no separate reviewer.
-- The subagent finds that the work is bigger or riskier than it sounded? In Claude Code it goes on by the rules for [medium changes](#medium-changes-in-claude-code): plan and review first, then code. It comes back without a change only when the work needs a team (large) or an answer that only you can give. In other tools it changes nothing and returns what it found; the agent then asks you, or goes on with the phases below.
+- The subagent finds that the work is bigger or riskier than it sounded? It goes on by the rules for [medium changes](#medium-changes): plan and review first, then code. It comes back without a change only when the work needs a team (large) or an answer that only you can give.
 - You get a report: what was built, how it was proven, which decisions were made, and what is not done or not proven.
 - The guardrails for sensitive data, dangerous actions, and risk stay active. An action that needs your approval is left out until you give it.
 
 You want to see a plan or approve before code is written? Say so in the request. When you say so, or when another workflow such as `/modernization-flow` hands over a specification, a small change runs the phases below, with the column "Small" of the [routing table](#routing-by-size).
 
-## Medium Changes In Claude Code
+## Medium Changes
 
-About 20 files in up to 3 areas or repositories count as medium, and so does work with a high impact or a high risk that would be small by its size. In Claude Code such a change goes the same short way as a [small one](#small-changes), with these differences:
+About 20 files in up to 3 areas or repositories count as medium, and so does work with a high impact or a high risk that would be small by its size. Such a change goes the same short way as a [small one](#small-changes), with these differences:
 
 - Before it writes code, the `implementer` writes a short plan to a temporary file: every rule of your request and where it will live, every place to change, a fixed list of design concerns (data, concurrency, stale state, failures, compatibility, input and time, security and privacy, performance, user feedback, operability, testability), and the test for each rule.
 - It starts one `architect` subagent on a stronger model. That subagent only reads, and tries to find what goes wrong when the plan is followed to the letter. The `implementer` corrects the plan once, then builds all of it.
 - Every rule of the plan gets a test on its exact limit.
-- The report also names the design concerns and what became of each finding of the plan review.
+- The report also names the design concerns and what became of each finding of the plan review. If `architect` did not review the plan (the subagent could not start one, or the review failed twice), the report says so first.
 
-There is no approval of a design, a plan, or the result, no separate review of the finished code, and no state file to resume from. You are asked before the start when something has a high impact, a high risk, or a costly wrong guess. Live data is not changed without your approval.
+There is no approval of a design, a plan, or the result, no separate review of the finished code, and no state file to resume from. You are asked before the start when something has a high impact, a high risk, or a costly wrong guess. When you are there to answer, a question that is expensive to guess, or a high risk that your request does not name, also comes back to you before any edit instead of being decided. Live data is not changed without your approval.
 
-The phases below run instead when you ask for a plan or an approval, work in plan mode, set an [option](#options) for a phase or a subagent type, or continue work that has a `coding-flow-state.md`. In other tools, for example Codex, Cursor, and Copilot, medium changes always run the phases: the short way did not work on Codex and was not measured elsewhere.
+The phases below run instead, in every tool, when you ask for a plan or an approval, work in plan mode, name an approved plan or tech spec to follow, set an [option](#options) for a phase or a subagent type, or continue work that has a `coding-flow-state.md`.
 
 ## Before You Start
 
@@ -102,7 +102,7 @@ Rosetta provides instructions. Coding agents act on them. Rosetta itself does no
 
 ## Routing By Size
 
-The phases have a routing table. The column "Small" applies only to a small change that does not take the [short way](#small-changes), and in Claude Code the column "Medium" only to a medium one that does not take [its short way](#medium-changes-in-claude-code). For each phase and each request size, the table names who runs the phase:
+The phases have a routing table. The column "Small" applies only to a small change that does not take the [short way](#small-changes), and the column "Medium" only to a medium one that does not take [its short way](#medium-changes). For each phase and each request size, the table names who runs the phase:
 
 - **Current agent**: the agent that runs the workflow does the phase itself by default, or decides to use a subagent.
 - **A subagent type**: `discoverer`, `architect`, `engineer`, `reviewer`, or `validator`.
@@ -140,11 +140,11 @@ Each subagent type has a model tier:
 
 You can give options as `key=value` in your request or later in the session. Options take priority over the routing table. The agent records them in `coding-flow-state.md`.
 
-- `size=SMALL|MEDIUM|LARGE`: set the request size. It does not bring approval gates by itself: in Claude Code `size=MEDIUM` means a reviewed plan without gates. For the gates, ask for a plan or an approval.
+- `size=SMALL|MEDIUM|LARGE`: set the request size. It does not bring approval gates by itself: `size=MEDIUM` means a reviewed plan without gates. For the gates, ask for a plan or an approval.
 - `<phase>=<subagent_type>|{current_agent_or_choice}`: set who runs a phase.
 - `<subagent_type>=<model_tier>|<model>`: set the model tier or model for a subagent type.
 
-The other options need phases, so they have no effect on a [small change](#small-changes), and in Claude Code they make a medium change run the phases. Options never remove phases or approval gates from work that runs the phases. Phases that must run in a subagent (the review phases) stay in a subagent.
+The other options need phases, so they have no effect on a [small change](#small-changes), and they make a medium change run the phases. Options never remove phases or approval gates from work that runs the phases. Phases that must run in a subagent (the review phases) stay in a subagent.
 
 ```text
 /coding-flow Add CSV export to the reports page. size=MEDIUM implementation=engineer

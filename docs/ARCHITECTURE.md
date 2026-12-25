@@ -118,7 +118,7 @@ The runtime footprint is minimal: `bootstrap-alwayson.md` (core policies, `reaso
 
 4. Agent executes the workflow
    ├── Follows phases (Prepare → Research → Plan → Act → Validate); chains phase files via APPLY PHASE
-   ├── Exception: `/coding-flow` sizes first; a SMALL change, and in Claude Code a MEDIUM one, goes word for word to one `implementer` subagent, without prep steps, phases and HITL gates (guardrails stay); for MEDIUM the subagent has an `architect` review its short plan before it writes code
+   ├── Exception: `/coding-flow` sizes first; a SMALL change, and a MEDIUM one, goes word for word to one `implementer` subagent, without prep steps, phases and HITL gates (guardrails stay); for MEDIUM the subagent has an `architect` review its short plan before it writes code
    ├── Uses USE SKILL / INVOKE SUBAGENT / READ|APPLY RULE|TEMPLATE|SKILL FILE to load progressively
    ├── Delegates to subagents, tracks progress via built-in todo tasks
    │   (LARGE work adds the EXECUTION_CONTROLLER plan, backed by `rosettify`)

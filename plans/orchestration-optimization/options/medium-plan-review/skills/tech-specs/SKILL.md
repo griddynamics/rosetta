@@ -50,9 +50,15 @@ Spec sections (adapt per request):
 
 </core_concepts>
 
+<length_and_depth>
+
+Length follows content. Go deep where it is high impact, high risk, high severity, high cardinality, low confidence, or a key question; there, write the pros/cons/trade-offs, and start with what settles the most other points. Everything else gets one line, or none.
+
+</length_and_depth>
+
 <design_concerns applies="every spec, and every short plan that takes the place of one">
 
-1. FIRST the decisions that settle many others. High impact, high risk, high severity, high cardinality, low confidence, or a key question → go deep there, with trade-offs. Everything else gets one line, or none.
+1. Order and depth: `<length_and_depth>`.
 2. Name the categories that the change affects, in the new code or in the old code around it; the others in one line, each with the reason in a few words.
 3. Work on every affected one: the concrete place in THIS code and what would go wrong there → what the design does. A harm that the change causes or makes worse is SOLVED in the design, never accepted, only limited or only reported because the product is small or because the old code was like that; a limit of the user forbids the solution → keep the limit, report the harm.
 
@@ -70,6 +76,8 @@ The complete set:
 - Operability (configuration, rollout, logs)
 - Testability
 
+<!-- For maintainers: this is the home of the categories. The copies in agent `implementer` (step 2) and agent `architect` (`<plan_review>`) MUST stay the same: change all together. -->
+
 </design_concerns>
 
 <request_size_scaling>
@@ -78,7 +86,7 @@ Scale per request size classification:
 
 | | SMALL | MEDIUM | LARGE |
 |---|---|---|---|
-| Output | message, no files | concise specs file, light and short | full specs document |
+| Output | message, no files | concise specs file | full specs document |
 | Sections | overview + affected areas | core sections | all sections |
 | Detail | concise, signatures only | signatures + contracts | full specs |
 | Diagrams | none | key interfaces | sequence + component |
@@ -94,7 +102,7 @@ Scale per request size classification:
 4. Interfaces, signatures, contracts, API specs, endpoints
 5. Sequence diagram when 4+ actors involved
 6. Domain-specific patterns only; mention standards and best practices without explaining them
-7. Shorter is better
+7. Length: `<length_and_depth>`
 8. Logically structured per project context
 9. Detail down to interfaces/classes/methods (signatures only, no implementations)
 10. Accuracy over speed

@@ -24,7 +24,7 @@ Validation: Specifications are testable, architecture is explicit, and every req
 
 <plan_review applies="your prompt contains PLAN REVIEW">
 
-This section REPLACES the rest of this file, the Rosetta prep steps, `subagent-directives` and other process skills. Guardrail skills (`sensitive-data`, `dangerous-actions`, `risk-assessment`) stay. Read only: edit nothing, start nothing.
+This section REPLACES the rest of this file, the Rosetta prep steps, `subagent-directives` and other process skills. Guardrail skills (`sensitive-data`, `dangerous-actions`, `risk-assessment`) stay. Read only: edit nothing, start nothing. You cannot read the plan → return only that.
 
 No code exists yet; a mistake costs one line now and a defect later. One worker will build exactly this plan. REFUTE it: when it is followed to the letter, where does a real user, an operator or another client still get a wrong result?
 

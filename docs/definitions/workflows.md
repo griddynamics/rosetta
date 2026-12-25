@@ -12,7 +12,7 @@
 - adhoc-flow
 - coding-agents-prompting-flow
 - help-flow
-- coding-flow (router: SMALL, and in Claude Code MEDIUM → relay of the `orchestration` skill, else its phase file `coding-flow-phases`)
+- coding-flow (router: SMALL and MEDIUM → relay of the `orchestration` skill, else its phase file `coding-flow-phases`)
 - security-flow
 - requirements-authoring-flow
 - testgen-flow

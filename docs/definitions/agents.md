@@ -17,7 +17,7 @@ Assumes the role from the input, defines Rosetta prep steps as a prerequisite, a
 - planner - engineering, execution, and implementation planning
 - architect - engineering architect defining tech specifications and architecture; with `PLAN REVIEW` in its prompt it only refutes the plan of an `implementer`
 - engineer - any engineering identity
-- implementer - owns one code change end to end (find, change, test, run, prove): SMALL, and in Claude Code MEDIUM, where it plans first and has `architect` review the plan; worker of the `orchestration` relay. Exception to the rules above: its file and its prompt replace the prep steps
+- implementer - owns one code change end to end (find, change, test, run, prove): SMALL, and MEDIUM, where it plans first and has `architect` review the plan; worker of the `orchestration` relay. Exception to the rules above: its file and its prompt replace the prep steps
 - reviewer - logically reviewing result vs intent (output maybe wrong)
 - validator - actually runs sample or real tasks locally (this provides great insights, rarely wrong)
 - prompt-engineer - only prompt-engineering (authoring, adapting, review, etc)
