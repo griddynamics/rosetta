@@ -33,7 +33,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-ARCH-0002, FR-ARCH-0006, FR-MCP-0004"
      implementation="Implemented">
   <title>transcript command with stats, extract, dig and lookup</title>
@@ -73,7 +73,7 @@ Format facts cited `[claude §n]`, `[codex §n]`, `[copilot S1 §n]`, `[copilot 
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-09"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-SHRD-0001"
      implementation="Implemented">
   <title>Listed parameters are optional inputs with defaults</title>
@@ -1487,7 +1487,7 @@ Conditions that degrade but do not stop a call SHALL be warnings (FR-TRNS-0037 s
      ticketId="CTORNDGAIN-1333" classification="business"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-12-08"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0065, FR-TRNS-0071, FR-TRNS-0091, FR-TRNS-0096"
      implementation="Implemented">
   <title>No output over 28,000 bytes</title>
@@ -1916,7 +1916,7 @@ Units from the init-workspace-flow eval reports of 2026-12-08 and 2026-12-09 (li
 
 ## Session Census
 
-Requested by the user on 2026-12-24; the unit texts are AI-authored and await approval (status Draft).
+Requested by the user on 2026-12-24; the unit texts are AI-authored; the user approved them on 2026-12-25.
 
 ### FR-TRNS-0130 stats, the census of a session
 
@@ -1924,7 +1924,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0001, FR-TRNS-0030, FR-TRNS-0070, FR-TRNS-0100"
      implementation="Implemented">
   <title>stats, the census of a session</title>
@@ -1947,7 +1947,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0130, FR-TRNS-0037"
      implementation="Implemented">
   <title>Census taken from the records</title>
@@ -1965,7 +1965,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0130, FR-TRNS-0068"
      implementation="Implemented">
   <title>What filled the context</title>
@@ -1985,7 +1985,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0130"
      implementation="Implemented">
   <title>Duplicated content</title>
@@ -2005,7 +2005,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0130, FR-TRNS-0052"
      implementation="Implemented">
   <title>Waits</title>
@@ -2023,7 +2023,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0130, FR-TRNS-0056, FR-TRNS-0100"
      implementation="Implemented">
   <title>stats first, then summary, then digging</title>
@@ -2042,7 +2042,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0098"
      implementation="Implemented">
   <title>Probe not exercised</title>
@@ -2060,7 +2060,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0130, FR-TRNS-0132, FR-TRNS-0133, FR-TRNS-0134"
      implementation="Implemented">
   <title>What needs attention</title>
@@ -2078,7 +2078,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0130, FR-TRNS-0067"
      implementation="Implemented">
   <title>Tables on request and text form</title>
@@ -2098,7 +2098,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="business"
      source="User"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0095, FR-TRNS-0130, FR-TRNS-0131"
      implementation="Implemented">
   <title>lookup of any kind of thing</title>
@@ -2120,7 +2120,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0130"
      implementation="Implemented">
   <title>stats over several sessions</title>
@@ -2139,7 +2139,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0067, FR-TRNS-0138"
      implementation="Implemented">
   <title>Token classes per thread, model and context step</title>
@@ -2158,7 +2158,7 @@ Requested by the user on 2026-12-24; the unit texts are AI-authored and await ap
      ticketId="CTORNDGAIN-1333" classification="technical"
      source="Inferred"
      priority="Must" verification="Test"
-     status="Draft" changed="2026-12-24"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-TRNS-0138"
      implementation="Implemented">
   <title>State of every thread</title>
