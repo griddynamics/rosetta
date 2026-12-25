@@ -10,6 +10,8 @@ disable-model-invocation: false
 
 Look BOLDLY at the whole task before choosing what to change: 10x, NOT 10%! Question whole files, phases, agents and the architecture first, single lines last. MUST write at least FIVE 10x ideas in METHOD.md BEFORE any small one, and test the strongest. Editing stays surgical; choosing what to change does NOT.
 
+**Quality is the gate: it NEVER degrades, preferably it increases.** Cheaper or faster with lower quality, or with a major defect the baseline does not have = the optimization is NOT complete. Go on by yourself: find which step carried the lost quality, add back the smallest form of it that keeps the quality, and test that balance next. Do not hand "cheaper but worse" to the user as a choice. Runs used up before that: report "not complete" and name the next option.
+
 ## Frontiers (what can be optimized; EXTEND this list)
 
 Prompts are only one place to look. Known frontiers:
