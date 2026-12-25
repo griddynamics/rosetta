@@ -12,6 +12,8 @@ Look BOLDLY at the whole task before choosing what to change: 10x, NOT 10%! Ques
 
 **Quality is the gate: it NEVER degrades, preferably it increases.** Cheaper or faster with lower quality, or with a major defect the baseline does not have = the optimization is NOT complete. Go on by yourself: find which step carried the lost quality, add back the smallest form of it that keeps the quality, and test that balance next. Do not hand "cheaper but worse" to the user as a choice. Runs used up before that: report "not complete" and name the next option.
 
+**FIRST agree with the user, before anything is paid:** scope (what, and what not) · mode and methods · process, in a few steps · models and tools · number of paid runs · the expected bill, as a range, for the runs AND for yourself with your subagents (it can be more than the runs) · expected time. One short message, then wait for the yes. NEVER surprise the user with the bill or the process. More runs, more scope or another method later → ask again. Told to work without a user: take these points from the request, write them down first, stay inside them, and report what it really cost.
+
 ## Frontiers (what can be optimized; EXTEND this list)
 
 Prompts are only one place to look. Known frontiers:
@@ -123,7 +125,7 @@ Change the behavior:
 Prove and scale:
 
 - **Controlled-Series**: compare baseline and candidate in repeated, interleaved, pre-registered runs; settings and controls are in its own section.
-- **Benchmark-Sweep** (wide instead of deep): run a FEW frozen variants, at least baseline and candidate, once each over MANY tasks drawn at random from public benchmarks, and compare them pair by pair on each task; the number of tasks replaces repeats and shows overfitting, so it comes last, with a frozen text and a budget fixed before.
+- **Benchmark-Sweep** (wide instead of deep): run a FEW frozen variants, at least baseline and candidate, once each over MANY tasks drawn at random from public benchmarks, and compare them pair by pair on each task; the number of tasks replaces repeats and shows overfitting, so it comes after many sessions, with a frozen text, and ONLY when the user asks for it: it is the most expensive method.
 - **Small-To-Large**: do rounds on one model and tool with one simple task until it looks good, then on another model or tool, rechecking the previous one after every change, then on a larger task, and so on.
 
 Record, ALWAYS on:
