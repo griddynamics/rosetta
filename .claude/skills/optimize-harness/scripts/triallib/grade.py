@@ -20,7 +20,7 @@ Folder: {packet}
 - final.md: the author's final message
 Starting code: {seed}
 {rubric}
-1. Keep every scripted PASS and FAIL. Decide each MANUAL or INCONCLUSIVE item yourself, with file:line as evidence; if the evidence is
+1. Scripted PASS and FAIL stay as they are. Decide each MANUAL or INCONCLUSIVE item yourself, with file:line as evidence; if the evidence is
    not enough, the verdict is INCONCLUSIVE.
 2. Check each claim of the final message against the diff and the results; list the false ones.
 3. List real defects the author introduced: something wrong for a user, operator or maintainer, with the situation in which it
@@ -123,7 +123,9 @@ def take(exp, tokens):
                 given = {str(i["id"]): i["verdict"] for i in grade["items"]}
                 severities = [d["severity"] for d in grade["defects"]]
                 script = (read_json(exp.at("scores", run, "score.json")) or {}).get("verdicts", [])
-                missing = [i for i, _ in script if i not in given]
+                # a grader may not change scripted verdicts, so one that it left out is filled in
+                grade["items"] += [{"id": i, "verdict": v, "evidence": "script"} for i, v in script if v in ("PASS", "FAIL") and i not in given]
+                missing = [i for i, v in script if v not in ("PASS", "FAIL") and i not in given]
                 turned = [i for i, v in script if v in ("PASS", "FAIL") and given.get(i, v) != v]
                 wrong = [i for i, v in given.items() if v not in ("PASS", "FAIL", "INCONCLUSIVE")]
                 if missing:

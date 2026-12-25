@@ -418,12 +418,14 @@ class Results(Case):
             self.assertIn("AGENTS.md", base.read_text(folder + "/process.patch"))
             items = [{"id": "S1", "verdict": "PASS"}, {"id": "S2", "verdict": "PASS"}, {"id": "S3", "verdict": "FAIL"}]
             grade = {"items": items, "defects": [{"severity": "major"}], "false_claims": []}
-            for broken, why in ((json.dumps(grade)[:-30], "not a complete grade"), (json.dumps(dict(grade, items=items[:2])), "items missing: S3"),
+            for broken, why in ((json.dumps(grade)[:-30], "not a complete grade"), (json.dumps(dict(grade, items=items[::2])), "items missing: S2"),
                                 (json.dumps(dict(grade, items=items[:2] + [{"id": "S3", "verdict": "PASS"}])), "scripted verdicts changed")):
                 self.put(folder + "/grade.json", broken)
                 self.assertIn(why, self.trial("grades", token, ok=False))
-            self.put(folder + "/grade.json", "Here it is:\n```json\n" + json.dumps(grade) + "\n```")
+            # a scripted item may be left out: its verdict is filled in
+            self.put(folder + "/grade.json", "Here it is:\n```json\n" + json.dumps(dict(grade, items=items[:2])) + "\n```")
             self.trial("grades", token, ok=True)
+            self.assertEqual({"id": "S3", "verdict": "FAIL", "evidence": "script"}, base.read_json(self.at("grades", token + ".json"))["items"][2])
         table = self.trial("table", "--base", "A", ok=True)
         self.assertRegex(table, r"\| r001 \| A \| t \| claude \| ok \| 0.500 .*\| 2/3 \| S3 \| 0/1/0 \|")
         self.assertIn("| t | claude | A | 2/2 |", table)
