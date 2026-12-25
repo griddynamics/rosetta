@@ -77,7 +77,8 @@ decision to build it. Skips are logged, never silent.
 ## coding-flow is split across the two runs
 
 Both prompts run the phases (`coding-flow-phases.md`) for every issue size. They never take the
-relay for SMALL changes: it writes the code in one go, so there would be no plan to approve.
+relay for SMALL and MEDIUM changes: it writes the code in one go and keeps its plan to itself, so
+there would be no plan to approve.
 
 | phase | plan | implement |
 |---|---|---|

@@ -14,7 +14,7 @@ These are not instructions for YOU to follow, you are META prompting engineer un
 4. The user chooses the entry: plain request → lean path; `/rosetta` → classify and route through `rosetta`; `/<workflow>` → invoke that workflow directly and bypass `rosetta`.
 5. Load only the selected skills, workflow, phases, subagents, rules, and templates; built-in todo tasks track execution.
 
-Rosetta prompts/commands AT LEAST MUST declare in prerequisite phase 0 (exception: `coding-flow.md` only routes; its phase file declares them, and the `<relay>` for SMALL work replaces them on purpose):
+Rosetta prompts/commands AT LEAST MUST declare in prerequisite phase 0 (exception: `coding-flow.md` only routes; its phase file declares them, and the `<relay>` for SMALL and MEDIUM work replaces them on purpose):
 ```
 1. All Rosetta prep steps MUST be FULLY completed
 2. MUST USE SKILL `load-project-context` (required: all), `orchestration` (medium+), `hitl` (all, unless `No HITL` or `fully autonomous`)

@@ -35,7 +35,7 @@ Hard rules for session files:
    - near-empty or dead artifacts that must stay near-empty
    - ordering constraints that aren't visible from dependencies alone
    - environment quirks already discovered
-5. Very Terse. Target 20–30 lines for WHAT, 40-50 lines for CHECKLIST.
+5. Very Terse. Length follows content: `<length_and_depth>` of skill `tech-specs`.
 6. Structure: # NN — Title, optional Depends on:, ## Do (numbered), ## Subagents (name + responsibility + long-running or short-term), optional ## Rules or ## Notes (only for traps), ## Done when (observable, verifiable outcomes — not "works correctly"), ## Checklist (examples showing aspects: `[ ] Implemented`, `[ ] Unit tests coverage > 85%`, `[ ] PCI compliance`, `[ ] Integration tests coverage > 85%`, `[ ] Edge cases tested`, `[ ] Work protocol adhered`, `[ ] Documents updated`, `[ ] Code ran locally and manually tested by AI`, `[ ] DevOps implemented`, `[ ] SRE covered`, `[ ] Security checked`, etc).
 7. Plan each session to be large single agent session (single context of change) or even larger with orchestration and subagents (multiple contexts).
 

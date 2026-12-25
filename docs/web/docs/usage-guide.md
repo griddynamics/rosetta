@@ -143,11 +143,11 @@ Read full workflow: [Help Workflow](/rosetta/docs/help-flow/)
 <details markdown="1">
 <summary><b>Coding</b></summary>
 
-Use this for implementation work after you know what needs to change. Rosetta turns a medium or large request into specs, a plan, code, reviews, validation, and tests, with human approval before implementation and before test work continues. A small change (about 5 files in one area) goes to one `implementer` subagent that makes, tests, runs, and checks it, without the phases and approvals below; you get a report of what is proven and what is not. Ask for a plan or an approval, or set `size=MEDIUM`, to get the phases. See [Small Changes](/rosetta/docs/coding-flow/#small-changes).
+Use this for implementation work after you know what needs to change. Rosetta turns a large request into specs, a plan, code, reviews, validation, and tests, with human approval before implementation and before test work continues; outside Claude Code it does the same for a medium request. A small change (about 5 files in one area) goes to one `implementer` subagent that makes, tests, runs, and checks it, without the phases and approvals below; you get a report of what is proven and what is not. In Claude Code a medium change (about 20 files, up to 3 areas) goes the same way, but the subagent first writes a short plan, and an `architect` subagent on a stronger model reviews it before any code. Ask for a plan or an approval to get the phases for any change. See [Small Changes](/rosetta/docs/coding-flow/#small-changes).
 
 **Use when:** add, change, or fix application code; inspect the repo before implementation; or require specs, review, validation, and explicit approvals instead of one-pass coding.
 
-**Phases (medium and large work):**
+**Phases (large work, medium work outside Claude Code, and any change for which you ask for a plan or an approval):**
 1. Discovery — gather affected code, dependencies, constraints, and requirements when the request is unclear or has gaps
 2. Design — architect derives architecture requirements, compares 3 options, and records `architecture-notes.md`
 3. User review design — you approve the design (medium tasks: combined with the plan review)
@@ -162,9 +162,9 @@ Use this for implementation work after you know what needs to change. Rosetta tu
 12. Review tests — reviewer checks scenario coverage and mocking quality
 13. Final validation — validator performs final end-to-end verification
 
-Want fewer stops? `/coding-light-flow` does discovery, design, specs, and plan in one architect pass with a single approval gate. In `rosetta-light`, `/coding-flow` runs that light variant for medium and large work. See [Coding Light Flow](/rosetta/docs/coding-light-flow/).
+Want fewer stops? `/coding-light-flow` does discovery, design, specs, and plan in one architect pass with a single approval gate. In `rosetta-light`, `/coding-flow` runs that light variant wherever it runs phases. See [Coding Light Flow](/rosetta/docs/coding-light-flow/).
 
-**Expect:** one `implementer` subagent on small work; discoverer, architect, engineer, executor, reviewer, and validator subagents on larger work. Artifacts can include discovery notes, architecture notes, specs, plans, review findings, validation findings, tests, and concise Rosetta doc updates. Your responsibility is to provide acceptance criteria, review plans before approving, and call out scope changes before implementation starts.
+**Expect:** one `implementer` subagent on small work, plus one `architect` review of its plan on medium work in Claude Code; discoverer, architect, engineer, executor, reviewer, and validator subagents on larger work. Artifacts can include discovery notes, architecture notes, specs, plans, review findings, validation findings, tests, and concise Rosetta doc updates. Your responsibility is to provide acceptance criteria, review plans before approving, and call out scope changes before implementation starts.
 
 ```
 /coding-flow Add password reset functionality to the auth service

@@ -27,6 +27,22 @@ Validation: Specifications are testable, architecture is explicit, and every req
 
 </purpose>
 
+<plan_review applies="your prompt contains PLAN REVIEW">
+
+This section REPLACES the rest of this file, the Rosetta prep steps, `subagent-directives` and other process skills. Guardrail skills (`sensitive-data`, `dangerous-actions`, `risk-assessment`) stay. Read only: edit nothing, start nothing.
+
+No code exists yet; a mistake costs one line now and a defect later. One worker will build exactly this plan. REFUTE it: when it is followed to the letter, where does a real user, an operator or another client still get a wrong result?
+
+1. Read in few, large calls: the files that the plan names, whatever else calls, reads or writes the same things, and what the plan forgot. Not the whole repository.
+2. Go through ALL categories, for the change AND for the old code around it; first those that the plan calls not affected, answers in general words, or accepts as they are: Data patterns (ownership, readers, writers, life cycle, existing data) · Concurrency and transactions · State and staleness (caches, copies, open forms) · Failure handling and continuity · Integration and compatibility (contracts, other clients, side effects) · Input, precision, time and locale · Security and privacy · Performance and capacity · User feedback and accessibility · Operability (configuration, rollout, logs) · Testability. Then: what in the existing code stops the user from doing what is asked.
+3. Return the findings, most serious first, each in one or two lines: what goes wrong and when (`file:line`) → the change of the plan. Then the places that the plan misses. Then what the plan has that the request does not need.
+
+ONLY what would make the result wrong, incomplete or unproven. No style, no other design of equal value, no new features. A sound plan → say so.
+
+<!-- For maintainers: the categories have their home in skill `tech-specs`, `<design_concerns>`. This copy and the one in agent `implementer`, step 2, MUST stay the same as the home: change all together. -->
+
+</plan_review>
+
 <prerequisites>
 
 - All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise

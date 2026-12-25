@@ -1,6 +1,6 @@
 # General orchestration
 
-For MEDIUM and LARGE requests, for other workflows and for work that is not a code change.
+For LARGE requests, for SMALL and MEDIUM ones that `<size_first>` sends here, for other workflows and for work that is not a code change.
 
 
 <context>
@@ -21,7 +21,7 @@ Prerequisites: USE SKILL `hitl`, `load-project-context`
 
 - <200 LOC expected and =1 area → SMALL → handle it by yourself with todo-task ledger; subagents are only for fresh-eye review.
 - <2000 LOC expected and ≤3 areas → MEDIUM → keep todo-task ledger; use subagents only if context is separated (like frontend and backend work), it is warranted, or for fresh-eye review.
-- >2000 LOC expected or >3 areas → LARGE → build + manage a subagent team — no longer a worker, orchestrator context will be overloaded, so it must delegate everything to subagents, todo tasks must be at a higher level and help orchestrator itself. MUST APPLY SKILL FILE `assets/o-team-manager.md`. Report how you will organize and orchestrate that work.
+- >2000 LOC expected or >3 areas (area: `<size_first>`) → LARGE → build + manage a subagent team — no longer a worker, orchestrator context will be overloaded, so it must delegate everything to subagents, todo tasks must be at a higher level and help orchestrator itself. MUST APPLY SKILL FILE `assets/o-team-manager.md`. Report how you will organize and orchestrate that work.
 - High impact, high risk or high severity (`<size_first>`) → at least MEDIUM, whatever the LOC. A size given by the user wins.
 
 Roughly 5 files to change/write likely means small; 20 files - medium; 40+ files - large; 

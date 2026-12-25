@@ -42,9 +42,10 @@ planning half already ran and its output is the `## 🤖 Rosetta Plan` section o
 issue description; the user approved it by moving the card to "Scheduled".
 
 The phases stand in `coding-flow-phases.md`, which `coding-flow.md` loads. Use them for
-every size: never the `<relay>` of `orchestration`, which passes a SMALL issue to one
-worker who gets no plan and no reviewer. (A plugin release without `coding-flow-phases.md`
-has the phases in `coding-flow.md`.)
+every size: never the `<relay>` of `orchestration`, which passes a SMALL or
+MEDIUM issue to one worker who does not follow the approved plan and has no code
+reviewer. (A plugin release without `coding-flow-phases.md` has the phases in
+`coding-flow.md`.)
 
 - SKIP phases 1 (discovery), 2 (design), 4 (tech_plan) and 5 (review_plan). Do not
   re-plan, re-design, or re-specify. Treat that section as the approved output of

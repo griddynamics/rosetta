@@ -22,7 +22,7 @@ No assets. Human-WBS content lives in `skills/backlog/assets/work-breakdown.md` 
 - `"State only WHAT to do and final CHECKLIST"` — no process, methodology, workflow steps, or code (contracts allowed). Discovery/design/review/verify stay with the executor.
 - `"Assume high competence"` / `"Do not restate the docs. Reference them by path."`
 - `"Encode only project-specific traps"` — five named kinds (asymmetries, deprecated ports, must-stay-empty artifacts, hidden ordering, known env quirks).
-- Line budget: 20–30 WHAT, 40–50 CHECKLIST.
+- "Length follows content": no line budget any more; the rule has its home in `tech-specs`, `<length_and_depth>`. "Very Terse" stays: it is about style, not size.
 - Session skeleton: `# NN — Title`, optional `Depends on:`, `## Do`, `## Subagents`, optional `## Rules`/`## Notes`, `## Done when`, `## Checklist`.
 - `"If request is small or trivial -> SKIP, DO NOTHING."`
 - Shared foundations first; leaf-first; global behaviors last and alone; file ownership to keep parallel sessions from colliding.
@@ -38,4 +38,4 @@ No assets. Human-WBS content lives in `skills/backlog/assets/work-breakdown.md` 
 - `tech-specs` still pairs WHAT/HOW with `planning`; SKILL.md says not to duplicate tech-specs content, only reference it.
 
 ## Editing guide
-Safe: `role`/`target` wording, trap examples, checklist example items. Care: skip/human/one-session gates, session skeleton headings, line budgets, `plans/<FEATURE>/` path contract, index table columns, human-branch asset names. New session-graph rules go in SKILL.md. Human WBS schema now belongs to `skills/backlog/assets/work-breakdown.md`; do not re-add it here. `plugins/**` is generated. Referenced by: `agents/architect.md`, `agents/planner.md`, `skills/coding-flow/phases/coding-flow-phases.md`, `skills/adhoc-flow/SKILL.md`, `skills/tech-specs/SKILL.md`, `skills/coding/SKILL.md`, `docs/definitions/skills.md`.
+Safe: `role`/`target` wording, trap examples, checklist example items. Care: skip/human/one-session gates, session skeleton headings, the reference to `<length_and_depth>`, `plans/<FEATURE>/` path contract, index table columns, human-branch asset names. New session-graph rules go in SKILL.md. Human WBS schema now belongs to `skills/backlog/assets/work-breakdown.md`; do not re-add it here. `plugins/**` is generated. Referenced by: `agents/architect.md`, `agents/planner.md`, `skills/coding-flow/phases/coding-flow-phases.md`, `skills/adhoc-flow/SKILL.md`, `skills/tech-specs/SKILL.md`, `skills/coding/SKILL.md`, `docs/definitions/skills.md`.

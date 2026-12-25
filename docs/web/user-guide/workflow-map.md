@@ -90,7 +90,7 @@ flowchart LR
 ```
 {% endraw %}
 
-> Bigger tasks add independent reviewer and validator subagents and more gates; small tasks collapse the gates and skip the heavy checks, and a small `/coding-flow` change goes to one subagent without gates. The agent won't move past an amber gate without a clear go-ahead from you.
+> Bigger tasks add independent reviewer and validator subagents and more gates; small tasks collapse the gates and skip the heavy checks, and a small `/coding-flow` change, in Claude Code also a medium one, goes to one subagent without gates. The agent won't move past an amber gate without a clear go-ahead from you.
 
 ---
 

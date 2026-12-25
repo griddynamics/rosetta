@@ -118,7 +118,7 @@ The runtime footprint is minimal: `bootstrap-alwayson.md` (core policies, `reaso
 
 4. Agent executes the workflow
    ├── Follows phases (Prepare → Research → Plan → Act → Validate); chains phase files via APPLY PHASE
-   ├── Exception: `/coding-flow` sizes first; a SMALL change goes word for word to one `implementer` subagent, without prep steps, phases and HITL gates (guardrails stay)
+   ├── Exception: `/coding-flow` sizes first; a SMALL change, and in Claude Code a MEDIUM one, goes word for word to one `implementer` subagent, without prep steps, phases and HITL gates (guardrails stay); for MEDIUM the subagent has an `architect` review its short plan before it writes code
    ├── Uses USE SKILL / INVOKE SUBAGENT / READ|APPLY RULE|TEMPLATE|SKILL FILE to load progressively
    ├── Delegates to subagents, tracks progress via built-in todo tasks
    │   (LARGE work adds the EXECUTION_CONTROLLER plan, backed by `rosettify`)
@@ -269,7 +269,7 @@ Rosetta initializes and maintains a standard file structure in **target reposito
 
 The `load-project-context` prep action reads `CONTEXT.md` and `ARCHITECTURE.md` from the target repository. The agent updates `IMPLEMENTATION.md` and `MEMORY.md` as it works. See [Installation — Workspace Files Created](../INSTALLATION.md#workspace-files-created) for the full list of committed and excluded files.
 
-**State management and recovery.** For medium and large tasks, workflows create plan, spec, and state files in `plans/` and `agents/`. These files persist execution state to disk, so if a failure occurs (context loss, crash, timeout), the agent or a new session can resume from the last recorded state rather than starting over.
+**State management and recovery.** For medium and large tasks, workflows create plan, spec, and state files in `plans/` and `agents/` (not where `/coding-flow` gives the whole change to one subagent). These files persist execution state to disk, so if a failure occurs (context loss, crash, timeout), the agent or a new session can resume from the last recorded state rather than starting over.
 
 ---
 

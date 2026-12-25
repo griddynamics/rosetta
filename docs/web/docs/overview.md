@@ -80,6 +80,8 @@ Your IDE and coding agent ask Rosetta for instructions on each request.
 - Medium: full planning, tech-specs, subagents
 - Large: extensive planning, tech-specs, heavy subagent delegation
 
+`/coding-flow` is shorter where the work allows it: one subagent does a small change without a plan. In Claude Code one subagent also does a medium change, from a short plan that a stronger model reviews before any code.
+
 ## Session Lifecycle
 
 Read more about the [bootstrap flow](/rosetta/docs/architecture/#bootstrap-flow) in the Architecture doc.

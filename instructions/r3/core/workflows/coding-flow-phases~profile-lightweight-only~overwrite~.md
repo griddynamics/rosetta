@@ -1,6 +1,6 @@
 ---
 name: coding-flow-phases
-description: "Light phases of coding-flow for MEDIUM and LARGE requests, and for SMALL ones outside the relay"
+description: "Light phases of coding-flow for LARGE requests, and for SMALL and MEDIUM ones outside the relay"
 tags: ["coding", "phase"]
 disable-model-invocation: true
 user-invocable: false
