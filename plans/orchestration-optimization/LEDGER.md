@@ -61,3 +61,30 @@ Base `15d31562` (plugins 3.1.47). Run numbers of this round have three digits (r
 | 32 | Questions to the user only for high impact, high risk, key questions, with trade-offs (G1) | user: few and soft gates | fewer stops | no run had a user | kept, not exercised |
 | 33 | Rules for repairs and for changed rules, next to the rule for additions (G1) | round 1's text knew only additions | small repair stays small | `smallfix`: 142 to 163 added lines against 198 to 220 for the current text, same quality | kept |
 | 34 | "Checks that were not run are no reason for a new worker" (G14) | r009: a second worker for "everything passes locally", $0.32 and 880 s | no extra rounds | since then one extra worker, in r030, for a missing test, and one on Codex (r035) | kept |
+
+# Round 3
+
+Refs `3-r0..` = runs of round 3. "user" = asked for by the user.
+
+| # | Change | Origin | Expected | Observed | Verdict |
+|---|---|---|---|---|---|
+| 35 | MEDIUM: one worker plans, the strong model refutes the plan once, the worker builds (P) | user: "I would prefer your `better third way`" | quality of the careful text at a fraction of its cost | no major defect in five Claude runs on three tasks; 18 to 20 of 20 | kept (Claude) |
+| 36 | The worker starts the reviewer itself (nested, foreground) | main needs no resume and no background wait | nothing is lost when main ends | worked in all five Claude runs; a child can start a child on Codex too | kept |
+| 37 | The review rules stand in `architect.md`, not in the brief | Codex shortens briefs (round 2) | reviewer always has its rules | followed; findings most serious first, with the change of the plan | kept |
+| 38 | Specific questions in the plan step (who else writes, what runs while it is held ...) | the known shop defects | the worker finds them itself | both known defects solved 2 of 2 (3-r001, 3-r002) | replaced by 39: written for the known task |
+| 39 | A complete set of categories, the affected ones named, then worked on | user | finds classes on any task | see FINDINGS, "What decides the quality" 2 | kept |
+| 40 | "A harm that your change causes or makes worse is SOLVED in the plan, never accepted ..." | six plans on paper: three named the defect and kept it | no known harm ships | 4 of 4 plans against 3 of 6 | kept |
+| 41 | First the decisions that settle many others; deep only where impact, risk, severity, cardinality, confidence or a key question ask for it; no line limits | user | short plans, deep where it counts | plans of 13 to 40 lines, decisions first | kept |
+| 42 | Categories only in `tech-specs`, worker uses that section | user; one home per fact | one home | not loaded by the worker (3-r009); loaded by the reviewer on Codex | inline for the worker, the section stays in `tech-specs` |
+| 43 | The plan in a call of its own, in a new temp file; a report line per category | 3-r009: plan and code in one call | the plan is really made | followed in every run since | kept |
+| 44 | Map of DDD and Event Storming elements, two more categories (M12) | user | shows where to look | 18/20, one major defect; one run | not kept, open |
+| 45 | `effort: medium` for MEDIUM instead of a reviewer (E15, D21) | 3-r009, 3-r010 at `low` missed the second writer | same quality without the reviewer | main sets it as told; 19/20 without a major defect on the shop, a blocker and a major on the unseen task | not kept |
+| 46 | A test for EVERY rule of the plan, on the limit | all first runs on the unseen task had weak tests | tests that notice breaks | item passed in 2 of 2, before 0 of 4 | kept |
+| 47 | Small work that turns out bigger switches to the plan step | user | no way back to main, nothing read twice | not exercised | kept (Claude), not proven |
+| 48 | "Area" = part of the product with own users or repository; layers of one feature are one area | 3-r011, 3-r026: a list of layers became LARGE | medium work stays on the path | Codex right in 2 of 2; on paper 10 of 10, large stays large | kept |
+| 49 | Codex: the architect plans, the worker starts with code (D17) | a worker that plans does not build (0 of 7) | Codex builds | both known tasks, better than the careful text; the unseen one 0 of 2 | not delivered, `variants/round-3/R28.patch` |
+| 50 | Codex: `fork_turns: "none"` at the spawn with its reason | 3-r011, 3-r026, 3-r027 | the child does not take over main's rules | followed in 3-r028 | kept |
+| 51 | Codex: MEDIUM keeps the careful path | 49 | no step back on Codex | shipped path, not run again | kept |
+| 52 | Line limits per size removed from `tech-specs` | user | a spec is as long as the change needs | not measured | kept |
+| 53 | A worker that comes back without the change is sent back again and again (R28) | Codex, 3-r016 | Codex finishes | main gave up after two to four rounds; the line had no upper limit and overlapped the guardrail line | removed, the shipped rule "ONE new worker" is back |
+| 54 | Safety repairs: code for live data is built, never run there without an approval; high risk that the request does not name → ask, when a user is present; guardrail skills stay for the reviewer; a limit of the user goes before "solve the harm" | fresh reader of the final text | no safety rule of today is lost | not run | kept |

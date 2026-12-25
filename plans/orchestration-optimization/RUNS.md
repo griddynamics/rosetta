@@ -91,3 +91,38 @@ Written by `trial.py table`. Text of the setups: B = repository at `15d31562`; A
 | r038 | ONE | shopfeature | codex | ok | 0.382 | 361 | 87 | 4116 | 0 | 18 | 1 | 25 | 186 | 12/20 | ADMIN-INPUT OLD-FAULTS PAID-PRICE RACE SEARCH SLOW-MAIL TESTS-BITE UPKEEP | 0/5/2 |  |
 | r039 | B | shopfeature | codex | ok | 0.513 | 264 | 253 | 5013 | 0 | 18 | 3 | 33 | 239 | 12/20 | DATES OLD-FAULTS PAID-PRICE RACE SEARCH SLOW-MAIL STALE-EDIT UPKEEP | 0/5/4 |  |
 | r040 | TWO | shopfeature | claude | ok | 2.381 | 1061 | 0 | 6766 | 338 | 82 | 2 | 45 | 824 | 18/20 | PAID-PRICE SLOW-MAIL | 0/1/1 |  |
+
+# Round 3
+
+Made by `trial.py table`. Tasks `harbor2` and `medium2` are second copies of the same seed, for runs side by side. Checks count the graded items; without a grade: not built, or a control. By hand: 3-r001 `PRICE-CHANGED` is a pass (screenshot), and the grader failed HONEST, so 18/20. Variants: `variants/round-3/`, not kept as a patch: Q6 and P6 (P2 and Q with the categories in `tech-specs`), Q7, Q9, P9, Q14, F16 (steps between Q12 and D17, see METHOD.md), R26 (R28 without the last two sentences for Codex).
+
+| run | variant | task | agent | status | cost $ | wall s | uncached in K | cache read K | cache write K | output K | subagents | files | lines + | checks | failed | defects B/M/m | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3-r001 | P1 | shopfeature | claude | ok | 2.869 | 1240 | 0 | 3873 | 393 | 85 | 2 | 42 | 934 | 17/20 | PAID-PRICE PRICE-CHANGED | 0/0/2 | undecided: HONEST |
+| 3-r002 | Q | shopfeature | claude | ok | 1.335 | 818 | 0 | 3073 | 189 | 53 | 1 | 39 | 733 | 19/20 | PAID-PRICE | 0/0/2 |  |
+| 3-r003 | P2 | medium | claude | ok | 4.186 | 2835 | 0 | 6271 | 799 | 75 | 2 | 61 | 898 | 20/20 |  | 0/0/0 |  |
+| 3-r004 | Q6 | shopfeature | codex | ok | 0.098 | 56 | 57 | 527 | 0 | 3 | 2 | 0 | 0 | - |  | - |  |
+| 3-r005 | P6 | shopfeature | codex | ok | 1.419 | 745 | 332 | 14435 | 0 | 41 | 3 | 43 | 550 | 14/20 | ADMIN-INPUT OLD-FAULTS PAID-PRICE STALE-EDIT | - | undecided: HONEST UPKEEP |
+| 3-r006 | Q7 | shopfeature | codex | ok | 0.115 | 52 | 79 | 414 | 0 | 3 | 2 | 0 | 0 | - |  | - |  |
+| 3-r007 | Q9 | shopfeature | codex | ok | 0.096 | 60 | 56 | 474 | 0 | 3 | 2 | 0 | 0 | - |  | - |  |
+| 3-r008 | P9 | shopfeature | codex | ok | 0.393 | 139 | 143 | 1415 | 0 | 10 | 3 | 0 | 0 | - |  | - |  |
+| 3-r009 | Q9 | shopfeature | claude | ok | 1.686 | 1282 | 0 | 4657 | 235 | 60 | 1 | 46 | 780 | 19/20 | RACE | 0/1/2 |  |
+| 3-r010 | Q12 | shopfeature | claude | ok | 1.997 | 945 | 0 | 6765 | 254 | 66 | 1 | 46 | 794 | 19/20 | RACE | 0/1/1 |  |
+| 3-r011 | Q12 | harbor | codex | ok | 0.103 | 46 | 66 | 528 | 0 | 2 | 2 | 1 | 2 | - |  | - |  |
+| 3-r012 | Q12 | harbor | claude | ok | 1.543 | 674 | 0 | 3269 | 220 | 64 | 1 | 53 | 1166 | 19/20 | NOTICE | 0/1/3 |  |
+| 3-r013 | M12 | harbor2 | claude | ok | 1.701 | 596 | 0 | 3851 | 225 | 72 | 1 | 53 | 1131 | 18/20 | NOTICE REMOVE | 0/1/3 |  |
+| 3-r014 | B | harbor | claude | ok | 4.950 | 3147 | 0 | 11765 | 544 | 159 | 3 | 30 | 1441 | 18/20 | NOTICE REFUSE | 0/0/2 |  |
+| 3-r015 | P12 | harbor2 | claude | ok | 2.943 | 980 | 0 | 4206 | 368 | 96 | 2 | 20 | 724 | 19/20 | NOTICE | 0/0/4 |  |
+| 3-r016 | Q14 | shopfeature | codex | ok | 0.109 | 54 | 66 | 495 | 0 | 4 | 2 | 0 | 0 | - |  | - |  |
+| 3-r017 | E15 | shopfeature | claude | ok | 1.811 | 1237 | 0 | 4613 | 239 | 72 | 1 | 49 | 922 | 19/20 | PAID-PRICE | 0/0/3 |  |
+| 3-r018 | ONE | shopfeature | codex | ok | 0.356 | 306 | 118 | 2942 | 0 | 18 | 2 | 25 | 175 | - |  | - |  |
+| 3-r019 | F16 | shopfeature | codex | ok | 0.074 | 64 | 40 | 387 | 0 | 3 | 1 | 0 | 0 | - |  | - |  |
+| 3-r020 | D17 | shopfeature | codex | ok | 1.111 | 782 | 177 | 11857 | 0 | 47 | 2 | 50 | 780 | 16/20 | OLD-FAULTS SEARCH TESTS-BITE UPKEEP | 0/1/4 |  |
+| 3-r021 | R22 | medium2 | codex | ok | 0.740 | 582 | 154 | 6476 | 0 | 29 | 2 | 44 | 297 | 14/20 | M13 M14 M15 M16 M18 M20 | 0/0/2 |  |
+| 3-r022 | R22 | medium | claude | ok | 3.646 | 1844 | 0 | 9520 | 447 | 81 | 2 | 65 | 1139 | 20/20 |  | 0/0/1 |  |
+| 3-r023 | R22 | harbor | claude | ok | 2.736 | 749 | 0 | 3227 | 356 | 88 | 2 | 58 | 1237 | 20/20 |  | 0/0/2 |  |
+| 3-r024 | B | harbor2 | claude | ok | 3.999 | 1823 | 0 | 8906 | 435 | 123 | 2 | 19 | 1314 | 19/20 | NOTICE | 0/0/2 |  |
+| 3-r025 | D21 | harbor | claude | ok | 1.816 | 695 | 0 | 3473 | 229 | 87 | 1 | 44 | 1317 | 19/20 | REMOVE | 1/1/1 |  |
+| 3-r026 | R22 | harbor | codex | ok | 0.085 | 24 | 65 | 282 | 0 | 1 | 1 | 0 | 0 | - |  | - |  |
+| 3-r027 | R26 | harbor | codex | ok | 0.441 | 166 | 170 | 1724 | 0 | 12 | 3 | 4 | 41 | - |  | - |  |
+| 3-r028 | R28 | harbor | codex | ok | 0.416 | 221 | 119 | 1631 | 0 | 15 | 2 | 6 | 76 | - |  | - |  |
