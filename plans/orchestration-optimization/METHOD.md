@@ -129,3 +129,80 @@ Ideas that aim at quality (added with the quality objective, before any variant 
 | I8 | **Several cheap refuters with different lenses** instead of one general reviewer: missing requirement, failure behaviour, consistency between parts | one reviewer finds what it thinks of first; small models cost 20x less, so three lenses cost less than one Tactician review | less than one review on Claude |
 
 Defect scorer (version 2, added now, applied to every run): number of blocker, major and minor defects and missed secondary requirements from the blind grader. Weighted: blocker 5, major 3, minor 1.
+
+---
+
+# Round 2 (second optimizer)
+
+Written before the first run of this round (2026-12-24). At most 40 more runs, both tools together.
+
+## Questions
+
+1. Is the final text of round 1 really better than the current text, on tasks that nobody tuned it for?
+2. What to do with Codex on medium work?
+3. Is there something much better: ideas that round 1 did not look at?
+
+## Baseline
+
+The baseline **B** is the text of the repository at `15d31562` (plugins 3.1.47), because this is what users get today. It includes the rules that were added to the skill after round 1 (intent before action, no invented demands, questions from context only). The B0 of round 1 (3.1.46) is history: its runs are never put into one median with runs of this round. **A** is the plain tool.
+
+## What is different from round 1
+
+- Trials run with `scripts/trial.py`: neutral folder names, scoring never beside a timed run, same-seed runs one after another, fixed validity rules, blind packets.
+- `claude -p` waits for background subagents without a limit, as it does with a person. Round 1 cut them after 600 s, which could flatter setups without background work.
+- The seed of the medium task no longer contains paths of the first experiment.
+- **Two held-out tasks**, each made by a subagent that saw neither runs nor texts, with orders not to tell the optimizer what the task is: `smallfix` (a problem report whose explanation is partly wrong; a small change at the right place is the best answer, so sweeping and extending is wrong) and `shopfeature` (a business rule in another application, one repository with backend and frontend). The optimizer knows the type, not the content, until the text is frozen.
+
+## Plan of the 40 runs
+
+- **Explore: at most 16.** One run per idea on the known tasks; a second run only when the first one looks better than what we have. Kill an idea when its result is worse on quality and not at least 3 times cheaper, or after 2 runs.
+- **Freeze.** Then no change of the text.
+- **Confirm: at least 24**, interleaved, frozen text F against B (and A where the budget allows): held-out tasks first, 3 or more per cell on Claude, then the known medium task, then Codex.
+
+## Acceptance (fixed now)
+
+F is **proven better** on a task when, in medians of the confirming runs: cost at most 0.8 x B, wall time not above B, items passed not more than 1 below B, and not more blockers plus majors than B. **Refuted** when quality is worse by more than that, or cost is not lower. Everything else is "not determined". The target stays 10x; the floor is only the floor.
+
+Validity: the status rules of `trial.py` (void = rate limit, sign-in, foreign plugin or skill, plugin not loaded, changed seed, agent saw the experiment folder). `incomplete` and `timeout` count against the setup.
+
+Grading: blind packets, one fresh subagent of the same model for each run; at least 4 runs are graded twice to see the spread between graders.
+
+## 10x ideas (written before the first run of this round)
+
+| # | Frontier | Idea | Why it could be 10x | Test |
+|---|---|---|---|---|
+| J1 | runtime | The runtime relays, not a model: `context: fork` + `agent:` in the frontmatter of the workflow. The request goes word for word into a fresh worker; main makes no call | main is 25% of the cost of a small run, and its fixed start is the floor under every cheap worker | K1, small, Claude |
+| J2 | who does the work | Small-model workers for the parts of medium work, now with the checks of their own repository and a MUST for sibling places, one stronger finisher | three such workers cost $0.11 together in r30; the finisher paid for what they left out | G2, medium, Claude |
+| J3 | who does the work | Codex: more effort, stronger finisher (GPT 6.2 Sol). The Codex workers of round 1 stopped with a test still running | shallow work is a matter of effort and of a finish condition that can be checked, not of more phases | G1, medium, Codex |
+| J4 | checks | Finish condition instead of review rounds: "done = you saw the finished result" | review rounds were 55% of the time of the current text | in G1, G2 |
+| J5 | who does the work | Orchestrator and finisher are one agent in a forked context: it writes the contract, starts cheap workers, then judges with fresh eyes on the code, because it wrote none of it | removes one full reading of the request, the reports and the diff | after J1 and J2 |
+| J6 | scripts | A shipped script that starts the product, asks it, breaks a part and stops everything | every worker writes this script again, 2 to 6 calls each | count first, build only if it is a large part |
+| J7 | loading | Workers without the lists of skills and agents: about 6K of the first 19K tokens of each worker | a tenth of a small run. Not 10x; and the guardrail skills need the list | not tested, computed |
+
+## Changes to the text before the first run of this round (G1)
+
+Compared with the final text of round 1: merged onto the current text · guardrail skills stay available to workers ("no other skill" had switched them off: a mistake of round 1) · questions to a user only for high impact, high risk or key questions, with trade-offs · words that were fitted to the two tasks removed (10-second limit, port and service details) · a rule for repairs (reproduce, root cause, leave alone what works) and for changed rules, because the text only knew additions · "done = you saw the finished result" · Codex: more effort for workers, GPT 6.2 Sol as finisher.
+
+## Confirming series (written after the 9th run, before the first confirming run)
+
+Frozen text: **F** = `variants/F.patch`, base `15d31562`. No change of the text after this point. The optimizer reads the held-out tasks only after the last held-out run is scored.
+
+| Task | Tool | A | B | F |
+|---|---|---|---|---|
+| `smallfix` (held out) | Claude | 2 | 3 | 3 |
+| `shopfeature` (held out) | Claude | 2 | 3 | 3 |
+| `medium` (known) | Claude | - | 2 | 2 |
+| `small` (known) | Claude | - | 2 | 2 |
+| `shopfeature` (held out) | Codex | - | 2 | 2 |
+
+28 runs, 1 to 3 in reserve for void runs. Interleaved. Up to two runs of different workspaces at the same time: the load is then alike for both setups; times stay less exact than costs. The medium task of the first round had a plain-tool run at $1.85 and 2173 s; it is not repeated, because the question is F against B.
+
+Every run is scored, then graded blind by a fresh subagent of one model (Opus). Verdicts per task by the acceptance rules above.
+
+### Change of the plan during the confirming series (after run 24)
+
+- **F did not hold on the held-out medium task**: 13 of 18 scripted items in both runs with small-model drafters (one with a Sonnet, one with a Haiku finisher) against 17 of 18 for B. The freeze is therefore broken on purpose for MEDIUM work inside one repository. The new text **S** changes one rule: one repository = ONE strong worker, drafters only across several repositories. The optimizer decided this from the counts, costs and context sizes, without reading the task or its rubric (names of failed items were visible in the event lines, and the word "sale" in a tool call of a run). `shopfeature` is from now on only half held out.
+- The SMALL path of F and S is word for word the same worker, so the `smallfix` and `small` results count for both.
+- H = F with a Haiku finisher (`claude-haiku-5-5-high`), added for the medium tasks.
+- After run 30, a bolder simplification: **ONE** = one strong worker for every SMALL and MEDIUM request, also across repositories; no drafters, no finisher, no contract. Reason: SM (S with `medium` effort) reached the quality of B on the held-out medium task, and the split with small-model drafters brought a major defect or false claims in most graded runs of the known medium task. The rest of the runs goes to ONE against B: Claude `medium`, `smallfix`, `shopfeature`; Codex `medium`, `shopfeature`. The worker file of ONE differs from SM by one line about the order of repositories.
+- After run 39: the scripted items of the held-out medium task show one worker 1 to 2 items behind B (17, 15, 15 against 17, 17). **TWO** = ONE plus one fresh `finisher` for MEDIUM work, written before the optimizer read the task. The last run of the budget. Expectation: 17 items at about $3 or less. One run proves nothing; it decides only whether the next round should start there.

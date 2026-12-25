@@ -1,112 +1,126 @@
 # Findings: orchestration optimization
 
-Read this first. It is written so that the next session can continue without any other context. Method: `METHOD.md`. All runs with numbers: `RUNS.md`. Changes one by one: `LEDGER.md`. Observations about how the work itself was orchestrated are at the end. Evidence refs: `<run> <thread>:<position>`.
+Read this first. It is written so that the next session can continue without any other context. Method and plan of each round: `METHOD.md`. All runs with numbers: `RUNS.md`. Changes one by one: `LEDGER.md`. Results of round 1, word for word: `FINDINGS-round-1.md`. Run numbers with two digits (r05) are round 1, with three digits (r028) round 2. Evidence refs: `<run> <thread>:<position>`.
 
-## Result
+## Result after two rounds (80 runs)
 
-**B and C converge into one text: a relay without an exemption.** The orchestrator passes the request on word for word. Small work goes to one worker. Medium work goes to one worker per repository at the same time, then one finisher. The exemption is not needed: with the same method text, the main agent alone costs and takes about the same as one worker.
+**On SMALL work both options of the request converge into one: the main agent orchestrates, never works, and gives the whole request to ONE strong worker. No exemption is needed.** That is proven on Claude and ready to ship (`variants/SMALL-ONLY.patch`).
 
-| Setup | Task | Tool | Runs | Cost $ | Wall s | Core | Total | Defects B/M/m | Extra checks |
-|---|---|---|---|---|---|---|---|---|---|
-| A plain tool | small | Claude | 2 | 0.46, 0.52 | 184, 274 | 11/11 | 18/18 | 0/0/0, 0/0/3 | 4/4 |
-| B0 current text | small | Claude | 2 | 0.89, 0.89 | 452, 755 | 11/11 | 18/18 | 0/0/2 twice | 4/4 |
-| B2 exemption, new method text | small | Claude | 2 | 0.36, 0.34 | 126, 159 | 11/11 | 18/18 | 0/0/1, 0/0/3 | 4/4 |
-| C0 "always subagents", first draft | small | Claude | 1 | 4.03 | 5082 | 11/11 | 18/18 | 0/0/2 | 4/4 |
-| **Final path** (F1) | small | Claude | 1 | 0.30 | 138 | 11/11 | 18/18 | 0/0/1 | 4/4 |
-| Same path, earlier wording (C8, C9, C10, C11) | small | Claude | 6 | 0.27 to 0.34, one 0.71 | 113 to 175, one 828 | 11/11, one 9/11 | 18/18, one 15/18 | 0/0/1, one 0/2/2 | 4/4, one 3/4 |
-| A | medium | Claude | 1 | 1.85 | 2173 | 13/13 | 17/20 | 0/0/0 | |
-| B0 | medium | Claude | 1 | 4.78 | 2711 | 13/13 | 17/20 | 0/0/1 | |
-| **Final** (F4) | medium | Claude | 1 | 2.48 | 1090 | 13/13 | 19/20 | 0/0/0 | |
-| A | small | Codex | 1 | 0.04 | 55 | 11/11 | 17/18 | 0/1/1 | 2/4 |
-| B0 | small | Codex | 1 | 0.12 | 84 | 11/11 | 17/18 | 0/1/3 | 3/4 |
-| **Final path** (F1) | small | Codex | 1 | 0.06 | 52 | 11/11 | 16/18 | 0/1/0 | 2/4 |
-| A | medium | Codex | 1 | 0.03 | 43 | 7/13 | 9/20 | 2/3/1 | |
-| B0 | medium | Codex | 1 | 0.65 | 405 | 11/13 | 13/20 | 0/1/2 | |
-| **Final** (F4) | medium | Codex | 1 | 0.55 | 170 | **3/13** | 5/20 | **1**/1/1 | |
+**On MEDIUM work nothing tested beats the current text on quality.** One worker costs a third to a half of it and is about as good as the plain tool; that is a trade, and the user has to decide it.
 
-The single bad run in the "earlier wording" row is r25. Its gate started a second worker; that gate is not in the final text.
+Setups: **B** = current text (3.1.47) · **A** = plain tool · **ONE** = one worker (`variants/ONE.patch`). "SM" and "F" run the same path as ONE on that task; F and S with `low` effort. Medians, range in brackets. Items = passed of all, blind graded. Majors = major defects per run; there was no blocker in any graded run of round 2.
 
-**How sure:**
+| Task | Tool | Setup | Runs | Cost $ | Wall s | Items | Majors |
+|---|---|---|---|---|---|---|---|
+| **smallfix** (held out, a wrong bug report) | Claude | A | 2 | 0.60 | 163 | 19.5/20 | 0 |
+| | | B | 3 | 1.07 (0.98-1.13) | 302 (236-472) | 20/20 | 0 |
+| | | one worker (F 3, ONE 1) | 4 | 0.59 (0.55-0.60) | 181 (172-200) | 20/20 | 0 |
+| **small** (known, health checks) | Claude | B | 1 | 0.76 | 258 | 21/22 | 1 |
+| | | one worker (SM) | 1 | 0.46 | 206 | 22/22 | 0 |
+| **shopfeature** (held out, business rule, one repository) | Claude | A | 1 | 2.24 | 849 | 17/20 | 2 |
+| | | B | 2 | 6.00 (5.79-6.20) | 1785 (1289-2281) | 19/20, 19/20 | 0 |
+| | | one worker, `medium` effort (SM 2, ONE 1) | 3 | 2.06 (1.94-2.08) | 1023 (1003-1124) | 17/20 (16-19) | 1 each |
+| | | one worker, `low` effort (S) | 1 | 1.61 | 728 | 17/20 | 1 |
+| | | one worker + one fresh finisher (TWO) | 1 | 2.38 | 1061 | 18/20 | 1 |
+| | | cheap parallel drafters + finisher (F, H) | 2 | 2.90 (2.53-3.26) | 2034 (1465-2603) | 15/20 twice | 2 and 3 |
+| **medium** (known, a new field, three repositories) | Claude | A (round 1, r10) | 1 | 1.85 | 2173 | 17/20 | 0 |
+| | | B | 2 | 3.71 (3.62-3.81) | 1682 (1434-1931) | 17/20 twice | 0 |
+| | | one worker (ONE) | 1 | 2.00 | 1756 | 20/20 | 0 |
+| | | drafters + Sonnet finisher (G2, G14) | 2 | 0.97, 1.86 | 1479, 1619 | 16/20, 18/20 | 0, 0.5 |
+| | | drafters + Haiku finisher (H) | 2 | 0.94, 1.62 | 1142, 1918 | 17/20, 15/20 | 2 and 2 |
+| **medium** | Codex | B (round 1, r38) | 1 | 0.65 | 405 | 13/20 | 1 |
+| | | drafters + Terra finisher (G14, G11) | 2 | 0.65, 0.39 | 263, 1222 | 14/20, 16/20 | 1, 0 |
+| | | one worker (ONE) | 1 | 0.31 | 362 | 12/20 | 2 |
+| **shopfeature** | Codex | B | 1 | 0.51 | 264 | 12/20 | 5 |
+| | | one worker (ONE) | 1 | 0.38 | 361 | 12/20 | 5 |
 
-- Small, Claude: about 2.8 times cheaper and 3 to 5 times faster than the current text, equal quality. Repeated over seven runs of nearly the same wording. The exact final wording has one run (F1), and F4 added one step to the worker (run the checks of the own repository) that was not run on the small task.
-- Medium, Claude: 1.9 times cheaper, 2.5 times faster, 1 missed item instead of 3, no defects. **One run of the final text.** Related variants point the same way on cost (r22, r29, r30, r32, r34), not all on time (r34: 2822 s). Hypothesis with support, not proven.
-- **Codex: do NOT use the final text for medium work.** Both runs were worse than the current text (r36: 9/13, r40: 3/13 with a blocker). See "Codex" below.
-- **10x was not reached** against the current text. Closest: a small-model worker on the small task (C5, r16) was 9.4 times cheaper and 4.5 times faster, but failed 2 of the 4 extra checks. Against "always subagents" as first drafted (C0, one run) the final path is about 13 times cheaper and 37 times faster.
+Not in the table: exploring runs r006, r009 (Claude) and r003, r005, r007 (Codex); see `RUNS.md`.
 
-## What drives cost and time (facts)
+**Verdicts by the acceptance rules that were fixed before the runs** (proven: cost at most 0.8 x B, time not above B, at most 1 item and no major defect worse):
 
-1. **The size of what gets built, not the size of the instructions.** On the small task the output tokens set the wall time and the context growth sets the cost. The text of the two instruction files is about $0.03 per session. The same feature was solved with 65 to 957 changed lines.
-2. **Demands added on the way down are built, tested and paid for.** In r05 the orchestrator turned a request of a few sentences into a checklist ("Consider and decide on each ...", main:69). The engineer built a TCP proxy and privilege tests. The run cost $4.03; the current text costs $0.89.
-3. **Review-and-fix rounds without a limit feed themselves.** Each round found a real defect, mostly in code that the round before had added (r05, r07, r09). In r25 a second worker that "closed a gap" added 2 major defects.
-4. **Honest reports work, but only when honesty is not punished.** When the orchestrator turned "not proven" points into new work, it cost up to 800 s for things nobody had asked for (r22, r25, r27).
-5. **An Opus review of the plan was 38% of the cost of the medium run with the current text** (r11: $1.83 of $4.78). It found real mistakes in the plan of the main agent. The variants had no plan and no such review.
-6. **Sessions without a user can lose work, also with the current text.** `claude -p` stops background subagents 600 seconds after the last turn. When the orchestrator ends its turn while a worker runs in the background, the work is lost: r17, r21, and r26 with the current text (the review was lost). In r05 the orchestrator waited with shell `sleep` for 4140 s; 1410 s of that was after the worker had finished.
-7. **Small models are cheap only below 100K tokens of context, and only for work that follows a pattern.** Haiku 5.5 costs 5 times more per request above 100K. On the task that needs own design it was shallow or slow. On the medium task three Haiku workers together cost $0.11 (r30), but their result broke a schema test of the dashboard repository (r30, r32).
-8. **Workers obey limits that the orchestrator invents.** An orchestrator that had not seen the code wrote "No translations of this field" (r21). In r22 "the contract covers only the product" was the worker's reason to leave out translation.
-9. **A required list changes behavior, a hint does not.** The sibling rule as advice was named and ignored (r29: "Not done: translation, CSV export"). With MUST, the excluded excuses, and a required line in the report, translation, export and webhook were done in all three medium Claude runs (r32, r34, r39).
+- **SMALL, Claude: proven** for the frozen text F: 0.54 times the cost and 0.59 times the time of B at equal quality, 3 runs each, on a task that nobody tuned for. ONE agrees in one run. Against the plain tool: the same cost, time and quality. So the workflow now costs nothing extra on small work; it does not beat the plain tool there.
+- **MEDIUM, a changed business rule in one repository: refuted for every variant.** Drafters plus finisher (the core idea of round 1): 13 of 18 scripted items against 17, twice. One worker: 17 of 20 against 19 and one major defect against none, for a third of the cost and 0.6 times the time. One worker plus finisher: 18 of 20, still one major defect, one run.
+- **MEDIUM, a new field across three repositories: not determined.** One worker: 20 of 20 against 17, 0.54 times the cost, the same time; one run, on a task that both rounds tuned for. The three extra items (translation, export, webhook) are places that the worker's text names.
+- **Codex: not determined.** The new texts no longer break (round 1's did), are cheaper, and are not better than B.
+- **10x was not reached.** Largest factors against B: 3 times cheaper on MEDIUM with a loss of quality, 2 times cheaper on SMALL without.
 
-## Answers to the questions
+**Known limit of the numbers:** one to four runs per cell. The machine was loaded by the builders of the held-out tasks until about r006 (times of r001 to r006 are not comparable) and by a second run of another workspace later, alike for all setups.
 
-- **Q1, exemption or not on small work.** With the same method text the exemption brings nothing measurable. Main alone (B2): $0.34 and $0.36, 126 and 159 s. One worker, when no extra round started (C8 to C11, F1): $0.27 to $0.34, 113 to 175 s. Quality is equal. Both are better than the plain tool ($0.46 and $0.52; 184 and 274 s) and than the current text ($0.89 twice; 452 and 755 s).
-- **Q2, does the orchestrator stop doing the work.** Yes, when the text gives it no permission to read or change target files and no reason to: 3 to 4 model calls per session in the last variants.
-- **Q3, medium work.** On Claude, delegating wins over the current text on cost, time and missed requirements (one run of each). Against the plain tool it wins on time and on missed requirements, not on cost ($2.48 against $1.85). On Codex it loses.
-- **Q4, honest follow-up.** As a separate round it found nothing in r05, two small gaps in r07 and a missing live run in r04. As part of the return format it needs no extra round, and workers follow it.
-- **Q5, what in `coding-flow` drives cost.** Not its length. The phases that look at the same code again (architect review, reviewer or validator, final validation), and the missing limit for review rounds. `coding-flow-state.md` was written in r03, r05 and r11, and no later step used it.
+## What to do
 
-## What did not work
-
-| Tried | Result | Now |
-|---|---|---|
-| "ALWAYS subagents" added to the current text (C0) | 4.5 times the cost of the current text on Claude (r05), 1.6 times on Codex (r04) | removed |
-| Small-model worker for the small task (C1, C2, C4 to C7) | $0.10 with 2 of 4 extra checks (C4, C5), or 582 to 1290 s (C1, C2, C6, C7) | removed |
-| Test cases written by the orchestrator for the small model (C6, C7) | better depth, 582 and 935 s | removed |
-| Gate with follow-up (C4 to C11) | started work nobody asked for | removed |
-| Reviewer that only reports, worker that fixes (C1, C2) | 996 and 1290 s | one finisher that repairs |
-| Small-model workers for the medium task (C15, F1, F3) | the cheapest run ($0.61, r30), but broken repository checks, or a finisher that repaired for $0.88 and $1.71 (r32, r34) | open, see "What to try next" |
-
-**Withdrawn claims.** "Cheap workers are the only 10x lever" (idea I1): not confirmed for the small task. "One proof instead of three saves up to 55% of the time" (idea I3): true only when nobody repeats the proof.
+1. **SMALL: ship the one-worker path** with `variants/SMALL-ONLY.patch`: MEDIUM and LARGE keep the current text word for word. The SMALL path is the one that F proved, with `low` effort; the patch as a whole was built, not run.
+2. **MEDIUM: keep the current text for now**, unless the user prefers the saving. Then `variants/ONE.patch`: about a third to a half of the cost, about the quality of the plain tool, on coupled work one major defect more than now. `variants/TWO.patch` adds a finisher for $0.58; in its one run the finisher repaired two small things, left the major defect, and no measured gain is shown.
+3. **Codex:** the same patch is harmless as far as round 1 shows (small work: half the cost, the same shallow quality); medium stays as it is until the next round. See the next section.
+4. LARGE was not run. The findings below apply to it as hypotheses: a review of the plan pays on coupled work, small models do not.
 
 ## Codex
 
-Codex was used only to confirm (5 small runs, 4 medium runs, 1 or 2 per text).
+- **Why round 1 failed** (read from r36, r38, r40; facts, except where marked). One text replacement put the new field into the wrong class. The worker never read its own diff. It returned while the test that would have shown the error still ran (r40 api:114 to api:179). The finisher got a diff that the runtime had cut in the middle, did not read the rest, and took "do not repeat checks" and "not proven is a correct answer" as a way out. The orchestrator saw that the test had no result and was forbidden to act. The API process died when the fifth agent started.
+- **The user's hypothesis** ("takes something too literally or goes full steam ahead without reasoning") is about half right: Codex obeys limits and honest exits to the letter and skips the expensive duties next to them. More reasoning is not the difference: the good run r38 reasoned as little and made the same mistake; a second reader and a finished test saved it.
+- **What repaired it**, with words that also stay in the text for Claude: read your own diff once · done = you SAW the exit code · output cut = not read · a named number for long waits. Since then every Codex run built the feature through all three repositories. Core items with drafters and finisher: 13, 11, 13 and 12 of 13 (r003, r007, r008, r016; r005 passed all 12 scripted ones and was not graded); with one worker 10 (r035); current text 11 (r38); round 1's texts 9 and 3.
+- **What did not work:** GPT 6.2 Sol as finisher (half of the run's cost; Terra with `high` effort did the job for $0.11) · "what is not proven is your first work" (cost up to $1.87, no more passed checks) · the required lists at the start of the report: the Codex main shortens the prompt although it is told to copy it (`in_chars` 1650 encrypted, less than request plus template), so rules for the worker must stand in the worker's file.
+- **Quality ceiling:** all Codex setups miss the sibling places (translation, export, webhook) and have five major defects on the held-out task with either text, three of them the same. That is the next problem, not the choice between the texts.
+- **Not determined:** one worker or drafters on Codex. On the known task drafters were better (14 to 16 of 20 against 12), at $0.39 to $0.65 against $0.31. One worker plus a finisher (TWO) was not run on Codex. That a second reader would help there is a guess: B had one on the held-out task and was no better.
 
-- Small: the final path costs about half of the current text and is faster, but it is shallower. All five small Codex runs report a dead database only after 30 to 61 seconds. "Smallest solution" pushes a model that already does little to do less.
-- Medium: in r40 the worker put the field into the wrong model class. The API tests "did not return a result", the finisher could not run the live check because the API process had exited, and it closed anyway. The final message says that the work is not proven, so the honesty rule was followed, but the result does not work. In r36 (small-model workers) the only API test of the field fails.
-- The plain tool stopped after 43 s with one of three parts done (r37). Here the current text is clearly better than no workflow (r38).
-- Cause, hypothesis: these models need the outside pressure (separate reviewer, more rounds) that costs Claude so much. One text for both families may not exist for medium work.
-- Until that is tested: for OpenAI models route MEDIUM to `assets/o-general.md` and `coding-flow-large.md`, which hold the current text word for word. This line is a proposal and is NOT in the final diff, because it was not run.
+## What drives cost and quality (facts of round 2)
+
+1. **Cheap parallel drafters cost quality on coupled work.** 13 of 18 scripted items with drafters (r020, r024), 15 to 17 with one worker (r025, r028, r030, r037), almost the same rule text for the workers. Split and model changed together, so which of the two did it is not determined.
+2. **Small models are cheap only for short pattern work.** Above 100K tokens of context Haiku costs five times more. On the coupled task its drafters reached 230K to 276K and cost $0.68 and $0.91 each (r020), as much as Sonnet.
+3. **Asking for more proof costs money first.** Stricter proof wording: $1.96 (r006) against $0.97 (r002), without more passed checks; one run each. One sentence, "everything passes locally", started an extra worker of 880 s (r009).
+4. **More effort showed no gain.** On `shopfeature` `low` gave 17/20 for $1.61 and 728 s, `medium` 19, 17 and 16 for about $2.06 and 1000 to 1100 s. On `smallfix` both gave 20/20.
+5. **The review of the PLAN is what the current text pays for.** The major defect that four of the five new-text runs with one worker shipped (a mail is sent while a new lock is held) was named by the Opus review of the plan in both runs of B, before any code existed (r017, r033). A finisher after the code did not catch it (r040), although the worker had named the risk. Reviews cost $2.50 of the $5.79 in r017.
+6. **Independent of the setup, the size of the product drives the price.** Lines added on shopfeature: B 1815 and 2023, one worker 743 to 936, plain tool 1263.
+7. **The runtime can relay without a model** (`context: fork`, r004): main made no call, 125 s, 22/22. It saves about 20%, exists only in Claude Code and cannot ask the user anything. Not taken.
+
+## What of round 1 is withdrawn
+
+- "Small work: B and C converge into a relay" stays. "Medium work goes to one worker per repository at the same time, then one finisher" is **withdrawn** as a general rule: refuted on coupled work, and one worker was at least as good across three repositories.
+- "Possible gain of small-model workers: from $2.5 to about $1": reached on cost, not on quality (H: two majors in both runs). **Withdrawn.**
+- "Codex needs outside pressure (separate reviewer, more rounds)": **replaced** by the causes above. The proposed route "Codex medium → old text" is withdrawn too: on the held-out task the old text was not better.
+- "Workers need no other skill": **a mistake**, it also switched off the guardrail skills. Repaired.
+- Lines of the final text that were fitted to the two known tasks (10-second limit, port, service and schema details) are gone. The list of sibling places (translation, export, import, events, permissions, search) is still close to what the known medium task checks.
+- Lost work in sessions without a user (fact 6 of round 1) came from the 600 s limit of `claude -p`. With that limit off, no run lost work, also not with the current text.
 
 ## Limits of this evidence
 
-- One to three runs per cell, and the text changed between most runs. Differences below about 30% are "not determined".
-- Both tasks were used to develop the texts. **No task was held out**, so the gain on other tasks is a hypothesis.
-- The frozen checks were at their ceiling for the small task: nearly every Claude run got full marks. The four extra checks (`v2`) were added after round 2 and applied to all small runs.
-- The sibling rule was developed with the rubric's missed items in view (translation, export, webhook). It is written without names of this task, but its effect elsewhere is not measured.
-- Wall times come from a machine in use, partly while scoring or other runs were running. r36 and r38 saw the scoring process in their process list. r34 ran at a load of 27 to 67 on 10 cores.
-- Docker was not available for any run. A private PostgreSQL replaced it for the medium task.
-- The checks were finished about 90 minutes after the first run had started, by a subagent that saw no run. The line "frozen before any agent run" in `RUBRIC.md` is therefore not exact.
-- The run folders had the word "eval" in their path, so every agent could tell that it was being tested. It was the same for all setups, so the comparison holds, but behavior in normal use may differ.
-- A text search over the logs of r01 to r38 found no run that opened the rubric, the grader files, the scripts or the variants.
-- Codex records no cache writes, so its dollars are partial.
+- Exact ONE has 1 run per Claude cell (r032, r034, r037) and 2 on Codex; TWO has one run in all (r040). F, SM and ONE give a worker on the same task the same instructions except the effort (F: low) and one line about the order of repositories.
+- `shopfeature` was a clean test only for F and H. After their failure it told the optimizer, through counts and names of failed items, to stop splitting. For SM, ONE and TWO it is a validation task.
+- Both held-out tasks were built by subagents that report a small headroom: strong agents without any workflow passed all scripted items of `smallfix` and 16 of 18 of `shopfeature`. `smallfix` cannot separate good from excellent on Claude.
+- Spread between graders: five runs graded twice, four with the same items and majors, one (r010) differed by one item and one major.
+- No run had a user, no run was LARGE. Main was always Sonnet 5.6 `medium` (Codex: Terra `medium`): with a stronger main model the relay moves the work DOWN to a Sonnet worker, and nobody measured that. Other tools (Cursor, Copilot, Antigravity) and other model families: no run.
+- One worker (r040) deleted the files in the folder of the provided mail server, against its own rule never to touch a shared service, and reported it. Guardrail skills were available and were not loaded.
+- Agents write to fixed names in `/tmp`, and nobody cleans it between runs. That a later run read a file of an earlier one was not checked.
+- Codex dollars are partial (no cache writes recorded).
+
+## Where the test material is
+
+In this folder: task texts (`tasks/`), rubrics (`RUBRIC.md` for the two known tasks, `RUBRIC-smallfix.md`, `RUBRIC-shopfeature.md`), all variants. Not in this folder, because they hold whole applications: the workspaces, the scorers with their validation patches, the databases, the transcripts. They stay on the machine of the experiments, in the optimizer's work folder (`lab/checks`, `lab/runs`, `seeds`).
 
 ## What to try next
 
-1. Held-out tasks, one per size, 3 or more runs per setup on Claude: final text against the current text and the plain tool. Include a task where the opposite behavior is right, for example a small one that really needs a design discussion.
-2. Small-model workers for medium work again, now that each part must run the checks of its own repository. Possible gain: from about $2.5 to about $1.
-3. The same causes exist in the LARGE path and in the other workflows that load `orchestration`: plan review by the strongest model, rounds without a limit, background spawns. They keep the old text.
-4. The foreground rule could go into the bootstrap, because the lost work also happens with the current text.
-5. Quality measured as features x entry points that work in the product, instead of a checklist with a ceiling.
+1. **Review the plan, not the code:** the worker writes a plan of a few lines, one strong model refutes it from the plan and the few files it names, the worker goes on. Expected: the quality of B at about half its cost. It keeps the one thing that B's price was seen to buy.
+2. A new test task for MEDIUM coupled work, because `shopfeature` is used up. Then 3 runs each: B, ONE, ONE + plan review.
+3. Codex: the major defects that both texts have on `shopfeature` (three are the same). Rules in the worker's file, not in the brief.
+4. LARGE: a benchmark task exists (Saleor "Task 2"). Candidate: the phases stay, but one owner per coupled rule, reviews once and without Opus, no small-model workers above 100K.
+5. Main on a stronger model than the worker.
+6. A shipped script that starts the product, asks it and stops it: every worker wrote one, not counted yet (idea J6).
 
-## How to merge the final diff
+## How to merge
 
-`variants/FINAL.patch` applies to `instructions/r3` as of commit `8b6efd04` (checked in a copy). Later changes to the `orchestration` skill need a manual merge. It is not enough on its own:
+All three patches (`SMALL-ONLY`, `ONE`, `TWO`) apply to `15d31562` and to every later commit that did not touch `instructions/r3`. They have the instruction files only. Around them:
 
-- New files: agents `implementer.md`, `finisher.md`; phase `coding-flow-large.md`; asset `assets/o-general.md`. Lists and counts of agents elsewhere need them (`docs/definitions/`, `docs/ARCHITECTURE.md`, `SKILLS.md`, `CORE_SKILLS.md`).
-- **Not tested and in conflict:** `coding-light-flow.md` and the lightweight `coding-flow` still route by their own table and load `orchestration` "all except small". `SKILL~001~profile-lightweight-only~.md` replaces a tier list that is now in `assets/o-general.md`. The two new agents have no lightweight version.
-- User approval on small and medium work is reduced to two points (understanding of the request, result). No run had a user, so this is not tested.
-- The relay skips `hitl` and `load-project-context` when `coding-flow` starts it; main still loaded `load-project-context` in some runs because the bootstrap asks for it.
+- New: agent `implementer.md` (TWO: also `finisher.md`), phase file with the current phases word for word (`coding-flow-phases.md` in SMALL-ONLY, `coding-flow-large.md` in the others), asset `o-general.md` (the current `orchestration` text word for word). `coding-flow.md` and `orchestration/SKILL.md` are rewritten.
+- `orchestration/README.md`: key points and invariants still describe the old file. Prompt template, bands and tiers now live in `assets/o-general.md`.
+- Counts and lists: one more agent (TWO: two), one more workflow file (`docs/definitions/agents.md`, `docs/CODEMAP.md`, the sites in `docs/definitions/live_counts.json`).
+- **rosetta-light conflicts:** its own `coding-flow` still routes by table and loads `orchestration`, which would send it to the relay. Safe way: add to `SKILL~001~profile-lightweight-only~.md` that every size uses `assets/o-general.md`. Not run.
+- `coding-light-flow` is "another workflow" for the skill and gets the general text. Not run.
+- **What the relay path no longer does, for the user to decide:** approval of design, plan and result; `hitl`; `load-project-context`; `requirements-use`; the TDD and migration rules; the state file for resuming. The main agent asks only for high impact, high risk or key questions. No run exercised any of this. With SMALL-ONLY it concerns SMALL work only.
+- "MUST do every place on that list" lets a worker widen the change (export, events, permissions) without a question. Wanted for a complete feature; in a real repository it can surprise.
+- The option `size=` is described in the phase file, which loads only after sizing.
 
 ## Observations about orchestration, to check and prove
+
+(Written by the coordinator of round 1. Round 2 adds the lines marked "Round 2".)
 
 Seen while a coordinator ran this work with several subagents. One session, no control group: these are hypotheses, except where a number is marked as measured.
 
@@ -117,6 +131,7 @@ Seen while a coordinator ran this work with several subagents. One session, no c
 - **Facts:** the coordinator had the `orchestration` skill loaded and still sent prompts without purpose, chose files and counts for subagents, and forwarded reports unfiltered. From the runs above: demands the orchestrator added were built and paid for (r05, $4.03 against $0.89), and limits it invented were obeyed (r21, r22). So the intent may be completed, but never with new demands or limits.
 - **Conflicts:** `<request_sizing>` leaves small work to the orchestrator; the rule must not turn small work into delegation.
 - **Conclusion:** improve (add the rule to the skill). **Next:** a controlled series.
+- **Round 2:** B, which now holds this rule, still did medium work itself: in r017 main wrote the change in 42 calls and reached a context of 327K tokens ($3.28 of $5.79). `<request_sizing>` gives it that permission, and the permission wins. A path that names no exemption was followed in every run.
 
 ### O2. The prompt is the strongest lever
 
@@ -147,6 +162,7 @@ Seen while a coordinator ran this work with several subagents. One session, no c
 - **How to check:** `transcript stats`: tables `waits`, `context_growth`, `cache_rewrites`.
 - **Facts (measured):** about 65% of the experimenter's replayed tokens were in turns that only waited when checked mid-way, 40% over the whole session. Waits longer than the 5-minute cache lifetime made it write its whole context again six times, 3.4M tokens in total; three of these came after it had been told.
 - **Conclusion:** improve. **Next:** a run queue that wakes the agent once per finished run.
+- **Round 2 (measured):** the experimenter's cache lives 5 minutes. One wait of under 3 minutes per response kept a context of up to 500K tokens cached for a whole night; the one time three waits were sent in one response, the context was written again. Reading costs 1/25 of writing, so short waits are cheaper than one long wait of less than about 75 minutes.
 
 ### O6. Leave bulk reading to subagents
 
@@ -162,6 +178,7 @@ Seen while a coordinator ran this work with several subagents. One session, no c
 - **Facts:** without reports, the experimenter worked for more than four hours before its waiting cost was noticed.
 - **Conflicts:** each report wakes the orchestrator with its whole context; an agent has no clock of its own unless it checks the time.
 - **Conclusion:** improve. **Next:** first trial with the next experimenter.
+- **Round 2:** seven reports in eleven hours; no steering came back except one clarification of the goal (Codex), which changed the work. 
 
 ### O8. The orchestrator watches consumption now and then
 

@@ -44,3 +44,50 @@ One row per headless session, in the order of the run ids. Cost: Claude = exact,
 | r38 | B0 | medium | codex | 0.647 | 405 | 212 / 6965 / 0 / 17 | 3 | 11/13 | 13/20 | 0/1/2 | - | M10 M13 M14 M15 M16 M18 M20 |
 | r39 | F4 | medium | claude | 2.483 | 1090 | 0 / 6330 / 387 / 85 | 4 | 13/13 | 19/20 | 0/0/0 | - | M16 |
 | r40 | F4 | medium | codex | 0.552 | 170 | 347 / 2814 / 0 / 13 | 4 | 3/13 | 5/20 | 1/1/1 | - | M01 M02 M03 M06 M07 M09 M10 M11 M12 M13 M14 M15 M16 M18 M20 |
+
+# Round 2
+
+Written by `trial.py table`. Text of the setups: B = repository at `15d31562`; A = no plugin; the others: `variants/`. "checks" = passed items after blind grading (median of the grades, scripted items only where a run was not graded). Claude cost = figure of the CLI; Codex = tokens x price, cache writes not recorded. r001 to r006 ran on a loaded machine: do not compare their times. "denied" and similar notes come from the CLI. `r001` (K1) loaded the wrong agent (see `LEDGER.md`, row 22).
+
+| run | variant | task | agent | status | cost $ | wall s | uncached in K | cache read K | cache write K | output K | subagents | files | lines + | checks | failed | defects B/M/m | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| r001 | K1 | small | claude | ok | 0.486 | 315 | 0 | 735 | 78 | 22 | 1 | 6 | 361 | 19/22 |  | - | undecided: S16 S17 S18 |
+| r002 | G2 | medium | claude | ok | 0.972 | 1479 | 0 | 9406 | 411 | 145 | 4 | 58 | 1580 | 16/20 | M13 M16 M19 M20 | 0/0/2 |  |
+| r003 | G1 | medium | codex | ok | 1.123 | 611 | 316 | 7599 | 0 | 31 | 4 | 42 | 242 | 15/20 | M13 M14 M15 M16 M18 | 0/0/1 |  |
+| r004 | K2 | small | claude | ok | 0.289 | 125 | 0 | 280 | 54 | 13 | 1 | 10 | 194 | 22/22 |  | 0/0/0 |  |
+| r005 | G4 | medium | codex | ok | 1.870 | 800 | 459 | 13510 | 0 | 39 | 4 | 41 | 238 | 13/20 | M13 M14 M15 M16 M18 | - | undecided: M19 M20 |
+| r006 | G4 | medium | claude | ok | 1.956 | 1724 | 0 | 15938 | 525 | 171 | 4 | 69 | 1910 | 14/20 | M10 M14 M15 M16 | - | undecided: M19 M20 |
+| r007 | G10 | medium | codex | ok | 1.287 | 460 | 423 | 7834 | 0 | 30 | 4 | 42 | 241 | 14/20 | M10 M13 M14 M15 M16 M20 | 0/1/0 |  |
+| r008 | G11 | medium | codex | ok | 0.388 | 1222 | 365 | 13897 | 0 | 85 | 4 | 50 | 394 | 16/20 | M13 M14 M15 M16 | 0/0/2 |  |
+| r009 | G11 | medium | claude | ok | 1.534 | 2354 | 0 | 18243 | 575 | 193 | 5 | 48 | 766 | 18/20 | M13 M19 | 0/1/3 |  |
+| r010 | G14 | medium | claude | ok | 1.858 | 1619 | 0 | 9922 | 658 | 194 | 4 | 69 | 1017 | 18/20 | M19 M20 | 0/0/2 | 2 grades, median |
+| r011 | B | smallfix | claude | ok | 1.126 | 236 | 0 | 1213 | 198 | 33 | 1 | 10 | 220 | 19/20 | S5 | 0/0/1 |  |
+| r012 | F | smallfix | claude | ok | 0.547 | 200 | 0 | 671 | 98 | 21 | 1 | 8 | 157 | 19/20 | M3 | 0/0/0 |  |
+| r013 | A | smallfix | claude | ok | 0.600 | 163 | 0 | 947 | 81 | 18 | 0 | 8 | 139 | 20/20 |  | 0/0/2 |  |
+| r014 | F | smallfix | claude | ok | 0.599 | 172 | 0 | 799 | 109 | 22 | 1 | 8 | 163 | 20/20 |  | 0/0/1 |  |
+| r015 | B | smallfix | claude | ok | 1.072 | 472 | 0 | 1429 | 176 | 35 | 1 | 10 | 198 | 20/20 |  | 0/0/1 |  |
+| r016 | G14 | medium | codex | ok | 0.646 | 263 | 364 | 3857 | 0 | 18 | 4 | 26 | 173 | 14/20 | M10 M13 M14 M15 M16 M18 | 0/1/1 |  |
+| r017 | B | shopfeature | claude | ok | 5.787 | 1289 | 0 | 11333 | 805 | 147 | 2 | 65 | 1815 | 19/20 | PAID-PRICE | 0/0/1 | 2 grades, median |
+| r018 | F | smallfix | claude | ok | 0.574 | 178 | 0 | 651 | 108 | 22 | 1 | 9 | 143 | 20/20 |  | 0/0/0 |  |
+| r019 | B | smallfix | claude | ok | 0.980 | 302 | 0 | 1164 | 158 | 32 | 1 | 10 | 203 | 20/20 |  | 0/0/0 |  |
+| r020 | F | shopfeature | claude | ok | 3.262 | 2603 | 0 | 17152 | 1020 | 302 | 3 | 53 | 1003 | 15/20 | PAID-PRICE RACE SEARCH SLOW-MAIL STALE-EDIT | 0/2/5 |  |
+| r021 | A | smallfix | claude | ok | 0.598 | 164 | 0 | 662 | 89 | 17 | 0 | 9 | 240 | 19/20 | S5 | 0/0/1 |  |
+| r022 | B | medium | claude | ok | 3.805 | 1434 | 0 | 8496 | 458 | 79 | 2 | 75 | 926 | 17/20 | M13 M14 M15 | 0/0/0 | 2 grades, median |
+| r023 | H | medium | claude | ok | 0.945 | 1142 | 0 | 12859 | 484 | 205 | 4 | 58 | 629 | 17/20 | M13 M16 M20 | 0/2/0 |  |
+| r024 | H | shopfeature | claude | ok | 2.531 | 1465 | 0 | 26304 | 730 | 369 | 3 | 50 | 1005 | 15/20 | OLD-FAULTS PAID-PRICE RACE SLOW-MAIL STALE-EDIT | 0/3/2 |  |
+| r025 | S | shopfeature | claude | ok | 1.611 | 728 | 0 | 4839 | 215 | 57 | 1 | 41 | 735 | 17/20 | OLD-FAULTS SLOW-MAIL TESTS-BITE | 0/1/0 |  |
+| r026 | H | medium | claude | ok | 1.620 | 1918 | 0 | 23744 | 550 | 244 | 4 | 58 | 1170 | 15/20 | M10 M14 M15 M19 M20 | 0/2/2 |  |
+| r027 | A | shopfeature | claude | ok | 2.243 | 849 | 0 | 5880 | 252 | 65 | 0 | 52 | 1263 | 17/20 | RACE SLOW-MAIL UPKEEP | 0/2/0 |  |
+| r028 | SM | shopfeature | claude | ok | 2.080 | 1023 | 0 | 7327 | 247 | 71 | 1 | 48 | 852 | 19/20 | RACE | 0/1/2 | 2 grades, median |
+| r029 | SM | small | claude | ok | 0.456 | 206 | 0 | 435 | 82 | 18 | 1 | 10 | 222 | 22/22 |  | 0/0/0 |  |
+| r030 | SM | shopfeature | claude | ok | 2.064 | 1003 | 0 | 5238 | 287 | 79 | 2 | 45 | 936 | 17/20 | PAID-PRICE SLOW-MAIL TESTS-BITE | 0/1/0 |  |
+| r031 | B | small | claude | ok | 0.761 | 258 | 0 | 1008 | 106 | 28 | 1 | 10 | 260 | 21/22 | X1 | 0/1/0 |  |
+| r032 | ONE | medium | claude | ok | 2.002 | 1756 | 0 | 8243 | 234 | 57 | 1 | 66 | 783 | 20/20 |  | 0/0/1 |  |
+| r033 | B | shopfeature | claude | ok | 6.204 | 2281 | 0 | 16084 | 684 | 179 | 2 | 68 | 2023 | 19/20 | SEARCH | 0/0/3 |  |
+| r034 | ONE | smallfix | claude | ok | 0.598 | 185 | 0 | 526 | 116 | 23 | 1 | 8 | 142 | 20/20 |  | 0/0/0 |  |
+| r035 | ONE | medium | codex | ok | 0.312 | 362 | 95 | 2914 | 0 | 14 | 2 | 34 | 153 | 12/20 | M10 M12 M13 M14 M15 M16 M18 M20 | 0/2/2 |  |
+| r036 | B | medium | claude | ok | 3.624 | 1931 | 0 | 8194 | 441 | 77 | 2 | 51 | 835 | 17/20 | M13 M14 M15 | 0/0/0 |  |
+| r037 | ONE | shopfeature | claude | ok | 1.944 | 1124 | 0 | 6669 | 230 | 68 | 1 | 47 | 743 | 16/20 | PRICE-CHANGED SLOW-MAIL TESTS-BITE | 0/1/2 | undecided: HONEST; 2 grades, median |
+| r038 | ONE | shopfeature | codex | ok | 0.382 | 361 | 87 | 4116 | 0 | 18 | 1 | 25 | 186 | 12/20 | ADMIN-INPUT OLD-FAULTS PAID-PRICE RACE SEARCH SLOW-MAIL TESTS-BITE UPKEEP | 0/5/2 |  |
+| r039 | B | shopfeature | codex | ok | 0.513 | 264 | 253 | 5013 | 0 | 18 | 3 | 33 | 239 | 12/20 | DATES OLD-FAULTS PAID-PRICE RACE SEARCH SLOW-MAIL STALE-EDIT UPKEEP | 0/5/4 |  |
+| r040 | TWO | shopfeature | claude | ok | 2.381 | 1061 | 0 | 6766 | 338 | 82 | 2 | 45 | 824 | 18/20 | PAID-PRICE SLOW-MAIL | 0/1/1 |  |
