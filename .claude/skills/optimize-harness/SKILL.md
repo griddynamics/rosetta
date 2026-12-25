@@ -78,7 +78,8 @@ The mode says which result is wanted; the methods say how the evidence is obtain
 23. One home per fact, at the place where its reader acts; one meaning per term. BEFORE saving, search all instructions for every term and rule you changed: the same thing with another strength or value is a conflict; resolve it first.
 24. BEFORE writing a step, check whether an existing skill, agent or script already does it; then reference it and say WHEN to use it.
 25. HITL gates: the fewer the better, and very soft. The separate `hitl` skill reinforces them when the user wants that; otherwise the agent decides whether a gate is even worth it, by Principle 11. Guardrails for safety and sensitive data are not HITL gates: NEVER weaken those to save cost or time.
-26. Before you freeze a text, report on EVERY editing rule: applied · not applied · n/a, with evidence. The report forces the check.
+26. Use dense words: when a word or phrase that the model already knows carries the whole behavior, use it instead of a long description ("commander's intent", "action bias", "double-loop learning"). Be careful: it may become noise, be too generic, leave unclear what exactly to do, not lead to predictable results, or be misunderstood. So add a short clarification of where and how to use it, and check with Test-Clean that fresh agents understand it as you mean it.
+27. Before you freeze a text, report on EVERY editing rule: applied · not applied · n/a, with evidence. The report forces the check.
 
 ## Methods
 
@@ -235,11 +236,16 @@ PEOPLE do everything between the steps: release, asking users, passing files. Yo
 - Claude Code runtime facts: a session runs at most 20 subagents at once (the runtime refuses more and says so); a subagent can spawn its own subagents in the background and end its turn while they run, leaving its outputs missing; the host can cut a response mid-stream and inject a retry minutes later, which stalls that thread. `claude -p` stops background subagents 600 s after the last turn (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`): a main that ends its turn while a worker runs loses the work. The prompt cache of a subagent lives about 5 minutes: a longer pause writes the whole context again. Haiku costs 5 times more per request above 100K tokens of prompt.
 - Subagent bootstrap: from `rosettify-plugins` 3.5.7 the Claude, Codex and Copilot marketplace plugins register `SubagentStart` (Copilot: `subagentStart`) with the session entries: each subagent gets 1 copy, a Codex default-forked child 2 (history + hook). Cursor and Antigravity register none. Older builds give subagents no bootstrap: compare only within one build. Facts: `docs/hooks/subagent-bootstrap.md`.
 
-## Run-series scripts
+## Trials: use `scripts/trial.py` (in this skill's folder)
 
-- Use unique local variable names inside helper functions (`local D=...`); a function that assigns a global like `A` silently replaces the plugin path and leaves the profile empty.
-- Check the build string after every install; abort the series on failure.
-- Interleave variants; one series per environment; record start/end and copy rollouts per run.
+MUST run trials with this tool: frozen variant → clean isolated run → score → blind grade → one table. Start with `--help`, then `init --help`. Do not write your own launch, queue, build, masking or table script; if something is missing, extend the tool and its tests, so the next optimizer has it.
+
+- `check` before the first paid run: it finds foreign plugins, skills, MCPs and memory files, and a stale generator, at no cost. The person's permission setting (`bypass` or `restricted`) must be known; there is no default.
+- `queue ... --score`, `work --detach`, then `wait` as a background command: its end is your notice, one line per finished run. Do NOT poll: each poll replays your whole context, and a pause longer than the cache lifetime writes it again.
+- Only `ok` runs enter the medians. `incomplete` (main ended before a subagent) is a result of the variant; `void` is not. A changed text gets a new variant name.
+- Interleave variants; one series per environment.
+- The tool runs trials; questions about a session go to `rosettify transcript` (`show <run>` prints the call).
+- Not tried with it yet: Linux, a paid Codex run, a real rate limit. Look closely at the first of each.
 
 ## Codex runtime facts (verified on CLI 0.174.0)
 
