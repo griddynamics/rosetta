@@ -64,6 +64,11 @@ Invoke `rosetta:coding-flow` with the Skill tool. If it does not resolve, read
 directly. Run only the phases that produce the plan. This pipeline is split
 across two runs: you do the thinking, the implementer does the doing.
 
+The phases stand in `coding-flow-phases.md`, which `coding-flow.md` loads. Use them for
+every size: never the `<relay>` of `orchestration`, which passes a SMALL issue to one
+worker who writes the code at once. (A plugin release without `coding-flow-phases.md`
+has the phases in `coding-flow.md`.)
+
 - RUN phase 0 (prerequisites), 1 (discovery), 2 (design), 4 (tech_plan), and — for
   MEDIUM/LARGE issues — 5 (review_plan).
 - SKIP phases 7-13 entirely (implementation, review_code, impl_validation, tests,

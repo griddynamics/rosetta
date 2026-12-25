@@ -11,7 +11,7 @@ Without it, a plan restates docs, narrates process the executor already knows, o
 - Human work breakdown: `USE SKILL backlog`, mode `work-breakdown`.
 - Skip: small or trivial request → do nothing.
 - One session: merge into `plans/<FEATURE>/<FEATURE>-PLAN.md` and `plans/<FEATURE>/HANDOFF.md`.
-- No `<when_to_use_skill>` block. Frontmatter has no `agent`. Callers still `USE SKILL planning` from `agents/architect.md`, `agents/planner.md`, `workflows/coding-flow.md`, `workflows/adhoc-flow.md`.
+- No `<when_to_use_skill>` block. Frontmatter has no `agent`. Callers still `USE SKILL planning` from `agents/architect.md`, `agents/planner.md`, `workflows/coding-flow-phases.md`, `workflows/adhoc-flow.md`.
 
 ## How it works
 `role` → `target` (session-file graph for a later coding agent) → `core_concepts` (human/skip/one-session gates; seven hard rules for session files; decomposition; plan-index must-contain; handoff; finish checks) → `output` (four path patterns).
@@ -38,4 +38,4 @@ No assets. Human-WBS content lives in `skills/backlog/assets/work-breakdown.md` 
 - `tech-specs` still pairs WHAT/HOW with `planning`; SKILL.md says not to duplicate tech-specs content, only reference it.
 
 ## Editing guide
-Safe: `role`/`target` wording, trap examples, checklist example items. Care: skip/human/one-session gates, session skeleton headings, line budgets, `plans/<FEATURE>/` path contract, index table columns, human-branch asset names. New session-graph rules go in SKILL.md. Human WBS schema now belongs to `skills/backlog/assets/work-breakdown.md`; do not re-add it here. `plugins/**` is generated. Referenced by: `agents/architect.md`, `agents/planner.md`, `workflows/coding-flow.md`, `workflows/adhoc-flow.md`, `skills/tech-specs/SKILL.md`, `skills/coding/SKILL.md`, `docs/definitions/skills.md`.
+Safe: `role`/`target` wording, trap examples, checklist example items. Care: skip/human/one-session gates, session skeleton headings, line budgets, `plans/<FEATURE>/` path contract, index table columns, human-branch asset names. New session-graph rules go in SKILL.md. Human WBS schema now belongs to `skills/backlog/assets/work-breakdown.md`; do not re-add it here. `plugins/**` is generated. Referenced by: `agents/architect.md`, `agents/planner.md`, `workflows/coding-flow-phases.md`, `workflows/adhoc-flow.md`, `skills/tech-specs/SKILL.md`, `skills/coding/SKILL.md`, `docs/definitions/skills.md`.

@@ -10,14 +10,14 @@
  * attributable to the variant alone.
  *
  * The `rosetta` set is used throughout because the agent and workflow documents these assertions
- * read (architect, discoverer, reviewer, engineer, coding-flow) live in `workflows/`, which only the
+ * read (architect, discoverer, reviewer, engineer, coding-flow-phases) live in `workflows/`, which only the
  * multi-folder `rosetta` set layers.
  *
  * Where parity.e2e.test.ts proves the profiled output has the right SHAPE (path-set parity),
  * this file proves the profiled build does the right THING with real repo inputs:
  *   - the light variant writes every target to its `rosetta-<ide>-light` destination beside the
  *     unsuffixed `rosetta-<ide>` destination (FR-PROF-0020)
- *   - the profile-scoped documents (`coding-flow~profile-lightweight-only~overwrite~.md` and the ten
+ *   - the profile-scoped documents (`coding-flow-phases~profile-lightweight-only~overwrite~.md` and the eleven
  *     `<agent>~profile-lightweight-only~overwrite~.md` agent documents) supersede their base
  *     counterparts ONLY in the light plugins, and their lighter `model:` candidate lists resolve
  *     through each target's built-in vocabulary (FR-PROF-0030.AC1)
@@ -67,11 +67,11 @@ const TARGETS = [
 ] as const;
 
 // Marker text unique to the profile-scoped body (instructions/r3/core/workflows/
-// coding-flow~profile-lightweight-only~overwrite~.md) — distinguishes it from the base
-// coding-flow.md body without depending on any other part of that document's content.
+// coding-flow-phases~profile-lightweight-only~overwrite~.md) — distinguishes it from the base
+// coding-flow-phases.md body without depending on any other part of that document's content.
 const LIGHT_MARKER = 'Lightweight variant: a single design pass produces discovery, design, specs, and plan';
 
-// A phase heading present in the base coding-flow and deliberately absent from the light one: the
+// A phase heading present in the base coding-flow phases and deliberately absent from the light one: the
 // light workflow merges discovery/design/tech_plan into a single `solution_design` phase and drops
 // the user_review_plan / user_review_impl / impl_validation phases. Asserting on a REMOVED phase
 // as well as an ADDED marker proves the override replaced the base body rather than merging with it.
@@ -189,15 +189,15 @@ describe('Variant E2E — one run emits both the base and the -light variant', (
     expect(lightDirs.every((d) => d.startsWith(`${SET}-`))).toBe(true);
   });
 
-  it('light coding-flow body wins ONLY in the light variant (FR-PROF-0030.AC1, FR-PROF-0040.AC3)', () => {
-    const lightBody = fs.readFileSync(light('claude', 'workflows', 'coding-flow.md'), 'utf-8');
+  it('light coding-flow phases win ONLY in the light variant (FR-PROF-0030.AC1, FR-PROF-0040.AC3)', () => {
+    const lightBody = fs.readFileSync(light('claude', 'workflows', 'coding-flow-phases.md'), 'utf-8');
     expect(lightBody).toContain(LIGHT_MARKER);
     expect(lightBody).toContain(LIGHT_ONLY_PHASE);
     // Full replacement, not a merge: the base-only phase is gone.
     expect(lightBody).not.toContain(BASE_ONLY_PHASE);
 
     // The sibling base folder from the SAME run excludes the profile-scoped document entirely.
-    const baseBody = fs.readFileSync(base('claude', 'workflows', 'coding-flow.md'), 'utf-8');
+    const baseBody = fs.readFileSync(base('claude', 'workflows', 'coding-flow-phases.md'), 'utf-8');
     expect(baseBody).not.toContain(LIGHT_MARKER);
     expect(baseBody).not.toContain(LIGHT_ONLY_PHASE);
     expect(baseBody).toContain(BASE_ONLY_PHASE);

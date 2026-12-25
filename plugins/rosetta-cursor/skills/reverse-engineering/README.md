@@ -10,7 +10,7 @@ Without it, an agent asked to reverse-engineer code defaults to the failure mode
 
 ## When to engage
 
-Both auto-invocable on matching context and directly user-invocable. Description: "To reverse-engineer code into a spec: extract behavior and domain logic — WHAT and WHY, not HOW." No `<when_to_use_skill>` section exists in SKILL.md, so the model keys off that `description` alone for auto-invocation; beyond that, it is explicitly pulled in by: `init-workspace-flow-documentation.md` ("USE SKILL `reverse-engineering` for domain extraction"), `large-workspace-handling` SKILL.md/README.md ("Subagents to USE SKILL `reverse-engineering` if needed for code analysis"), `requirements-authoring-flow.md` (orchestrator MUST USE SKILL when task is to reverse-engineer), `code-analysis-flow.md` (required skill in several phases, paired with `requirements-authoring`), `coding-flow.md` (recommended skill), the `requirements-engineer` agent, and `orchestration/assets/o-team-manager.md`.
+Both auto-invocable on matching context and directly user-invocable. Description: "To reverse-engineer code into a spec: extract behavior and domain logic — WHAT and WHY, not HOW." No `<when_to_use_skill>` section exists in SKILL.md, so the model keys off that `description` alone for auto-invocation; beyond that, it is explicitly pulled in by: `init-workspace-flow-documentation.md` ("USE SKILL `reverse-engineering` for domain extraction"), `large-workspace-handling` SKILL.md/README.md ("Subagents to USE SKILL `reverse-engineering` if needed for code analysis"), `requirements-authoring-flow.md` (orchestrator MUST USE SKILL when task is to reverse-engineer), `code-analysis-flow.md` (required skill in several phases, paired with `requirements-authoring`), `coding-flow-phases.md` (recommended skill), the `requirements-engineer` agent, and `orchestration/assets/o-team-manager.md`.
 
 ## How it works
 
@@ -39,4 +39,4 @@ SKILL.md is one flat block, no `<process>` or `<validation_checklist>`: `<role>`
 - Safe to change: wording or examples inside individual `<core_concepts>` / `<pitfalls>` bullets, as long as the named tests keep their current phrasing and intent.
 - Handle with care: the exact test names — keep the current phrasing.
 - No `assets/`/`references/` subfolders exist; this skill is deliberately self-contained — new judgment-call content stays inline rather than spawning a references file.
-- Referenced by: workflows `requirements-authoring-flow.md`, `init-workspace-flow-documentation.md`, `coding-flow.md`, `code-analysis-flow.md`; agent `requirements-engineer.md`; skill `large-workspace-handling` (SKILL.md and README.md); `orchestration/assets/o-team-manager.md`.
+- Referenced by: workflows `requirements-authoring-flow.md`, `init-workspace-flow-documentation.md`, `coding-flow-phases.md`, `code-analysis-flow.md`; agent `requirements-engineer.md`; skill `large-workspace-handling` (SKILL.md and README.md); `orchestration/assets/o-team-manager.md`.

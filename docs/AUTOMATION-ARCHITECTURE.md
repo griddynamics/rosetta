@@ -76,6 +76,9 @@ decision to build it. Skips are logged, never silent.
 
 ## coding-flow is split across the two runs
 
+Both prompts run the phases (`coding-flow-phases.md`) for every issue size. They never take the
+relay for SMALL changes: it writes the code in one go, so there would be no plan to approve.
+
 | phase | plan | implement |
 |---|---|---|
 | 0 prerequisites | ✅ | ✅ |
@@ -178,7 +181,7 @@ position in each agent's `model:` candidate list:
 | Claude | Codex | Seen in |
 |---|---|---|
 | `claude-opus-5-6` | `gpt-6.2-sol` | `architect`, `planner`, `prompt-engineer`, `requirements-engineer` |
-| `claude-sonnet-5-6` | `gpt-6.1-terra` (same effort) | `engineer`, `reviewer`, `validator` |
+| `claude-sonnet-5-6` | `gpt-6.1-terra` (same effort) | `engineer`, `reviewer`, `validator`; `implementer` pairs Sonnet `low` with Terra `high` |
 | `claude-haiku-5-5` | `gpt-6-luna` | `discoverer`, `executor`, `researcher`, and the light-profile `engineer`, `reviewer`, `validator`, `researcher` |
 
 Effort is a **separate axis** on both, so the suffixed forms in that frontmatter

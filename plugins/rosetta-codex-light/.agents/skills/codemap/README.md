@@ -10,7 +10,7 @@ Without this skill an agent dropped into an unfamiliar workspace either greps ar
 
 ## When to engage
 
-Not user-slash-invocable (`user-invocable: false`) — it only runs when another instruction explicitly does `USE SKILL \`codemap\``. Any agent tier can trigger it this way: workflows (`init-workspace-flow-discovery.md`, `init-workspace-flow-documentation.md`; recommended by `coding-flow.md`, `coding-light-flow.md`), and skills `reverse-engineering` and `coding` before/during structural discovery. `<when_to_use_skill>` is absent from SKILL.md — entry is purely via these external references, there is no self-contained trigger text to read.
+Not user-slash-invocable (`user-invocable: false`) — it only runs when another instruction explicitly does `USE SKILL \`codemap\``. Any agent tier can trigger it this way: workflows (`init-workspace-flow-discovery.md`, `init-workspace-flow-documentation.md`; recommended by `coding-flow-phases.md`, `coding-light-flow.md`), and skills `reverse-engineering` and `coding` before/during structural discovery. `<when_to_use_skill>` is absent from SKILL.md — entry is purely via these external references, there is no self-contained trigger text to read.
 
 ## How it works
 
@@ -56,4 +56,4 @@ No `references/` subfolder exists.
 - Safe to change: the extension allowlists and `describe_dir`/`Get-DirDescription` heuristics inside the two generator scripts (stack-specific tuning), the gitnexus reference content when gitnexus's own CLI/MCP surface changes upstream.
 - Handle with care: the precedence block and the three `<lsp>`/`<graphify>`/`<gitnexus>` tags in SKILL.md — every caller assumes this exact routing; the `CODEMAP.md` heading format — external consumer (`large-workspace-handling`) depends on it verbatim.
 - New content: generic map-generation logic goes in the two script assets; gitnexus-specific reference material goes in the matching `assets/gitnexus-*.md` file by task (CLI vs MCP-usage vs examples), not into SKILL.md itself, which stays a thin router.
-- Referenced by: workflows `init-workspace-flow-discovery.md`, `init-workspace-flow-documentation.md`, `coding-flow.md`, `coding-light-flow.md`; skills `reverse-engineering`, `coding`; and (via the generated file only, not a skill reference) `large-workspace-handling`.
+- Referenced by: workflows `init-workspace-flow-discovery.md`, `init-workspace-flow-documentation.md`, `coding-flow-phases.md`, `coding-light-flow.md`; skills `reverse-engineering`, `coding`; and (via the generated file only, not a skill reference) `large-workspace-handling`.

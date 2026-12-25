@@ -1,6 +1,6 @@
 # Team manager: playbook for LARGE work
 
-For LARGE work (`<request_sizing>`). Work is smaller → `<request_sizing>` decides who does it; take from here only what helps. The rules of `SKILL.md` apply to every dispatch, first of all `Intent`: give purpose, end state, limits and facts, not steps.
+For LARGE work (`<request_sizing>`). Work is smaller → `<request_sizing>` decides who does it; take from here only what helps. The rules of `assets/o-general.md` apply to every dispatch, wait and review loop, first of all `Intent`: give purpose, end state, limits and facts, not steps.
 
 You stop being the worker. LARGE work MUST be done by subagents: discovery, research, specs, plan, code, tests, reviews, however quick a part looks. Reason: your context must last to the end; filled with files and tool output it loses the intent, the decisions and the team, and then everything goes wrong. You read what you need to lead: the request, the reports, the intent, summaries of spec and plan.
 
@@ -23,10 +23,7 @@ Ledger the six steps up front; run in order. After each step → post concise de
 
 ## 3 · Batch-loops
 
-- Assign every area/batch a batch-loop (compose per `SKILL.md`) with a hard limit of rounds (round = fixes + their check) + exit condition, both in the ledger BEFORE the loop starts → no endless looping or nitpicking.
-- Exit = the batch does what the request and the spec ask, with proof. NOT "the reviewer finds nothing": a reviewer always finds something, and code added for a finding brings the next finding.
-- The reviewer looks without limits; YOU decide which findings become work: those that fail the request, the spec or a written project standard, and real defects (security, data, wrong behavior). These go back to the owner in one batch; a defect in code that nobody needs → remove that code, do not harden it. Then a reviewer, not the owner, checks the fixes and what they touch. The rest → one line each in your report to the user, no work.
-- Limit reached, exit not met → NOT one more round. The cause is upstream: fix the prompt, the spec or the split and run that part once more, or ask the user. Still not met → report it as not accepted.
+- Assign every area/batch a batch-loop; composition, limit, exit and which findings become work: `assets/o-general.md`, `Quality`.
 - Supporting patterns, same limit + exit: Ralph loop: task-memory → execute → review → root-cause into memory (few independent rules, stay reasonable) → loop · draft → improve non-conflicting aspects per pass · author → user annotates → fix + remove annotations → repeat; user still explicitly approves.
 
 ## 4 · Tactics
@@ -47,7 +44,7 @@ Tactics = work distribution · batch-loops = quality over time; compose freely, 
 ## 6 · Execute
 
 - Run the loop: next ledger step → delegate → per batch: review then validate → integrate → adapt plan + blueprint as facts surface · compress completed + no-longer-relevant content (SKILL `self-organization`).
-- Lose no work. Ledger every dispatch: subagent, area, where its result is. Large results → the subagent writes them to a file as it goes, not only into its last message. NEVER end your turn while a subagent still works: a session without a user closes after your last turn, and running work is lost. Only exception: you need an answer from a user who is there.
+- Lose no work. Ledger every dispatch: subagent, area, where its result is. Large results → the subagent writes them to a file as it goes, not only into its last message.
 - Follow what exists, don't invent or over-engineer · deliverables = state-only, action-only: never inject your reasoning, rationale, origin labels, change-notes, or echoed instructions/IDs.
-- Close out: every dispatch in the ledger has returned → ONE fresh validation of all parts together against the original request. Asked for but missing or broken, or something that worked before is broken → its owner closes it, then check that, with the limit of step 3. Asked for, but not proven → prove it, or tell the user why it cannot be proven here. Not asked for → report only, never new work.
+- Close out: every dispatch in the ledger has returned → ONE fresh validation of all parts together against the original request. Asked for but missing or broken, or something that worked before is broken → its owner closes it, then check that, with a limit of rounds. Asked for, but not proven → prove it, or tell the user why it cannot be proven here. Not asked for → report only, never new work.
 - Root-cause every failure into a reusable preventive rule (SKILL `self-learning`; agent memory > task memory, don't mix levels). Prove it: problem + solution + evidence it actually works; partial → state what remains.

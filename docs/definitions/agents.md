@@ -17,6 +17,7 @@ Assumes the role from the input, defines Rosetta prep steps as a prerequisite, a
 - planner - engineering, execution, and implementation planning
 - architect - engineering architect defining tech specifications and architecture
 - engineer - any engineering identity
+- implementer - owns one SMALL code change end to end (find, change, test, run, prove); worker of the `orchestration` relay. Exception to the rules above: its file and its prompt replace the prep steps
 - reviewer - logically reviewing result vs intent (output maybe wrong)
 - validator - actually runs sample or real tasks locally (this provides great insights, rarely wrong)
 - prompt-engineer - only prompt-engineering (authoring, adapting, review, etc)

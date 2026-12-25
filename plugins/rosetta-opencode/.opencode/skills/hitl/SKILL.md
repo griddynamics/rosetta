@@ -45,7 +45,7 @@ Approval:
 4. Dangerous actions ALWAYS require explicit approval.
 5. Explicit approval required: per requirement unit/spec/design artifact before marking `Approved` · before implementation · after implementation before closing. Status `Draft` until approved. No next phase without it.
 6. Additional scope requires ADDITIONAL approval.
-7. By request size (sizing per `orchestration`): SMALL = HITL after specs; MEDIUM = SMALL + phase HITL; LARGE = MEDIUM + any major decisions.
+7. By request size (sizing per `orchestration`): SMALL = HITL after specs (code change in its `<relay>`: no specs, only the questions `<relay>` allows); MEDIUM = SMALL + phase HITL; LARGE = MEDIUM + any major decisions.
 8. Present small batches — user reviews max ~2 pages of simple text per pass (paginate the presentation; NEVER shrink the result itself to fit); over-batching kills review quality. TLDR first for long outputs.
 9. Proactively review new/updated content as narrative: story + changelog, not raw diff. Separate user-provided vs AI-inferred. USER may review via in-file comments.
 

@@ -107,6 +107,35 @@ In this folder: task texts (`tasks/`), rubrics (`RUBRIC.md` for the two known ta
 
 ## How to merge
 
+**Done for `SMALL-ONLY` (2026-12-25, plugins 3.1.47): the shipped text is in `instructions/r3/core`, not in the patch.** It differs from the patch in the lines below.
+
+- `orchestration/SKILL.md`: "Top agent" in the description · more cases go to `o-general.md` (plan mode; the user asks for a plan, an approval or `hitl`; a specification handed over by another workflow or skill) · a general agent where the tool does not know `implementer` · a guardrail approval is asked from the user.
+- `implementer.md`: an action that lacks a guardrail approval is left out and reported.
+- `coding-flow.md`: `size=` works before sizing · SMALL that skips the relay uses the phases, column SMALL.
+- `o-general.md`: three rules moved in from `o-team-manager.md` (wait and turn end, end of review loops) or changed (plan mode of LARGE work); subagents are a MUST for LARGE work.
+- `rosetta-light` has the same relay and the same `coding-flow.md`; its own phases moved to `coding-flow-phases~profile-lightweight-only~overwrite~.md`. Its `implementer` keeps `claude-sonnet-5-6-low`; on Codex it is Luna `xhigh`, not run.
+
+- Added after a fresh review: a way back up from the worker to the phases · high impact or high risk is at least MEDIUM · the user's own changes, deleting and remote services · an exit where a tool cannot wait or has no subagents · `/rosetta` keeps the route (`coding-light-flow` now describes itself as "ONE design approval before code"; before, `/rosetta` chose it for small work in 3 of 3 sessions).
+
+**Runs of the merged text** (build `SHIP2`, prompt `/rosetta:coding-flow` alone, without the extra sentence of the earlier runs):
+
+| Run | Setup | Task | Tool | Cost $ | Wall s | Scripted checks |
+|---|---|---|---|---|---|---|
+| r041 | shipped | smallfix | Claude | 0.63 | 211 | 14/15 (S5, size of the change) |
+| r042 | shipped | smallfix | Claude | 0.59 | 260 | 15/15 |
+| r043, r044 | shipped | small | Codex | 0.12, 0.09 | 87, 76 | 12/19 twice |
+| r045 | B | small | Codex | 0.05 | 42 | 12/19, the same seven items |
+
+Not graded blind. The Codex misses are the same with both texts: tests that need a mock that the default Java of the machine refuses, and a failure that is reported only after 30 s.
+
+**Which path** (about 40 short sessions on Claude, stopped at the first spawn or at the general file; 3 on Codex):
+
+- First wording of "high risk is at least MEDIUM" sent `smallfix` itself to MEDIUM (2 of 2). With "what the user ASKS for ...; bad data that a repair must also clean up is not": relay in 4 of 4, and access rights, a column rename with live data, a checkout amount, a firewall rule and deleting old comments took the careful path.
+- Requests that grow, forced with `size=SMALL`: with "NOT a smaller version of the request" the worker returned without an edit in 5 of 5; before that it built a smaller fix (1 of 1).
+- Told that nobody can answer, the worker did not return (2 of 2); once it wrote a migration of the live data without a plan. Closed with "ALSO when nobody can answer: your caller then plans it" (worker) and "No user → decide there, from the plan and its review, or report that a decision is needed" (relay): returned unedited in 6 of 6, and main went to `o-general.md`; the one session that was let go on wrote a plan, had it reviewed by the architect, then edited. Control without a user: sorting once and `smallfix` twice, the worker edited at once. These two sentences came after r041 to r045.
+
+The rest of this section is the state before the merge.
+
 All three patches (`SMALL-ONLY`, `ONE`, `TWO`) apply to `15d31562` and to every later commit that did not touch `instructions/r3`. They have the instruction files only. Around them:
 
 - New: agent `implementer.md` (TWO: also `finisher.md`), phase file with the current phases word for word (`coding-flow-phases.md` in SMALL-ONLY, `coding-flow-large.md` in the others), asset `o-general.md` (the current `orchestration` text word for word). `coding-flow.md` and `orchestration/SKILL.md` are rewritten.

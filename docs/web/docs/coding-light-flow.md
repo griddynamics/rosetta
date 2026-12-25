@@ -12,12 +12,14 @@ permalink: /docs/coding-light-flow/
 
 Coding Light Flow is the shorter version of [Coding Flow](/rosetta/docs/coding-flow/). One design pass does discovery, design, specs, and plan together. On small and medium tasks, the agent that runs the workflow does this pass itself; on large tasks, an architect subagent does it. One review and one approval gate cover all of it before any code is written (small tasks skip the review). After that, implementation, code review, tests, and final validation run as in Coding Flow. You approve once instead of three times.
 
+For a small change, `/coding-flow` is the shorter way: [one subagent, no approval gate](/rosetta/docs/coding-flow/#small-changes). Use Coding Light Flow for a small change when you want to approve its design first.
+
 ## When To Use This Workflow
 
 - Add, change, or fix code when the request is already clear.
 - You want reviewer gates and an approval gate, but fewer stops than full Coding Flow.
-- Small and medium features, fixes, refactors, and unit tests.
-- You use the `rosetta-light` plugin. There, `/coding-flow` runs this same light variant.
+- Medium features, and small ones with a design approval: fixes, refactors, and unit tests.
+- You use the `rosetta-light` plugin. There, `/coding-flow` runs these same light phases for medium and large work.
 
 ## When Not To Use This Workflow
 
@@ -31,12 +33,13 @@ Coding Light Flow is the shorter version of [Coding Flow](/rosetta/docs/coding-f
 | | Coding Flow | Coding Light Flow |
 |---|---|---|
 | Before implementation | Discovery, design, tech plan as separate phases | One design pass produces architecture notes, specs, and plan |
-| Approval gates (HITL) | Design, plan, implementation (small and medium: design and plan are one checkpoint) | One: design, specs, and plan together |
+| Small change | One subagent does all of it, no phases and no approval gate | The 8 phases |
+| Approval gates (HITL) | Medium and large: design, plan, implementation (medium: design and plan are one checkpoint) | One: design, specs, and plan together |
 | Phases | 13 | 8 |
 | After implementation | Code review, tests, test review, final validation | Same |
-| Available in | `rosetta` (`/coding-flow`) | `rosetta` and `rosetta-light` (`/coding-light-flow`; in `rosetta-light`, `/coding-flow` too) |
+| Available in | `rosetta` (`/coding-flow`) | `rosetta` and `rosetta-light` (`/coding-light-flow`; in `rosetta-light`, `/coding-flow` too, for medium and large work) |
 
-Both are sized by request: SMALL, MEDIUM, or LARGE. On small and medium tasks, the agent that runs the workflow does the design, implementation, and tests itself, and subagents do the reviews. On large tasks, an architect designs, engineers implement, and a validator validates.
+Both are sized by request: SMALL, MEDIUM, or LARGE. In Coding Light Flow, on small and medium tasks, the agent that runs the workflow does the design, implementation, and tests itself, and subagents do the reviews. On large tasks, an architect designs, engineers implement, and a validator validates.
 
 ## Routing By Size
 
@@ -180,4 +183,4 @@ flowchart TD
 ## Source Files
 
 - [coding-light-flow.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/coding-light-flow.md)
-- [coding-flow~profile-lightweight-only~overwrite~.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/coding-flow~profile-lightweight-only~overwrite~.md) (replaces `coding-flow` in `rosetta-light`)
+- [coding-flow-phases~profile-lightweight-only~overwrite~.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/coding-flow-phases~profile-lightweight-only~overwrite~.md) (replaces the phases of `coding-flow` in `rosetta-light`)

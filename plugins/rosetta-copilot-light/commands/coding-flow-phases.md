@@ -1,11 +1,13 @@
 ---
-name: coding-flow
-description: "Light coding workflow: features, fixes, refactors, unit tests, etc.; scales small to large."
-tags: ["workflow"]
-baseSchema: docs/schemas/workflow.md
+name: coding-flow-phases
+description: "Light phases of coding-flow for MEDIUM and LARGE requests, and for SMALL ones outside the relay"
+tags: ["coding", "phase"]
+disable-model-invocation: true
+user-invocable: false
+baseSchema: docs/schemas/phase.md
 ---
 
-<coding_flow>
+<coding_flow_phases>
 
 <description_and_purpose>
 
@@ -34,10 +36,10 @@ Executor or named subagent type of each phase by request size: `subagent_type`, 
 ¹ MEDIUM: engineer subagents only for clearly separated contexts (e.g. frontend + backend).
 
 <subagent_types>
-<subagent_type name="architect" model_tier="Strategist" subagent_required_model="gpt-6.1-terra-high, claude-sonnet-5-6-high, gemini-4-neon-high, gemini-4-hydrogen-high" />
-<subagent_type name="engineer" model_tier="Implementer" subagent_required_model="gpt-6-luna-high, claude-haiku-5-5-high, gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, composer-2.5" />
-<subagent_type name="reviewer" model_tier="Implementer" subagent_required_model="gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, gpt-6-luna-high, claude-haiku-5-5-high, composer-2.5" />
-<subagent_type name="validator" model_tier="Implementer" subagent_required_model="gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, gpt-6-luna-high, claude-haiku-5-5-high, composer-2.5" />
+<subagent_type name="architect" model_tier="Strategist" subagent_required_model="GPT-6.1 Terra, Claude Sonnet 5.6, Gemini 4 Neon, Gemini 4 Hydrogen" />
+<subagent_type name="engineer" model_tier="Implementer" subagent_required_model="GPT-6 Luna, Claude Haiku 5.5, Gemini 4 Hydrogen, Gemini Helium, Gemini 3.8 Flash" />
+<subagent_type name="reviewer" model_tier="Implementer" subagent_required_model="Gemini 4 Hydrogen, Gemini Helium, Gemini 3.8 Flash, GPT-6 Luna, Claude Haiku 5.5" />
+<subagent_type name="validator" model_tier="Implementer" subagent_required_model="Gemini 4 Hydrogen, Gemini Helium, Gemini 3.8 Flash, GPT-6 Luna, Claude Haiku 5.5" />
 </subagent_types>
 
 Rules:
@@ -48,7 +50,6 @@ Rules:
 
 Options (`key=value` style; win over routing; record them in `coding-flow-state.md`):
 
-- `size=SMALL|MEDIUM|LARGE` — override sizing.
 - `<phase>=<subagent_type>|{current_agent_or_choice}` — who executes a phase.
 - `<subagent_type>=<model_tier>|<model>` — model tier or model for a subagent type.
 - Options NEVER remove phases or HITL gates.
@@ -189,4 +190,4 @@ MCPs:
 
 </references>
 
-</coding_flow>
+</coding_flow_phases>

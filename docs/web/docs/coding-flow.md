@@ -13,13 +13,14 @@ OSS. This workflow lives in the core Rosetta instruction set.
 ## TL;DR
 
 Use Coding Flow for implementation work when coding is the main job, including feature work, changes, and bug fixes.
-Rosetta structures that work through a design, specs, a plan, review gates, validation, and tests.
-It runs 13 phases: discovery (only when the request is unclear), design, plan, implementation, tests, and the reviews and validations between them.
+Rosetta sizes the request first. A small change goes to one subagent that makes, tests, runs, and checks it, without a design, a plan, or approval gates: see [Small Changes](#small-changes).
+Rosetta structures medium and large work through a design, specs, a plan, review gates, validation, and tests.
+That work runs 13 phases: discovery (only when the request is unclear), design, plan, implementation, tests, and the reviews and validations between them.
 It produces architecture notes and a plan package first, then code, review findings, validation findings, tests, and final validation evidence.
-You must explicitly approve the design, the plan, and the implementation.
-The workflow applies at all request sizes. What changes by size is who runs each phase, not whether the workflow should be used.
-On small and medium tasks, the agent that runs the workflow does discovery, design, specs, plan, implementation, and tests itself. Subagents do the reviews. On large tasks, an architect designs, engineers implement, and a validator validates.
-On small and medium tasks, design approval (phase 3) and plan approval (phase 6) are one checkpoint. On small tasks, implementation approval (phase 10) is combined with final validation (phase 13). Approval stays explicit.
+On medium and large tasks you must explicitly approve the design, the plan, and the implementation.
+The workflow applies at all request sizes.
+On medium tasks, the agent that runs the workflow does discovery, design, specs, plan, implementation, and tests itself. Subagents do the reviews. On large tasks, an architect designs, engineers implement, and a validator validates.
+On medium tasks, design approval (phase 3) and plan approval (phase 6) are one checkpoint. Approval stays explicit.
 You can override size, the executor of a phase, or the model tier of a subagent with [options](#options).
 
 ## When To Use This Workflow
@@ -37,6 +38,19 @@ You can override size, the executor of a phase, or the model tier of a subagent 
 - Use [Ad-hoc Flow](/rosetta/docs/adhoc-flow/) when no fixed workflow fits the task and you need a lighter custom sequence.
 - Use [Research Flow](/rosetta/docs/research-flow/) when the main deliverable is grounded investigation rather than implementation.
 - Use [Coding Light Flow](/rosetta/docs/coding-light-flow/) when the request is clear and you want one approval gate instead of three. In `rosetta-light`, `/coding-flow` runs that light variant.
+
+## Small Changes
+
+About 5 files in one area count as small, and so does a bug whose cause is not known yet. Work with a high impact or a high risk is never small, whatever its size: infrastructure, access rights, payments, data migration, deleting data.
+
+- The agent you talk to does not open the code. It passes your request on word for word to one `implementer` subagent, and that subagent does the whole change.
+- You are asked before the start only when something has a high impact, a high risk, or a costly wrong guess. There is no design, spec, plan, or state file, and no approval gate.
+- The subagent reads `docs/ARCHITECTURE.md` and the code, makes the change with tests, runs the product to prove it, tries to refute its own result once, and runs the checks of your repository. There is no separate reviewer.
+- The subagent finds that the work is much bigger or riskier than it sounded? It changes nothing and returns what it found. The agent then asks you, or goes on with the phases below.
+- You get a report: what was built, how it was proven, which decisions were made, and what is not done or not proven.
+- The guardrails for sensitive data, dangerous actions, and risk stay active. An action that needs your approval is left out until you give it.
+
+You want to see a plan or approve before code is written? Say so in the request, or set `size=MEDIUM`. When you say so, or when another workflow such as `/modernization-flow` hands over a specification, a small change runs the phases below, with the column "Small" of the [routing table](#routing-by-size).
 
 ## Before You Start
 
@@ -68,13 +82,13 @@ You can override size, the executor of a phase, or the model tier of a subagent 
 
 Rosetta changes the user experience before any code is touched. The coding agent must load Rosetta bootstrap rules, then read project context files, then load the coding workflow. That means the session starts with context loading, classification, and planning instead of immediate edits.
 
-Rosetta also forces explicit approvals and role separation. The workflow stays active for all request sizes. Reviews always run in separate subagents, so the agent that writes the code does not also approve it. On large tasks, design, implementation, and validation also run in separate specialized subagents. Questions are supposed to appear early when requirements, scope, or constraints are unclear.
+On medium and large tasks Rosetta also forces explicit approvals and role separation. Reviews always run in separate subagents, so the agent that writes the code does not also approve it. On large tasks, design, implementation, and validation also run in separate specialized subagents. Questions are supposed to appear early when requirements, scope, or constraints are unclear.
 
 Rosetta provides instructions. Coding agents act on them. Rosetta itself does not see user requests, code, or project data.
 
 ## Routing By Size
 
-The workflow has a routing table. For each phase and each request size, it names who runs the phase:
+The phases have a routing table. The column "Small" applies only to a small change that does not take the [short way](#small-changes). For each phase and each request size, the table names who runs the phase:
 
 - **Current agent**: the agent that runs the workflow does the phase itself by default, or decides to use a subagent.
 - **A subagent type**: `discoverer`, `architect`, `engineer`, `reviewer`, or `validator`.
@@ -112,11 +126,11 @@ Each subagent type has a model tier:
 
 You can give options as `key=value` in your request or later in the session. Options take priority over the routing table. The agent records them in `coding-flow-state.md`.
 
-- `size=SMALL|MEDIUM|LARGE`: set the request size.
+- `size=SMALL|MEDIUM|LARGE`: set the request size. `size=MEDIUM` gives a small change the design, the plan, the reviews, and the approval gates.
 - `<phase>=<subagent_type>|{current_agent_or_choice}`: set who runs a phase.
 - `<subagent_type>=<model_tier>|<model>`: set the model tier or model for a subagent type.
 
-Options never remove phases or approval gates. Phases that must run in a subagent (the review phases) stay in a subagent.
+The other options need phases, so they have no effect on a [small change](#small-changes). Options never remove phases or approval gates from medium and large work. Phases that must run in a subagent (the review phases) stay in a subagent.
 
 ```text
 /coding-flow Add CSV export to the reports page. size=MEDIUM implementation=engineer
@@ -127,6 +141,8 @@ Options never remove phases or approval gates. Phases that must run in a subagen
 ```
 
 ## Workflow At A Glance
+
+This table and the sections below describe the phases, so medium and large work. "Small" in them means a small change that runs the phases.
 
 | Phase | Size scaling from source | What you provide | What agents do | Artifacts | Review gate |
 |---|---|---|---|---|---|
@@ -533,4 +549,6 @@ This is the last validation gate. If the report does not match the real dependen
 - [overview.md](https://github.com/griddynamics/rosetta/blob/main/docs/web/docs/overview.md)
 - [review.md](https://github.com/griddynamics/rosetta/blob/main/docs/web/docs/review.md)
 - [developer-guide.md](https://github.com/griddynamics/rosetta/blob/main/docs/web/docs/developer-guide.md)
-- No separate `coding-flow` phase files exist under `instructions/r3/core/workflows/` in this repo.
+- [coding-flow-phases.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/coding-flow-phases.md)
+- [orchestration/SKILL.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/orchestration/SKILL.md)
+- [implementer.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/agents/implementer.md)

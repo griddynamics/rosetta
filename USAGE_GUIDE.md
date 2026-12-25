@@ -133,28 +133,28 @@ Explains what Rosetta can do and how to use it in the current workspace. It is a
 <details>
 <summary><b>Coding</b></summary>
 
-Use this for implementation work after you know what needs to change. Rosetta turns the request into specs, a plan, code, reviews, validation, and tests, with human approval before implementation and before test work continues.
+Use this for implementation work after you know what needs to change. Rosetta turns a medium or large request into specs, a plan, code, reviews, validation, and tests, with human approval before implementation and before test work continues. A small change (about 5 files in one area) goes to one `implementer` subagent that makes, tests, runs, and checks it, without the phases and approvals below; you get a report of what is proven and what is not. Ask for a plan or an approval, or set `size=MEDIUM`, to get the phases. See [Small Changes](https://griddynamics.github.io/rosetta/docs/coding-flow/#small-changes).
 
 **Use when:** add, change, or fix application code; inspect the repo before implementation; or require specs, review, validation, and explicit approvals instead of one-pass coding.
 
-**Phases:**
+**Phases (medium and large work):**
 1. Discovery — gather affected code, dependencies, constraints, and requirements when the request is unclear or has gaps
 2. Design — architect derives architecture requirements, compares 3 options, and records `architecture-notes.md`
-3. User review design — you approve the design (small tasks: combined with the plan review)
-4. Tech plan — architect writes specs and an implementation plan; small tasks may receive these in chat
-5. Review plan — reviewer checks specs and plan against intent for medium/large tasks
+3. User review design — you approve the design (medium tasks: combined with the plan review)
+4. Tech plan — architect writes specs and an implementation plan
+5. Review plan — reviewer checks specs and plan against intent
 6. User review plan — you approve the plan before implementation
 7. Implementation — engineer implements only the approved scope; build must succeed, tests are separate
 8. Review code — reviewer inspects implementation against approved specs
-9. Implementation validation — validator checks diff, coverage of specs, gaps, and execution evidence for medium/large tasks
-10. User review implementation — you approve implementation before tests continue (small tasks: combined with final validation)
+9. Implementation validation — validator checks diff, coverage of specs, gaps, and execution evidence
+10. User review implementation — you approve implementation before tests continue
 11. Tests — engineer writes and runs isolated, idempotent tests
-12. Review tests — reviewer checks scenario coverage and mocking quality for medium/large tasks
-13. Final validation — validator performs final end-to-end verification for medium/large tasks
+12. Review tests — reviewer checks scenario coverage and mocking quality
+13. Final validation — validator performs final end-to-end verification
 
-Want fewer stops? `/coding-light-flow` does discovery, design, specs, and plan in one architect pass with a single approval gate. In `rosetta-light`, `/coding-flow` runs that light variant. See [Coding Light Flow](https://griddynamics.github.io/rosetta/docs/coding-light-flow/).
+Want fewer stops? `/coding-light-flow` does discovery, design, specs, and plan in one architect pass with a single approval gate. In `rosetta-light`, `/coding-flow` runs that light variant for medium and large work. See [Coding Light Flow](https://griddynamics.github.io/rosetta/docs/coding-light-flow/).
 
-**Expect:** discoverer, architect, engineer, executor, reviewer, and validator subagents. Artifacts can include discovery notes, architecture notes, specs, plans, review findings, validation findings, tests, and concise Rosetta doc updates. Your responsibility is to provide acceptance criteria, review plans before approving, and call out scope changes before implementation starts.
+**Expect:** one `implementer` subagent on small work; discoverer, architect, engineer, executor, reviewer, and validator subagents on larger work. Artifacts can include discovery notes, architecture notes, specs, plans, review findings, validation findings, tests, and concise Rosetta doc updates. Your responsibility is to provide acceptance criteria, review plans before approving, and call out scope changes before implementation starts.
 
 ```
 /coding-flow Add password reset functionality to the auth service

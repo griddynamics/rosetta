@@ -45,7 +45,7 @@ How to type the command depends on the tool:
 
 The examples in these pages use the Claude Code form. A name that ends in `-flow` is a workflow. A name without it is a skill. If you are not sure which workflow fits, `/rosetta:rosetta <request>` sorts a request into one of fifteen request types and picks the matching workflow.
 
-The size of the task picks the route. A small, clear change takes the light route with one approval gate before code. A large or unclear one takes the full route: you approve the design and the plan before code, and the implementation after it. On a large task these are three separate gates. On a small or medium task you approve the design and the plan together. A real run of each, step by step, is in the **[Workflow cheat sheet](WORKFLOWS.md#change-code)**.
+The size of the task picks the route. With `coding-flow`, a small change goes to one subagent that makes, tests and runs it, without an approval gate, and you get a report. With `coding-light-flow` you approve once before code. A large or unclear change takes the full route of `coding-flow`: you approve the design and the plan before code, and the implementation after it. On a large task these are three separate gates. On a medium task you approve the design and the plan together. A real run of each, step by step, is in the **[Workflow cheat sheet](WORKFLOWS.md#change-code)**.
 
 ## Start in four steps
 
@@ -62,7 +62,7 @@ Start a new session afterwards. Other IDEs (Cursor, Copilot, Codex, Antigravity,
 
 **3. Pick skills or workflows.** In the new session, ask `I need to do XYZ. Advise which Rosetta skills or workflows I should use to work more efficiently.` with your task in place of `XYZ`. The agent should name Rosetta workflows and skills for it.
 
-**4. Do a task.** Small and clear: `/rosetta:coding-light-flow <what to change>`. Large, risky or unclear: `/rosetta:coding-flow <what to build>`.
+**4. Do a task.** `/rosetta:coding-flow <what to change or build>`. To approve a small change before code: `/rosetta:coding-light-flow <what to change>`.
 
 Steps 1 to 3 with what you will see and be asked: **[Your first task](FIRST_TASK.md)**. Real runs of steps like step 4: **[Workflow cheat sheet](WORKFLOWS.md#change-code)**.
 

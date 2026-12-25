@@ -2,7 +2,7 @@
 
 **Command:** `/coding-flow` · *[← All scenarios](../README.md#scenarios-at-a-glance) · [User guide](../README.md)*
 
-> Turn a request into working, reviewed, tested code — through discovery, a design you approve, a plan you approve, implementation, and a separate review-and-validation pass.
+> Turn a request into working, tested code. A small change is done and proven by one subagent. Bigger work goes through discovery, a design you approve, a plan you approve, implementation, and a separate review-and-validation pass.
 
 **Use this when** you know what needs to change: adding a feature, fixing a bug, refactoring, writing unit tests, or DevOps/IaC changes.
 
@@ -20,7 +20,11 @@ Be specific — clear acceptance criteria mean fewer clarifying questions and a 
 
 ## How it works
 
-The agent doesn't just start editing. It proposes a **design**, then a **plan**, and stops for your approval at each — plus once more before it moves on to tests. In the diagram, **amber diamonds are decision points** (including the gates where it waits for you), and arrows that loop back show where it revises and re-checks — for example, when review or validation finds issues it returns to implementation rather than pushing ahead.
+The agent sizes your request first.
+
+**A small change** (about 5 files in one area, or a bug whose cause is unknown, and no high risk such as infrastructure, payments or data migration) goes word for word to one *implementer* subagent. It makes the change with tests, runs the product to prove it, tries to refute its own result, and runs the checks of your repository. There is no design or plan to approve and no separate reviewer; you are asked first only when something is risky or a wrong guess is expensive. You get a report of what was built, how it was proven, and what is not proven. **Want to see a plan or approve first?** Say so in the request, or add `size=MEDIUM`.
+
+**Medium and large work** follows the diagram. The agent doesn't just start editing. It proposes a **design**, then a **plan**, and stops for your approval at each — plus once more before it moves on to tests. In the diagram, **amber diamonds are decision points** (including the gates where it waits for you), and arrows that loop back show where it revises and re-checks — for example, when review or validation finds issues it returns to implementation rather than pushing ahead.
 
 ```mermaid
 flowchart TB
@@ -58,9 +62,11 @@ flowchart TB
 
 The work is split across specialist subagents — a *discoverer* to gather context, an *architect* to design and plan, an *engineer* to implement and test, and independent *reviewer* and *validator* subagents that check the work in fresh context (so nothing reviews its own output). Validation includes actually building and running things, not just reading the diff.
 
-**It scales to the task.** A small change merges the checkpoints and skips the heavier review/validation phases; medium and large tasks get the full sequence, including an explicit reasoning step during planning.
+**It scales to the task.** The "small" branches in the diagram are for a small change that you asked to see a plan for: it merges the checkpoints and skips the heavier review/validation phases. Medium and large tasks get the full sequence, including an explicit reasoning step during planning.
 
 ## What you'll be asked to do
+
+On medium and large work:
 
 - **Approve the design** before any plan is written.
 - **Approve the plan** before any code is written — this is your main checkpoint. Read the scope and approach.
@@ -70,6 +76,8 @@ The work is split across specialist subagents — a *discoverer* to gather conte
 The agent won't slide past these gates on a vague reply; give a clear confirmation. (If you truly want it to run unattended, the only opt-out is saying `fully autonomous` or `no HITL` — use sparingly.)
 
 ## What it creates
+
+A small change creates only the code, its tests, and a correction of documents that the change made wrong. Medium and large work creates:
 
 - A state file under `agents/TEMP/<feature>/` so a long task can resume in a new session.
 - Planning artifacts: `plans/<feature>/discovery-notes.md`, `plans/<feature>/architecture-notes.md`, and `plans/<feature>/<FEATURE>-SPECS.md` + `<FEATURE>-PLAN.md`.
@@ -87,5 +95,6 @@ The agent won't slide past these gates on a vague reply; give a clear confirmati
 
 ## Sources
 
-- Workflow: [`instructions/r3/core/workflows/coding-flow.md`](../../instructions/r3/core/workflows/coding-flow.md)
+- Workflow: [`instructions/r3/core/workflows/coding-flow.md`](../../instructions/r3/core/workflows/coding-flow.md) and its phases, [`coding-flow-phases.md`](../../instructions/r3/core/workflows/coding-flow-phases.md)
+- Small changes: [`orchestration`](../../instructions/r3/core/skills/orchestration/SKILL.md), [`implementer`](../../instructions/r3/core/agents/implementer.md)
 - Skills: [`coding`](../../instructions/r3/core/skills/coding/SKILL.md), [`planning`](../../instructions/r3/core/skills/planning/SKILL.md), [`tech-specs`](../../instructions/r3/core/skills/tech-specs/SKILL.md), [`testing`](../../instructions/r3/core/skills/testing/SKILL.md), [`hitl`](../../instructions/r3/core/skills/hitl/SKILL.md)
