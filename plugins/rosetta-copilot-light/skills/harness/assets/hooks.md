@@ -88,6 +88,7 @@ sharing, storing, or committing it.
 - A crashing or hanging hook can block all work. Set a timeout; fail open unless the hook
   exists to block.
 - A hook receives file contents and command arguments. Treat that as untrusted input.
+- A reason or log quoting the matched command or text leaks its secrets. Use a fixed message.
 - A hook that blocks silently is indistinguishable from a broken agent. Always return a reason.
 - Hook config is executable configuration. It runs with the developer's own privileges.
 
@@ -98,6 +99,8 @@ sharing, storing, or committing it.
 - Wire it, trigger the event, and read the log for the invocation.
 - Prove the deny: attempt the blocked action; the agent must report the block and the reason.
 - Prove the allow: the unmatched case still runs.
+- Config matcher and the script's own tool filter must both name the tool: widening one is inert.
+- Prove the pattern on variants: a trailing slash defeats `$`; `-[rf]{2,}` also matches `-rr`.
 - Prove the rewrite: the executed command differs from the requested one.
 - Prove injected context reaches the model — ask the model to repeat a planted marker.
 - Prove it on every agent claimed as supported. The contract differs per agent.

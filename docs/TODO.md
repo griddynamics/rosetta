@@ -200,7 +200,7 @@ The hypothetical `modelOverrides` example in `docs/REQUIREMENTS/plugin-generator
 
 Maintainer decision (2026-12-24): one home for building and improving an AI harness. In this order:
 
-1. **Check, then remove `coding-agents-hooks-authoring`.** Its important and reusable points move to the hooks part of `harness` first; the rest is only about how Rosetta builds its own hooks. Check who still refers to it (catalogs, counts, docs). `docs/ARCHITECTURE.md` still says to add new hooks to a `HOOK_SOURCES` array; they are discovered automatically.
+1. **Check, then remove `coding-agents-hooks-authoring`.** Its reusable points are in the hooks part of `harness` already; the rest is only about how Rosetta builds its own hooks. Before removal, keep for contributors (for example in "Hooks Runtime" of `docs/ARCHITECTURE.md`): adapters read `ide-rows/<ide>.ts`, registration also needs `TARGET_HOOK_MODULES`, and tests in the shipped posture do not notice an unregistered hook. Check who still refers to it (catalogs, counts, docs). `docs/ARCHITECTURE.md` still says to add new hooks to a `HOOK_SOURCES` array; they are discovered automatically.
 2. **Check, migrate, remove the prompt authoring skill** (`coding-agents-prompt-authoring`) together with its workflow (`coding-agents-prompting-flow`). Its editing rules overlap with `.claude/skills/optimize-harness/SKILL.md` ("Editing rules", "Test-Clean"): keep one home.
 3. **Check, migrate, remove `optimize-harness`** as a separate maintainer skill: it becomes part of `harness`, with its own assets (methods, trial tools). It is used in a different situation than the rest of `harness`, so own assets are right; runs must show that they are read.
 

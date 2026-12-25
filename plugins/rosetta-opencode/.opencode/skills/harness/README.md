@@ -47,6 +47,7 @@ Prompting:
 Hooks:
 
 - `"Prompts persuade. Hooks enforce."` — the whole reason the kind exists; a rule is advice, a hook is a gate.
+- `"widening one is inert"` and `"Use a fixed message."` — a matcher wider than the script's filter never fires, and a deny reason that quotes its match leaks it.
 - `"A post-execution event cannot block. The tool already ran."` — and user-facing text and model-facing text are different fields, so the wrong one reaches nobody.
 - `"One agent has no structured-output channel at all and blocks by writing to stderr and exiting 2."` — the wire contract differs per agent, so a hook proved on one is not proved on the rest. The live-run logs ship as grep targets, never whole reads; `tester.js` dumps every environment variable, secrets included.
 

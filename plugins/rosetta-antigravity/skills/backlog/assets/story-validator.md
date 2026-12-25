@@ -150,7 +150,7 @@ Process compliance is not the outcome. These non-events are.
 - No question carries a new id when an open one already covers it, and no finding was renumbered or given a reused id
 - Every open question names an owner, and exists as a comment on the item
 - Business findings were shown to the user before technical analysis started
-- Every `needs-analysis` concern that could flip a verdict was actually dispatched, or named as deliberately not analysed
+- Every `needs-analysis` concern that could flip a verdict was actually analysed, or named as deliberately not analysed
 - Every material finding carries exactly one severity class, classified in this context and not in a dispatch
 - Each axis label follows from the classes of its findings, and each verdict states its flipping evidence
 - Every `conditional` verdict names the startable scope and the held scope
