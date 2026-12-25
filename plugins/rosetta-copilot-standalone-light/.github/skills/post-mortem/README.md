@@ -16,7 +16,7 @@ Single flat `SKILL.md`, no `assets/`/`references/`. Root `<post_mortem>` wraps: 
 - "Most failures are local; do NOT default to blaming Rosetta." — bias correction against the skill's own habitat (invoked after Rosetta-authored skills stumble).
 - Gate B: "submit ONLY when sanctioned by the exact sentence `Submit the issue as drafted`." — literal-string submit gate, same pattern hitl's README calls out.
 - "question/suggestion/edit/'fix it' = review ≠ approval. Unclear answer ≠ 'no' → ASK AGAIN directly." — applies at both Gate A and Gate B; no silent default either way.
-- "Issue is PUBLIC: Rosetta instruction feedback ONLY · zero target-repo IP/data." — hard sanitization boundary because the target repo is public.
+- "Issue is PUBLIC: Rosetta instruction feedback ONLY · zero target-repo IP/data." — hard sanitization boundary because the issue is public.
 - Numbered `OUTPUT ... ONLY THEN proceed` checkpoints after steps 2/4/6/8/13 — forced sequence, cannot skip ahead to a conclusion or a draft.
 - "16. Report issue URL. Change NOTHING else — this skill fixes nothing." — scope lock: diagnose and report only, never remediate.
 - "Critique the harness, never people." — blameless framing paired with an explicitly "blunt, harsh on defects" tone toward instructions/files.
@@ -26,7 +26,7 @@ Single flat `SKILL.md`, no `assets/`/`references/`. Root `<post_mortem>` wraps: 
 - Root tag `<post_mortem>` — underscore form of the hyphenated name, per the schema's `<[the_skill_name]>` wrapper convention (mirrors `self_learning`).
 - `user-invocable: true`: callers only recommend it, stays directly callable via `/post-mortem`.
 - `argument-hint` is present because `user-invocable: true`, per the schema's pairing rule.
-- Gate B literal string `Submit the issue as drafted` is the only accepted sanction text (process step 14); nothing parses it in code, but rewording removes the documented anti-rubber-stamp safeguard and breaks the parity hitl's README cites ("High+ risk: require EXACT sentence to type ... same pattern as `post-mortem`'s exact-sentence submit gate").
+- Gate B literal string `Submit the issue as drafted` is the only accepted sanction text (process step 14); nothing parses it in code, but rewording removes the documented anti-rubber-stamp safeguard and breaks the parity hitl's README cites ("High+ risk: pre-specify the EXACT EXPLICIT sentence user must type ... same pattern as `post-mortem`'s exact-sentence submit gate").
 - `gh issue create --repo griddynamics/rosetta ...` — target repo string; changing it silently redirects where findings get filed.
 - Inbound couplings — re-verify with `grep -rn "post-mortem" . --include="*.md"`: `deviation/SKILL.md` step 8 and `self-learning/SKILL.md` step 11 both name-reference `post-mortem` in prose only (not machine-checked) — renaming or restructuring this skill breaks those recommendations silently. `hitl/README.md` cites this skill's Gate B as a comparison example, a documentation-only coupling.
 

@@ -14,7 +14,7 @@ Left to plain judgment, an agent handed a story either declares it fine and star
 - Not for: authoring requirements from scratch (`requirements-authoring`), AI session graphs (`planning`), implementation (`coding`).
 
 ## How it works
-`SKILL.md` is a router and holds nothing but routing, orchestration, and the cross-mode grounding/audience rules. All method lives in `assets/`:
+`SKILL.md` routes and holds the cross-mode rules (role, core concepts, orchestration, grounding, audience, checklist, pitfalls). All method lives in `assets/`:
 
 | Load | Purpose |
 |---|---|
@@ -36,8 +36,8 @@ Severity classification lives in the orchestrator, not in a dispatch. The dispat
 - `"Two verdicts, independent, never merged"` — technical feasibility can be sound while business intent is ambiguous. Neither axis colours the other.
 - `"Blocking is the last resort"` — the toolbox exists so the answer is a split, a spike, or a labelled assumption plus follow-up, not a refusal. The severity classes are the mechanism that makes this more than an intention: a gap confined to one separable part is a hold, not a blocker.
 - `"A conditional verdict with no named slice is a blocked verdict written politely"` — `conditional` must name the startable scope and the held scope, or it is dishonest.
-- `"Cannot tell a blocker from a hold → it is a blocker"` — and the finding states the evidence that would reclassify it. The unsafe direction is the one that lets work start on an invented contract.
-- `"Capturing is not resolving"` — raising a task, a comment, or a follow-up never moves a verdict. Only resolving the underlying finding does. This is what stops a run from grading itself ready by writing things down.
+- `"Cannot separate start blocker from completion hold on the evidence available -> classify as start blocker"` — and the finding states the evidence that would reclassify it. The unsafe direction is the one that lets work start on an invented contract.
+- `"Capturing a finding is not resolving it."` — raising a task, a comment, or a follow-up never moves a verdict. Only resolving the underlying finding does. This is what stops a run from grading itself ready by writing things down.
 - `"A finding does not earn an item by failing"` — the analysis comment is the default home. A small coherent story defaults to zero created items.
 - `"Each run leaves the story closer to buildable than it was"` — comments are the durable question channel, and `Q-nn` ids stay stable across runs so a stakeholder's answer remains matchable.
 - `"A step that is both wide and deep is not a step"` — the WBS sizes work by shape because the people doing it work with AI agents: wide-shallow is sized by surface, deep-narrow by judgement.

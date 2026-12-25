@@ -10,7 +10,7 @@ Without this skill a model under time pressure patches the symptom it can see �
 
 ## When to engage
 
-Triggers: errors, test failures, unexpected behavior, or a previous fix that didn't hold. Actor: `engineer` subagent (`agents/engineer.md` `skills_available` lists `USE SKILL debugging`), invoked by `coding-flow`'s phase-0 prerequisites item 5 ("When debugging is needed, INVOKE SUBAGENT `engineer` with `debugging` skill to save LLM context") and recommended in most of its later phases. Also referenced from `testing` and `coding` skills as the fallback for failures/issues encountered mid-task. It can also auto-activate or be called directly as `/debugging`. Prerequisite before entering the skill: Rosetta prep steps fully completed and `load-project-context` executed.
+Triggers: errors, test failures, unexpected behavior, or a previous fix that didn't hold. Actor: `engineer` subagent (`agents/engineer.md` `skills_available` lists `USE SKILL debugging`), invoked by `coding-flow`'s phase-0 prerequisites item 5 ("Heavy debugging → INVOKE SUBAGENT `engineer` with `debugging` skill to save context.") and recommended in most of its later phases. Also referenced from `testing` and `coding` skills as the fallback for failures/issues encountered mid-task. It can also auto-activate or be called directly as `/debugging`. Prerequisite before entering the skill: Rosetta prep steps fully completed and `load-project-context` executed.
 
 ## How it works
 
@@ -33,7 +33,7 @@ Single-file skill (`SKILL.md`), no `assets/` or `references/`. Four sequential p
 
 ## Invariants — do not change
 
-- `name: debugging` must equal the folder name and the entry in `docs/definitions/skills.md` (line 29 lists `- debugging`).
+- `name: debugging` must equal the folder name and the entry in `docs/definitions/skills.md` (line 30 lists `- debugging`).
 - `description` is the ≤~25-token auto-activation string; it is always in context and currently reads "To investigate errors, test failures, and unexpected behavior — root cause before fix." — keep dense and keyword-bearing if edited.
 - The literal phrase `Rosetta prep steps` in `core_concepts` is the canonical bootstrap-completion marker used verbatim across the repo; do not reword.
 - XML section names (`role`, `when_to_use_skill`, `core_concepts`, `root_cause_investigation`, `pattern_analysis`, `hypothesis_and_testing`, `implementation`, `validation_checklist`, `best_practices`, `pitfalls`) and the `phase="N"` attributes are structural markers other files may assume when referring to "phase 1" etc.; the outer `<debugging>` tag must match `name`.

@@ -37,6 +37,6 @@ SKILL.md is one flat block, no `<process>` or `<validation_checklist>`: `<role>`
 ## Editing guide
 
 - Safe to change: wording or examples inside individual `<core_concepts>` / `<pitfalls>` bullets, as long as the named tests keep their current phrasing and intent.
-- Handle with care: the exact test names — at least one external workflow quotes "Would we rebuild this?" verbatim, so changing the phrase requires updating that reference too.
+- Handle with care: the exact test names — keep the current phrasing.
 - No `assets/`/`references/` subfolders exist; this skill is deliberately self-contained — new judgment-call content stays inline rather than spawning a references file.
 - Referenced by: workflows `requirements-authoring-flow.md`, `init-workspace-flow-documentation.md`, `coding-flow.md`, `code-analysis-flow.md`; agent `requirements-engineer.md`; skill `large-workspace-handling` (SKILL.md and README.md); `orchestration/assets/o-team-manager.md`.

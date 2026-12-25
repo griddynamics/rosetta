@@ -32,4 +32,4 @@ Targets decision failures a capable model still makes unprompted: converging on 
 - Assets carry no frontmatter. Frontmatter `name` equals folder name.
 
 ## Editing guide
-Safe: role prose, asset content, pitfalls. Care: the reversibility-weighted depth rule, the aspects register, the dispatch list — a new asset must answer "what would an unaided model miss here", and domain knowledge goes in assets, never SKILL.md. Not yet wired: registry (`docs/definitions/skills.md` reads `design (not yet)`), no agent/workflow invokes it. Superseded drafts parked in `agents/TEMP/ToRemove/design-assets/`. `plugins/**` is generated — regenerate, never hand-edit.
+Safe: role prose, asset content, pitfalls. Care: the reversibility-weighted depth rule, the aspects register, the dispatch list — a new asset must answer "what would an unaided model miss here", and domain knowledge goes in assets, never SKILL.md. Registered in `docs/definitions/skills.md`; no agent/workflow invokes it. Superseded drafts parked in `agents/TEMP/ToRemove/design-assets/`. `plugins/**` is generated — regenerate, never hand-edit.
