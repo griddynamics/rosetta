@@ -195,3 +195,15 @@ The hypothetical `modelOverrides` example in `docs/REQUIREMENTS/plugin-generator
 - **Live calls.** No live request was made to 5.6: not the `rosettify-prompts` judge, not the curiocity e2e run, not the e2e workflow. Curiocity model SDK, read from the installed `@ai-sdk/anthropic` 4.0.7 `getModelCapabilities`: `claude-sonnet-5-6` matches `claude-sonnet-5` and gets native structured output; `claude-opus-5-6` matches nothing and gets the default without it, the same risk the note above records for `claude-opus-5-5`.
 - **Sonnet 5.6 and Claude Code auto permission mode.** The curiocity cost policy says Sonnet at low effort supports auto mode. That was not observed on 5.6.
 - **Effort default.** Sonnet 5.6 defaults to `medium` effort (5.5: `high`). Runs that name no effort now run lower.
+
+## TODO: instructions — fold the authoring skills into `harness`
+
+Maintainer decision (2026-12-24): one home for building and improving an AI harness. In this order:
+
+1. **Check, then remove `coding-agents-hooks-authoring`.** Its important and reusable points move to the hooks part of `harness` first; the rest is only about how Rosetta builds its own hooks. Check who still refers to it (catalogs, counts, docs). `docs/ARCHITECTURE.md` still says to add new hooks to a `HOOK_SOURCES` array; they are discovered automatically.
+2. **Check, migrate, remove the prompt authoring skill** (`coding-agents-prompt-authoring`) together with its workflow (`coding-agents-prompting-flow`). Its editing rules overlap with `.claude/skills/optimize-harness/SKILL.md` ("Editing rules", "Test-Clean"): keep one home.
+3. **Check, migrate, remove `optimize-harness`** as a separate maintainer skill: it becomes part of `harness`, with its own assets (methods, trial tools). It is used in a different situation than the rest of `harness`, so own assets are right; runs must show that they are read.
+
+## TODO: docs — remove `docs/schemas/`
+
+Obsolete. Until it is gone: where a schema and a skill disagree, the skill is right (example: the `Rosetta CRITICAL MUST skill` prefix in descriptions). Check first who still reads the schemas.
