@@ -53,6 +53,24 @@ def add(exp, specs, score):
     update(exp, change)
 
 
+QUIET = 900  # seconds without a line in the log of a run; a long build of an agent can be quiet for some minutes
+
+
+def signs(exp):
+    """The last sign of life of every active run: tells a slow run from a dead one without asking anybody."""
+    out = []
+    for m in exp.metas():
+        if m["status"] == "running":
+            try:
+                age = int(time.time() - os.path.getmtime(exp.at("runs", m["run"], "stream.jsonl")))
+            except OSError:
+                out.append(f"{m['run']} {m['variant']} {m['task']}: is being prepared, no log yet")
+                continue
+            note = f"; QUIET for long: look at it with: show {m['run']}" if age > QUIET else ""
+            out.append(f"{m['run']} {m['variant']} {m['task']}: last line in its log {age} s ago{note}")
+    return out
+
+
 def add_scores(exp, runs):
     for r in runs:
         exp.meta(r)

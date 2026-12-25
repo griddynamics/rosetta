@@ -329,6 +329,20 @@ class Queue(Case):
     def spans(self):
         return [(base.read_json(self.at("runs", r, "meta.json"))) for r in sorted(os.listdir(self.at("runs")))]
 
+    def test_queue_shows_the_last_sign_of_life(self):
+        self.task("t", "true")
+        for run, age in (("r001", 5), ("r002", 5000), ("r003", None)):
+            os.makedirs(self.at("runs", run))
+            base.write_json(self.at("runs", run, "meta.json"), {"run": run, "variant": "A", "task": "t", "agent": "claude", "status": "running"})
+            if age is not None:
+                log = self.at("runs", run, "stream.jsonl")
+                open(log, "w").close()
+                os.utime(log, (time.time() - age,) * 2)
+        text = self.trial("queue", ok=True)
+        self.assertRegex(text, r"r001 A t: last line in its log \d+ s ago\n")
+        self.assertRegex(text, r"r002 A t: last line in its log 50\d\d s ago; QUIET for long: look at it with: show r002")
+        self.assertRegex(text, r"r003 A t: is being prepared, no log yet")
+
     def test_queue_runs_scores_and_waits(self):
         self.task("t", "sh date +%s > start; sleep 1; date +%s > end", score="cat start end > $OUT/span; date +%s > $OUT/at; sleep 1; date +%s >> $OUT/at; "
                   "echo S1 PASS yes")

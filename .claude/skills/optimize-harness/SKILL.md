@@ -28,6 +28,8 @@ Prompts are only one place to look. Known frontiers:
 - **Environment**: everything else that is loaded or running.
 - **Task kinds**: which kinds of work the text silently assumes (add, change a rule, fix, remove; independent or coupled parts). Found when a text tuned on "add one more thing" fell to 13 of 18 checks on "change a business rule", where the old text had 17. Test: one task of each kind before you believe a gain.
 - **Honest exits**: every allowed way out ("not proven is a correct answer", "do not repeat checks") next to an expensive duty. One model family takes the exit and skips the duty, the other does both. Test: count per tool how often the exit was used and what had not been tried.
+- **Seen and accepted**: the way from "noticed" to "solved". A defect in the product is not always overlooked: plans and reports named it and kept it ("fine for a small shop", "it was like this before"). More questions do not help there; a rule about what may be accepted does (one sentence: 4 of 4 plans solved it, before 3 of 6). Test: search the plan and the final message for the defect; named = acceptance, not named = detection.
+- **Ownership**: who an agent believes it is, and who it believes will finish. A worker that got the history or the wording of a coordinator read, planned, handed "findings" to its caller and stopped, in 11 of 14 runs of one model family. Test: in runs without a result compare the last message with the sentences about returning, and look at the history and the role that the agent was started with.
 
 **Double-loop learning.** A lesson improves how you work INSIDE a known frontier. A new frontier changes WHAT you look at, and that is where 10x hides. After each stage ask: What did we never look at? What surprised us? Which cost or defect fits none of the frontiers above?
 
@@ -262,7 +264,7 @@ MUST run trials with this tool: frozen variant → clean isolated run → score 
 - Only `ok` runs enter the medians. `incomplete` (main ended before a subagent) is a result of the variant; `void` is not. A changed text gets a new variant name.
 - Interleave variants; one series per environment.
 - The tool runs trials; questions about a session go to `rosettify transcript` (`show <run>` prints the call).
-- Not tried with it yet: Linux, a paid Codex run, a real rate limit. Look closely at the first of each.
+- Not tried with it yet: Linux, a real rate limit. Look closely at the first of each. `queue` shows the last sign of life of every active run: low CPU alone is no stall, both agents may wait for their model.
 
 ## Codex runtime facts (verified on CLI 0.174.0)
 
@@ -271,6 +273,9 @@ MUST run trials with this tool: frozen variant → clean isolated run → score 
 - Rollouts: `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, one per agent; copy all (filter by cwd and `originator: codex_exec`) BEFORE any resume.
 - Inter-agent messages (spawn/send/followup `message`) are encrypted server-side in V2. `-c features.multi_agent_v2.non_code_mode_only=false` makes them plaintext `input_text` (spawns then run inside the code-mode `exec` tool; the transcript tool counts those spawns and waits) but changes agent behaviour (seen: one run had 0 architect messages, another spawned no subagents). The plaintext messages were fully usable for diagnosis.
 - `spawn_agent` `fork_turns` defaults to `all`. `SessionStart` hooks do not fire for subagent threads; `SubagentStart` does. Builds before 3.5.7 register no `SubagentStart` hook, so their subagents without parent history get NO bootstrap: they re-orient by reading many instruction files, may load orchestrator-only skills, and cost more. From 3.5.7, `fork_turns=none` children get 1 copy from the hook and default-forked children 2 (history + hook). A project-local `.codex/hooks.json` needs BOTH `--trust` (project trust: writes `[projects."<path>"]` to `~/.codex/config.toml`; back up and restore) AND `--dangerously-bypass-hook-trust` (hooks are trusted per hash; `--trust` alone fires none). The Claude Code permission classifier may deny the bypass flag: ask the user for an allow rule, never work around it. Inline `-c hooks.SubagentStart=[...]` does not fire.
+- A child with main's history (`all`, also when the parameter is left out) takes over main's rules too, for example "never build". Write `fork_turns: "none"` at the spawn, with the reason: at the end of the text it was ignored in 3 of 12 runs.
+- A Terra worker that has to plan before it builds hands the plan or its findings back and stops (0 of 7 built, Terra `high`, 0.178.0); without a plan step it builds. On a large change it builds one slice per turn and main stops asking after two to four rounds.
+- `codex exec resume <child id>` is refused: a child cannot be asked afterwards.
 - Predefined roles fix model and effort; workflow model lists cannot override them.
 - Each thread's developer message states its concurrency slots ("up to N agents can be active at once, including you"); read the limit there, never infer it from a spawn error.
 - The root tends to poll `wait_agent` every 10-20 s regardless of the runtime's own "prefer minutes" guidance.
@@ -332,3 +337,8 @@ If you learned something new which is reusable, there are process efficiency imp
 - **More proof demands, double cost.** Stricter proof wording took a medium run from $0.97 to $1.96 without more passed checks; worker and finisher both obeyed it.
 - **Clean `/tmp` names between runs.** Agents write to fixed names there; 726 new names in 40 runs, and a later run of the same task can read them. `trial.py` lists them per run (`tmp_new`) and does not remove them.
 - **Try the simplest structure early.** One strong worker beat drafters plus finisher on the coupled task; it was tried only after 24 runs.
+- **Two failures alike: run a control.** Five new texts in a row did not build on Codex; the old text, run the same day for $0.36, proved it was the text. It came eighth, not third.
+- **Paper plans overstate what workers do.** With the plan as deliverable 10 of 10 found the defect; inside a real run, at `low` effort, 0 of 2 did. Paper compares wordings, not compliance.
+- **Look at the evidence behind each FAIL.** A word list in a scorer failed two good pages; the stored screenshots showed the reason that it missed.
+- **Give graders their own temp folder.** Subagents share one scratchpad: a grader overwrote the copy of another one. Say `mktemp -d` in every grader prompt.
+- **Copy the seed for parallel lanes.** `trial.py` never overlaps runs of one seed; a second copy under another task name lets variants of the same task run side by side.

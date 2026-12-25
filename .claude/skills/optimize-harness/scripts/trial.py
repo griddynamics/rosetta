@@ -184,6 +184,8 @@ def cmd_queue(exp, a):
     rows = [j for j in jobs.load(exp) if j["state"] in ("waiting", "running") or a.all]
     for j in rows:
         print(j["id"], j["state"], jobs.name(j), j.get("run", ""), str(j.get("status", ""))[:100])
+    for line in jobs.signs(exp):
+        print("  ", line)
     print(f"{sum(j['state'] == 'waiting' for j in rows)} wait; worker {'is running' if jobs.worker_alive(exp) else 'is NOT running'}")
 
 
