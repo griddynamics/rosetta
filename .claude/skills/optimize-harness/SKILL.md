@@ -12,7 +12,14 @@ Look BOLDLY at the whole task before choosing what to change: 10x, NOT 10%! Ques
 
 **Quality is the gate: it NEVER degrades, preferably it increases.** Cheaper or faster with lower quality, or with a major defect the baseline does not have = the optimization is NOT complete. Go on by yourself: find which step carried the lost quality, add back the smallest form of it that keeps the quality, and test that balance next. Do not hand "cheaper but worse" to the user as a choice. Runs used up before that: report "not complete" and name the next option.
 
-**FIRST agree with the user, before anything is paid:** scope (what, and what not) · mode and methods · process, in a few steps · models and tools · number of paid runs · the expected bill, as a range, for the runs AND for yourself with your subagents (it can be more than the runs) · expected time. One short message, then wait for the yes. NEVER surprise the user with the bill or the process. More runs, more scope or another method later → ask again. Told to work without a user: take these points from the request, write them down first, stay inside them, and report what it really cost.
+**START by explaining to the user what you will do, whatever the mode or method.** In plain words, for someone who does not know this skill:
+
+- what you understood: the goal, the scope, and what you will leave alone
+- what you will do and why this way: the mode, the methods, the steps in their order
+- what the user will see: what you report and when, what you will ask, what they get at the end, what changes in their files
+- what it takes: tools and models, number of paid runs, time, and the expected bill as a range, yourself and your subagents included
+
+Then let the user correct it, and begin after the yes. No surprises later: the plan, the scope, the method or the bill changes → explain that first too. Told to work without a user: write this explanation down before you start, and stay inside it.
 
 ## Frontiers (what can be optimized; EXTEND this list)
 
