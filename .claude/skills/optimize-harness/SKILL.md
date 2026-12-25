@@ -123,6 +123,7 @@ Change the behavior:
 Prove and scale:
 
 - **Controlled-Series**: compare baseline and candidate in repeated, interleaved, pre-registered runs; settings and controls are in its own section.
+- **Benchmark-Sweep** (wide instead of deep): run a FEW frozen variants, at least baseline and candidate, once each over MANY tasks drawn at random from public benchmarks, and compare them pair by pair on each task; the number of tasks replaces repeats and shows overfitting, so it comes last, with a frozen text and a budget fixed before.
 - **Small-To-Large**: do rounds on one model and tool with one simple task until it looks good, then on another model or tool, rechecking the previous one after every change, then on a larger task, and so on.
 
 Record, ALWAYS on:
