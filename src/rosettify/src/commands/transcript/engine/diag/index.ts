@@ -8,6 +8,7 @@ import { EVENT_KINDS, EventRefsCollector, type EventKind, type EventRefsState } 
 import type { AgentTable, Metric } from "../../dialects/types.js";
 import type { Params } from "../../types.js";
 import type { ThreadAnalysis, GapAnalysis } from "../analysis-types.js";
+import type { Census } from "../census/census.js";
 import type { InArea } from "../area-filter.js";
 import { AssistantTextCollector } from "./assistant-text.js";
 import { CacheCollector, type CacheState } from "./cache.js";
@@ -83,6 +84,8 @@ export class Diagnostics {
   constructor(
     table: AgentTable, params: Pick<Params, "top_n" | "path_classes"> & Partial<Pick<Params, "path_classes_table">>, private readonly inArea: InArea,
     private readonly alias: (nativeId: string) => string,
+    /** The census of `stats` (FR-TRNS-0130): sees each fact with its paired call. */
+    private readonly census?: Census,
   ) {
     const on = (m: Metric): boolean => table.capabilities[m] === "recorded";
     this.registry = new CallRegistry(table);
@@ -123,6 +126,7 @@ export class Diagnostics {
     this.ins.fact(c);
     this.outcome.fact(c);
     this.events.fact(c);
+    this.census?.fact(c);
     this.registry.release(c);
   }
 
@@ -139,6 +143,7 @@ export class Diagnostics {
     this.del.endThread(t);
     this.ledger.endThread(t);
     this.ins.endThread(t, turnOf);
+    this.census?.endThread(t);
   }
 
   /** See DelegationCollector.unlinkedRows. */

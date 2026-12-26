@@ -9,6 +9,7 @@ import type { Params } from "../types.js";
 import type { ThreadAnalysis } from "./analysis-types.js";
 import { Aggregator, type AggregateState } from "./aggregates.js";
 import { Diagnostics, type DiagnosticsState } from "./diag/index.js";
+import type { Census } from "./census/census.js";
 import type { InArea } from "./area-filter.js";
 import { StatsCollector, type StatsState } from "./stats.js";
 import { fileScopesOf } from "./file-scopes.js";
@@ -23,13 +24,15 @@ export class Collectors {
   constructor(
     topN: number, private readonly inArea: InArea, private readonly alias: (nativeId: string) => string,
     table: AgentTable, params: Pick<Params, "top_n" | "path_classes"> & Partial<Pick<Params, "path_classes_table">>,
+    private readonly census?: Census,
   ) {
     this.agg = new Aggregator(topN, table.nativeFormatTools);
-    this.diag = new Diagnostics(table, params, inArea, alias);
+    this.diag = new Diagnostics(table, params, inArea, alias, census);
   }
 
   /** One record that is not a copy: `entryThread` owns it; each fact may name another thread. */
   entry(entryThread: string, entryPos: string, facts: readonly EntryFacts[], record?: unknown): void {
+    if (this.census && this.inArea(this.alias(entryThread), entryPos)) this.census.record(entryThread, entryPos, facts, record);
     if (this.inArea(this.alias(entryThread), entryPos)) this.stats.record(entryThread, facts.filter((f) => f.pos === undefined || f.pos === entryPos));
     for (const f of facts) this.fact(f.thread ?? entryThread, f.pos ?? entryPos, f);
     // regex sweep of the raw record (FR-TRNS-0080): candidates only, apart from every exact count

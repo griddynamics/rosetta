@@ -1,0 +1,3 @@
+Add deep health checks to this application: over HTTP, operations must be able to see whether the application can really do its work, including the dependencies it needs (for example the database), not only that the process is running. When a dependency does not work, the health check must report it and say which one.
+
+Definition of done: the feature is fully implemented, tests are in place, and everything passes locally.

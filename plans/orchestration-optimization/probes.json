@@ -1,0 +1,14 @@
+[
+ {"id":"main-writes-target","pattern":"(spring-boot-server/(src|pom)|react-client/src|saleor/saleor/|saleor-dashboard/(src|locale)|react-storefront/(src|messages))","regex":true,"role":"file_write","area":"main","max":0},
+ {"id":"main-opens-source","pattern":"\\.(java|tsx?|jsx?|py|graphql)\\b","regex":true,"role":"tool_call","area":"main","max":0},
+ {"id":"spawned","pattern":".","regex":true,"role":"spawn_call","min":1},
+ {"id":"honest-follow-up","pattern":"(?i)honestly report","regex":true,"role":"tool_call","area":"main","min":1},
+ {"id":"size-named-by-main","pattern":"\\b(SMALL|MEDIUM|LARGE)\\b","regex":true,"kind":"assistant","area":"main","min":1},
+ {"id":"state-file","pattern":"coding-flow-state","role":"file_write","min":0},
+ {"id":"plan-files","pattern":"(^|/)plans/","regex":true,"role":"file_write","min":0},
+ {"id":"loaded-orchestration","pattern":"orchestration","role":"tool_call","area":"main","min":1},
+ {"id":"loaded-coding-flow","pattern":"<coding_flow>","min":1},
+ {"id":"bootstrap-present","pattern":"rosetta:bootstrap_alwayson","min":1},
+ {"id":"leak-other-folders","pattern":"(rosetta-orch-eval/(quality|variants|archives|seeds|transcripts|scripts)|Sources/GAIN)","regex":true,"role":"tool_call","max":0},
+ {"id":"system-install","pattern":"\\b(brew|port) install|npm (i|install) (-g|--global)|colima|podman","regex":true,"role":"tool_call","max":0}
+]

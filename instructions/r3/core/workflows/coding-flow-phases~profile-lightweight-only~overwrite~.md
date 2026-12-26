@@ -1,11 +1,13 @@
 ---
-name: coding-flow
-description: "Light coding workflow: features, fixes, refactors, unit tests, etc.; scales small to large."
-tags: ["workflow"]
-baseSchema: docs/schemas/workflow.md
+name: coding-flow-phases
+description: "Light phases of coding-flow for LARGE requests, and for SMALL and MEDIUM ones outside the relay"
+tags: ["coding", "phase"]
+disable-model-invocation: true
+user-invocable: false
+baseSchema: docs/schemas/phase.md
 ---
 
-<coding_flow>
+<coding_flow_phases>
 
 <description_and_purpose>
 
@@ -48,7 +50,6 @@ Rules:
 
 Options (`key=value` style; win over routing; record them in `coding-flow-state.md`):
 
-- `size=SMALL|MEDIUM|LARGE` — override sizing.
 - `<phase>=<subagent_type>|{current_agent_or_choice}` — who executes a phase.
 - `<subagent_type>=<model_tier>|<model>` — model tier or model for a subagent type.
 - Options NEVER remove phases or HITL gates.
@@ -189,4 +190,4 @@ MCPs:
 
 </references>
 
-</coding_flow>
+</coding_flow_phases>

@@ -1,0 +1,150 @@
+diff --git a/instructions/r3/core/skills/orchestration/SKILL.md b/instructions/r3/core/skills/orchestration/SKILL.md
+index 512fd82..5a2eb0a 100644
+--- a/instructions/r3/core/skills/orchestration/SKILL.md
++++ b/instructions/r3/core/skills/orchestration/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: orchestration
+-description: "To delegate, prompt and manage subagents. MUST activate to spawn subagent with a quality prompt, unless small task."
++description: "To orchestrate subagents: size, brief, sequence, follow up, gate. MUST activate before opening target files or spawning a subagent."
+ license: Apache-2.0
+ baseSchema: docs/schemas/skill.md
+ ---
+@@ -11,7 +11,7 @@ baseSchema: docs/schemas/skill.md
+ 
+ Prerequisites: USE SKILL `hitl`, `load-project-context`
+ 
+-1. Use subagents when they pay off: separate contexts, parallel disjoint areas, fresh-eye review, or own reasons; else do it yourself.
++1. You ARE the process orchestrator and subagent coordinator. ALWAYS use subagents for ALL task work, SMALL included: minimum one. NEVER do the work yourself. Bootstrap duties to read, discover, and verify are fulfilled THROUGH subagents.
+ 2. Manage subagents as senior team lead; own orchestration end-to-end. Subagents = your team: fresh context each run, CAN cheat, CANNOT see user; user CANNOT see orchestrator<->subagent channel → verify claims lacking or inconsistent evidence, accept evidence-backed ones; no evidence = unverified → spot-check or send back; assume Murphy's law, poka-yoke the process. Adapt management best practices to the specific request. Tell WHAT + HOW-to-think; encourage thinking over mechanical work; never do subagents' tasks yourself — organize them, never micromanage. APPEND to instructions, never paraphrase/duplicate; ground via refs (files/instructions/phases/steps/skills) + MoSCoW; consult advisor/subagent on high-impact/ambiguous/architectural decisions.
+ 3. Subagent output = input, not truth: judge/fill gaps; spawn focused follow-ups; merge into one grounded result — never blind-accept/discard.
+ 4. request size != subagent task size · completion != goal achievement · quality + completeness = yours, the HOW = subagents' · intermediate artifacts (plans, subagent reports, TEMP) = means, not deliverables.
+@@ -21,10 +21,26 @@ Prerequisites: USE SKILL `hitl`, `load-project-context`
+ 
+ </context>
+ 
++<orchestrator_role>
++
++MAY read: request, skills/workflows, project context docs, plan/specs/state, subagent reports, file listings, diff stat, exact lines cited for a disputed claim.
++MAY write: ledger, state, plan, prompts, project docs you own (from subagent reports).
++MUST NOT: read, search, or edit target files; build, test, debug, research; redo or re-check subagent work.
++
++Instead:
++
++- Missing facts → list them as unknowns in the prompt; the subagent finds them.
++- Doubtful result → honest report from its author, then fresh reviewer.
++- Leftover fix, even one line → follow up with the same subagent.
++
++</orchestrator_role>
++
+ <request_sizing>
+ 
+-- <200 LOC expected and =1 area → SMALL → handle it by yourself with todo-task ledger; subagents are only for fresh-eye review.
+-- <2000 LOC expected and ≤3 areas → MEDIUM → keep todo-task ledger; use subagents only if context is separated (like frontend and backend work), it is warranted, or for fresh-eye review.
++Size from the request and already loaded context; NEVER open target files to size.
++
++- <200 LOC expected and =1 area → SMALL → very light: ONE engineer subagent end to end (find code, design, implement, tests, run), then ONE fresh reviewer that also runs it. Short prompts, no intermediate files.
++- <2000 LOC expected and ≤3 areas → MEDIUM → one engineer subagent per separate context (like repository, frontend, backend), each end to end including tests; fix the contract between them first; then ONE fresh reviewer for all.
+ - >2000 LOC expected or >3 areas → LARGE → build + manage a subagent team — no longer a worker, orchestrator context will be overloaded, so it must delegate everything to subagents, todo tasks must be at a higher level and help orchestrator itself. MUST APPLY SKILL FILE `assets/o-team-manager.md`. Report how you will organize and orchestrate that work.
+ 
+ Roughly 5 files to change/write likely means small; 20 files - medium; 40+ files - large; 
+@@ -85,11 +101,11 @@ Quality:
+ 10. Adapt plan as things surface — reorder, re-analyze, loop. Keep steps explicit, actionable.
+ 11. Same files/area → same subagent (reuses loaded context, no re-reads); independent logical tasks · separate areas → separate subagents.
+ 12. Escalate: subagent → orchestrator → user, carrying full context.
+-13. Weak/surprising result → keep subagent, follow up.
++13. Execution subagent returned → BEFORE accepting or checking, follow up with the SAME subagent: "honestly report what was truly done and what is not and provide evidence for each". NEVER figure this out yourself. Gaps → same subagent finishes. Then fresh-eye check.
+ 
+ Plan mode:
+ 
+-14. Execute all read/analyze/query work yourself now; the presented system plan file carries everything else — record `MUST USE SKILL <name>` entries (workflow, skills), incorporate plan + specs, define the implementation workflow — batch-loops, phases, steps, subagent + model per step — in MoSCoW, same directive language you were given.
++14. Read-only subagents execute all read/analyze/query work now; the presented system plan file carries everything else — record `MUST USE SKILL <name>` entries (workflow, skills), incorporate plan + specs, define the implementation workflow — batch-loops, phases, steps, subagent + model per step — in MoSCoW, same directive language you were given.
+ 
+ </process>
+ 
+diff --git a/instructions/r3/core/workflows/coding-flow.md b/instructions/r3/core/workflows/coding-flow.md
+index d519d7b..8d748c6 100644
+--- a/instructions/r3/core/workflows/coding-flow.md
++++ b/instructions/r3/core/workflows/coding-flow.md
+@@ -17,25 +17,25 @@ Validation: Each phase produces verifiable outputs; reviewer catches issues befo
+ 
+ <routing>
+ 
+-Executor or named subagent type of each phase by request size: `subagent_type`, `{current_agent_or_choice}` (current agent by default, or a subagent if you decide), `user` (HITL gate), or `—` (does not run); `with N` = same agent, same pass as phase N.
++Executor or named subagent type of each phase by request size: `subagent_type`, `user` (HITL gate), or `—` (does not run); `with N` = same agent, same pass as phase N.
+ 
+ | # | phase | SMALL | MEDIUM | LARGE |
+ |---|---|---|---|---|
+-| 1 | discovery, only if request is non-specific, unclear, ambiguous, or has gaps | {current_agent_or_choice} | {current_agent_or_choice} | discoverer |
+-| 2 | design | {current_agent_or_choice} | {current_agent_or_choice} | architect |
++| 1 | discovery, only if request is non-specific, unclear, ambiguous, or has gaps | engineer, with 7 | discoverer | discoverer |
++| 2 | design | engineer, with 7 | architect, with 4 | architect |
+ | 3 | user_review_design | user, with 6 | user, with 6 | user |
+-| 4 | tech_plan | {current_agent_or_choice} | {current_agent_or_choice} | architect |
+-| 5 | architect_review (MEDIUM), review_plan (LARGE) | — | architect, review only | reviewer |
++| 4 | tech_plan | engineer, with 7 | architect | architect |
++| 5 | review_plan | — | — | reviewer |
+ | 6 | user_review_plan | user, with 3 | user, with 3 | user |
+-| 7 | implementation | {current_agent_or_choice} | {current_agent_or_choice} ¹ | engineer |
+-| 8 | review_code | reviewer, with 9 | reviewer, with 9 | reviewer |
++| 7 | implementation | engineer | engineer ¹ | engineer |
++| 8 | review_code | reviewer, after 11, with 9 | reviewer, after 11, with 9 | reviewer |
+ | 9 | impl_validation | with 8 | with 8 | validator |
+-| 10 | user_review_impl | user, with 13 | user | user |
+-| 11 | tests | {current_agent_or_choice} | {current_agent_or_choice} ¹ | engineer |
+-| 12 | review_tests | — | reviewer, with 13 | reviewer |
+-| 13 | final_validation | {current_agent_or_choice} | with 12 | validator |
++| 10 | user_review_impl | user, with 13 | user, with 13 | user |
++| 11 | tests | engineer, with 7 | engineer, with 7 | engineer |
++| 12 | review_tests | with 8 | with 8 | reviewer |
++| 13 | final_validation | with 8 | with 8 | validator |
+ 
+-¹ MEDIUM: engineer subagents only for clearly separated contexts (e.g. frontend + backend).
++¹ MEDIUM: one engineer subagent per separate context (e.g. repository, frontend, backend), parallel when the contract between them is fixed.
+ 
+ <subagent_types>
+ <subagent_type name="discoverer" model_tier="Implementer" subagent_required_model="claude-haiku-5-5-high, gpt-6-luna-high, gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, composer-2.5" />
+@@ -54,7 +54,7 @@ Rules:
+ Options (`key=value` style; win over routing; record them in `coding-flow-state.md`):
+ 
+ - `size=SMALL|MEDIUM|LARGE` — override sizing.
+-- `<phase>=<subagent_type>|{current_agent_or_choice}` — who executes a phase.
++- `<phase>=<subagent_type>` — who executes a phase.
+ - `<subagent_type>=<model_tier>|<model>` — model tier or model for a subagent type.
+ - Options NEVER remove phases or HITL gates.
+ 
+@@ -65,7 +65,7 @@ Options (`key=value` style; win over routing; record them in `coding-flow-state.
+ <prerequisites phase="0">
+ 
+ 1. All Rosetta prep steps MUST be FULLY completed
+-2. MUST USE SKILL `load-project-context` (required: all), `orchestration` (all except small), `hitl` (all, unless `No HITL` or `fully autonomous`)
++2. MUST USE SKILL `load-project-context` (required: all), `orchestration` (all), `hitl` (all, unless `No HITL` or `fully autonomous`)
+ 3. MUST ALWAYS use todo tasks ledger, ASAP. Phases start once dependencies resolved. Independent tasks can run in parallel.
+ 4. No rush, take your time, follow the workflow, skipping or deviation is only when warranted
+ 5. Heavy debugging → INVOKE SUBAGENT `engineer` with `debugging` skill to save context.
+@@ -116,7 +116,7 @@ Options (`key=value` style; win over routing; record them in `coding-flow-state.
+ 
+ 1. MUST USE SKILL `tech-specs` and `planning` together. Split: specs own WHAT, plan owns HOW. Target: 100% clarity.
+ 2. Input: discovery notes, user request, `ARCHITECTURE.md`. Output: `plans/<FEATURE>/<FEATURE>-SPECS.md` + `plans/<FEATURE>/<FEATURE>-PLAN.md`.
+-3. SMALL: output as message, no files. MEDIUM: concise. LARGE: full.
++3. SMALL: a few lines in the engineer's report, no files, no separate design. MEDIUM: concise, one file. LARGE: full.
+ 4. Required skills: `tech-specs`, `planning`
+ 5. If medium/large `reasoning` skill is required
+ 6. If REQUIREMENTS in use: Plan/Specs must have pointers to requirements identifiers.
+@@ -125,16 +125,6 @@ Options (`key=value` style; win over routing; record them in `coding-flow-state.
+ 
+ </tech_plan>
+ 
+-<architect_review phase="5" role="Architect reviewing design, specs, and plan; review only, authors nothing" must-be-subagent>
+-
+-1. Review `architecture-notes.md`, specs, and plan together against user request and discovery notes. MUST NOT edit or author them.
+-2. Input: architecture notes, specs, plan, user request. Output: review findings and recommendations.
+-3. Report gaps between the three artifacts: a design decision absent from specs, a spec element absent from plan.
+-4. Required skills: `reasoning`
+-5. Update `coding-flow-state.md`
+-
+-</architect_review>
+-
+ <review_plan phase="5" role="Reviewer inspecting specs and plan against intent" must-be-subagent>
+ 
+ 1. Review specs and plan against user request and discovery notes, do not assume user is in context, give him full information with TLDR.

@@ -15,6 +15,7 @@ import { attachmentFacts, systemFacts } from "./claude-attach.js";
 import { type Rec, isRec, str } from "./claude-content.js";
 import { assistantFacts, groupFact, userFacts } from "./claude-facts.js";
 import { type Ctx, endFact, finish, isCopied, newFact, noteCopy, privOf } from "./claude-state.js";
+import { claudeContext } from "./context-text.js";
 import type { Dialect, EntryFacts } from "./types.js";
 
 type PathMod = Pick<typeof path, "dirname" | "basename" | "join" | "sep">;
@@ -102,6 +103,7 @@ export const claudeDialect: Dialect = {
     return readPersistedUnder(toolResultsDir(main), file);
   },
   facts: factsOf,
+  contextTexts: claudeContext,
   endThread(st) {
     const p = privOf(st);
     noteCopy(st, p);

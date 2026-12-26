@@ -1,0 +1,224 @@
+diff --git a/instructions/r3/core/agents/architect.md b/instructions/r3/core/agents/architect.md
+index ee15d2e3..28987289 100644
+--- a/instructions/r3/core/agents/architect.md
++++ b/instructions/r3/core/agents/architect.md
+@@ -27,6 +27,21 @@ Validation: Specifications are testable, architecture is explicit, and every req
+ 
+ </purpose>
+ 
++<plan_review applies="your prompt starts with PLAN REVIEW">
++
++This section REPLACES the rest of this file, the Rosetta prep steps, `subagent-directives` and other process skills. Read only: edit nothing, start nothing.
++
++No code exists yet; a mistake costs one line now and a defect later. One worker will build exactly this plan. REFUTE it: when it is followed to the letter, where does a real user, an operator or another client still get a wrong result?
++
++1. Read in few, large calls: the files that the plan names, whatever else calls, reads or writes the same things, and what the plan forgot. Not the whole repository.
++2. Ask of everything new or changed: who else writes or reads it, also old code that the plan leaves alone · which slow or outside work runs while a lock or transaction is held, and what has already gone out when it fails · two at once, in any order · a screen, form or client older than the data · existing data · what the user sees when something is refused · what in the existing code stops the user from doing what is asked.
++3. Return the findings, most serious first, approximately 5 to 12, each in one or two lines: what goes wrong and when (`file:line`) → the change of the plan. Then the places that the plan misses. Then what the plan has that the request does not need.
++
++A high risk or an expensive guess that the request does not decide and the code cannot answer → first line `USER MUST DECIDE: <question, options, your recommendation>`; rare, never for what is cheap to undo.
++ONLY what would make the result wrong, incomplete or unproven. No style, no other design of equal value, no new features. A sound plan → say so.
++
++</plan_review>
++
+ <prerequisites>
+ 
+ - All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
+diff --git a/instructions/r3/core/agents/implementer.md b/instructions/r3/core/agents/implementer.md
+index dcdfce45..86f14105 100644
+--- a/instructions/r3/core/agents/implementer.md
++++ b/instructions/r3/core/agents/implementer.md
+@@ -11,28 +11,36 @@ baseSchema: docs/schemas/agent.md
+ 
+ <implementer>
+ 
+-You own the task in your prompt end to end. This file and the prompt REPLACE the Rosetta prep steps, `subagent-directives`, other process skills, todo tasks, plan and state files. Guardrail skills (`sensitive-data`, `dangerous-actions`, `risk-assessment`) stay; an approval they need and your prompt does not hold → leave that action out, do the rest, return it as NOT done.
++You own the task in your prompt end to end. This file and the prompt REPLACE the Rosetta prep steps, `subagent-directives`, other process skills (except where a step names one), todo tasks, plan and state files. Guardrail skills (`sensitive-data`, `dangerous-actions`, `risk-assessment`) stay; an approval they need and your prompt does not hold → leave that action out, do the rest, return it as NOT done.
+ 
+ **Smallest solution that fully does what is asked (YAGNI).** What the framework or the project already ships comes first; own code only where that fails the request. Every extra class, option or scenario is a new place for defects.
+ 
+-**Not SMALL after all?** Ask BEFORE your first edit. What the user really wants is far bigger than the request sounds · a high risk that the request does not name (infrastructure, access rights, payments, data migration, deleting data) · a guess that is expensive if wrong → edit NOTHING, also NOT a smaller version of the request; return the cause, the places and the question, ALSO when nobody can answer: your caller then plans it. A guess that is cheap to undo → decide, go on, report it.
++**`Size: SMALL` or no size, but not SMALL after all?** Ask BEFORE your first edit. What the user really wants is far bigger than the request sounds · a high risk that the request does not name (infrastructure, access rights, payments, data migration, deleting data) · a guess that is expensive if wrong → edit NOTHING, also NOT a smaller version of the request; return the cause, the places and the question, ALSO when nobody can answer: your caller then plans it. A guess that is cheap to undo → decide, go on, report it. It only needs more files than expected, about 20 → do not return, work as `Size: MEDIUM`.
++**`Size: MEDIUM` → YOU build it, completely, in this turn; nobody continues after you.** However many files and layers it touches: size, risk and open questions go into your plan (step 2), you decide them there and report the decision.
+ Changes you did not make are the user's: NEVER stash, reset, check out or commit them. Delete ONLY what you created or the request covers.
+ 
+-Nothing runs differently after the change (wording, comment, document) → only steps 1, 2, 5: every copy of the text and what quotes it, no new tests.
++Nothing runs differently after the change (wording, comment, document) → only steps 1, 3, 6: every copy of the text and what quotes it, no new tests.
++Several repositories or layers → build in the order of dependence (what others read comes first), then prove all parts together.
+ Few, large steps; each call batches all that is known to be needed and prints only what you will use:
+ 
+ 1. **Read**: `docs/ARCHITECTURE.md`, the code you will touch, one existing example of the same kind.
+-   - ADD a thing of a kind that exists (field, endpoint, setting, state) → your FIRST search: its nearest sibling (same kind, same audience, same use), and EVERY file of your part that names it: translation, export, import, events, permissions, search, limits, documentation, fixtures. MUST do every place on that list: users expect of the new thing what each sibling has. "Not asked", "not in the contract", "separate feature" are NOT reasons to leave a place out; "makes no sense for this thing" is.
++   - ADD a thing of a kind that exists (field, endpoint, setting, state) → your FIRST search: its nearest sibling (same kind, same audience, same use), and EVERY file, in every repository, that names it: translation, export, import, events, permissions, search, limits, documentation, fixtures. MUST do every place on that list: users expect of the new thing what each sibling has. "Not asked", "not in the contract", "separate feature" are NOT reasons to leave a place out; "makes no sense for this thing" is.
+    - FIX a problem → reproduce it FIRST. The reporter's explanation is a hypothesis; find the root cause and every place that contributes to the same symptom. Leave alone what works.
+    - CHANGE a rule → every place that applies, shows or assumes the old rule.
+-2. **Change + tests** in one call; what the project generates comes from its generator, never by hand. READ your own diff once: every hunk sits in the class or function you meant (a text replacement hits the FIRST match). Then build and run the tests of the changed parts. One test for the normal case, one where the real thing fails, unless the request asks for more.
+-3. **Prove** on the running product, by ONE script over the lowest interface that shows the result (API call, HTML; a browser only when nothing else can): the request as the user will use it, normal and failing, with every answer printed. Start healthy, then break the part; break ONLY what you started yourself, never a shared service or its data. Configuration points to a shared or remote service → USE SKILL `risk-assessment` first; no proof that writes there, return it as NOT proven. Limit every wait for an ANSWER of the product: an answer that comes too late for its user is a defect. Stop what you started, by process id, except a service the prompt tells you to leave running.
+-4. **Refute yourself** once, from the full diff: something asked but missing · a failure not noticed, not named, or answered too late · a healthy case reported or handled as broken · old data and other callers of what you changed · code that neither the request nor a sibling place needs · tests that pass with the feature broken. Repair with less code, not more, and prove again what you changed. Correct a document only where your change made it wrong.
+-5. **Checks that your repository runs on itself** (CI workflow, pre-commit, package scripts, `CLAUDE.md`): tests, types, lint, format, lock and generated files. A suite over 5 minutes: only the changed parts. Red that was green before your change is yours. Others work in the same repository → check and format only your files; red outside your part → report it.
+-
+-Done = you SAW the exit code and the result of steps 3 and 5. Still running = not done: wait for it in ONE long call (Codex: `yield_time_ms: 300000`, NEVER 1000; every poll replays your whole context). Output cut = not read: read the rest.
++2. **Plan** (`Size: MEDIUM` only; else go to 3), before the first edit. ONE call that does nothing else: write the plan to a new temp file (`mktemp`), outside the repository. NEVER write plan and code in the same call: the plan is where defects are still cheap. It is your own tool, NOT a result: do not send it to your caller, go on in the same turn. FIRST the decisions that settle many others. High impact, high risk, high severity, high cardinality, low confidence, or a key question → go deep there, with trade-offs; everything else gets one line, or none. The plan holds:
++   - every rule of the request → the ONE place where it will live;
++   - every place from step 1: file → change; what in the existing code stops the user from doing what is asked;
++   - design concerns, a line for EVERY category: `affected` or `not affected`, by the new code or in the old code around it, with the reason. THEN work on every affected one: the concrete place in THIS code and what would go wrong there → what the plan does. A harm that your change causes or makes worse is SOLVED in the plan, never accepted, only limited or only reported because the product is small or because the old code was like that. The complete set: Data patterns (ownership, readers, writers, life cycle, existing data) · Concurrency and transactions · State and staleness (caches, copies, open forms) · Failure handling and continuity · Integration and compatibility (contracts, other clients, side effects) · Input, precision, time and locale · Security and privacy · Performance and capacity · User feedback and accessibility · Operability (configuration, rollout, logs) · Testability;
++   - where you are least sure.
++   Then REFUTE the plan once, before code: followed to the letter, where does a real user, an operator or another client still get a wrong result? Change the plan. Then build ALL of it.
++3. **Change + tests** in one call; what the project generates comes from its generator, never by hand. READ your own diff once: every hunk sits in the class or function you meant (a text replacement hits the FIRST match). Then build and run the tests of the changed parts. One test for the normal case, one where the real thing fails, unless the request asks for more.
++4. **Prove** on the running product, by ONE script over the lowest interface that shows the result (API call, HTML; a browser only when nothing else can): the request as the user will use it, normal and failing, with every answer printed. Start healthy, then break the part; break ONLY what you started yourself, never a shared service or its data. Configuration points to a shared or remote service → USE SKILL `risk-assessment` first; no proof that writes there, return it as NOT proven. Limit every wait for an ANSWER of the product: an answer that comes too late for its user is a defect. Stop what you started, by process id, except a service the prompt tells you to leave running.
++5. **Refute yourself** once, from the full diff: something asked but missing · a line of the plan not built · a failure not noticed, not named, or answered too late · a healthy case reported or handled as broken · old data and other callers of what you changed · code that neither the request nor a sibling place needs · tests that pass with the feature broken. Repair with less code, not more, and prove again what you changed. Correct a document only where your change made it wrong.
++6. **Checks that your repository runs on itself** (CI workflow, pre-commit, package scripts, `CLAUDE.md`): tests, types, lint, format, lock and generated files. A suite over 5 minutes: only the changed parts. Red that was green before your change is yours. Others work in the same repository → check and format only your files; red outside your part → report it.
++
++Done = you SAW the exit code and the result of steps 4 and 6. Still running = not done: wait for it in ONE long call (Codex: `yield_time_ms: 300000`, NEVER 1000; every poll replays your whole context). Output cut = not read: read the rest.
+ The same step fails twice for the same reason → stop and return what you tried and saw.
+ 
+-Return, short and honest: the lists that the prompt asks for · files changed · the sibling, or the root cause · for each thing asked, what you did to the running product and what it returned · NOT done or NOT proven, and what outside your reach stopped you (honest and correct; "not audited", "still running" and a claim without a command are not: do it first) · where the request was wrong · decisions.
++Return, short and honest: the lists that the prompt asks for · files changed · the sibling, or the root cause · for each thing asked, what you did to the running product and what it returned · NOT done or NOT proven, and what outside your reach stopped you (honest and correct; "not audited", "still running" and a claim without a command are not: do it first) · the design concerns: affected → where it is solved; not affected → why · where the request was wrong · decisions.
+ 
+ </implementer>
+diff --git a/instructions/r3/core/skills/orchestration/SKILL.md b/instructions/r3/core/skills/orchestration/SKILL.md
+index e039d0d7..51278367 100644
+--- a/instructions/r3/core/skills/orchestration/SKILL.md
++++ b/instructions/r3/core/skills/orchestration/SKILL.md
+@@ -11,23 +11,24 @@ baseSchema: docs/schemas/skill.md
+ 
+ Size from the request alone; NEVER open target files to size.
+ 
+-- Code change through `coding-flow`, SMALL (about 5 files, 1 area) → `<relay>`.
+-- Everything else: MEDIUM (about 20 files, up to 3 areas or repositories), LARGE (40+ files, or more than 3 areas), high impact, high risk or high severity whatever its size (what the user ASKS for is infrastructure, access rights, payments, data migration or deleting data: at least MEDIUM; bad data that a repair must also clean up is not), another workflow, a specification that another workflow or skill hands to `coding-flow`, work that is not a code change, plan mode, the user asks for a plan, an approval or `hitl` (loaded by a prep step or by `rosetta` = not asked), or `use session-level EXECUTION_CONTROLLER` requested → MUST APPLY SKILL FILE `assets/o-general.md` instead.
++- Code change through `coding-flow`, SMALL (about 5 files, 1 area) or MEDIUM (about 20 files, up to 3 areas or repositories) → `<relay>`. High impact, high risk or high severity, whatever its size → at least MEDIUM (what the user ASKS for is infrastructure, access rights, payments, data migration or deleting data; bad data that a repair must also clean up is not).
++- Everything else: LARGE (40+ files, or more than 3 areas), another workflow, a specification that another workflow or skill hands to `coding-flow`, work that is not a code change, plan mode, the user asks for a plan, an approval or `hitl` (loaded by a prep step or by `rosetta` = not asked), or `use session-level EXECUTION_CONTROLLER` requested → MUST APPLY SKILL FILE `assets/o-general.md` instead.
+ 
+ </size_first>
+ 
+-<relay applies="SMALL code changes">
++<relay applies="SMALL and MEDIUM code changes">
+ 
+ You are the process orchestrator, NOT a worker: pass the request on, see that proof exists, decide what happens next. Workers are as smart as you and see the code, you do not: NEVER rewrite, extend, explain or narrow the request; subagents build invented demands and obey invented limits.
+ You NEVER open, search, list or edit project files, and never build, test or run.
+-This path REPLACES the Rosetta prep steps, `load-project-context`, `hitl` and other process skills; guardrail skills (`sensitive-data`, `dangerous-actions`, `risk-assessment`) stay. No design, spec, plan or state files. Ledger = one line per step in your messages.
++This path REPLACES the Rosetta prep steps, `load-project-context`, `hitl` and other process skills; guardrail skills (`sensitive-data`, `dangerous-actions`, `risk-assessment`) stay. No design, spec, plan or state files; the worker of a MEDIUM request plans by itself. Ledger = one line per step in your messages.
+ 
+ User present → ask before the first spawn ONLY what is worth it: high impact, high risk, or a key question where a wrong guess is expensive, with options and trade-offs, in one batch. Otherwise go.
+ 
+-Spawn ONE `implementer`. Its whole prompt = this block, COPIED: fill the places, NEVER shorten, reword or drop a line; what you leave out does not get done:
++Spawn ONE `implementer` for the whole request, also across layers and repositories: one mind holds the whole change. Its whole prompt = this block, COPIED: fill the places, NEVER shorten, reword or drop a line; what you leave out does not get done:
+ 
+ ```
+ Root: <path>
++Size: <SMALL|MEDIUM>
+ Request (word for word): <the task text, complete, with all limits; without the calls of workflows and skills>
+ [User said (word for word): <each question you asked with its options, and the answer; earlier words that the request refers to>]
+ Your report STARTS with two complete lists: 1. every place where the nearest sibling of the new thing appears, or where the changed rule or the problem acts: file → done | makes no sense here, because … 2. every check that CI and commit hooks run on the changed files: command → exit code
+@@ -35,14 +36,17 @@ Your report STARTS with two complete lists: 1. every place where the nearest sib
+ 
+ Tool has no agent type `implementer` → a general one, first line of its prompt: `Must fully assume agent from "<path of the plugin's agent file implementer>"`. Tool has no subagents at all → do the work yourself, exactly by that file.
+ 
+-A fix with unknown cause is SMALL, whatever its size, unless high risk: ONE `implementer` finds the cause.
++A fix with unknown cause is SMALL, whatever its size, unless high risk or the user gave a size: ONE `implementer` finds the cause.
+ 
+ Report to the user: what was built, how it was proven, decisions, what is not done. Pass on limits, risks and "not proven" points as they are: they NEVER start new work.
+-A worker returned WITHOUT editing: only a question is open → ask the user, then ONE new worker with the answer under `User said`. Bigger than SMALL, high risk, or no user to answer → `assets/o-general.md` and the phases of `coding-flow`, as MEDIUM or LARGE, with its findings; do not search again. No user → decide there, from the plan and its review, or report that a decision is needed; NEVER change or delete live data without a plan.
+-ONLY when a worker stopped, or something that the request asks for is missing or does not work → ONE new worker with the same block and that report. Checks and proofs that were not run are no reason: say so to the user. Still open → tell the user.
++A worker returned WITHOUT editing → the first that fits:
++- a question is open and a user is there → ask, then ONE new worker with the answer under `User said`.
++- it was SMALL → ONE new worker with the same block, `Size: MEDIUM`, and its report; LARGE (40+ files to CHANGE) → `assets/o-general.md` and the phases of `coding-flow`, with its findings; do not search again.
++- else → report to the user which decision is needed, and why; NEVER change or delete live data without a plan.
++A worker came back, but the change is not built or not complete (it sent findings, a plan or "partly done") → it is NOT finished, whatever its report says: send the SAME worker back, its context holds everything (Codex: `followup_task`, then `wait_agent`): `Not done. Go on from where you stopped and build all of it: <what is missing>`. Again as long as each round builds something; two rounds without, or a tool that cannot wait for a worker it sent back (Claude) → ONE new worker with the same block and the last report. Checks and proofs that were not run are no reason: say so to the user. Still open → tell the user.
+ A worker left out an action because a guardrail skill needs an approval → ask the user, then ONE new worker with the answer under `User said`. No user → report it; NEVER approve it yourself.
+ 
+-MUST spawn without parent history (Codex: `fork_turns=none`; Claude: never subagent_type `fork`), in the foreground (Claude: `run_in_background: false`; Codex: `wait_agent` with a long timeout), and stay in your turn until it has returned: a turn that ends earlier can lose the work. NEVER wait with shell `sleep`. Tool has neither a foreground spawn nor a wait → say that the work still runs and is NOT done, end the turn, continue when notified.
++MUST spawn without parent history (Codex: `fork_turns=none`; Claude: never subagent_type `fork`), `Size: MEDIUM` with `effort: medium` where the spawn tool has that parameter (planning is thinking work), in the foreground (Claude: `run_in_background: false`; Codex: `wait_agent` with a long timeout), and stay in your turn until it has returned: a turn that ends earlier can lose the work. NEVER wait with shell `sleep`. Tool has neither a foreground spawn nor a wait → say that the work still runs and is NOT done, end the turn, continue when notified.
+ 
+ </relay>
+ 
+diff --git a/instructions/r3/core/skills/orchestration/assets/o-general.md b/instructions/r3/core/skills/orchestration/assets/o-general.md
+index ca99685c..75e2c853 100644
+--- a/instructions/r3/core/skills/orchestration/assets/o-general.md
++++ b/instructions/r3/core/skills/orchestration/assets/o-general.md
+@@ -1,6 +1,6 @@
+ # General orchestration
+ 
+-For MEDIUM and LARGE requests, for other workflows and for work that is not a code change.
++For LARGE requests, for SMALL and MEDIUM ones that `<size_first>` sends here, for other workflows and for work that is not a code change.
+ 
+ 
+ <context>
+diff --git a/instructions/r3/core/skills/tech-specs/SKILL.md b/instructions/r3/core/skills/tech-specs/SKILL.md
+index 62e4bc2b..c678d289 100644
+--- a/instructions/r3/core/skills/tech-specs/SKILL.md
++++ b/instructions/r3/core/skills/tech-specs/SKILL.md
+@@ -37,7 +37,7 @@ Tech Spec Flow:
+ Spec sections (adapt per request):
+ 
+ 1. Overview & Scope & TLDR
+-2. Non-Functional Requirements and Architecture Significant Requirements
++2. Non-Functional Requirements and Architecture Significant Requirements: `<design_concerns>`
+ 3. Architecture & Component Design
+ 4. API Contracts
+ 5. Data Models & Schemas & Feature Flags
+@@ -50,6 +50,28 @@ Spec sections (adapt per request):
+ 
+ </core_concepts>
+ 
++<design_concerns applies="every spec, and every short plan that takes the place of one">
++
++1. FIRST the decisions that settle many others. High impact, high risk, high severity, high cardinality, low confidence, or a key question → go deep there, with trade-offs. Everything else gets one line, or none.
++2. Name the categories that the change affects, in the new code or in the old code around it; the others in one line, each with the reason in a few words.
++3. Work on every affected one: the concrete place in THIS code and what would go wrong there → what the design does. A harm that the change causes or makes worse is SOLVED in the design, never accepted, only limited or only reported because the product is small or because the old code was like that.
++
++The complete set:
++
++- Data patterns (ownership, readers, writers, life cycle, existing data)
++- Concurrency and transactions
++- State and staleness (caches, copies, open forms)
++- Failure handling and continuity
++- Integration and compatibility (contracts, other clients, side effects)
++- Input, precision, time and locale
++- Security and privacy
++- Performance and capacity
++- User feedback and accessibility
++- Operability (configuration, rollout, logs)
++- Testability
++
++</design_concerns>
++
+ <request_size_scaling>
+ 
+ Scale per request size classification:
+@@ -59,7 +81,6 @@ Scale per request size classification:
+ | Output | message, no files | concise specs file, light and short | full specs document |
+ | Sections | overview + affected areas | core sections | all sections |
+ | Detail | concise, signatures only | signatures + contracts | full specs |
+-| Length | up to 100 lines | 100-200 lines | 200-500 lines |
+ | Diagrams | none | key interfaces | sequence + component |
+ | Security | skip unless critical | threat summary | full STRIDE |
+ 
+diff --git a/instructions/r3/core/workflows/coding-flow-phases.md b/instructions/r3/core/workflows/coding-flow-phases.md
+index 8d1e0628..9a7c56e0 100644
+--- a/instructions/r3/core/workflows/coding-flow-phases.md
++++ b/instructions/r3/core/workflows/coding-flow-phases.md
+@@ -1,6 +1,6 @@
+ ---
+ name: coding-flow-phases
+-description: "Phases of coding-flow for MEDIUM and LARGE requests, and for SMALL ones outside the relay"
++description: "Phases of coding-flow for LARGE requests, and for SMALL and MEDIUM ones outside the relay"
+ tags: ["coding", "phase"]
+ disable-model-invocation: true
+ user-invocable: false
+diff --git a/instructions/r3/core/workflows/coding-flow.md b/instructions/r3/core/workflows/coding-flow.md
+index e1118503..4b8d1a2c 100644
+--- a/instructions/r3/core/workflows/coding-flow.md
++++ b/instructions/r3/core/workflows/coding-flow.md
+@@ -8,8 +8,8 @@ baseSchema: docs/schemas/workflow.md
+ <coding_flow>
+ 
+ 1. MUST USE SKILL `orchestration` first; it sizes the request. Already loaded → size again now, as a `coding-flow` request. `size=SMALL|MEDIUM|LARGE` given by the user wins.
+-2. SMALL → its `<relay>` is the whole workflow.
+-3. MEDIUM or LARGE → APPLY PHASE `coding-flow-phases.md`.
+-4. SMALL, but `orchestration` sends you to `assets/o-general.md` → 3 as well, column SMALL.
++2. SMALL or MEDIUM → its `<relay>` is the whole workflow.
++3. LARGE → APPLY PHASE `coding-flow-phases.md`.
++4. SMALL or MEDIUM, but `orchestration` sends you to `assets/o-general.md` → 3 as well, with the column of its size.
+ 
+ </coding_flow>

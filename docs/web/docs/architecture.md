@@ -91,6 +91,7 @@ The runtime footprint is minimal: `bootstrap-alwayson.md` (core policies, `reaso
 
 4. Agent executes the workflow
    ├── Follows phases (Prepare → Research → Plan → Act → Validate); chains phase files via APPLY PHASE
+   ├── Exception: `/coding-flow` sizes first; a SMALL change, and a MEDIUM one, goes word for word to one `implementer` subagent, without prep steps, phases and HITL gates (guardrails stay); for MEDIUM the subagent has an `architect` review its short plan before it writes code
    ├── Uses USE SKILL / INVOKE SUBAGENT / READ|APPLY RULE|TEMPLATE|SKILL FILE to load progressively
    ├── Delegates to subagents, tracks progress via built-in todo tasks
    │   (LARGE work adds the EXECUTION_CONTROLLER plan, backed by `rosettify`)
@@ -185,8 +186,8 @@ A new folder is a new sibling folder here plus a `folders` entry of a set in `sr
 
 | Set | Skills | Workflows | Workflow files | Rules | Agents |
 | --- | ------ | --------- | -------------- | ----- | ------ |
-| `core` | 44 | 17 | 68 | 4 | 10 |
-| **total (`rosetta`)** | **44** | **17** | **68** | **4** | **10** |
+| `core` | 44 | 17 | 69 | 4 | 11 |
+| **total (`rosetta`)** | **44** | **17** | **69** | **4** | **11** |
 
 "Workflows" = entry points (front-matter `tags` contains `workflow`); 15 of them are distinct request types. "Workflow files" = every workflow and phase file.
 
@@ -238,7 +239,7 @@ Rosetta initializes and maintains a standard file structure in **target reposito
 
 The `load-project-context` prep action reads `CONTEXT.md` and `ARCHITECTURE.md` from the target repository. The agent updates `IMPLEMENTATION.md` and `MEMORY.md` as it works. See [Installation — Workspace Files Created](/rosetta/docs/installation/#workspace-files-created) for the full list of committed and excluded files.
 
-**State management and recovery.** For medium and large tasks, workflows create plan, spec, and state files in `plans/` and `agents/`. These files persist execution state to disk, so if a failure occurs (context loss, crash, timeout), the agent or a new session can resume from the last recorded state rather than starting over.
+**State management and recovery.** For medium and large tasks, workflows create plan, spec, and state files in `plans/` and `agents/` (not where `/coding-flow` gives the whole change to one subagent). These files persist execution state to disk, so if a failure occurs (context loss, crash, timeout), the agent or a new session can resume from the last recorded state rather than starting over.
 
 ---
 
@@ -277,7 +278,7 @@ Codex Plugin: only OpenAI `gpt-*` models are supported.
 
 Plugins are the primary delivery mechanism for Rosetta. They deliver instructions directly to the user's profile or repository — no server needed. Instructions are copied at install time, so the agent works entirely from local files.
 
-The `rosetta` plugin contains the `core` set (44 skills, 17 workflows, 10 agents, 4 rules).
+The `rosetta` plugin contains the `core` set (44 skills, 17 workflows, 11 agents, 4 rules).
 
 Plugin folders are named `<plugin>-<ide>`. `plugins.json` declares two published plugins, `rosetta` and `rosetta-light`, both built from `core`. Two plugins times eight IDE targets gives 16 folders. `--publish <name>[,<name>...]` limits writing to the named plugins (FR-CLI-0036). `scripts/pre_commit.py` passes `--publish rosetta,rosetta-light`, so only those 16 folders are written. Catalogs may declare more sets and more folders; the split catalog is in [plugins.split.json](https://github.com/griddynamics/rosetta/blob/main/docs/REQUIREMENTS/plugin-generator/assets/plugins.split.json). The content is identical across IDEs; only the format differs. Users install one plugin.
 

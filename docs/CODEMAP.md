@@ -50,11 +50,11 @@ The eight per-IDE configure guides live inside one of these:
 github-copilot.md jetbrains-junie.md opencode.md windsurf.md). There is no plugin-root
 `configure/` folder.
 
-#### instructions/r3/core/agents/ — 10 agents (20 files)
+#### instructions/r3/core/agents/ — 11 agents (22 files)
 
-architect.md discoverer.md engineer.md executor.md planner.md
+architect.md discoverer.md engineer.md executor.md implementer.md planner.md
 prompt-engineer.md requirements-engineer.md researcher.md reviewer.md validator.md
-(each has a `~profile-lightweight-only~overwrite~.md` twin, hence 20 files)
+(each has a `~profile-lightweight-only~overwrite~.md` twin, hence 22 files)
 
 #### instructions/r3/core/workflows/ — 69 files (70 with the light twin), 17 entry-point flows
 
@@ -62,7 +62,7 @@ adhoc-flow.md api-aqa-flow.md aqa-flow.md arrange-workspace-flow.md code-analysi
 coding-agents-prompting-flow.md coding-flow.md coding-light-flow.md external-lib-flow.md
 help-flow.md init-workspace-flow.md modernization-flow.md requirements-authoring-flow.md
 research-flow.md security-flow.md testgen-flow.md ui-aqa-flow.md
-(`<flow>-*` phase files; coding-flow has a `~profile-lightweight-only~overwrite~` twin)
+(`<flow>-*` phase files; `coding-flow-phases.md` has a `~profile-lightweight-only~overwrite~` twin)
 
 `aqa-flow.md` is a backward-compat router over `ui-aqa-flow`, `api-aqa-flow`, and
 `testgen-flow`.
@@ -72,7 +72,7 @@ research-flow.md security-flow.md testgen-flow.md ui-aqa-flow.md
 bootstrap-alwayson.md
 local-files-mode.md plugin-files-mode.md speckit-integration-policy.md
 
-In r3 `core`: 44 skills, 68 workflow files, 4 rules, 10 agents (20 files).
+In r3 `core`: 44 skills, 69 workflow files, 4 rules, 11 agents (22 files).
 17 of the workflow files are entry points (frontmatter `tags: ["workflow"]`); 15 of those
 are distinct request types, since `aqa-flow` is a backward-compat router over
 `ui-aqa-flow`/`api-aqa-flow`/`testgen-flow` and `coding-light-flow` is a variant of

@@ -29,4 +29,4 @@ Targets method failures a capable model still makes unprompted: the first matchi
 - Frontmatter `name` equals folder name.
 
 ## Editing guide
-Safe: role prose, wording of areas, pitfalls. Care: the sufficiency bar and report-what-you-skipped rule (both answer "how deep?"), the prior-attempt verdict. Not yet wired: registry (`docs/definitions/skills.md` reads `discovery (not yet)`), no agent/workflow invokes it. `plugins/**` is generated — regenerate, never hand-edit.
+Safe: role prose, wording of areas, pitfalls. Care: the sufficiency bar and report-what-you-skipped rule (both answer "how deep?"), the prior-attempt verdict. Registered in `docs/definitions/skills.md`; no agent or workflow invokes it (backlog story-validator assets do). `plugins/**` is generated — regenerate, never hand-edit.

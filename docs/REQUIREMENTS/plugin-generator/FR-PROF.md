@@ -206,7 +206,7 @@ about which plugin set is being built (DATA-CFG-0003, FR-SET-0040).
      ticketId="315" classification="technical"
      source="User"
      priority="Must" verification="Test"
-     status="Approved" approved_by="isolomatov-gd" changed="2026-09-01"
+     status="Approved" approved_by="isolomatov-gd" changed="2026-12-25"
      depends="FR-ARCH-0020, FR-ARCH-0021, FR-ARCH-0025"
      implementation="Implemented">
   <title>ProfileOnlyToken filename directive</title>
@@ -226,7 +226,7 @@ about which plugin set is being built (DATA-CFG-0003, FR-SET-0040).
   src/rosettify-plugins/src/file-processors/file-apply-overrides.ts fileApplyOverrides (the target and profile filters precede overwrite truncation);
   src/rosettify-plugins/tests/unit/vfs/directives.test.ts "handles combination of overwrite and target-only - target-only still filters"</evidence>
   <acceptance>
-    <criteria id="FR-PROF-0030.AC1" ears="state" while="profile `lightweight` is active" system="the generator" shall="include `coding-flow~profile-lightweight-only~overwrite~.md` at VFS path `workflows/coding-flow.md`"/>
+    <criteria id="FR-PROF-0030.AC1" ears="state" while="profile `lightweight` is active" system="the generator" shall="include `coding-flow-phases~profile-lightweight-only~overwrite~.md` at VFS path `workflows/coding-flow-phases.md`"/>
     <criteria id="FR-PROF-0030.AC2" ears="unwanted" if="profile `lightweight` is not active" system="the generator" shall="exclude every file carrying `profile-lightweight-only` from all targets"/>
     <criteria id="FR-PROF-0030.AC3" ears="ubiquitous" system="the generator" shall="treat `profile-<name>-only` as a token kind distinct from `target-<id>-only`, `ide-<family>-only` and `set-<id>-only`"/>
     <criteria id="FR-PROF-0030.AC4" ears="event" when="a file carries both `profile-<name>-only` and `overwrite` and its profile is inactive" system="the generator" shall="exclude the file before overwrite truncation, so it does not supersede the base document"/>

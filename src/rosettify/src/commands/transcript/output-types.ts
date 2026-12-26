@@ -38,6 +38,42 @@ export interface MoreMarker {
   $more: MoreBody;
 }
 
+// --- stats ---
+
+/** One table of `stats`; `more` = options of the call that continues after the shown rows. */
+export interface StatsTableShown { total: number; cols: string[]; rows: Array<Array<string | number | boolean | null>>; more?: string }
+
+/** Result of `lookup --what` (FR-TRNS-0139). `by`, `sums` and `by_thread` cover every match, shown or not. */
+export interface LookupListResult {
+  total: number;
+  by: Record<string, number>;
+  sums: Record<string, number>;
+  by_thread?: Array<{ thread: string; count: number } & Record<string, unknown>>;
+  cols: string[];
+  rows: Array<Array<string | number | boolean | null>>;
+  next_offset?: number;
+  warnings: Warning[];
+}
+
+/** Result of `stats` with `format` text: the same rows as lines (FR-TRNS-0138). The CLI prints `text` as it is. */
+export interface StatsText { format: "text"; text: string }
+
+/** Result of `stats` (FR-TRNS-0130): three objects, then one table per category (absent when it has no row; `empty` names it). */
+export interface StatsResult {
+  /** Given, like `next` and the not_recorded warnings, when the call selects no sections. */
+  how_to_read?: string;
+  session?: Record<string, unknown>;
+  totals?: Record<string, unknown>;
+  time?: Record<string, unknown>;
+  empty?: string[];
+  /** Calls over several sessions: the folder all paths share. */
+  folder?: string;
+  /** Calls that go deeper, ready to fill in. */
+  next?: string[];
+  warnings: Warning[];
+  [table: string]: unknown;
+}
+
 // --- extract ----------------------------------------------------------------------------------
 
 export interface FileRead {
@@ -858,6 +894,8 @@ export interface ProbeOrder {
 export interface ProbeRow {
   id: string;
   verdict: ProbeVerdict;
+  /** The probe passed, but its own area holds no entry: nothing was checked (FR-TRNS-0136). */
+  not_exercised?: true;
   count: number;
   first_ref?: string;
   last_ref?: string;
@@ -872,6 +910,8 @@ export interface ProbeSummary {
   pass: number;
   fail: number;
   not_recorded: number;
+  /** Passed probes that checked nothing; present when there is one (FR-TRNS-0136). */
+  not_exercised?: number;
 }
 
 export interface LookupResult {
@@ -897,11 +937,11 @@ export interface LookupResult {
 
 /** Every named type that has a schemas dict entry. Checked against the dict by a test. */
 export const OUTPUT_TYPE_NAMES = [
-  "ExtractResult", "TranscriptStats", "FileScopes", "FileScopeCounts", "ScopedFileAgg", "TokenSplit", "ThreadTotal", "Phases", "PhaseRow", "FacetItem", "TimeBreakdown", "SubtreeTotals", "OutputChars", "LastText", "TranscriptSession", "PathClassesApplied", "FileRead", "Switches", "SqliteValues", "WorkspaceMeta", "SessionHeader",
+  "StatsResult", "StatsTableShown", "StatsText", "ExtractResult", "TranscriptStats", "FileScopes", "FileScopeCounts", "ScopedFileAgg", "TokenSplit", "ThreadTotal", "Phases", "PhaseRow", "FacetItem", "TimeBreakdown", "SubtreeTotals", "OutputChars", "LastText", "TranscriptSession", "PathClassesApplied", "FileRead", "Switches", "SqliteValues", "WorkspaceMeta", "SessionHeader",
   "ThreadRow", "TokenUsage", "AdvisorUsage", "TokenClasses", "PeakContext", "FirstCall", "FailedCount", "FailedByMethod",
   "LayerCount", "Layers", "TurnRow", "CallItem", "CollapsedRun", "CallsPerModelCall", "TurnRange", "Gap",
   "AggregatesSection", "Aggregates", "FileAgg", "ToolAgg", "SkillAgg", "SkillAvailable", "RuleAgg",
   "HookAgg", "WebAgg", "CandidateAgg", "McpAgg", "SpawnAgg", "OmittedItems", "Compaction", "Diagnostics", "ClassOutput", "ContextJump", "RepeatedCall", "FailureRun", "RewrittenFile", "PollingRun", "FailureSignature", "Intervention", "SpawnRow", "CrossThreadRead", "Ledger", "LedgerEvent", "InstructionTimeline", "InstructionLoad", "InstructionDup", "OutcomeFile", "Outcome", "CacheDrop", "CutEntry", "CutCall", "EventRefSummary",
-  "Warning", "Artifact", "DigResult", "DigEntry", "Omission", "LookupResult", "LookupMatch", "ProbeRow", "ProbeOrder", "ProbeSummary",
+  "Warning", "Artifact", "DigResult", "DigEntry", "Omission", "LookupListResult", "LookupResult", "LookupMatch", "ProbeRow", "ProbeOrder", "ProbeSummary",
   "Descriptor", "DescriptorBody", "TruncatedString", "TruncatedBody", "MoreMarker", "MoreBody",
 ] as const;

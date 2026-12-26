@@ -36,7 +36,7 @@ Kinds compose. ACTIONS, ENVIRONMENT, HOOKS and AUTOMATIONS hand implementation t
 
 Actions and environment:
 
-- `"Definition of done PLUS the means to prove it"` — a spec without an executable is half-delivered.
+- `"make an agent's work runnable, provable, and repeatable — then prove it by running it"` — a spec without an executable is half-delivered.
 - `"One action = smallest MEANINGFUL business outcome, not an endpoint wrapper."` and `"verify by attempting the call, not by reading config."` — proof by execution, never by inspection.
 
 Prompting:
@@ -47,6 +47,7 @@ Prompting:
 Hooks:
 
 - `"Prompts persuade. Hooks enforce."` — the whole reason the kind exists; a rule is advice, a hook is a gate.
+- `"widening one is inert"` and `"Use a fixed message."` — a matcher wider than the script's filter never fires, and a deny reason that quotes its match leaks it.
 - `"A post-execution event cannot block. The tool already ran."` — and user-facing text and model-facing text are different fields, so the wrong one reaches nobody.
 - `"One agent has no structured-output channel at all and blocks by writing to stderr and exiting 2."` — the wire contract differs per agent, so a hook proved on one is not proved on the rest. The live-run logs ship as grep targets, never whole reads; `tester.js` dumps every environment variable, secrets included.
 
@@ -55,9 +56,9 @@ Automations:
 - `"Terminal state is never the input state."` — re-processing becomes structurally impossible rather than merely discouraged, and a flow whose only visible output is the end result has nothing to intervene in.
 - `"The claim into the working state is the concurrency lock."` and nothing loads from a working state, so a crashed run parks visibly instead of looping. `"Trigger is a doorbell"` — dropped events strand nothing.
 - `"'Internal' is not private."` — an internal repository is public to the whole organization; the actor being internal or external changes nothing, only the damage does.
-- `"Guardrails must live outside the agent's write reach. Branch protection is the mitigation. The prompt asking nicely is not."`
+- `"Guardrails must live outside the agent's write reach. Branch protection, or the equivalent in the substrate, is the mitigation. The prompt asking nicely is not."`
 
-Across all five: `"Written but unexecuted = not delivered."` and `"the user sees one, not two"` — the rule that decides every customization route.
+Across all five: `"Written ≠ delivered."` and `"the user sees one, not two"` — the rule that decides every customization route.
 
 ## Invariants — do not change
 
@@ -70,7 +71,7 @@ Across all five: `"Written but unexecuted = not delivered."` and `"the user sees
 - `references/hooks/*` is a copy of the repo's `docs/hooks/` evidence set with prose paths repointed and the unshipped `.jsonl` pointers dropped; JSON payload captures are verbatim run evidence and must not be edited. `references/hooks/<agent>/hooks.json` points at `${CLAUDE_PLUGIN_DIR}/skills/harness/scripts/tester.js` — moving the script breaks all seven.
 - The `<starter>` block in `automations-security.md` is a runtime artifact copied into a target repo's router prompt, not instructions this skill's executor follows. Only the alert channel and forge command are meant to be adapted; the threat list, the no-exemption-for-framing rule, and the non-public-findings section are not.
 - `references/configure/*.md` is now the SOLE home of the per-coding-agent guides, reached with `APPLY SKILL FILE`. The plugin-root `configure/` folder and the `READ CONFIGURE` alias were both retired in the five-plugin split; edits land here and nowhere else.
-- `RECOMMEND USE SKILL harness` pointers in `testing/SKILL.md` and `coding/SKILL.md` are this skill's inbound couplings; renaming it needs matching edits there.
+- `RECOMMEND USE SKILL harness` pointers in `testing/SKILL.md` and `coding/SKILL.md`, and `coding-agents-prompt-authoring/references/pa-adapt.md` (`USE SKILL harness`), are this skill's inbound couplings; renaming it needs matching edits there.
 - Alias grammar follows `docs/schemas/skill.md`: `APPLY SKILL FILE` for this skill's own assets and references (never carries a skill name), `USE SKILL` for siblings, `USE FLOW <name>.md` for the workflow.
 
 ## Editing guide

@@ -17,6 +17,7 @@ import { responseItem } from "./codex-calls.js";
 import { compacted, sessionMeta, taskEvent, turnContext, usage, worldState } from "./codex-events.js";
 import { itemFacts } from "./codex-items.js";
 import { type CodexEntry, type Ctx, finish, newFact, privOf } from "./codex-state.js";
+import { codexContext } from "./context-text.js";
 import type { Dialect, EntryFacts } from "./types.js";
 
 const realOf = (f: string): string => { try { return fs.realpathSync(f); } catch { return f; } };
@@ -180,5 +181,6 @@ export const codexDialect: Dialect = {
   discover,
   read,
   facts: factsOf,
+  contextTexts: codexContext,
   endThread: () => [],
 };

@@ -10,6 +10,7 @@ import type { AnalyzerState, ThreadAnalysis } from "./analysis-types.js";
 import { Analyzer } from "./analyzer.js";
 import { areaFilter } from "./area-filter.js";
 import { Collectors } from "./collect.js";
+import type { Census } from "./census/census.js";
 import { applyHeapMode } from "./heap-mode.js";
 import { type CopyMark, CopyIndex } from "./copies.js";
 import { processingOrder } from "./order.js";
@@ -53,6 +54,8 @@ export interface EngineSpec {
   /** Copy index; default membership only. dig passes `{keep: "ref", watch: K}`. */
   copies?: CopyIndex;
   sinks?: readonly Sink[];
+  /** Census of `stats`; full profile only (FR-TRNS-0130). */
+  census?: Census;
 }
 
 export interface EngineOutcome {
@@ -79,7 +82,7 @@ export async function runEngine(spec: EngineSpec): Promise<EngineOutcome> {
   const inArea = areaFilter(spec.area);
   const analyzer = new Analyzer({
     params, table: dialect.table, warnings, mainId, threads: session.threads, core: profile !== "search",
-    ...(profile === "full" ? { collectors: (alias: (id: string) => string) => new Collectors(params.top_n, inArea, alias, dialect.table, params) } : {}),
+    ...(profile === "full" ? { collectors: (alias: (id: string) => string) => new Collectors(params.top_n, inArea, alias, dialect.table, params, spec.census) } : {}),
   });
   const view: AnalyzerView = { alias: (id) => analyzer.alias(id) };
   const sinks = spec.sinks ?? [];

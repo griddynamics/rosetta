@@ -1,7 +1,7 @@
 {
   "name": "rosettify",
-  "version": "3.4.2",
-  "description": "Local utility for Rosetta \u2014 manage plans, install agents, and support AI coding workflows via CLI or MCP",
+  "version": "3.5.0",
+  "description": "Local utility for Rosetta — manage plans, install agents, and support AI coding workflows via CLI or MCP",
   "license": "Apache-2.0",
   "author": "Rosetta Team <rosetta-support@griddynamics.com>",
   "homepage": "https://griddynamics.github.io/rosetta/",

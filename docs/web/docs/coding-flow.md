@@ -13,13 +13,15 @@ OSS. This workflow lives in the core Rosetta instruction set.
 ## TL;DR
 
 Use Coding Flow for implementation work when coding is the main job, including feature work, changes, and bug fixes.
-Rosetta structures that work through a design, specs, a plan, review gates, validation, and tests.
-It runs 13 phases: discovery (only when the request is unclear), design, plan, implementation, tests, and the reviews and validations between them.
+Rosetta sizes the request first. A small change goes to one subagent that makes, tests, runs, and checks it, without a design, a plan, or approval gates: see [Small Changes](#small-changes).
+A medium change goes to one subagent too. It writes a short plan first, and a stronger model reviews that plan before any code: see [Medium Changes](#medium-changes).
+Rosetta structures all other work (large, and any change for which you ask for a plan or an approval) through a design, specs, a plan, review gates, validation, and tests.
+That work runs 13 phases: discovery (only when the request is unclear), design, plan, implementation, tests, and the reviews and validations between them.
 It produces architecture notes and a plan package first, then code, review findings, validation findings, tests, and final validation evidence.
-You must explicitly approve the design, the plan, and the implementation.
-The workflow applies at all request sizes. What changes by size is who runs each phase, not whether the workflow should be used.
-On small and medium tasks, the agent that runs the workflow does discovery, design, specs, plan, implementation, and tests itself. Subagents do the reviews. On large tasks, an architect designs, engineers implement, and a validator validates.
-On small and medium tasks, design approval (phase 3) and plan approval (phase 6) are one checkpoint. On small tasks, implementation approval (phase 10) is combined with final validation (phase 13). Approval stays explicit.
+Where the phases run you must explicitly approve the design, the plan, and the implementation.
+The workflow applies at all request sizes.
+On medium tasks in the phases, the agent that runs the workflow does discovery, design, specs, plan, implementation, and tests itself. Subagents do the reviews. On large tasks, an architect designs, engineers implement, and a validator validates.
+There, design approval (phase 3) and plan approval (phase 6) are one checkpoint. Approval stays explicit.
 You can override size, the executor of a phase, or the model tier of a subagent with [options](#options).
 
 ## When To Use This Workflow
@@ -36,7 +38,33 @@ You can override size, the executor of a phase, or the model tier of a subagent 
 - Use [Code Analysis Flow](/rosetta/docs/code-analysis-flow/) when the goal is to understand existing code, not change it.
 - Use [Ad-hoc Flow](/rosetta/docs/adhoc-flow/) when no fixed workflow fits the task and you need a lighter custom sequence.
 - Use [Research Flow](/rosetta/docs/research-flow/) when the main deliverable is grounded investigation rather than implementation.
-- Use [Coding Light Flow](/rosetta/docs/coding-light-flow/) when the request is clear and you want one approval gate instead of three. In `rosetta-light`, `/coding-flow` runs that light variant.
+- Use [Coding Light Flow](/rosetta/docs/coding-light-flow/) when the request is clear and you want one approval gate instead of three. In `rosetta-light`, `/coding-flow` runs that light variant where it runs phases.
+
+## Small Changes
+
+About 5 files in one area count as small, and so does a bug whose cause is not known yet. Tests and documentation are not counted, unless they are what you ask for. Work with a high impact or a high risk is never small, whatever its size: infrastructure, access rights, payments, data migration, deleting data. A repair that also cleans up the bad data it is about stays small if the old rows can be recovered.
+
+- The agent you talk to does not open the code. It passes your request on word for word to one `implementer` subagent, and that subagent does the whole change.
+- You are asked before the start only when something has a high impact, a high risk, or a costly wrong guess. There is no design, spec, plan, or state file, and no approval gate.
+- The subagent reads `docs/ARCHITECTURE.md`, `docs/CONTEXT.md` and the code, makes the change with tests, runs the product to prove it (when stored data changed, also what already worked on that data), tries to refute its own result once, and runs the checks of your repository. There is no separate reviewer.
+- The subagent finds that the work is bigger or riskier than it sounded? It goes on by the rules for [medium changes](#medium-changes): plan and review first, then code. It comes back without a change only when the work needs a team (large) or an answer that only you can give.
+- You get a report: what was built, how it was proven, which decisions were made, and what is not done or not proven.
+- The guardrails for sensitive data, dangerous actions, and risk stay active. An action that needs your approval is left out until you give it.
+
+You want to see a plan or approve before code is written? Say so in the request. When you say so, or when another workflow such as `/modernization-flow` hands over a specification, a small change runs the phases below, with the column "Small" of the [routing table](#routing-by-size).
+
+## Medium Changes
+
+About 20 files in up to 3 areas or repositories count as medium, and so does work with a high impact or a high risk that would be small by its size. Such a change goes the same short way as a [small one](#small-changes), with these differences:
+
+- Before it writes code, the `implementer` writes a short plan to a temporary file: every rule of your request and where it will live, every place to change, a fixed list of design concerns (data, concurrency, stale state, failures, compatibility, input and time, security and privacy, performance, user feedback, operability, testability), and the test for each rule.
+- It starts one `architect` subagent on a stronger model. That subagent only reads, and tries to find what goes wrong when the plan is followed to the letter. The `implementer` corrects the plan once, then builds all of it.
+- Every rule of the plan gets a test on its exact limit.
+- The report also names the design concerns and what became of each finding of the plan review. If `architect` did not review the plan (the subagent could not start one, or the review failed twice), the report says so first.
+
+There is no approval of a design, a plan, or the result, no separate review of the finished code, and no state file to resume from. You are asked before the start when something has a high impact, a high risk, or a costly wrong guess. When you are there to answer, a question that is expensive to guess, or a high risk that your request does not name, also comes back to you before any edit instead of being decided. Live data is not changed without your approval.
+
+The phases below run instead, in every tool, when you ask for a plan or an approval, work in plan mode, name an approved plan or tech spec to follow, set an [option](#options) for a phase or a subagent type, or continue work that has a `coding-flow-state.md`.
 
 ## Before You Start
 
@@ -68,13 +96,13 @@ You can override size, the executor of a phase, or the model tier of a subagent 
 
 Rosetta changes the user experience before any code is touched. The coding agent must load Rosetta bootstrap rules, then read project context files, then load the coding workflow. That means the session starts with context loading, classification, and planning instead of immediate edits.
 
-Rosetta also forces explicit approvals and role separation. The workflow stays active for all request sizes. Reviews always run in separate subagents, so the agent that writes the code does not also approve it. On large tasks, design, implementation, and validation also run in separate specialized subagents. Questions are supposed to appear early when requirements, scope, or constraints are unclear.
+Where the phases run, Rosetta also forces explicit approvals and role separation. There, reviews always run in separate subagents, so the agent that writes the code does not also approve it. On large tasks, design, implementation, and validation also run in separate specialized subagents. Questions are supposed to appear early when requirements, scope, or constraints are unclear.
 
 Rosetta provides instructions. Coding agents act on them. Rosetta itself does not see user requests, code, or project data.
 
 ## Routing By Size
 
-The workflow has a routing table. For each phase and each request size, it names who runs the phase:
+The phases have a routing table. The column "Small" applies only to a small change that does not take the [short way](#small-changes), and the column "Medium" only to a medium one that does not take [its short way](#medium-changes). For each phase and each request size, the table names who runs the phase:
 
 - **Current agent**: the agent that runs the workflow does the phase itself by default, or decides to use a subagent.
 - **A subagent type**: `discoverer`, `architect`, `engineer`, `reviewer`, or `validator`.
@@ -112,11 +140,11 @@ Each subagent type has a model tier:
 
 You can give options as `key=value` in your request or later in the session. Options take priority over the routing table. The agent records them in `coding-flow-state.md`.
 
-- `size=SMALL|MEDIUM|LARGE`: set the request size.
+- `size=SMALL|MEDIUM|LARGE`: set the request size. It does not bring approval gates by itself: `size=MEDIUM` means a reviewed plan without gates. For the gates, ask for a plan or an approval.
 - `<phase>=<subagent_type>|{current_agent_or_choice}`: set who runs a phase.
 - `<subagent_type>=<model_tier>|<model>`: set the model tier or model for a subagent type.
 
-Options never remove phases or approval gates. Phases that must run in a subagent (the review phases) stay in a subagent.
+The other options need phases, so they have no effect on a [small change](#small-changes), and they make a medium change run the phases. Options never remove phases or approval gates from work that runs the phases. Phases that must run in a subagent (the review phases) stay in a subagent.
 
 ```text
 /coding-flow Add CSV export to the reports page. size=MEDIUM implementation=engineer
@@ -127,6 +155,8 @@ Options never remove phases or approval gates. Phases that must run in a subagen
 ```
 
 ## Workflow At A Glance
+
+This table and the sections below describe the phases. "Small" and "medium" in them mean a change of that size that runs the phases.
 
 | Phase | Size scaling from source | What you provide | What agents do | Artifacts | Review gate |
 |---|---|---|---|---|---|
@@ -500,6 +530,8 @@ This is the last validation gate. If the report does not match the real dependen
 
 ## Artifacts You Will Get
 
+Where the phases run:
+
 - `discovery-notes.md` when discovery runs.
 - `architecture-notes.md`.
 - `<FEATURE>-SPECS.md`.
@@ -533,4 +565,7 @@ This is the last validation gate. If the report does not match the real dependen
 - [overview.md](https://github.com/griddynamics/rosetta/blob/main/docs/web/docs/overview.md)
 - [review.md](https://github.com/griddynamics/rosetta/blob/main/docs/web/docs/review.md)
 - [developer-guide.md](https://github.com/griddynamics/rosetta/blob/main/docs/web/docs/developer-guide.md)
-- No separate `coding-flow` phase files exist under `instructions/r3/core/workflows/` in this repo.
+- [coding-flow-phases.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/coding-flow-phases.md)
+- [orchestration/SKILL.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/orchestration/SKILL.md)
+- [implementer.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/agents/implementer.md)
+- [architect.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/agents/architect.md)
