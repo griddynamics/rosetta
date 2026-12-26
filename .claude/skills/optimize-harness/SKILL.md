@@ -356,3 +356,6 @@ If you learned something new which is reusable, there are process efficiency imp
 - **Copy the seed for parallel lanes.** `trial.py` never overlaps runs of one seed; a second copy under another task name lets variants of the same task run side by side.
 - **Nothing built? Run the plain tool first.** Three rounds repaired the text for Codex; the plain tool failed on the same task in 11 seconds for $0.02. The cause was the model.
 - **Measure small tasks again after merging.** The text for medium work made both small Claude tasks two to three times dearer (wrong size once, a justified switch once); "unchanged" had been assumed.
+- **"Still works?" needs a proof, not a reader.** Plan, plan review and proof all got the same sentence; only the proof ("do each existing action once") found the broken function (one run).
+- **Copy an exemption to every reader.** Main had "cleaning bad data is no high risk", the worker's risk line had not: the worker made a small repair medium, $1.42 instead of $0.59.
+- **Pass `--rubric` to `trial.py packet`.** Without it graders judge manual items by a one-line label. Change it only at the start of a series, or old grades stop being comparable.

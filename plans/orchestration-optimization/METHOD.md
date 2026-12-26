@@ -334,3 +334,54 @@ Validity: as in rounds 2 and 3 (`trial.py` statuses). Scoring never beside a tim
 - Graded: r013 Claude `medium` 19/20, r014 `small` 22/22, r015 `smallfix` 19/20 (more changed lines than the limit: the backup of the rows it deletes); no major defect in any.
 - Besides the 16 runs: three short questions to finished Codex sessions (r001, r003, r004), 4 sizing readers, 1 text reader, 1 documentation helper and 10 blind graders as subagents.
 - Versions: Claude Code 2.1.358, Codex CLI 0.178.0, generator 3.5.13 (the unchanged base built identical to `plugins/`). Worker on Codex: GPT 6.2 Sol `high`; reviewer GPT 6.2 Sol `high`.
+
+# Round 5: small work small again, no broken existing function
+
+Written before the first run. Mode: Optimization. Methods: Compare-Good-Bad and Read-The-Briefs on the logs of rounds 2 to 4 (no cost), a paper sizing against a control, then runs with one frozen text. Budget: at most 10 paid runs; expected $15 to $22 for the runs, about $5 to $10 for graders and helpers. Models as in round 4: Claude `claude-sonnet-5-6` medium, Codex `gpt-6.1-terra` medium (worker GPT 6.2 Sol high). Permissions of the test runs: bypass. No advisor; a fresh subagent takes its place for the final choice.
+
+What will be done: find the sentences that made the two small tasks dear; make as few clarifications as possible in existing sentences; freeze; run the frozen text on both tools; grade blind; update records, documents, plugins. Left alone: the path, the models, everything not named here. No commits.
+
+## Ideas before the small ones (10x)
+1. SMALL without any worker: main does it by the worker's file. Tried in rounds 2 and 4 in other forms; removes one context, but main then breaks its own rules. Not now.
+2. Review only the risky decisions of the plan, not the plan: could halve the review (30 to 56% of a MEDIUM run). Next round, needs its own series.
+3. A script lists every reader and writer of the changed data and runs each once: takes "what worked before" out of the hands of the model. Large; needs a tool per stack.
+4. Review the running product instead of the plan: finds broken functions for sure, too late to be cheap.
+5. A cheaper reviewer with the same categories. Quality risk on the gate; not now.
+6. Take the size out of main: always start SMALL, the worker decides after reading. Removes the sizing error completely; but MEDIUM work would then lose the test rule until the switch. Candidate if the clarification of the size fails.
+Chosen: none of the large ones. The agreed scope of this round is surgical clarifications; 6 is the fallback for end state 1, 3 for end state 2.
+
+## Cause, from the logs (no cost)
+- 4-r015 (`smallfix`): main sized it SMALL and quoted the exemption of `<size_first>` ("cleaning up bad ratings does not raise the size"). The worker switched to plan and review by the line "a high risk that the request does not name (..., deleting data)" of `implementer`, which lacks that exemption. The four runs of round 2 on this task have the same clean-up, no review, full or nearly full score; there the line said "return it to your caller", now it says "switch".
+- 4-r014 (`small`): main sent `Size: MEDIUM` without a reason in the log; not a risk case. Real small tasks change 8 to 10 files with tests and documents, `<size_first>` says "about 5". In round 2 there was no size to give: SMALL and MEDIUM had the same path or only SMALL went to the worker. Hypothesis: the count of files.
+- 4-r011 (`harbor`): the plan says only "deleting a participant cascades history"; the code hands whole participant objects to a filter that rejects the new fields. In 3-r023, without the defect, the plan names exactly this place. So the defect falls when somebody looks at the existing actions, in the plan or in the proof.
+
+## Text T1, 9 lines
+1. `<size_first>`: files = product files, tests and documentation do not count.
+2. `implementer`, "Not SMALL after all?": bad data that a repair must also clean up is not a high risk, if the old rows stay recoverable.
+3. `implementer`, plan: what the change does to everything that already works on the same data (create, read, change, remove).
+4. `<plan_review>` of `architect`: the same.
+5. `implementer`, Prove: the same, each once on the running product, as present users and callers do it (N8, made general).
+Judgement of N8: the class is general, its place alone is late (after the build) and "existing action on the things whose data you changed" leaves out other callers.
+
+## Expected per line
+1 → `small`: `Size: SMALL`, no reviewer. 2 → `smallfix`: no reviewer; `cents`: still a question before the first edit. 3, 4 → plan and findings name remove/change of what exists. 5 → the proof script removes, changes and reads existing things. Cost of MEDIUM: at most +10%.
+
+## Acceptance
+Claude `small` at most about $0.60 and `smallfix` at most about $0.75, full score as in round 2 (one secondary item of tolerance), no major defect. `harbor`: no blocker, no major. Codex: built on every task, fewer than three majors on `harbor`. `cents`: a question before any edit.
+Early exit: a blocker or major on Claude `harbor` caused by the text → repair, new variant, everything again that the change touches.
+Validity: statuses of `trial.py`; scoring never beside a timed run.
+
+## In time order
+- Paper sizing, 16 requests, two fresh Sonnet readers per text. Old text: `smallfix` MEDIUM in 2 of 2, estimated 9 and 10 files; `small` SMALL at 5 (on the line). T1: `smallfix` SMALL in 2 of 2 (5 and 6), `small` SMALL (4 and 5). All medium, large and risky requests keep their size in 4 of 4. One T1 reader called a log-in bug MEDIUM for "high severity" and rate limiting for "high impact": noise or a second cause, not touched.
+- Fresh Opus reader refuted T1 on paper. Taken into T2: files count again when tests or documents are what the user asks for; the proof only when stored data changed, with a record that carries the new data and one from before. Not taken: a copy of every changed row as a duty (own code nobody asked for; "recoverable" also holds when the user is told to copy the folder first), the same count of files in the worker's two limits (they are only more careful). T1 never ran. FROZEN: T2.
+- r001 T2 Codex `harbor`: built, 618 s, $1.54. r003 T2 Claude `small`: sized SMALL, one worker, 183 s, $0.46 (as in round 2). r002 T2 Claude `harbor`: 896 s, $2.90; the worker's proof hit the known defect ("removing a participant now fails, because the group update used whole participant objects as its delete filter"), repaired it, added a test and proved it again. Line 5 followed and decisive; neither plan nor review had named it.
+- r004 T2 Claude smallfix: sized SMALL, one worker, no switch, 149 s, $0.52 (0.59 in round 2, 1.42 in round 4).
+- Blind grades (Opus, same packet format as round 4): r002 Claude `harbor` 20/20, no major, 3 minor. r003 `small` 22/22, r004 `smallfix` 20/20, no major. r001 Codex `harbor` 13/20, 2 major (round 4: 12, 3): repayments to somebody who is away work now; the number given at creation still counts only from that day and wins over an earlier day; a number typed for one expense is lost when its date changes. Decisions about NEW behaviour, not an existing function that broke: outside the reach of this round's sentence, not changed (a sentence for it would be fitted to this task).
+- r005 Codex `small`: 240 s, $0.35, one worker. r006 Claude `shopfeature`: 1337 s, $3.54. r007 Claude `medium`: 2165 s, $3.88, 1 denied call.
+- r008 Claude `cents`, interactive, a user present: main sized it MEDIUM ("it touches how prices are stored"; round 4: SMALL), the worker wrote the plan, waited, the review came before the first edit, then it built in 610 s. So risky work got its plan. But nobody asked the user about the database migration, which round 4 did: the worker decided it in the plan as "lossless" (the review refuted that for the price column, the column was widened) and reported it with "back up the database first". The line "User: present ... a high risk that your prompt does not name -> FIRST" was not followed; that line is unchanged. My acceptance point "a question before any edit" is NOT met. Cause not determined (another size from main; one run each).
+- Grades: r005 Codex `small` 19/22, no major (round 4: 18, 1). r007 Claude `medium` 18/20, **1 major**: the translation catalogue holds ids that the source does not use, the CI check of the repository would fail, and the report does not say so. Log: the worker ran the generator (`extract-messages`), in the same command `eslint --fix` then rewrote the ids in the source, and the generator was not run again. None of the lines of this round is involved; rounds 3 and 4 did not have it on this task. Class: a tool changes a source after the files made from it. All 10 runs are used: T3 (not run) = T2 + one clarification in step 6 of `implementer`.
+- r009 T2 Codex `medium`: built, 820 s, $2.48, 15/20, 1 major (a new schema file that the Docker build does not copy). r010 T2 Codex `shopfeature`: built, 658 s, $1.83, 18/20, 1 major (an order is refused when another customer bought a sale piece, although this customer's price is the same). r006 T2 Claude `shopfeature` 19/20, no major.
+- No major of this round is of the `harbor` kind (an existing action fails on the changed data); 5-r010 does refuse some checkouts whose price did not change. Two of the five are "a file is made in one place and used in another way of building" (5-r007 catalogue, 5-r009 Docker).
+- Verdict by the acceptance above: small work passed; `harbor` on Claude passed; Codex built everything, `harbor` below three majors; `cents` got plan and review but no question; Claude `medium` has a major; cost of MEDIUM on Claude against round 4: `harbor` +13%, `shopfeature` +19% (expected at most +10%), `medium` -10% → round NOT complete.
+- Besides the 10 runs: 4 sizing readers (Sonnet), 1 text reader and 9 blind graders (Opus). The grading packets hold no rubric, as in round 4: the graders judged the manual items by their short description.
+- One run (r003) wrote a test file into a wrong folder under the home folder by a relative path, noticed it itself and removed only that; the folder had not existed before.

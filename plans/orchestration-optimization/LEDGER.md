@@ -107,3 +107,17 @@ Refs `4-r0..` = runs of round 4. "user", "reviewer" = who asked for it. Texts: `
 | 64 | A new worker gets the report of the first; Codex repeats its wait until the reviewer has returned | fresh reader | nothing done twice | not exercised | kept, not proven |
 | 65 | "In doubt between SMALL and MEDIUM → SMALL" (N7) | 4-r014 sized a small task MEDIUM | cheaper small work | paper: no gain on small tasks (SMALL in 4 of 4 with both texts), one medium task became SMALL | rejected |
 | 47 | (round 3) Small work that turns out bigger switches to the plan step | user | nothing read twice | 4-r015: the worker switched because the repair deletes rows of a live database, planned a backup, had it reviewed, then edited | proven once |
+
+# Round 5
+
+Refs `5-r0..` = runs of round 5. Text: `variants/round-5/T2.patch`, 9 lines in 5 files (the light build has the same lines), frozen before the first run. "coordinator" = end state of the assignment.
+
+| # | Change | Origin | Expected | Observed | Verdict |
+|---|---|---|---|---|---|
+| 66 | `<size_first>`: "Files = the files of the product that change; tests and documentation count only when they are what the user asks for" | coordinator: small work is small again; 4-r014 sized MEDIUM | `small` is sized SMALL, no reviewer | paper: `smallfix` SMALL in 2 of 2 (old text: MEDIUM in 2 of 2 at 9 and 10 files); runs: SMALL in 5-r003, 5-r004, 5-r005; medium tasks stay MEDIUM | kept |
+| 67 | `implementer`, "Not SMALL after all?": deleting data as a high risk, "bad data that a repair must also clean up is not, if the old rows stay recoverable" | 4-r015: the worker switched to plan and review; `<size_first>` had this exemption, the worker's line had not | `smallfix`: no switch | 5-r004: no switch, $0.52, 20/20, message says to copy the data first | kept |
+| 68 | Plan: "what the change does to everything that already works on the same data (create, read, change, remove)" | coordinator; 4-r011 | the plan names what breaks | 5-r002: plan and review did NOT name the broken removal | kept, effect on the plan not shown |
+| 69 | The same in `<plan_review>` of `architect` | coordinator: "the plan review did not notice" | findings about existing functions | 5-r001: a stale form deletes a participant, repayments; 5-r002: the removal was missed again | kept, partly |
+| 70 | Prove: "Stored data changed → then everything that already worked on it, as its present users and callers do it: create, read, change, REMOVE, each once, with a record that carries the new data and with one from before" (N8, made general; the condition and the two records from a fresh reader) | N8 of round 4 | the broken function is found before the report | 5-r002: "removing a participant now fails, because the group update used whole participant objects as its delete filter": found by this proof, repaired, tested, proven again (one run, no control) | kept |
+| 71 | A copy of every changed row as a condition of 67; "without tests and documentation" in the worker's two limits | fresh reader of the text | - | not run | not taken: own code nobody asked for; the limits are only more careful without it |
+| 72 | T3 = T2 + "A fixer or formatter changed a source → generate again what is made from it, LAST" (`implementer`, step 6) | 5-r007: `eslint --fix` ran after the generator, the translation catalogue is stale | a clean generated file | not run, no run left | NOT shipped: `variants/round-5/T3-not-run.patch` |

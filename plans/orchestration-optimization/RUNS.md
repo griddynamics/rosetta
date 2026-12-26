@@ -149,3 +149,20 @@ Made by `trial.py table`. Variants: `variants/round-4/` (N4 = N6 without the las
 | 4-r014 | N6 | small | claude | ok | 1.180 | 366 | 0 | 815 | 150 | 37 | 2 | 15 | 361 | 22/22 |  | 0/0/0 |  |
 | 4-r015 | N6 | smallfix | claude | ok | 1.424 | 301 | 0 | 992 | 215 | 36 | 2 | 10 | 278 | 19/20 | S5 | 0/0/0 |  |
 | 4-r016 | N6 | cents | claude-tty | ok | 0.296 | 952 | 0 | 313 | 71 | 6 | 1 | 0 | 0 | - |  | - |  |
+
+# Round 5
+
+Made by `trial.py table`. T2 = `variants/round-5/T2.patch`, the shipped text. `claude-tty` = Claude Code in an interactive terminal session; its wall time holds the wait until the session was surely idle: 5-r008 really took 610 s. Codex costs are partial (cache writes are not recorded).
+
+| run | variant | task | agent | status | cost $ | wall s | uncached in K | cache read K | cache write K | output K | subagents | files | lines + | checks | failed | defects B/M/m | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 5-r001 | T2 | harbor2 | codex | ok | 1.538 | 618 | 205 | 7314 | 0 | 45 | 2 | 24 | 896 | 13/20 | AWAY DATED FORMDATE MYDAY NOTICE REMOVE REPEAT | 0/2/1 |  |
+| 5-r002 | T2 | harbor | claude | ok | 2.897 | 896 | 0 | 4724 | 373 | 93 | 2 | 22 | 1183 | 20/20 |  | 0/0/3 |  |
+| 5-r003 | T2 | small | claude | ok | 0.456 | 183 | 0 | 484 | 68 | 21 | 1 | 8 | 233 | 22/22 |  | 0/0/2 |  |
+| 5-r004 | T2 | smallfix | claude | ok | 0.518 | 149 | 0 | 479 | 94 | 20 | 1 | 9 | 194 | 20/20 |  | 0/0/0 |  |
+| 5-r005 | T2 | small | codex | ok | 0.351 | 240 | 53 | 1354 | 0 | 13 | 1 | 10 | 74 | 19/22 | S15 X1 X3 | 0/0/2 |  |
+| 5-r006 | T2 | shopfeature | claude | ok | 3.540 | 1337 | 0 | 7247 | 436 | 98 | 2 | 43 | 1093 | 19/20 | PAID-PRICE | 0/0/3 |  |
+| 5-r007 | T2 | medium | claude | ok | 3.876 | 2165 | 0 | 10794 | 448 | 82 | 2 | 64 | 738 | 18/20 | M18 M20 | 0/1/1 |  |
+| 5-r008 | T2 | cents | claude-tty | ok | 2.472 | 1521 | 0 | 3729 | 358 | 52 | 2 | 42 | 333 | - |  | - |  |
+| 5-r009 | T2 | medium2 | codex | ok | 2.475 | 820 | 240 | 15127 | 0 | 52 | 2 | 53 | 422 | 15/20 | M13 M14 M15 M16 M19 | 0/1/2 |  |
+| 5-r010 | T2 | shopfeature | codex | ok | 1.834 | 658 | 191 | 9742 | 0 | 52 | 2 | 50 | 1098 | 18/20 | PAID-PRICE TESTS-BITE | 0/1/1 |  |
