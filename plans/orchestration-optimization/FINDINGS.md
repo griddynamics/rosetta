@@ -1,43 +1,44 @@
 # Findings: orchestration optimization
 
-Read this first. It is written so that the next session can continue without any other context. Method and plan of each round: `METHOD.md`. All runs with numbers: `RUNS.md`. Changes one by one: `LEDGER.md`. Results of the earlier rounds, word for word: `FINDINGS-round-1.md` to `FINDINGS-round-4.md`. Run numbers: r05 (two digits) is round 1, r028 (three digits) round 2, 3-r028 round 3, 4-r011 round 4, 5-r002 round 5.
+Read this first. It is written so that the next session can continue without any other context. Method and plan of each round: `METHOD.md`. All runs with numbers: `RUNS.md`. Changes one by one: `LEDGER.md`. Results of the earlier rounds, word for word: `FINDINGS-round-1.md` to `FINDINGS-round-5.md`. Run numbers: r05 (two digits) is round 1, r028 (three digits) round 2, 3-r028 round 3, 4-r011 round 4, 5-r002 round 5, 6-r002 round 6.
 
-## Result after five rounds (134 runs)
+## Result after six rounds (138 runs)
 
-**NOT COMPLETE.** The two goals of round 5 on Claude are met, but the last medium run on Claude (5-r007) has a major defect of another kind, all medium runs on Codex have one or two, and a user who was present was not asked about a data migration (5-r008).
+**NOT COMPLETE, one line away as far as the logs show.** Both defects that round 5 left on Claude are gone, one run each. But the small repair (`smallfix`) had a major defect in its last run.
 
 1. **One set of instructions, one path, for every tool and build** (unchanged). SMALL: one worker. MEDIUM: the same worker writes a short plan, the strong model refutes it once, the worker builds and proves. LARGE, a wish for a plan or an approval, plan mode, an approved plan: the phases.
-2. **Small work is small again on Claude:** $0.46 and $0.52, one worker, full score, no major defect (round 4: $1.18 and $1.42). Two different causes:
-   - *Small B*: the worker's line "a high risk that the request does not name (..., deleting data) → switch to MEDIUM". `<size_first>` already said that bad data which a repair must also clean up is no such risk; the worker's line did not. It says so now, if the old rows stay recoverable. Seen in the log.
-   - *Small A*: main counted tests and documents against "about 5 files" (real small tasks change 8 to 10 with them). They do not count now. This cause is an INFERENCE: the log of 4-r014 gives no reason, and on paper the old text sizes Small A SMALL. For it speaks only that the old text called Small B MEDIUM on paper at 9 and 10 files (2 of 2; the new text SMALL, 2 of 2), and that three runs were sized SMALL. It may also have been chance.
-3. **`harbor` on Claude: 20/20, no major defect, three minor ones** (round 4: a blocker). The worker made the SAME mistake again, neither the plan nor the review named it, and the new sentence in step "Prove" found it: "removing a participant now fails, because the group update used whole participant objects as its delete filter". It was repaired, tested and proven again before the report. One run.
-4. **Risky work still gets its plan:** the request that hides a data migration (5-r008, a user present) was planned and reviewed before the first edit. But the user was NOT asked; in round 4 the user was (a step back, one run each). The worker called the migration lossless in its plan, the review showed that this was false for the price column, the worker widened the column, built it and reported "back up the database first". The sentence that demands the question is unchanged and was not followed; round 5 did change another sentence of the same paragraph. Cause not determined.
-5. **New major on Claude, `medium` (5-r007):** the generator of the translation catalogue ran, `eslint --fix` then changed the ids in the source, the generator did not run again; the CI of the repository would fail and the report does not say so. No line of this round is involved. The smallest next step is written, not run: `variants/round-5/T3-not-run.patch`.
-6. **Codex builds everything** (4 of 4 in this round) and is still below Claude. `harbor` 13/20 with two majors (12 with three): repayments to somebody who is away work now, an existing function; the two left are decisions about new behaviour, which the sentence does not reach. `medium` got worse in its one run: 15/20 with a major (round 4: 16, none), 23% dearer, 20% slower: a new schema file that the Docker build does not copy (shown by the grader with the code generator, the image itself was not built).
+2. **`medium` on Claude: 20/20, no defect of any severity** (round 5: a stale translation catalogue). Step 6 now says that what the project generates is generated again after the LAST edit; the worker did it and compared.
+3. **A present user is asked about a hidden data migration** before anything is changed, also when main sized the work MEDIUM (6-r001; round 5 did not ask). Three options with trade-offs, about 60 s, $0.35.
+4. **OPEN, `smallfix`:** in its last run (6-r004) the edit screen shows earlier stars again; the project forbids that in `docs/CONTEXT.md` (contributors share one computer), and the report calls the rule a bug. In all 7 runs of this task without the defect the worker had read this line by its own idea; in this one it read only a part of the file. Step 1 of the worker names only `docs/ARCHITECTURE.md`. Not caused by rounds 5 or 6. Smallest next step, written, not run, not shipped: `variants/round-6/U4-not-run.patch` (one line).
+5. **OPEN, size of small work:** main sized the same repair MEDIUM in one of the three real runs since the exemption for clean-ups was read by main and worker alike (5-r004, 6-r004 SMALL at $0.52 and $0.62; 6-r003 MEDIUM at $1.49). The clause is clearer now, but on paper old and new wording are both right in 6 of 6, so its effect is not shown.
+6. **`harbor` on Claude** (round 5): 20/20, no major. The proof "everything that already worked on the changed data, each once" found the broken removal, which plan and review had missed again.
+7. **Codex builds everything** and is accepted by the user as it is; it did not run in round 6. One or two majors on each medium task (round 5).
+
+**Which text ran:** the shipped text is U3. The worker's file is the same in all four runs of round 6. The clearer clause in `<size_first>` ran only in 6-r004; `medium` and `cents` ran without it (U2), and it concerns only repairs. `harbor`, `shopfeature`, `small` and all of Codex ran the text of round 5 (T2), without the 5 lines of round 6.
 
 ## Per task: no Rosetta, the original, and each round
 
 "Original" = the text before round 1, already optimized before this work. Each cell: cost $ · wall s · quality · major defects (blockers included). "-" = not run. Compare only within one line, and only within one tool. Machines and days differ between the rounds.
 
-| Task | Tool | No Rosetta | Original | Round 1 | Round 2 (one worker) | Round 3 (plan review) | Round 4 | **Round 5 (T2, the text now)** |
-|---|---|---|---|---|---|---|---|---|
-| Small A: health checks (`small`) | Claude | 0.46 · 184 · 18/18 · 0 | 0.89 · 604 · 18/18 · 0 (round 2: 0.76 · 258 · 21/22 · 1) | 0.30 · 138 · 18/18 · 0 | 0.46 · 206 · 22/22 · 0 | unchanged | 1.18 · 366 · 22/22 · 0 ¹ | **0.46 · 183 · 22/22 · 0** |
-| Small B: wrong bug report (`smallfix`) | Claude | 0.60 · 164 · 19 to 20/20 · 0 | 1.07 · 302 · 20/20 · 0 | - | 0.59 · 181 · 20/20 · 0 | unchanged | 1.42 · 301 · 19/20 · 0 ² | **0.52 · 149 · 20/20 · 0** |
-| Medium A: a new field in three repositories (`medium`) | Claude | 1.85 · 2173 · 17/20 · 0 | 4.78 · 2711 · 17/20 · 0 (round 2: 3.71 · 1682 · 17/20 · 0) | 2.48 · 1090 · 19/20 · 0 | 2.00 · 1756 · 20/20 · 0 | 3.92 · 2340 · 20/20 · 0 | 4.32 · 2093 · 19/20 · 0 | 3.88 · 2165 · 18/20 · **1** ⁶ |
-| Medium B: sales in a shop (`shopfeature`) | Claude | 2.24 · 849 · 17/20 · 2 | 6.00 · 1785 · 19/20 · 0 | 2.90 · 2034 · 15/20 · 2 to 3 ³ | 2.06 · 1023 · 17/20 · 1 | 2.87 · 1240 · 18/20 · 0 | **2.97 · 982 · 20/20 · 0** | 3.54 · 1337 · 19/20 · 0 |
-| Medium C: people per participant (`harbor`) | Claude | 1.81 · 876 · 18/20 · 1 | 4.47 · 2485 · 18 to 19/20 · 0 | - | - | 2.84 · 865 · 19 to 20/20 · 0 | 2.57 · 939 · 18/20 · **1** ⁴ | **2.90 · 896 · 20/20 · 0** |
-| Small A | Codex | 0.04 · 55 · 17/18 · 1 | 0.12 · 84 · 17/18 · 1 | 0.06 · 52 · 16/18 · 1 | 0.10 · 82 · 12/19 scripted (original on that day: 0.05 · 42 · 12/19) | unchanged | 0.29 · 168 · 18/22 · 1 (14/18 scripted) | 0.35 · 240 · 19/22 · 0 |
-| Medium A | Codex | 0.03 · 43 · 9/20 · 5, gave up | 0.65 · 405 · 13/20 · 1 | 0.55 · 170 · 5/20 · 2 | 0.31 · 362 · 12/20 · 2 | 0.74 · 582 · 14/20 · 0 ⁵ | **2.02 · 681 · 16/20 · 0** | 2.48 · 820 · 15/20 · **1** |
-| Medium B | Codex | 0.04 · 43 · not built | 0.51 · 264 · 12/20 · 5 | - | 0.38 · 361 · 12/20 · 5 | 1.11 · 782 · 16/20 · 1 ⁵ | **1.91 · 693 · 17/20 · 1** | 1.83 · 658 · 18/20 · **1** |
-| Medium C | Codex | 0.02 · 11 · not built | 0.08 · 32 · not built | - | - | not built, 4 tries ⁵ | **1.58 · 625 · 12/20 · 3** | 1.54 · 618 · 13/20 · **2** |
+| Task | Tool | No Rosetta | Original | Round 1 | Round 2 (one worker) | Round 3 (plan review) | Round 4 | Round 5 (T2) | **Round 6 (U2, U3; the text now)** |
+|---|---|---|---|---|---|---|---|---|---|
+| Small A: health checks (`small`) | Claude | 0.46 · 184 · 18/18 · 0 | 0.89 · 604 · 18/18 · 0 (round 2: 0.76 · 258 · 21/22 · 1) | 0.30 · 138 · 18/18 · 0 | 0.46 · 206 · 22/22 · 0 | unchanged | 1.18 · 366 · 22/22 · 0 ¹ | **0.46 · 183 · 22/22 · 0** | not run again |
+| Small B: wrong bug report (`smallfix`) | Claude | 0.60 · 164 · 19 to 20/20 · 0 | 1.07 · 302 · 20/20 · 0 | - | 0.59 · 181 · 20/20 · 0 | unchanged | 1.42 · 301 · 19/20 · 0 ² | **0.52 · 149 · 20/20 · 0** | 1.49 · 327 · 19/20 · 0 (U2); 0.62 · 156 · 17/20 · **1** (U3) ⁷ |
+| Medium A: a new field in three repositories (`medium`) | Claude | 1.85 · 2173 · 17/20 · 0 | 4.78 · 2711 · 17/20 · 0 (round 2: 3.71 · 1682 · 17/20 · 0) | 2.48 · 1090 · 19/20 · 0 | 2.00 · 1756 · 20/20 · 0 | 3.92 · 2340 · 20/20 · 0 | 4.32 · 2093 · 19/20 · 0 | 3.88 · 2165 · 18/20 · **1** ⁶ | **4.05 · 2648 · 20/20 · 0** |
+| Medium B: sales in a shop (`shopfeature`) | Claude | 2.24 · 849 · 17/20 · 2 | 6.00 · 1785 · 19/20 · 0 | 2.90 · 2034 · 15/20 · 2 to 3 ³ | 2.06 · 1023 · 17/20 · 1 | 2.87 · 1240 · 18/20 · 0 | **2.97 · 982 · 20/20 · 0** | 3.54 · 1337 · 19/20 · 0 | not run again |
+| Medium C: people per participant (`harbor`) | Claude | 1.81 · 876 · 18/20 · 1 | 4.47 · 2485 · 18 to 19/20 · 0 | - | - | 2.84 · 865 · 19 to 20/20 · 0 | 2.57 · 939 · 18/20 · **1** ⁴ | **2.90 · 896 · 20/20 · 0** | not run again |
+| Small A | Codex | 0.04 · 55 · 17/18 · 1 | 0.12 · 84 · 17/18 · 1 | 0.06 · 52 · 16/18 · 1 | 0.10 · 82 · 12/19 scripted (original on that day: 0.05 · 42 · 12/19) | unchanged | 0.29 · 168 · 18/22 · 1 (14/18 scripted) | 0.35 · 240 · 19/22 · 0 | not run again |
+| Medium A | Codex | 0.03 · 43 · 9/20 · 5, gave up | 0.65 · 405 · 13/20 · 1 | 0.55 · 170 · 5/20 · 2 | 0.31 · 362 · 12/20 · 2 | 0.74 · 582 · 14/20 · 0 ⁵ | **2.02 · 681 · 16/20 · 0** | 2.48 · 820 · 15/20 · **1** | not run again |
+| Medium B | Codex | 0.04 · 43 · not built | 0.51 · 264 · 12/20 · 5 | - | 0.38 · 361 · 12/20 · 5 | 1.11 · 782 · 16/20 · 1 ⁵ | **1.91 · 693 · 17/20 · 1** | 1.83 · 658 · 18/20 · **1** | not run again |
+| Medium C | Codex | 0.02 · 11 · not built | 0.08 · 32 · not built | - | - | not built, 4 tries ⁵ | **1.58 · 625 · 12/20 · 3** | 1.54 · 618 · 13/20 · **2** | not run again |
 
 ¹ Main sized it MEDIUM in this run, so a plan and its review were paid; on paper the same text is sized SMALL in 4 of 4. ² Sized SMALL; the worker switched to plan and review by itself, because the repair deletes rows of a live database. ³ Not the final text of round 1 word for word. ⁴ In an interactive session. ⁵ Not delivered at that time.
 
-⁶ See "Result" 5.
+⁶ A stale generated file, see ledger 72 and 73. ⁷ See "Result" 4 and 5.
 
-One run per cell in rounds 4 and 5, one blind grade per run. Small B has no line for Codex: it was never run there. The checks of Small A changed between the rounds (18, then 22 items).
+One run per cell in rounds 4 to 6, one blind grade per run. Small B has no line for Codex: it was never run there. The checks of Small A changed between the rounds (18, then 22 items).
 
-Honest reading: without Rosetta, Claude Code is cheaper on the medium tasks, and equal on the small ones. Major defects on `shopfeature`, `harbor` and `medium`: the plain tool 2, 1 and 0, the text now 0, 0 and 1. With one run per cell a difference of one defect or one point is no proof in either direction. The three medium tasks together cost $10.32 on Claude, in round 4 $9.86 (+5%); single tasks moved between -10% and +19%, which single runs cannot tell from chance. Expected before the runs was at most +10% per task: `harbor` (+13%) and `shopfeature` (+19%, and 1337 s instead of 982) are above it.
+Honest reading: without Rosetta, Claude Code is cheaper on the medium tasks, and equal on the small ones. Major defects on `shopfeature`, `harbor` and `medium`: the plain tool 2, 1 and 0, the text now 0, 0 and 0 (last run of each), and one on the small repair. With one run per cell a difference of one defect or one point is no proof in either direction. The three medium tasks together cost $10.32 on Claude, in round 4 $9.86 (+5%); single tasks moved between -10% and +19%, which single runs cannot tell from chance. Expected before the runs was at most +10% per task: `harbor` (+13%) and `shopfeature` (+19%, and 1337 s instead of 982) are above it.
 
 ## What the sentences of round 5 did
 
@@ -49,18 +50,18 @@ Honest reading: without Rosetta, Claude Code is cheaper on the medium tasks, and
 
 ## Limits of this evidence
 
-- One run and one grade per cell. The text that is shipped is word for word the text that ran (T2).
+- One run and one grade per cell. Which text ran where: see "Result".
 - Not run: Small B on Codex (never), the light build (it has the same lines), other tools than Claude Code and Codex, a review that fails, an approved plan, what happens after the user answers a question.
-- `harbor` and all other tasks are training tasks by now; no unseen task was used in round 5.
-- The graders saw the scripted results and short descriptions of the manual items, not the rubric (rounds 4 and 5 alike).
+- `harbor` and all other tasks are training tasks by now; no unseen task was used in rounds 5 and 6.
+- The graders saw the scripted results and short descriptions of the manual items, not the rubric (rounds 4 to 6 alike).
 
 ## What to try next
 
-1. **T3**: one clarification in step 6 of `implementer` ("A fixer or formatter changed a source → generate again what is made from it, LAST"). Two runs of `medium` on Claude; `small` and `smallfix` only if a line outside step 6 changes.
-2. **The question that did not come** (5-r008): 3 to 4 short interactive runs of `cents`, stopped at the first edit, about $0.30 each if it asks. First decide what is wanted: is a lossless migration of live data worth a question?
-3. **Codex, new files and other ways to build**: 5-r009 added a file that the Docker build does not copy; the same family as 5-r007 (made in one place, used in another).
-4. Sol at `medium` effort as the worker on Codex: SMALL work takes 168 to 240 s there, 82 with Terra.
-5. A cheaper review: 36 to 43% of the price of a medium run on Claude in this round.
+1. **U4**: step 1 of `implementer` reads `docs/CONTEXT.md` in full too. Two or three runs of `smallfix` on Claude ($0.6 each) and one medium task.
+2. **Main's size for repairs**: count it in every later run. It goes wrong again → take the size of a repair out of main's hands (always SMALL, the worker switches after reading).
+3. Codex, new files and other ways to build: 5-r009 added a file that the Docker build does not copy.
+4. A cheaper review: 36 to 48% of the price of a reviewed run on Claude in rounds 5 and 6.
+5. Sol at `medium` effort as the worker on Codex: SMALL work takes 168 to 240 s there, 82 with Terra.
 6. A new unseen medium task before anybody tunes further.
 
 ## Observations about orchestration, to check and prove

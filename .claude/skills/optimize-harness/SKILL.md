@@ -359,3 +359,5 @@ If you learned something new which is reusable, there are process efficiency imp
 - **"Still works?" needs a proof, not a reader.** Plan, plan review and proof all got the same sentence; only the proof ("do each existing action once") found the broken function (one run).
 - **Copy an exemption to every reader.** Main had "cleaning bad data is no high risk", the worker's risk line had not: the worker made a small repair medium, $1.42 instead of $0.59.
 - **Pass `--rubric` to `trial.py packet`.** Without it graders judge manual items by a one-line label. Change it only at the start of a series, or old grades stop being comparable.
+- **Search good runs for lucky reading.** A repair broke a product rule once in eight runs: the seven good workers had read `docs/CONTEXT.md` by their own idea; the instruction never named it.
+- **Repeat small tasks in every round.** The same request was sized SMALL twice and MEDIUM once by the same rule; paper was right 12 of 12 times. A single good run hides that.

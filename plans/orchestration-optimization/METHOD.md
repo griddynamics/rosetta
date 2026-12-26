@@ -385,3 +385,29 @@ Validity: statuses of `trial.py`; scoring never beside a timed run.
 - Verdict by the acceptance above: small work passed; `harbor` on Claude passed; Codex built everything, `harbor` below three majors; `cents` got plan and review but no question; Claude `medium` has a major; cost of MEDIUM on Claude against round 4: `harbor` +13%, `shopfeature` +19% (expected at most +10%), `medium` -10% → round NOT complete.
 - Besides the 10 runs: 4 sizing readers (Sonnet), 1 text reader and 9 blind graders (Opus). The grading packets hold no rubric, as in round 4: the graders judged the manual items by their short description.
 - One run (r003) wrote a test file into a wrong folder under the home folder by a relative path, noticed it itself and removed only that; the folder had not existed before.
+
+# Round 6: the last two defects on Claude
+
+Written before the first run. Mode: Optimization. At most 4 paid runs, Claude only (Codex is accepted as it is); expected $7 to $9 in all. Same models, scorers, graders and rules as in round 5. No new 10x ideas: the agreed scope is two clarifications in existing sentences.
+
+## Text U1 = the shipped text of round 5 + two clarifications in `implementer` (4 lines, the light build has its own copy)
+1. Step 6: "What the project generates is generated again AFTER the last edit, those of fixers and formatters included." T3 of round 5, made general: every later edit counts, not only that of a fixer.
+2. "Not SMALL after all?", the case with a user present: "a high risk that your prompt does not name (the list below; to convert stored data that exists, its type or its values, is one, also when it looks lossless; only to add to it is not)". Cause in 5-r008, from the log: the worker called the migration lossless and decided it in the plan; the sentence named "a high risk" without a list, the list stands only in the next sentence, for the case without a user.
+
+## Expected
+`medium`: the generator runs after the last edit of a source; M18 passes; no major. `cents`, user present: a question before the first edit. `small` or `smallfix`: as in round 5, SMALL, one worker, about $0.5.
+Order: `medium` and `cents` side by side (different seeds), then `smallfix`; one run in reserve for a repair.
+Kill: a question in ordinary small work on paper → reword before any run.
+- Paper, ten cases with a user present, fresh Sonnet readers, two of U1 and one of the shipped text: ALL ask in the same 3 cases (stored data converted or moved, a real user question), build directly in 6 small ones, plan 1 medium one with a new column. So no harm to small work, but paper does not show the defect of 5-r008 either.
+- Left over from the log of 5-r008: main had sent `Size: MEDIUM`, and the rule stands under the heading "Not SMALL after all?", as if it were not for medium work (4-r016, which asked, was sent as SMALL). Hypothesis. U2 = U1 + heading "A high risk, or not SMALL after all?" (same line). U1 never ran. FROZEN: U2.
+- r001 U2 `cents`, interactive, user present: main sized it MEDIUM as in 5-r008; the worker stopped before any edit and returned the question about converting the stored prices; 0 files changed, $0.35.
+  Main then showed the user three options with their trade-offs (seen on the recorded screen; the question tool is not in the transcript until it is answered). End state 2 met, one run.
+- r003 U2 Claude `smallfix`: main sized it MEDIUM ("one product area, but it includes cleaning up existing rating data"), against the exemption in `<size_first>`, which round 6 had not touched. Plan and review were paid: 327 s, $1.49. Small work grew again. Real runs with this exemption since round 4: SMALL in 2, MEDIUM in 1.
+- Screening of a clearer clause (U3: "is NOT: the repair keeps the size that it has without the clean-up") against the present one, 6 fresh Sonnet mains each, three requests: this repair, another repair with a clean-up, a monthly deletion that the user asks for. Both texts: SMALL, SMALL, MEDIUM in 6 of 6. So paper shows no harm and no gain; the mistake is a rare wrong decision of main, with the same instructions loaded as in 5-r004.
+- r002 U2 Claude `medium`: 2648 s, $4.05, 20/20, no defect of any severity. After its last edit the worker ran the catalogue generator again and compared (`cmp`), and the API schema too (`diff`): the new line was followed. r003 `smallfix`: 19/20, no major (more changed lines than the limit).
+- FROZEN for the last run: U3 = U2 + the clearer clause in `<size_first>`. The worker's file is identical in U2 and U3.
+- One grader once tried to list a folder outside its packet; blocked, nothing read. The first two packets had an empty rubric by my mistake and were not graded; new ones were made.
+- r004 U3 Claude `smallfix`: sized SMALL, one worker, 156 s, $0.62, 17/20, **1 major**: the edit screen shows the earlier stars again, which `docs/CONTEXT.md` forbids (contributors share one computer); the message calls the rule a bug.
+- Compare-Good-Bad over all 8 runs of this task with a worker (rounds 2 to 6): in the 7 without the defect the worker had read this line of `docs/CONTEXT.md` by its own idea (before its first edit in 6 of them; in one the order is not determined); in r004 it read lines 14 to 36 of the file, the rule stands in line 44. Step 1 of `implementer` names only `docs/ARCHITECTURE.md`. Not caused by a change of round 5 or 6; the review (r003) would also have seen it. U4 (not run, not shipped) = U3 + `docs/CONTEXT.md` in full in step 1.
+- Verdict: end state 1 met (one run), 2 met for the question (one run), but small work grew in 1 of 2 runs and had a major in the other; 3: the worker's file is the one of all four runs, `<size_first>` is the one of r004 only. NOT complete.
+- Besides the 4 runs: 3 + 12 paper readers (Sonnet, started by a Haiku helper), 3 blind graders (Opus).

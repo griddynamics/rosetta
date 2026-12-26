@@ -166,3 +166,14 @@ Made by `trial.py table`. T2 = `variants/round-5/T2.patch`, the shipped text. `c
 | 5-r008 | T2 | cents | claude-tty | ok | 2.472 | 1521 | 0 | 3729 | 358 | 52 | 2 | 42 | 333 | - |  | - |  |
 | 5-r009 | T2 | medium2 | codex | ok | 2.475 | 820 | 240 | 15127 | 0 | 52 | 2 | 53 | 422 | 15/20 | M13 M14 M15 M16 M19 | 0/1/2 |  |
 | 5-r010 | T2 | shopfeature | codex | ok | 1.834 | 658 | 191 | 9742 | 0 | 52 | 2 | 50 | 1098 | 18/20 | PAID-PRICE TESTS-BITE | 0/1/1 |  |
+
+# Round 6
+
+Made by `trial.py table`. U2, U3 = `variants/round-6/`; the shipped text is U3 (the worker file is the same in both). 6-r001 was ended at the open question to the user, which came after about 60 s.
+
+| run | variant | task | agent | status | cost $ | wall s | uncached in K | cache read K | cache write K | output K | subagents | files | lines + | checks | failed | defects B/M/m | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 6-r001 | U2 | cents | claude-tty | ok | 0.349 | 210 | 0 | 381 | 83 | 7 | 1 | 0 | 0 | - |  | - |  |
+| 6-r002 | U2 | medium | claude | ok | 4.046 | 2648 | 0 | 10629 | 493 | 80 | 2 | 61 | 979 | 20/20 |  | 0/0/0 |  |
+| 6-r003 | U2 | smallfix | claude | ok | 1.485 | 327 | 0 | 1237 | 230 | 40 | 2 | 15 | 231 | 19/20 | S5 | 0/0/3 |  |
+| 6-r004 | U3 | smallfix | claude | ok | 0.619 | 156 | 0 | 600 | 131 | 20 | 1 | 8 | 163 | 17/20 | M3 S5 S6 | 0/1/0 |  |

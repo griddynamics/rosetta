@@ -121,3 +121,14 @@ Refs `5-r0..` = runs of round 5. Text: `variants/round-5/T2.patch`, 9 lines in 5
 | 70 | Prove: "Stored data changed → then everything that already worked on it, as its present users and callers do it: create, read, change, REMOVE, each once, with a record that carries the new data and with one from before" (N8, made general; the condition and the two records from a fresh reader) | N8 of round 4 | the broken function is found before the report | 5-r002: "removing a participant now fails, because the group update used whole participant objects as its delete filter": found by this proof, repaired, tested, proven again (one run, no control) | kept |
 | 71 | A copy of every changed row as a condition of 67; "without tests and documentation" in the worker's two limits | fresh reader of the text | - | not run | not taken: own code nobody asked for; the limits are only more careful without it |
 | 72 | T3 = T2 + "A fixer or formatter changed a source → generate again what is made from it, LAST" (`implementer`, step 6) | 5-r007: `eslint --fix` ran after the generator, the translation catalogue is stale | a clean generated file | not run, no run left | NOT shipped: `variants/round-5/T3-not-run.patch` |
+
+# Round 6
+
+Refs `6-r0..` = runs of round 6. Texts: `variants/round-6/`; the shipped text is U3, 5 changed lines in 3 files.
+
+| # | Change | Origin | Expected | Observed | Verdict |
+|---|---|---|---|---|---|
+| 73 | `implementer`, step 6: "What the project generates is generated again AFTER the last edit, those of fixers and formatters included" (72, made general) | 5-r007 | clean generated files | 6-r002: catalogue and API schema generated again after the last edit and compared; 20/20, no defect | kept (one run) |
+| 74 | `implementer`, case with a user present: "(the list below; to convert stored data that exists, its type or its values, is one, also when it looks lossless; only to add to it is not)" and the heading "A high risk, or not SMALL after all?" | 5-r008: sent as MEDIUM, called the migration lossless, did not ask | a question before the first edit | 6-r001, also sent as MEDIUM: nothing edited, the user got three options with trade-offs; paper: no question in 7 ordinary cases of 10 | kept (one run; which half did it is not known) |
+| 75 | `<size_first>`: "bad data that a repair must also clean up is NOT: the repair keeps the size that it has without the clean-up" | 6-r003 sized a repair MEDIUM because of the clean-up | SMALL | 6-r004 SMALL; paper: 6 of 6 right with the old AND the new wording | kept as a clarification, effect not shown |
+| 76 | U4 = U3 + `docs/CONTEXT.md` in full in step 1 of `implementer` | 6-r004: a product rule was not read and broken; 7 of 7 good runs had read it | no broken product rule | not run, no run left | NOT shipped: `variants/round-6/U4-not-run.patch` |
