@@ -9,9 +9,7 @@ import {
   type Plan,
   type Phase,
   type Step,
-  validateUniqueIds,
-  validateDependencies,
-  validateSizeLimits,
+  validatePlan,
   validateArrayShapes,
   propagateStatuses,
   savePlan,
@@ -81,14 +79,8 @@ export async function cmdCreate(
       phases,
     };
 
-    const uniqueErr = validateUniqueIds(plan);
-    if (uniqueErr) return err(uniqueErr);
-
-    const depsErr = validateDependencies(plan);
-    if (depsErr) return err(depsErr);
-
-    const sizeErr = validateSizeLimits(plan);
-    if (sizeErr) return err(sizeErr);
+    const planErr = validatePlan(plan);
+    if (planErr) return err(planErr);
 
     propagateStatuses(plan);
     // FR-PLAN-0010 — an existing file is refused under the lock; nothing is written

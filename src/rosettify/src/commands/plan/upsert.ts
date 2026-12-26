@@ -13,9 +13,7 @@ import {
   savePlan,
   mergePatch,
   mergeById,
-  validateUniqueIds,
-  validateDependencies,
-  validateSizeLimits,
+  validatePlan,
   validateImmutableId,
   propagateStatuses,
   findPhase,
@@ -129,9 +127,7 @@ export async function cmdUpsert(
       plan = applyEntirePlanPatch(plan, cleanData);
       if ("error" in plan) return { ok: false as const, error: (plan as unknown as { error: string }).error };
       const shapeErr = fillDefaults(plan, new Set()); if (shapeErr) return { ok: false as const, error: shapeErr };
-      const uniqueErr = validateUniqueIds(plan); if (uniqueErr) return { ok: false as const, error: uniqueErr };
-      const depsErr = validateDependencies(plan); if (depsErr) return { ok: false as const, error: depsErr };
-      const sizeErr = validateSizeLimits(plan); if (sizeErr) return { ok: false as const, error: sizeErr };
+      const planErr = validatePlan(plan); if (planErr) return { ok: false as const, error: planErr };
       propagateStatuses(plan);
       logger.info({ planFile, targetId: resolvedTargetId }, "upsert created new plan");
       return { ok: true as const, result: buildPlanWriteResult(plan, null), updated: plan };
@@ -187,9 +183,7 @@ export async function cmdUpsert(
         }
 
         const fillErr = fillDefaults(mutated, storedIds); if (fillErr) return { ok: false, error: fillErr };
-        const uniqueErr = validateUniqueIds(mutated); if (uniqueErr) return { ok: false, error: uniqueErr };
-        const depsErr = validateDependencies(mutated); if (depsErr) return { ok: false, error: depsErr };
-        const sizeErr = validateSizeLimits(mutated); if (sizeErr) return { ok: false, error: sizeErr };
+        const planErr = validatePlan(mutated); if (planErr) return { ok: false, error: planErr };
         propagateStatuses(mutated);
 
         logger.info({ planFile, targetId: resolvedTargetId }, "upsert complete");

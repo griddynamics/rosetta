@@ -14,9 +14,8 @@ import {
   normalizePlan,
   stepsOf,
   propagateStatuses,
-  validateUniqueIds,
-  validateDependencies,
-  validateSizeLimits,
+  validatePlan,
+  validateDependsOnArrays,
 } from "./core.js";
 import { buildPlanWriteResult, type PlanWriteResult } from "./output.js";
 import {
@@ -145,12 +144,13 @@ export async function cmdMove(
         if (shapeErr) return { ok: false, error: shapeErr };
         const moved = applyMove(plan, targetId, before, after);
         if (!moved.ok) return { ok: false, error: moved.error };
+        // before dependencyOrderViolations, which iterates depends_on
+        const depsErr = validateDependsOnArrays(plan);
+        if (depsErr) return { ok: false, error: depsErr };
         const violations = dependencyOrderViolations(plan, moved.movedStepIds, moved.movedPhaseId);
         if (violations.length) return { ok: false, error: `${ERR_DEPENDENCY_ORDER}: ${violations.join(", ")}` };
 
-        const uniqueErr = validateUniqueIds(plan); if (uniqueErr) return { ok: false, error: uniqueErr };
-        const depsErr = validateDependencies(plan); if (depsErr) return { ok: false, error: depsErr };
-        const sizeErr = validateSizeLimits(plan); if (sizeErr) return { ok: false, error: sizeErr };
+        const planErr = validatePlan(plan); if (planErr) return { ok: false, error: planErr };
         propagateStatuses(plan);
 
         logger.info({ planFile, targetId, before, after }, "move complete");
