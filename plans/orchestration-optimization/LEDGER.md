@@ -132,3 +132,12 @@ Refs `6-r0..` = runs of round 6. Texts: `variants/round-6/`; the shipped text is
 | 74 | `implementer`, case with a user present: "(the list below; to convert stored data that exists, its type or its values, is one, also when it looks lossless; only to add to it is not)" and the heading "A high risk, or not SMALL after all?" | 5-r008: sent as MEDIUM, called the migration lossless, did not ask | a question before the first edit | 6-r001, also sent as MEDIUM: nothing edited, the user got three options with trade-offs; paper: no question in 7 ordinary cases of 10 | kept (one run; which half did it is not known) |
 | 75 | `<size_first>`: "bad data that a repair must also clean up is NOT: the repair keeps the size that it has without the clean-up" | 6-r003 sized a repair MEDIUM because of the clean-up | SMALL | 6-r004 SMALL; paper: 6 of 6 right with the old AND the new wording | kept as a clarification, effect not shown |
 | 76 | U4 = U3 + `docs/CONTEXT.md` in full in step 1 of `implementer` | 6-r004: a product rule was not read and broken; 7 of 7 good runs had read it | no broken product rule | not run, no run left | NOT shipped: `variants/round-6/U4-not-run.patch` |
+
+# Round 7
+
+Refs `7-r0..` = runs of round 7. The final text is V1 = round 6 + `variants/round-7/V1.patch`, 1 line, the same in both builds.
+
+| # | Change | Origin | Expected | Observed | Verdict |
+|---|---|---|---|---|---|
+| 77 | 76 put in: step 1 of `implementer` reads `docs/ARCHITECTURE.md` and `docs/CONTEXT.md`, "both in full (what they forbid is a limit of the request)" | 6-r004 | no product rule broken because it was not read | read in full in the first call in 7 of 7; the rule of 6-r004 kept in 3 of 3 | kept |
+| 75 | (round 6) the clearer clause about repairs in `<size_first>` | 6-r003 | SMALL | `smallfix` SMALL in 4 of 4 since then (6-r004, 7-r003, r005, r007), before 2 of 3 | kept, likely helps |

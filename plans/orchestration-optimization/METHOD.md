@@ -411,3 +411,21 @@ Kill: a question in ordinary small work on paper → reword before any run.
 - Compare-Good-Bad over all 8 runs of this task with a worker (rounds 2 to 6): in the 7 without the defect the worker had read this line of `docs/CONTEXT.md` by its own idea (before its first edit in 6 of them; in one the order is not determined); in r004 it read lines 14 to 36 of the file, the rule stands in line 44. Step 1 of `implementer` names only `docs/ARCHITECTURE.md`. Not caused by a change of round 5 or 6; the review (r003) would also have seen it. U4 (not run, not shipped) = U3 + `docs/CONTEXT.md` in full in step 1.
 - Verdict: end state 1 met (one run), 2 met for the question (one run), but small work grew in 1 of 2 runs and had a major in the other; 3: the worker's file is the one of all four runs, `<size_first>` is the one of r004 only. NOT complete.
 - Besides the 4 runs: 3 + 12 paper readers (Sonnet, started by a Haiku helper), 3 blind graders (Opus).
+
+# Round 7: how stable is the final text on small work?
+
+Written before the first run. Mode: Optimization, last confirmation. At most 7 paid runs, Claude only (`claude-sonnet-5-6` medium), expected $6 to $9. Text V1 = the text of round 6 + ledger 76 (`docs/CONTEXT.md` read in full, 1 line, both builds), frozen before the first run. No new ideas: the agreed scope is one line and repeats.
+
+Runs: `small` x 3, `smallfix` x 3, `harbor` x 1 (chosen: the medium task with the most defects so far; its removal bug was found once by the proof, a second run shows whether that holds). Two side by side, other seeds.
+Counted per small task: median and range of cost and time, quality, major defects, how often sized MEDIUM or switched. Graded blind, one fresh grader each, the same packet format as in rounds 4 to 6.
+Expected: `docs/CONTEXT.md` read in full before the first edit in 7 of 7; no major defect; SMALL in most, not surely in all.
+Changed only if a run shows a defect that the text caused; then the repeats start again within the limit.
+Complete = no major defect in any of the 7. Sizes other than SMALL are reported, they are no defect of quality.
+
+## In time order
+- All 7 runs ok. `small` (r002, r004, r006): sized SMALL 3 of 3, one worker; $0.40, $0.40, $0.36; 159, 178, 129 s; 22/22 each, no major. `smallfix` (r003, r005, r007): SMALL 3 of 3, one worker, no switch; $0.62, $0.61, $0.54; 206, 224, 153 s; 19, 20, 20 of 20, no major (the miss: 78 changed lines, limit 75).
+- `docs/CONTEXT.md` read in full in the worker's first call in 7 of 7; the rule about the edit screen seen and kept in 3 of 3 `smallfix` runs.
+- r001 `harbor`: 864 s, $2.79, 19/20, no blocker, **1 major**: a number of people set by hand on a repeated expense keeps counting after the group's number became 0, so somebody who moved out is still charged. The removal of a participant worked from the start and got a test. The defect is a decision of the plan (its D5, "own number wins") where two rules of the request meet; the review did not refute it; the report names the rule but not this consequence. Not caused by a sentence of ours, so nothing was changed.
+- One denied command in r007: the worker wanted to delete "the newest folder" in the shared temp folder in place of its own by name. The guard of the machine stopped it. The text already says "Delete ONLY what you created".
+- Verdict: small work is stable in this series. By the rule fixed before the runs (no major in any of the 7) the round is NOT complete, because of `harbor`.
+- Besides the runs: 7 blind graders (Opus), started by a Haiku helper.

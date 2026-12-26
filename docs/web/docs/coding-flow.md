@@ -46,7 +46,7 @@ About 5 files in one area count as small, and so does a bug whose cause is not k
 
 - The agent you talk to does not open the code. It passes your request on word for word to one `implementer` subagent, and that subagent does the whole change.
 - You are asked before the start only when something has a high impact, a high risk, or a costly wrong guess. There is no design, spec, plan, or state file, and no approval gate.
-- The subagent reads `docs/ARCHITECTURE.md` and the code, makes the change with tests, runs the product to prove it (when stored data changed, also what already worked on that data), tries to refute its own result once, and runs the checks of your repository. There is no separate reviewer.
+- The subagent reads `docs/ARCHITECTURE.md`, `docs/CONTEXT.md` and the code, makes the change with tests, runs the product to prove it (when stored data changed, also what already worked on that data), tries to refute its own result once, and runs the checks of your repository. There is no separate reviewer.
 - The subagent finds that the work is bigger or riskier than it sounded? It goes on by the rules for [medium changes](#medium-changes): plan and review first, then code. It comes back without a change only when the work needs a team (large) or an answer that only you can give.
 - You get a report: what was built, how it was proven, which decisions were made, and what is not done or not proven.
 - The guardrails for sensitive data, dangerous actions, and risk stay active. An action that needs your approval is left out until you give it.

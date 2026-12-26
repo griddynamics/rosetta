@@ -18,7 +18,7 @@ Nothing runs differently after the change (wording, comment, document) → only 
 Several repositories or layers → build in the order of dependence (what others read comes first), then prove all parts together.
 Few, large steps; each call batches all that is known to be needed and prints only what you will use:
 
-1. **Read**: `docs/ARCHITECTURE.md`, the code you will touch, one existing example of the same kind.
+1. **Read**: `docs/ARCHITECTURE.md` and `docs/CONTEXT.md`, both in full (what they forbid is a limit of the request), the code you will touch, one existing example of the same kind.
    - ADD a thing of a kind that exists (field, endpoint, setting, state) → your FIRST search: its nearest sibling (same kind, same audience, same use), and EVERY file, in every repository, that names it: translation, export, import, events, permissions, search, limits, documentation, fixtures. MUST do every place on that list: users expect of the new thing what each sibling has. "Not asked", "not in the contract", "separate feature" are NOT reasons to leave a place out; "makes no sense for this thing" is.
    - FIX a problem → reproduce it FIRST. The reporter's explanation is a hypothesis; find the root cause and every place that contributes to the same symptom. Leave alone what works.
    - CHANGE a rule → every place that applies, shows or assumes the old rule.

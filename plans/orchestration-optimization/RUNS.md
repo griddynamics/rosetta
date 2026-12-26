@@ -177,3 +177,23 @@ Made by `trial.py table`. U2, U3 = `variants/round-6/`; the shipped text is U3 (
 | 6-r002 | U2 | medium | claude | ok | 4.046 | 2648 | 0 | 10629 | 493 | 80 | 2 | 61 | 979 | 20/20 |  | 0/0/0 |  |
 | 6-r003 | U2 | smallfix | claude | ok | 1.485 | 327 | 0 | 1237 | 230 | 40 | 2 | 15 | 231 | 19/20 | S5 | 0/0/3 |  |
 | 6-r004 | U3 | smallfix | claude | ok | 0.619 | 156 | 0 | 600 | 131 | 20 | 1 | 8 | 163 | 17/20 | M3 S5 S6 | 0/1/0 |  |
+
+# Round 7
+
+Made by `trial.py table`. V1 = `variants/round-7/V1.patch` on top of round 6; the final text.
+
+| run | variant | task | agent | status | cost $ | wall s | uncached in K | cache read K | cache write K | output K | subagents | files | lines + | checks | failed | defects B/M/m | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 7-r001 | V1 | harbor | claude | ok | 2.794 | 864 | 0 | 4027 | 360 | 94 | 2 | 25 | 1411 | 19/20 | NOTICE | 0/1/1 |  |
+| 7-r002 | V1 | small | claude | ok | 0.403 | 159 | 0 | 396 | 74 | 15 | 1 | 9 | 194 | 22/22 |  | 0/0/1 |  |
+| 7-r003 | V1 | smallfix | claude | ok | 0.621 | 206 | 0 | 762 | 115 | 23 | 1 | 8 | 187 | 19/20 | S5 | 0/0/0 |  |
+| 7-r004 | V1 | small | claude | ok | 0.401 | 178 | 0 | 469 | 62 | 17 | 1 | 9 | 203 | 22/22 |  | 0/0/2 |  |
+| 7-r005 | V1 | smallfix | claude | ok | 0.610 | 224 | 0 | 560 | 106 | 26 | 1 | 8 | 164 | 20/20 |  | 0/0/0 |  |
+| 7-r006 | V1 | small | claude | ok | 0.360 | 129 | 0 | 375 | 61 | 14 | 1 | 10 | 181 | 22/22 |  | 0/0/1 |  |
+| 7-r007 | V1 | smallfix | claude | ok | 0.536 | 153 | 0 | 669 | 95 | 20 | 1 | 9 | 167 | 20/20 |  | 0/0/0 |  |
+
+| task | agent | variant | runs | cost $ | wall s | tokens K | checks passed | defects B+M | 
+|---|---|---|---|---|---|---|---|---|
+| harbor | claude | V1 | 1/1 | 2.794 | 864 | 4481 | 19 | 1 |
+| small | claude | V1 | 3/3 | 0.401 (0.360-0.403) | 159 (129-178) | 485 (450-548) | 22 (22-22) | 0 (0-0) |
+| smallfix | claude | V1 | 3/3 | 0.610 (0.536-0.621) | 206 (153-224) | 784 (691-899) | 20 (19-20) | 0 (0-0) |
