@@ -213,3 +213,13 @@ Made by `trial.py table`. Codex only, worker GPT 6.1 Terra `high`. W1, W2 = `var
 | medium2 | codex | W1 | 1/1 | 1.405 | 967 | 15880 | 13 | 1 |
 | shopfeature | codex | W1 | 1/1 | 1.761 | 738 | 14590 | 11 | 1 |
 | shopfeature | codex | W2 | 1/1 | 0.421 | 151 | 1786 | - | - |
+
+# Round 9
+
+Made by `trial.py table`. Codex only, worker GPT 6.1 Terra `high`. X1 to X3 = `variants/round-9/`; the text in the repository is X3. `harbor2` is the second copy of the same seed. Codex costs are partial (cache writes are not recorded).
+
+| run | variant | task | agent | status | cost $ | wall s | uncached in K | cache read K | cache write K | output K | subagents | files | lines + | checks | failed | defects B/M/m | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 9-r001 | X1 | shopfeature | codex | ok | 2.058 | 1231 | 251 | 25762 | 0 | 74 | 2 | 66 | 1438 | 18/20 | PAID-PRICE UPKEEP | 0/1/4 | one step per turn, 11 turns |
+| 9-r002 | X2 | harbor | codex | ok | 0.454 | 201 | 124 | 2136 | 0 | 14 | 2 | 5 | 104 | - |  | - | numbers 1 and 2 in part, then given up; not scored |
+| 9-r003 | X3 | harbor2 | codex | ok | 1.236 | 876 | 238 | 12795 | 0 | 44 | 3 | 20 | 1010 | 12/20 | AWAY DATED FORMDATE MYDAY NOTICE REFUSE REMOVE REPEAT | 0/5/5 | whole list, two turns |

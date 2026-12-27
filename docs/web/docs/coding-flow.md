@@ -14,7 +14,7 @@ OSS. This workflow lives in the core Rosetta instruction set.
 
 Use Coding Flow for implementation work when coding is the main job, including feature work, changes, and bug fixes.
 Rosetta sizes the request first. A small change goes to one subagent that makes, tests, runs, and checks it, without a design, a plan, or approval gates: see [Small Changes](#small-changes).
-A medium change goes to one subagent too. It writes a short plan first, and a stronger model reviews that plan before any code: see [Medium Changes](#medium-changes).
+A medium change goes to one subagent too. It writes a short plan first, and a stronger model reviews that plan before any code (with OpenAI models the stronger model writes the plan): see [Medium Changes](#medium-changes).
 Rosetta structures all other work (large, and any change for which you ask for a plan or an approval) through a design, specs, a plan, review gates, validation, and tests.
 That work runs 13 phases: discovery (only when the request is unclear), design, plan, implementation, tests, and the reviews and validations between them.
 It produces architecture notes and a plan package first, then code, review findings, validation findings, tests, and final validation evidence.
@@ -59,6 +59,7 @@ About 20 files in up to 3 areas or repositories count as medium, and so does wor
 
 - Before it writes code, the `implementer` writes a short plan to a temporary file: every rule of your request and where it will live, every place to change, a fixed list of design concerns (data, concurrency, stale state, failures, compatibility, input and time, security and privacy, performance, user feedback, operability, testability), and the test for each rule.
 - It starts one `architect` subagent on a stronger model. That subagent only reads, and tries to find what goes wrong when the plan is followed to the letter. The `implementer` corrects the plan once, then builds all of it.
+- With OpenAI models, for example in Codex, the order is different: `architect` writes the plan as one numbered list and refutes it once itself. The `implementer` gets the whole list and builds every number; when some are still open, the agent you talk to sends the same `implementer` on.
 - Every rule of the plan gets a test on its exact limit.
 - The report also names the design concerns and what became of each finding of the plan review. If `architect` did not review the plan (the subagent could not start one, or the review failed twice), the report says so first.
 

@@ -114,6 +114,7 @@ Syntax: `<x>` fill · `{a|b}` pick one · `[..]` optional · `*` always include.
 You are <role/specialization>. {Lightweight|Full} subagent.
 Tasks*: <list>
 Scope*: root <path> [git worktree] · DO <in-scope + expected outputs> · DO NOT <out-of-scope · read-only · untouchable — no improvising beyond scope>
+Behavior*: <how to act, not what to build: done = every item of Tasks built and proven, do not return while one is open · blocked or unsure → decide yourself, or return the question (say which) · wait for your running commands and subagents before you end>
 [Constraints: <naming · patterns · case sensitivity>]
 References: <list of <action:read/write/search> <resource>>
 Checklist*: <ACs · NFRs · FRs · open-ended · Severity-based · Unlimited by item count · Domain Specific · Tasks Specific>

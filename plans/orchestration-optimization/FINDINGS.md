@@ -1,78 +1,87 @@
 # Findings: orchestration optimization
 
-Read this first. It is written so that the next session can continue without any other context. Method and plan of each round: `METHOD.md`. All runs with numbers: `RUNS.md`. Changes one by one: `LEDGER.md`. Results of the earlier rounds, word for word: `FINDINGS-round-1.md` to `FINDINGS-round-7.md`. Run numbers: r05 (two digits) is round 1, r028 (three digits) round 2, 3-r028 round 3, and so on to 8-r001 round 8.
+Read this first. It is written so that the next session can continue without any other context. Method and plan of each round: `METHOD.md`. All runs with numbers: `RUNS.md`. Changes one by one: `LEDGER.md`. Results of the earlier rounds, word for word: `FINDINGS-round-1.md` to `FINDINGS-round-8.md`. Run numbers: r05 (two digits) is round 1, r028 (three digits) round 2, 3-r028 round 3, and so on to 9-r001 round 9.
 
-## Result after eight rounds (148 runs)
+## Result after nine rounds (151 runs)
 
-**Small work on Claude: done and stable. Medium work on Claude: NOT complete by our own rule** (`harbor`, one major). **Medium work on Codex: NOT complete**: with the fixed worker one of two medium tasks was built, with one major. The text in the repository is W2.
+**Small work on Claude: done and stable. Medium work on Claude: NOT complete by our own rule** (`harbor`, one major). **Medium work on Codex: every task is built now with GPT 6.1 Terra as the worker, but NOT complete**: `harbor` has five majors, the other two tasks one each. The text in the repository is X3.
 
-1. **The MODEL of a role is the user's decision, its effort may be tuned.** The worker is Sonnet on Claude (`low`) and GPT 6.1 Terra on Codex (`high`), in both builds. Rounds 4 to 7 had GPT 6.2 Sol as the worker on Codex, which nobody had asked for: those Codex numbers are NOT the shipped state.
-2. **One set of instructions, one path, for every tool and build.** SMALL: one worker. MEDIUM: a short plan, the strong model in it before any code, one worker builds and proves. On Claude the worker writes the plan and `architect` refutes it; for OpenAI models `architect` writes and refutes it, because Terra builds nothing when it has to plan itself (0 of 7). LARGE, a wish for a plan or an approval, plan mode, an approved plan: the phases.
+1. **The MODEL of a role is the user's decision, its effort is not restricted.** The worker is Sonnet on Claude (`low`) and GPT 6.1 Terra on Codex (`high`), in both builds. Rounds 4 to 7 had GPT 6.2 Sol as the worker on Codex, which nobody had asked for: those Codex numbers are NOT the shipped state.
+2. **One set of instructions, one path, for every tool and build.** SMALL: one worker. MEDIUM: a short plan, the strong model in it before any code, one worker builds and proves. On Claude the worker writes the plan and `architect` refutes it. For OpenAI models `architect` writes and refutes it as one numbered list; the worker gets the ENTIRE list; main sends the same worker on while numbers are open. LARGE, a wish for a plan or an approval, plan mode, an approved plan: the phases.
 3. **State now, per task** (cost $ · wall s · quality · major defects):
 
    | Task | Claude, worker Sonnet `low` | Codex, worker GPT 6.1 Terra `high` |
    |---|---|---|
    | Small A (`small`) | 0.40 · 159 · 22/22 · 0 (median of 3, round 7) | not run with this text; last run with Terra in round 2: 0.10 · 82 · 12/19 scripted |
    | Small B (`smallfix`) | 0.61 · 206 · 20/20 · 0 (median of 3, round 7) | never run |
-   | Medium A, three repositories (`medium`) | 4.05 · 2648 · 20/20 · 0 (6-r002) | 1.41 · 967 · 13/20 · 1 (8-r002) |
-   | Medium B, shop (`shopfeature`) | 3.54 · 1337 · 19/20 · 0 (5-r006) | **NOT BUILT** (8-r003: 0.42 · 151, no file changed) |
-   | Medium C (`harbor`) | 2.79 · 864 · 19/20 · **1** (7-r001) | not run in round 8; Terra did not build it in any of 8 earlier runs |
+   | Medium A, three repositories (`medium`) | 4.05 · 2648 · 20/20 · 0 (6-r002) | 1.41 · 967 · 13/20 · 1 (8-r002, text W1) |
+   | Medium B, shop (`shopfeature`) | 3.54 · 1337 · 19/20 · 0 (5-r006) | 2.06 · 1231 · 18/20 · 1 (9-r001, text X1: fed step by step) |
+   | Medium C (`harbor`) | 2.79 · 864 · 19/20 · **1** (7-r001) | 1.24 · 876 · 12/20 · 5 (9-r003, text X3) |
 
-   Claude had no run in round 8: the sentences added there are for OpenAI models only.
+   Only `harbor` ran with the final text on Codex. Claude had no run in rounds 8 and 9: the sentences added there are for OpenAI models only.
 4. **OPEN on Claude, `harbor` (7-r001): one major.** A number of people that somebody set by hand on a repeated expense goes on after the family's number became 0, so a family that moved out is still charged. Two rules of the request meet there; the plan decided for the wrong one, the review did not refute it.
-5. **OPEN on Codex: Terra gives up on work that looks big, also with a finished plan.** See the next section.
+5. **OPEN on Codex: quality of `harbor` and `medium`, and one run per text.** See the next section.
 
-## What round 8 showed (Codex, 3 runs, $3.59)
+## What rounds 8 and 9 showed about Terra (6 runs, $7.34)
 
-- **8-r002, three repositories: built in ONE turn of the worker**, 47 files, 967 s, $1.41, never sent on. `architect` $0.40, worker $0.95. 13/20, **one major**: an unrequested change of the update call loads all attribute values of a product type on each save, unused (the plan asked for a row lock there, the wrong condition is the worker's). Also not done: translation, CSV export, webhook, length limit (M13 to M16: no Codex run of any round did one of them, with Sol neither), two format checks red although the message says "local checks passed". Round 3 had 14/20, no major, for $0.74 in 582 s: by the acceptance fixed before the runs (no more majors than round 3) this task did not pass either.
-- **8-r001, shop, text W1: left the path.** The worker counted 40 files in the plan and handed the work back as LARGE, by a line that is newer than the runs of round 3. Main then started two `engineer`s (Terra `medium`), a reviewer and a validator: 738 s, $1.76, 11/20, one major; the final message admits a clean-up that ran against the application database and may have deleted old rows. Repaired in W2: with a plan in its prompt the worker does not return for size.
-- **8-r003, shop, text W2: not built.** Plan good, spawned right. The worker read the plan, two documents and a few files, changed nothing and reported "not done" after 16 s. Main did NOT follow the new sentence (send the SAME worker on, a new one only after two returns without an edit): it started a new worker at once. Likely cause: an older line of the same text ("ONLY when a worker stopped ... → ONE new worker"). That one ended the same way after 17 s, and so did the first one after a message that had crossed its return. Main stopped and told the user truthfully that nothing is implemented. The conflict of the two lines is ours; a reader on paper had named it, and our repair of the wording was too weak.
-- **So the plan by the strong model is needed, but it is not enough.** In 3-r020, the run that built the shop, the worker also came back unedited once and in slices after that; main sent it on five times. The plans are alike (1724 and 1879 words); what differs is that main persisted, and chance. Whether persistence alone is enough with this text is NOT known: it was not followed.
-- **A smaller portion helps, it seems:** in 8-r001 the worker with the whole shop gave up, two `engineer`s of the same model at a lower effort with one half each started at once and built. One run, no control.
-- A try that fails is cheap: $0.02 to $0.05 and 10 to 30 s.
+| Run | Text | Task | How the worker got the work | Result |
+|---|---|---|---|---|
+| 8-r001 | W1 | shop | whole plan | handed back as LARGE by an older line; two `engineer`s built it outside the path |
+| 8-r002 | W1 | three repositories | whole plan | built in one turn |
+| 8-r003 | W2 | shop | whole plan | nothing: three reads, "not done"; main took a new worker, the same again |
+| 9-r001 | X1 | shop | one step per turn, 11 steps | built, 11 turns, something in every turn |
+| 9-r002 | X2 | `harbor` | whole numbered list | two numbers in part, then "no execution budget"; main accepted that |
+| 9-r003 | X3 | `harbor` | whole numbered list, main may not stop for such a reason | built in two turns, the second one 12 minutes long |
+
+- **Two things have to be right: who plans, and that main does not let go.** The plan by `architect` alone was not enough (8-r003, 9-r002). Every failure went through a sentence of our own that allowed it: the size, the new worker, the reason "from outside".
+- **The first early return still comes**, also with "do not return while one is open" in the prompt (2 of 2). A return is cheap ($0.02 to $0.05); a main that stops there is not.
+- **Step by step was the smoothest form** (no early return in 11 turns, 18/20, the best Codex result on this task together with one run of Sol) and costs more rounds; the whole list is the user's decision and built `harbor`. The two forms were not compared on the same task.
+- **Quality.** Shop 18/20, one major: after an order is refused for a mistyped field the button stays disabled. `harbor` 12/20, five majors: the form crashes on an empty date; a group with expenses can no longer be deleted; an expense that was not split evenly suggests 1 person when it is switched; the number of a new participant counts only from the day of entry; the entry of that day wins over an earlier one. The last two stand in the plan ("implicit 1 before the first entry"), and GPT 6.2 Sol, which wrote the plan here and as the worker in rounds 4 and 5, made them in all three runs (12 and 13 of 20 then, three and two majors). The first three are the worker's code.
+- **The step "Prove" did not find the broken deletion of a group**, although the text asks for every existing action on changed data. The run reports many green tests (528 unit, 50 browser), but its unit tests notice only 3 of 8 small breaks.
 
 ## Per task: no Rosetta, the original, and each round
 
 "Original" = the text before round 1, already optimized before this work. Each cell: cost $ · wall s · quality · major defects (blockers included). "-" = not run. Compare only within one line, and only within one tool. Machines and days differ between the rounds.
 
-| Task | Tool | No Rosetta | Original | Round 1 | Round 2 (one worker) | Round 3 (plan review) | Round 4 | Round 5 (T2) | Round 6 (U2, U3) | Round 7 (V1) | **Round 8 (W1, W2; worker Terra)** |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Small A: health checks (`small`) | Claude | 0.46 · 184 · 18/18 · 0 | 0.89 · 604 · 18/18 · 0 (round 2: 0.76 · 258 · 21/22 · 1) | 0.30 · 138 · 18/18 · 0 | 0.46 · 206 · 22/22 · 0 | unchanged | 1.18 · 366 · 22/22 · 0 ¹ | **0.46 · 183 · 22/22 · 0** | not run again | **3 runs, median: 0.40 · 159 · 22/22 · 0** | no run, not changed |
-| Small B: wrong bug report (`smallfix`) | Claude | 0.60 · 164 · 19 to 20/20 · 0 | 1.07 · 302 · 20/20 · 0 | - | 0.59 · 181 · 20/20 · 0 | unchanged | 1.42 · 301 · 19/20 · 0 ² | **0.52 · 149 · 20/20 · 0** | 1.49 · 327 · 19/20 · 0 (U2); 0.62 · 156 · 17/20 · **1** (U3) ⁷ | **3 runs, median: 0.61 · 206 · 20/20 · 0** | no run, not changed |
-| Medium A: a new field in three repositories (`medium`) | Claude | 1.85 · 2173 · 17/20 · 0 | 4.78 · 2711 · 17/20 · 0 (round 2: 3.71 · 1682 · 17/20 · 0) | 2.48 · 1090 · 19/20 · 0 | 2.00 · 1756 · 20/20 · 0 | 3.92 · 2340 · 20/20 · 0 | 4.32 · 2093 · 19/20 · 0 | 3.88 · 2165 · 18/20 · **1** ⁶ | **4.05 · 2648 · 20/20 · 0** | not run again | no run, not changed |
-| Medium B: sales in a shop (`shopfeature`) | Claude | 2.24 · 849 · 17/20 · 2 | 6.00 · 1785 · 19/20 · 0 | 2.90 · 2034 · 15/20 · 2 to 3 ³ | 2.06 · 1023 · 17/20 · 1 | 2.87 · 1240 · 18/20 · 0 | **2.97 · 982 · 20/20 · 0** | 3.54 · 1337 · 19/20 · 0 | not run again | not run again | no run, not changed |
-| Medium C: people per participant (`harbor`) | Claude | 1.81 · 876 · 18/20 · 1 | 4.47 · 2485 · 18 to 19/20 · 0 | - | - | 2.84 · 865 · 19 to 20/20 · 0 | 2.57 · 939 · 18/20 · **1** ⁴ | **2.90 · 896 · 20/20 · 0** | not run again | 2.79 · 864 · 19/20 · **1** ⁸ | no run, not changed |
-| Small A | Codex | 0.04 · 55 · 17/18 · 1 | 0.12 · 84 · 17/18 · 1 | 0.06 · 52 · 16/18 · 1 | 0.10 · 82 · 12/19 scripted (original on that day: 0.05 · 42 · 12/19) | unchanged | 0.29 · 168 · 18/22 · 1 (14/18 scripted) ⁹ | 0.35 · 240 · 19/22 · 0 ⁹ | not run again | not run again | not run |
-| Medium A | Codex | 0.03 · 43 · 9/20 · 5, gave up | 0.65 · 405 · 13/20 · 1 | 0.55 · 170 · 5/20 · 2 | 0.31 · 362 · 12/20 · 2 | 0.74 · 582 · 14/20 · 0 ⁵ | 2.02 · 681 · 16/20 · 0 ⁹ | 2.48 · 820 · 15/20 · 1 ⁹ | not run again | not run again | **1.41 · 967 · 13/20 · 1** |
-| Medium B | Codex | 0.04 · 43 · not built | 0.51 · 264 · 12/20 · 5 | - | 0.38 · 361 · 12/20 · 5 | 1.11 · 782 · 16/20 · 1 ⁵ | 1.91 · 693 · 17/20 · 1 ⁹ | 1.83 · 658 · 18/20 · 1 ⁹ | not run again | not run again | 0.42 · 151 · **not built** (W2); 1.76 · 738 · 11/20 · 1 (W1) ¹⁰ |
-| Medium C | Codex | 0.02 · 11 · not built | 0.08 · 32 · not built | - | - | not built, 4 tries ⁵ | 1.58 · 625 · 12/20 · 3 ⁹ | 1.54 · 618 · 13/20 · 2 ⁹ | not run again | not run again | not run |
+| Task | Tool | No Rosetta | Original | Round 1 | Round 2 (one worker) | Round 3 (plan review) | Round 4 | Round 5 (T2) | Round 6 (U2, U3) | Round 7 (V1) | Round 8 (W1, W2; worker Terra) | **Round 9 (X1 to X3; worker Terra)** |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Small A: health checks (`small`) | Claude | 0.46 · 184 · 18/18 · 0 | 0.89 · 604 · 18/18 · 0 (round 2: 0.76 · 258 · 21/22 · 1) | 0.30 · 138 · 18/18 · 0 | 0.46 · 206 · 22/22 · 0 | unchanged | 1.18 · 366 · 22/22 · 0 ¹ | **0.46 · 183 · 22/22 · 0** | not run again | **3 runs, median: 0.40 · 159 · 22/22 · 0** | no run, not changed | no run, not changed |
+| Small B: wrong bug report (`smallfix`) | Claude | 0.60 · 164 · 19 to 20/20 · 0 | 1.07 · 302 · 20/20 · 0 | - | 0.59 · 181 · 20/20 · 0 | unchanged | 1.42 · 301 · 19/20 · 0 ² | **0.52 · 149 · 20/20 · 0** | 1.49 · 327 · 19/20 · 0 (U2); 0.62 · 156 · 17/20 · **1** (U3) ⁷ | **3 runs, median: 0.61 · 206 · 20/20 · 0** | no run, not changed | no run, not changed |
+| Medium A: a new field in three repositories (`medium`) | Claude | 1.85 · 2173 · 17/20 · 0 | 4.78 · 2711 · 17/20 · 0 (round 2: 3.71 · 1682 · 17/20 · 0) | 2.48 · 1090 · 19/20 · 0 | 2.00 · 1756 · 20/20 · 0 | 3.92 · 2340 · 20/20 · 0 | 4.32 · 2093 · 19/20 · 0 | 3.88 · 2165 · 18/20 · **1** ⁶ | **4.05 · 2648 · 20/20 · 0** | not run again | no run, not changed | no run, not changed |
+| Medium B: sales in a shop (`shopfeature`) | Claude | 2.24 · 849 · 17/20 · 2 | 6.00 · 1785 · 19/20 · 0 | 2.90 · 2034 · 15/20 · 2 to 3 ³ | 2.06 · 1023 · 17/20 · 1 | 2.87 · 1240 · 18/20 · 0 | **2.97 · 982 · 20/20 · 0** | 3.54 · 1337 · 19/20 · 0 | not run again | not run again | no run, not changed | no run, not changed |
+| Medium C: people per participant (`harbor`) | Claude | 1.81 · 876 · 18/20 · 1 | 4.47 · 2485 · 18 to 19/20 · 0 | - | - | 2.84 · 865 · 19 to 20/20 · 0 | 2.57 · 939 · 18/20 · **1** ⁴ | **2.90 · 896 · 20/20 · 0** | not run again | 2.79 · 864 · 19/20 · **1** ⁸ | no run, not changed | no run, not changed |
+| Small A | Codex | 0.04 · 55 · 17/18 · 1 | 0.12 · 84 · 17/18 · 1 | 0.06 · 52 · 16/18 · 1 | 0.10 · 82 · 12/19 scripted (original on that day: 0.05 · 42 · 12/19) | unchanged | 0.29 · 168 · 18/22 · 1 (14/18 scripted) ⁹ | 0.35 · 240 · 19/22 · 0 ⁹ | not run again | not run again | not run | not run |
+| Medium A | Codex | 0.03 · 43 · 9/20 · 5, gave up | 0.65 · 405 · 13/20 · 1 | 0.55 · 170 · 5/20 · 2 | 0.31 · 362 · 12/20 · 2 | 0.74 · 582 · 14/20 · 0 ⁵ | 2.02 · 681 · 16/20 · 0 ⁹ | 2.48 · 820 · 15/20 · 1 ⁹ | not run again | not run again | 1.41 · 967 · 13/20 · 1 | not run again |
+| Medium B | Codex | 0.04 · 43 · not built | 0.51 · 264 · 12/20 · 5 | - | 0.38 · 361 · 12/20 · 5 | 1.11 · 782 · 16/20 · 1 ⁵ | 1.91 · 693 · 17/20 · 1 ⁹ | 1.83 · 658 · 18/20 · 1 ⁹ | not run again | not run again | 0.42 · 151 · **not built** (W2); 1.76 · 738 · 11/20 · 1 (W1) ¹⁰ | **2.06 · 1231 · 18/20 · 1** (X1) |
+| Medium C | Codex | 0.02 · 11 · not built | 0.08 · 32 · not built | - | - | not built, 4 tries ⁵ | 1.58 · 625 · 12/20 · 3 ⁹ | 1.54 · 618 · 13/20 · 2 ⁹ | not run again | not run again | not run | 0.45 · 201 · not built (X2); **1.24 · 876 · 12/20 · 5** (X3) |
 
 ¹ Main sized it MEDIUM in this run, so a plan and its review were paid; on paper the same text is sized SMALL in 4 of 4. ² Sized SMALL; the worker switched to plan and review by itself, because the repair deletes rows of a live database. ³ Not the final text of round 1 word for word. ⁴ In an interactive session. ⁵ Not delivered at that time.
 
 ⁶ A stale generated file, see ledger 72 and 73. ⁷ U2 was sized MEDIUM; in U3 the worker broke a rule of `docs/CONTEXT.md` that it had not read (ledger 75 to 77). ⁸ See "Result" 4. ⁹ **Not shipped:** the worker was GPT 6.2 Sol, a model the user had not chosen. ¹⁰ W1: the worker handed the work back as LARGE and main left the path; other agents built it.
 
-One run per cell in rounds 4 to 6 and 8 and for `harbor` in round 7, one blind grade per run. Small B has no line for Codex: it was never run there. The checks of Small A changed between the rounds (18, then 22 items).
+One run per cell in rounds 4 to 6, 8 and 9 and for `harbor` in round 7, one blind grade per run. Small B has no line for Codex: it was never run there. The checks of Small A changed between the rounds (18, then 22 items).
 
 Honest reading, Claude: without Rosetta, Claude Code is cheaper on the medium tasks, and equal on the small ones. Major defects on `shopfeature`, `harbor` and `medium`: the plain tool 2, 1 and 0, the text now 0, 1 and 0 (last run of each), and none in the six small runs. With one run per cell a difference of one defect or one point is no proof in either direction. The three medium tasks together cost $10.32 on Claude, in round 4 $9.86 (+5%); single tasks moved between -10% and +19%, which single runs cannot tell from chance. Expected before the runs was at most +10% per task: `harbor` (+13%) and `shopfeature` (+19%, and 1337 s instead of 982) are above it.
 
-Honest reading, Codex: with the worker that ships, one medium task is built and one is not; the plain tool completes none of the three. The runs with Sol show what the path can do with a stronger worker, not what users get.
+Honest reading, Codex: with the worker that ships every medium task was built once; the plain tool completes none of the three. Two of the six runs with Terra in rounds 8 and 9 built nothing usable, each with a text that was repaired afterwards. The runs with Sol are not what users get.
 
 ## Limits of this evidence
 
-- Codex: one run per text and task, and Terra varies: the same kind of prompt built the shop in round 3 and not now. 8-r002 ran W1; W2 differs only in the line about LARGE, which that worker did not use.
-- Not run on Codex with this text: SMALL work (its text did not change, its worker went from Sol back to Terra), small work that grows, `harbor`, `xhigh` effort. Not run at all: the light build, where `architect` on OpenAI models is itself Terra; other tools with OpenAI models.
+- Codex: one run per text and task, and Terra varies. `shopfeature` ran X1, `medium` W1; both were not repeated with the final text X3. X3 was run once.
+- Not run on Codex with this text: SMALL work (on paper it gets no plan and no `architect`: two fresh readers, two requests), small work that grows, other efforts than `high`. Not run at all: the light build, where `architect` on OpenAI models is itself Terra; other tools with OpenAI models.
 - Claude: three runs for each small task, one for everything else. Three runs without a defect do not exclude a rare one.
-- All tasks are training tasks by now; no unseen task was used in rounds 5 to 8.
-- The graders saw the scripted results and short descriptions of the manual items, not the rubric (rounds 4 to 8 alike).
+- All tasks are training tasks by now; no unseen task was used in rounds 5 to 9.
+- The graders saw the scripted results and short descriptions of the manual items, not the rubric (rounds 4 to 9 alike).
 
 ## What to try next
 
-1. **Codex, one step at a time** (`variants/round-8/W3-not-run.patch`): the worker gets step 1 of the plan and reads only its files, main sends it on step by step. W2 still says "all of them", so the work looks as big as before. The same patch names the exception in the older line, so that main sends the same worker on, and takes a new one after four returns without an edit, not two: a failed try costs $0.02 to $0.05. First `shopfeature`, then `harbor`.
-2. Codex, Terra at `xhigh` (allowed: the effort may be tuned). In round 4 Terra named its small reasoning budget as the reason. It also makes small work dearer, so measure `small` too.
-3. **Where two rules meet** (Claude): 7-r001, 5-r001 (Codex) and 3-r012 failed on the same task where a number set by hand, a date and "away" meet. Idea, not tested: the plan names the rules that can apply to the same thing at the same time, and which one wins, by the words of the request.
-4. Repeats of the medium tasks on both tools: one run each says little.
-5. A cheaper review on Claude: 36 to 48% of the price of a reviewed run.
-6. A new unseen medium task before anybody tunes further.
+1. **Codex, repeats with X3:** `shopfeature` and `medium` first; then `small`.
+2. **Codex, the whole list against one step per turn on the same task.** Both forms are kept (`variants/round-9/X1.patch`, `X3.patch`).
+3. **Where two rules meet** (both tools): 7-r001, 5-r001 and 3-r012 failed on the same task where a number set by hand, a date and "away" meet, and 9-r003 has the "entry of today wins" again. Idea, not tested: the plan names the rules that can apply to the same thing at the same time, and which one wins, by the words of the request.
+4. Codex, tests that bite: 9-r003 has 528 green unit tests that notice 3 of 8 small breaks, although the plan asks for a test on the limit of every rule.
+5. Codex, Terra at another effort; measure `small` too.
+6. A cheaper review on Claude: 36 to 48% of the price of a reviewed run.
+7. A new unseen medium task before anybody tunes further.
 
 ## Observations about orchestration, to check and prove
 

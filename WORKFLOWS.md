@@ -73,7 +73,7 @@ That is the `hitl` plus `tech-specs` minimum: a short spec, your approval, then 
 [Workflow Overview](docs/web/docs/coding-light-flow.md#workflow-overview)
 
 ### `coding-flow`
-Use it for the same kinds of work. It sizes the request first. A small change goes to one subagent that makes, tests, runs and checks it, and you get a report without an approval gate. A medium change goes the same way: the subagent first writes a short plan, and an architect subagent on a stronger model tries to find its mistakes before any code. A large change runs the phases: you approve the design and the plan with the specs before any code, and the implementation after it. To get these gates for any change, ask for a plan or an approval.
+Use it for the same kinds of work. It sizes the request first. A small change goes to one subagent that makes, tests, runs and checks it, and you get a report without an approval gate. A medium change goes the same way: the subagent first writes a short plan, and an architect subagent on a stronger model tries to find its mistakes before any code. With OpenAI models the architect subagent writes the plan, and the first subagent builds it. A large change runs the phases: you approve the design and the plan with the specs before any code, and the implementation after it. To get these gates for any change, ask for a plan or an approval.
 
 ```text
 /rosetta:coding-flow Improve unit test coverage to 85% for the billing module

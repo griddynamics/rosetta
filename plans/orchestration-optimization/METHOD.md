@@ -471,3 +471,34 @@ Validity: statuses of `trial.py`; scoring never beside a timed run; graders blin
 - Graded blind (Opus, one fresh grader each): r002 `medium` 13/20, 1 major (an unrequested change makes every product save load all attribute values of the type), 1 minor. r001 `shopfeature` 11/20, 1 major (the last day and the pieces left are never shown), 5 minor; built by `engineer`s outside the path. r003: nothing to score.
 - Verdict by the acceptance above: `medium` built, but one major more than in round 3 → not passed; `shopfeature` not built with W2 → not passed. Round NOT complete. The model of the worker stays; the next option is W3.
 - Besides the runs: 1 reader (Sonnet), 2 blind graders (Opus). No Claude run.
+
+# Round 9: one step at a time (Codex)
+
+Written before the first run. Mode: Optimization, Codex only. The user agreed to W3: the conflicting older line goes, Terra gets one step of the plan at a time, main sends the SAME worker on until all steps are built. At most 3 paid runs, main `gpt-6.1-terra` medium, worker Terra `high`; order `shopfeature`, `harbor`, then `medium` or a repeat, what tells more. Expected $1 to $3 per run. A run that fails because of our text: repair the smallest thing, go on within the 3. Claude: no run, no sentence for it changes.
+
+## Text X1 = W3, sharpened before any run
+1. `<relay>`, OpenAI models only: `Plan: <path>, now ONLY step 1`; after EVERY return `Now ONLY step <next>` to the SAME worker, or the same step again; a message while it still works is no return (8-r003: main answered one and the two crossed); ONE new worker only after four returns in a row without an edit.
+2. `<relay>`, the older line about ONE new worker: "(a worker with `Plan:` → the SAME one, as above)".
+3. `implementer`: with `Plan:` "it" in "YOU build it, completely, in this turn" is the ONE step; read the plan, the two documents, then only the files of this step; proof, checks and the full report belong to the last step.
+4. `architect`, `<short_plan>`: small steps, one layer or one screen, approximately 3 to 8 files, each with its files and tests.
+Idea 1 of round 8, now really tested. Why it may work: in 8-r001 Terra built when the portion was smaller, in 3-r020 when it was sent on.
+
+## Expected
+Plan with more and smaller steps · first edit in the first or second turn of the worker · one worker, as many `followup_task` as steps · proof and checks only at the end. Cost up through more turns, about $1.5 to $2.5 for the shop.
+
+## Acceptance
+`shopfeature`: built, at most 1 major, at least 15/20 (round 3: 16, 1 major). `harbor`: built at all (Terra: 0 of 8). `medium`: built, no more majors than in 8-r002 (1). Kill: no edit after the four returns → the idea is refuted for this task.
+
+## In time order
+- Paper: a fresh Sonnet reader. The small request (health check, a kind of `small`) through `$coding-flow` on Codex: SMALL, one `implementer`, no `architect`, no plan. For Claude nothing changes. Taken over: lists, proof and checks only with the last step; a new worker gets the present step; the general agent also in place of `architect`; a step left out for a guardrail is not sent again. FROZEN: X1.
+- r001 (X1, `shopfeature`) started. After step 1 was built in the first turn (34 s, tests green), the user changed the form: "why do we give one step at a time? Why not give entire task clearly and numbered?" r001 goes on with X1 and counts; the next runs use X2.
+- Text X2 = X1, but the worker gets the ENTIRE plan: `architect` writes one numbered list of everything to build, tests, proof and checks included; `Plan: <path>, all numbers, 1 to <last>` and, from the user's new template field, `Behavior: done = every number built and proven, do not return while one is open`; the report starts with every number, done or not done; main sends the SAME worker on only when numbers are open, and names them. As in X1: the older line about ONE new worker has its exception, a message is no return, a new worker only after four returns without an edit.
+- Paper: a fresh Sonnet reader. Small repair with bad stored data on Codex: SMALL, no `architect`, no plan. Claude: as before. Taken over: every number is done by step 3 of the worker's file. Not taken: "do not return while one THAT YOU CAN DO is open": "I could not" is the very exit that Terra takes. FROZEN: X2, for `harbor` and what follows.
+- r001 X1 (step by step) `shopfeature`: BUILT. 1231 s, $2.06, 66 files. Plan with 11 steps, one worker, sent on 10 times by its number; every one of the 11 turns built something, the last one proved it in a browser and in the mail.
+- r002 X2 (whole plan) `harbor`: NOT built. 201 s, $0.45, 5 files, +104 lines. Plan with 8 numbers. The worker built parts of 1 and 2, returned with 3 to 8 open, got them named, added tests, returned, read once more and returned with "I cannot complete the remaining integration within this agent's available execution budget". Main then stopped and passed that reason on. Cause in our text: the sentence "a number that something outside its reach stopped is not open: tell the user" is an exit, and an invented budget went through it. Same frontier as before: honest exits.
+- X3 = X2 + in `<relay>`: "too much", "no budget left", "cannot complete" are no reason to stop; only a guardrail or a missing service closes a number unbuilt; the message names all open numbers and the first of them to build now. Still the whole plan at once, no feeding. Last run: `harbor` again, because it tells whether the repair works on the task that Terra never built.
+- r003 X3 (whole plan) `harbor` (second seed): BUILT, for the first time by Terra. 876 s, $1.24, 20 files, +1010 lines. Plan with 8 numbers. First turn: number 1 and part of 2, returned with the rest open; sent on; second turn (12 minutes): everything else, 528 unit and 50 browser tests, production build; the proof of the upgrade was still open. Main sent the same worker on once more (this message reached it while it still worked) and gave the last open proof to a fresh agent (Terra `medium`, $0.05), against the text (the SAME worker); that one did it. Final message honest.
+- All 3 runs are used.
+- Graded blind (Opus, one fresh grader each): r001 `shopfeature` 18/20, 1 major, 4 minor. r003 `harbor` 12/20, 5 majors, 5 minor. r002: not built, not scored.
+- Verdict by the acceptance above: `shopfeature` passed (at most 1 major, at least 15); `harbor` passed what was asked, "built at all", with a poor quality. `medium` was not run again. Under the general rule (no major defect) the round is NOT complete.
+- Besides the runs: 2 readers (Sonnet), 2 blind graders (Opus). No Claude run. Documentation outside the records: the pages that said the worker writes the plan are true for both model families now.
