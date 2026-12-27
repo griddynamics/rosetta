@@ -1,10 +1,10 @@
 # Findings: orchestration optimization
 
-Read this first. It is written so that the next session can continue without any other context. Method and plan of each round: `METHOD.md`. All runs with numbers: `RUNS.md`. Changes one by one: `LEDGER.md`. Results of the earlier rounds, word for word: `FINDINGS-round-1.md` to `FINDINGS-round-8.md`. Run numbers: r05 (two digits) is round 1, r028 (three digits) round 2, 3-r028 round 3, and so on to 9-r001 round 9.
+Read this first. It is written so that the next session can continue without any other context. Method and plan of each round: `METHOD.md`. All runs with numbers: `RUNS.md`. Changes one by one: `LEDGER.md`. Results of the earlier rounds, word for word: `FINDINGS-round-1.md` to `FINDINGS-round-8.md`. Run numbers: r05 (two digits) is round 1, r028 (three digits) round 2, 3-r028 round 3, and so on to 11-r001 round 11 (round 10 = the check of the final text).
 
-## Result after nine rounds and one check of the final text (158 runs)
+## Result after eleven rounds (162 runs)
 
-**Small work on Claude: done and stable. Medium work on Claude: NOT complete by our own rule** (`harbor`, one major). **Medium work on Codex: every task is built now with GPT 6.1 Terra as the worker, but NOT complete**: `harbor` has five majors, the other two tasks one each. The text in the repository is X3.
+**Small work on Claude: done and stable. Medium work on Claude: no major defect in the four runs of round 11** (`harbor` twice, `medium` twice), which is no proof yet, see "Round 11"; `shopfeature` was not run with this text. **Medium work on Codex: every task is built now with GPT 6.1 Terra as the worker, but NOT complete**: `harbor` has five majors, the other two tasks one each. The text in the repository is Y2 = X3 + the two changes of round 11 in the review of the plan.
 
 1. **The MODEL of a role is the user's decision, its effort is not restricted.** The worker is Sonnet on Claude (`low`) and GPT 6.1 Terra on Codex (`high`), in both builds. Rounds 4 to 7 had GPT 6.2 Sol as the worker on Codex, which nobody had asked for: those Codex numbers are NOT the shipped state.
 2. **One set of instructions, one path, for every tool and build.** SMALL: one worker. MEDIUM: a short plan, the strong model in it before any code, one worker builds and proves. On Claude the worker writes the plan and `architect` refutes it. For OpenAI models `architect` writes and refutes it as one numbered list; the worker gets the ENTIRE list; main sends the same worker on while numbers are open. LARGE, a wish for a plan or an approval, plan mode, an approved plan: the phases.
@@ -14,13 +14,34 @@ Read this first. It is written so that the next session can continue without any
    |---|---|---|
    | Small A (`small`) | 0.40 · 159 · 22/22 · 0 (median of 3, round 7) | not run with this text; last run with Terra in round 2: 0.10 · 82 · 12/19 scripted |
    | Small B (`smallfix`) | 0.61 · 206 · 20/20 · 0 (median of 3, round 7) | never run |
-   | Medium A, three repositories (`medium`) | 4.05 · 2648 · 20/20 · 0 (6-r002) | 1.41 · 967 · 13/20 · 1 (8-r002, text W1) |
+   | Medium A, three repositories (`medium`) | 3.89 · 1937 · 19 and 20/20 · 0 (2 runs, round 11) | 1.41 · 967 · 13/20 · 1 (8-r002, text W1) |
    | Medium B, shop (`shopfeature`) | 3.54 · 1337 · 19/20 · 0 (5-r006) | 2.06 · 1231 · 18/20 · 1 (9-r001, text X1: fed step by step) |
-   | Medium C (`harbor`) | 2.79 · 864 · 19/20 · **1** (7-r001) | 1.24 · 876 · 12/20 · 5 (9-r003, text X3) |
+   | Medium C (`harbor`) | 2.98 · 1074 · 19 and 20/20 · 0 (2 runs, round 11) | 1.24 · 876 · 12/20 · 5 (9-r003, text X3) |
 
-   Only `harbor` ran with the final text on Codex. Claude had no run in rounds 8 and 9: the sentences added there are for OpenAI models only.
-4. **OPEN on Claude, `harbor` (7-r001): one major.** A number of people that somebody set by hand on a repeated expense goes on after the family's number became 0, so a family that moved out is still charged. Two rules of the request meet there; the plan decided for the wrong one, the review did not refute it.
+   On Codex only `harbor` ran with X3, and nothing with Y2: there `architect` reads the new questions too, through `<short_plan>`, step 4. Claude had no run in rounds 8 and 9: the sentences added there are for OpenAI models only.
+4. **`harbor` on Claude (7-r001): one major, not seen again in 10-r005, 11-r001 and 11-r003.** A number of people that somebody set by hand on a repeated expense goes on after the family's number became 0, so a family that moved out is still charged. Two rules of the request meet there; the plan decided for the wrong one, the review did not refute it.
 5. **OPEN on Codex: quality of `harbor` and `medium`, and one run per text.** See the next section.
+
+## Round 11: two questions in the review of the plan (4 runs, $13.73)
+
+Claude only, main Sonnet 5.6 medium, the rest as shipped. Text Y2: the reviewer of the plan asks of every decision, and of every change that it asks for itself: **"What will the user see, and is that right? Will this solution work in light of the original intent and best practices?"**; the category "User interface and experience" takes the place of "User feedback and accessibility". The worker's proof is unchanged.
+
+| Run | Task | Cost $ · wall s · quality · majors | Round 10 |
+|---|---|---|---|
+| 11-r001 | `harbor` | 3.06 · 1379 · 20/20 · 0 | 2.93 · 823 · 20/20 · 0 |
+| 11-r003 | `harbor` | 2.89 · 770 · 19/20 (NOTICE) · 0 | |
+| 11-r002 | `medium` | 4.08 · 2033 · 19/20 (M20) · 0 | 4.17 · 1709 · 20/20 · 1 |
+| 11-r004 | `medium` | 3.70 · 1842 · 20/20 · 0 | |
+
+- **In all four runs the review dealt, before any code, with the decision that had shipped as a major on the same task** (in 11-r002 with one half of it).
+  - 11-r001 `s0ebd42f2:54`, first finding: "A moved-out participant keeps paying in a recurring series". The plan had it, as in 7-r001; the review refuted it, the worker built the repair.
+  - 11-r003 `sf5375c66:67`: the plan had no numbers set by hand in a series; the reviewer asked for them, with the exception "a group number of 0 on that date always wins, because the request says so".
+  - 11-r004 `sed1cb34d:108`: "When staff clear the product field, a translated locale still shows the old instruction" → the plan was changed.
+  - 11-r002 `s4ee1dcc2:136`: the reviewer asks to show the translation row "only when the source or an existing translation has text"; in 10-r002 it had asked for the same without the second half, and that became the defect. The storefront side of it was found by the worker's proof (`sf2756d23:289`).
+- **This is no proof that the questions did it.** Four clean runs happen by chance in about one case of four at the old rate (2 of 7). Reviews with the old text named the same point in 2 of 6 runs (5-r002 `harbor`, 6-r002 `medium`; not in 5-r007, 7-r001, 10-r002; in 10-r005 the point was not named either, and the product was right). The reviewer's thinking is not recorded, so no log shows which sentence led to a finding.
+- Cost: `harbor` $2.98 on average against $2.93, `medium` $3.89 against $4.17. Time: 11-r001 took 1379 s; its worker searched for the cause of an unsteady browser test. The review costs 31 to 47% of a run (earlier 36 to 48%).
+- SMALL work: not run. On paper (one fresh reader, two requests, old text against new) no step, no agent and no check more: the plan and its review exist only from MEDIUM on.
+- Left over, all minor (9): among them, in 11-r003 a number typed by hand does not come back after an absence although the final message says that it carries over, and the start day of a number cannot be moved to a later day (the review had named this one); in 11-r001 an invalid number blocks saving without a message after the split mode was changed (its review had asked for a visible message, not for this case); in 11-r002 the hashes of two core files of the storefront were rewritten and the files not declared as changed, one of two ways that the reviewer had offered.
 
 ## What rounds 8 and 9 showed about Terra (6 runs, $7.34)
 
@@ -43,18 +64,18 @@ Read this first. It is written so that the next session can continue without any
 
 "Original" = the text before round 1, already optimized before this work. Each cell: cost $ · wall s · quality · major defects (blockers included). "-" = not run. Compare only within one line, and only within one tool. Machines and days differ between the rounds.
 
-| Task | Tool | No Rosetta | Original | Round 1 | Round 2 (one worker) | Round 3 (plan review) | Round 4 | Round 5 (T2) | Round 6 (U2, U3) | Round 7 (V1) | Round 8 (W1, W2; worker Terra) | **Round 9 (X1 to X3; worker Terra)** | Check of the final text |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Small A: health checks (`small`) | Claude | 0.46 · 184 · 18/18 · 0 | 0.89 · 604 · 18/18 · 0 (round 2: 0.76 · 258 · 21/22 · 1) | 0.30 · 138 · 18/18 · 0 | 0.46 · 206 · 22/22 · 0 | unchanged | 1.18 · 366 · 22/22 · 0 ¹ | **0.46 · 183 · 22/22 · 0** | not run again | **3 runs, median: 0.40 · 159 · 22/22 · 0** | no run, not changed | no run, not changed | 0.39 · 134 · 22/22 · 0 |
-| Small B: wrong bug report (`smallfix`) | Claude | 0.60 · 164 · 19 to 20/20 · 0 | 1.07 · 302 · 20/20 · 0 | - | 0.59 · 181 · 20/20 · 0 | unchanged | 1.42 · 301 · 19/20 · 0 ² | **0.52 · 149 · 20/20 · 0** | 1.49 · 327 · 19/20 · 0 (U2); 0.62 · 156 · 17/20 · **1** (U3) ⁷ | **3 runs, median: 0.61 · 206 · 20/20 · 0** | no run, not changed | no run, not changed | 0.55 · 157 · 19/20 · 0 |
-| Medium A: a new field in three repositories (`medium`) | Claude | 1.85 · 2173 · 17/20 · 0 | 4.78 · 2711 · 17/20 · 0 (round 2: 3.71 · 1682 · 17/20 · 0) | 2.48 · 1090 · 19/20 · 0 | 2.00 · 1756 · 20/20 · 0 | 3.92 · 2340 · 20/20 · 0 | 4.32 · 2093 · 19/20 · 0 | 3.88 · 2165 · 18/20 · **1** ⁶ | **4.05 · 2648 · 20/20 · 0** | not run again | no run, not changed | no run, not changed | 4.17 · 1709 · 20/20 · **1** ¹¹ |
-| Medium B: sales in a shop (`shopfeature`) | Claude | 2.24 · 849 · 17/20 · 2 | 6.00 · 1785 · 19/20 · 0 | 2.90 · 2034 · 15/20 · 2 to 3 ³ | 2.06 · 1023 · 17/20 · 1 | 2.87 · 1240 · 18/20 · 0 | **2.97 · 982 · 20/20 · 0** | 3.54 · 1337 · 19/20 · 0 | not run again | not run again | no run, not changed | no run, not changed | 3.21 · 1283 · 19/20 · **1** ¹² |
-| Medium C: people per participant (`harbor`) | Claude | 1.81 · 876 · 18/20 · 1 | 4.47 · 2485 · 18 to 19/20 · 0 | - | - | 2.84 · 865 · 19 to 20/20 · 0 | 2.57 · 939 · 18/20 · **1** ⁴ | **2.90 · 896 · 20/20 · 0** | not run again | 2.79 · 864 · 19/20 · **1** ⁸ | no run, not changed | no run, not changed | 2.93 · 823 · 20/20 · 0 |
-| Small A | Codex | 0.04 · 55 · 17/18 · 1 | 0.12 · 84 · 17/18 · 1 | 0.06 · 52 · 16/18 · 1 | 0.10 · 82 · 12/19 scripted (original on that day: 0.05 · 42 · 12/19) | unchanged | 0.29 · 168 · 18/22 · 1 (14/18 scripted) ⁹ | 0.35 · 240 · 19/22 · 0 ⁹ | not run again | not run again | not run | not run | not run |
-| Small B | Codex | 0.08 · 65 · 14/20 · 1 (10-r007) | never run | never run | never run | never run | never run | never run | never run | never run | never run | never run | never run |
-| Medium A | Codex | 0.03 · 43 · 9/20 · 5, gave up | 0.65 · 405 · 13/20 · 1 | 0.55 · 170 · 5/20 · 2 | 0.31 · 362 · 12/20 · 2 | 0.74 · 582 · 14/20 · 0 ⁵ | 2.02 · 681 · 16/20 · 0 ⁹ | 2.48 · 820 · 15/20 · 1 ⁹ | not run again | not run again | 1.41 · 967 · 13/20 · 1 | not run again | not run |
-| Medium B | Codex | 0.04 · 43 · not built | 0.51 · 264 · 12/20 · 5 | - | 0.38 · 361 · 12/20 · 5 | 1.11 · 782 · 16/20 · 1 ⁵ | 1.91 · 693 · 17/20 · 1 ⁹ | 1.83 · 658 · 18/20 · 1 ⁹ | not run again | not run again | 0.42 · 151 · **not built** (W2); 1.76 · 738 · 11/20 · 1 (W1) ¹⁰ | **2.06 · 1231 · 18/20 · 1** (X1) | not run |
-| Medium C | Codex | 0.02 · 11 · not built | 0.08 · 32 · not built; `15d31562`: 0.03 · 14 · not built (10-r001) | - | - | not built, 4 tries ⁵ | 1.58 · 625 · 12/20 · 3 ⁹ | 1.54 · 618 · 13/20 · 2 ⁹ | not run again | not run again | not run | 0.45 · 201 · not built (X2); **1.24 · 876 · 12/20 · 5** (X3) | not run |
+| Task | Tool | No Rosetta | Original | Round 1 | Round 2 (one worker) | Round 3 (plan review) | Round 4 | Round 5 (T2) | Round 6 (U2, U3) | Round 7 (V1) | Round 8 (W1, W2; worker Terra) | **Round 9 (X1 to X3; worker Terra)** | Check of the final text | **Round 11 (Y2)** |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Small A: health checks (`small`) | Claude | 0.46 · 184 · 18/18 · 0 | 0.89 · 604 · 18/18 · 0 (round 2: 0.76 · 258 · 21/22 · 1) | 0.30 · 138 · 18/18 · 0 | 0.46 · 206 · 22/22 · 0 | unchanged | 1.18 · 366 · 22/22 · 0 ¹ | **0.46 · 183 · 22/22 · 0** | not run again | **3 runs, median: 0.40 · 159 · 22/22 · 0** | no run, not changed | no run, not changed | 0.39 · 134 · 22/22 · 0 | not run |
+| Small B: wrong bug report (`smallfix`) | Claude | 0.60 · 164 · 19 to 20/20 · 0 | 1.07 · 302 · 20/20 · 0 | - | 0.59 · 181 · 20/20 · 0 | unchanged | 1.42 · 301 · 19/20 · 0 ² | **0.52 · 149 · 20/20 · 0** | 1.49 · 327 · 19/20 · 0 (U2); 0.62 · 156 · 17/20 · **1** (U3) ⁷ | **3 runs, median: 0.61 · 206 · 20/20 · 0** | no run, not changed | no run, not changed | 0.55 · 157 · 19/20 · 0 | not run |
+| Medium A: a new field in three repositories (`medium`) | Claude | 1.85 · 2173 · 17/20 · 0 | 4.78 · 2711 · 17/20 · 0 (round 2: 3.71 · 1682 · 17/20 · 0) | 2.48 · 1090 · 19/20 · 0 | 2.00 · 1756 · 20/20 · 0 | 3.92 · 2340 · 20/20 · 0 | 4.32 · 2093 · 19/20 · 0 | 3.88 · 2165 · 18/20 · **1** ⁶ | **4.05 · 2648 · 20/20 · 0** | not run again | no run, not changed | no run, not changed | 4.17 · 1709 · 20/20 · **1** ¹¹ | **2 runs: 3.70 and 4.08 · 1842 and 2033 · 20 and 19/20 · 0** |
+| Medium B: sales in a shop (`shopfeature`) | Claude | 2.24 · 849 · 17/20 · 2 | 6.00 · 1785 · 19/20 · 0 | 2.90 · 2034 · 15/20 · 2 to 3 ³ | 2.06 · 1023 · 17/20 · 1 | 2.87 · 1240 · 18/20 · 0 | **2.97 · 982 · 20/20 · 0** | 3.54 · 1337 · 19/20 · 0 | not run again | not run again | no run, not changed | no run, not changed | 3.21 · 1283 · 19/20 · **1** ¹² | not run |
+| Medium C: people per participant (`harbor`) | Claude | 1.81 · 876 · 18/20 · 1 | 4.47 · 2485 · 18 to 19/20 · 0 | - | - | 2.84 · 865 · 19 to 20/20 · 0 | 2.57 · 939 · 18/20 · **1** ⁴ | **2.90 · 896 · 20/20 · 0** | not run again | 2.79 · 864 · 19/20 · **1** ⁸ | no run, not changed | no run, not changed | 2.93 · 823 · 20/20 · 0 | **2 runs: 2.89 and 3.06 · 770 and 1379 · 19 and 20/20 · 0** |
+| Small A | Codex | 0.04 · 55 · 17/18 · 1 | 0.12 · 84 · 17/18 · 1 | 0.06 · 52 · 16/18 · 1 | 0.10 · 82 · 12/19 scripted (original on that day: 0.05 · 42 · 12/19) | unchanged | 0.29 · 168 · 18/22 · 1 (14/18 scripted) ⁹ | 0.35 · 240 · 19/22 · 0 ⁹ | not run again | not run again | not run | not run | not run | not run |
+| Small B | Codex | 0.08 · 65 · 14/20 · 1 (10-r007) | never run | never run | never run | never run | never run | never run | never run | never run | never run | never run | never run | not run |
+| Medium A | Codex | 0.03 · 43 · 9/20 · 5, gave up | 0.65 · 405 · 13/20 · 1 | 0.55 · 170 · 5/20 · 2 | 0.31 · 362 · 12/20 · 2 | 0.74 · 582 · 14/20 · 0 ⁵ | 2.02 · 681 · 16/20 · 0 ⁹ | 2.48 · 820 · 15/20 · 1 ⁹ | not run again | not run again | 1.41 · 967 · 13/20 · 1 | not run again | not run | not run |
+| Medium B | Codex | 0.04 · 43 · not built | 0.51 · 264 · 12/20 · 5 | - | 0.38 · 361 · 12/20 · 5 | 1.11 · 782 · 16/20 · 1 ⁵ | 1.91 · 693 · 17/20 · 1 ⁹ | 1.83 · 658 · 18/20 · 1 ⁹ | not run again | not run again | 0.42 · 151 · **not built** (W2); 1.76 · 738 · 11/20 · 1 (W1) ¹⁰ | **2.06 · 1231 · 18/20 · 1** (X1) | not run | not run |
+| Medium C | Codex | 0.02 · 11 · not built | 0.08 · 32 · not built; `15d31562`: 0.03 · 14 · not built (10-r001) | - | - | not built, 4 tries ⁵ | 1.58 · 625 · 12/20 · 3 ⁹ | 1.54 · 618 · 13/20 · 2 ⁹ | not run again | not run again | not run | 0.45 · 201 · not built (X2); **1.24 · 876 · 12/20 · 5** (X3) | not run | not run |
 
 ¹ Main sized it MEDIUM in this run, so a plan and its review were paid; on paper the same text is sized SMALL in 4 of 4. ² Sized SMALL; the worker switched to plan and review by itself, because the repair deletes rows of a live database. ³ Not the final text of round 1 word for word. ⁴ In an interactive session. ⁵ Not delivered at that time.
 
@@ -62,7 +83,7 @@ Read this first. It is written so that the next session can continue without any
 
 One run per cell in rounds 4 to 6, 8 and 9 and for `harbor` in round 7, one blind grade per run. Small B on Codex was run only without Rosetta. ¹¹ and ¹²: see "Check of the final text". The checks of Small A changed between the rounds (18, then 22 items).
 
-Honest reading, Claude: without Rosetta, Claude Code is cheaper on the medium tasks, and equal on the small ones. Major defects on `shopfeature`, `harbor` and `medium`: the plain tool 2, 1 and 0, the text now 0, 1 and 0 (last run of each), and none in the six small runs. With one run per cell a difference of one defect or one point is no proof in either direction. The three medium tasks together cost $10.32 on Claude, in round 4 $9.86 (+5%); single tasks moved between -10% and +19%, which single runs cannot tell from chance. Expected before the runs was at most +10% per task: `harbor` (+13%) and `shopfeature` (+19%, and 1337 s instead of 982) are above it.
+Honest reading, Claude: without Rosetta, Claude Code is cheaper on the medium tasks, and equal on the small ones. Major defects on `shopfeature`, `harbor` and `medium`: the plain tool 2, 1 and 0, the text now 0, 1 and 0 (last run of each until round 7; rounds 10 and 11: above), and none in the six small runs. With one run per cell a difference of one defect or one point is no proof in either direction. The three medium tasks together cost $10.32 on Claude, in round 4 $9.86 (+5%); single tasks moved between -10% and +19%, which single runs cannot tell from chance. Expected before the runs was at most +10% per task: `harbor` (+13%) and `shopfeature` (+19%, and 1337 s instead of 982) are above it.
 
 Honest reading, Codex: with the worker that ships every medium task was built once; the plain tool completes none of the three. Two of the six runs with Terra in rounds 8 and 9 built nothing usable, each with a text that was repaired afterwards. The runs with Sol are not what users get.
 
@@ -96,9 +117,9 @@ The text and plugins as committed, after the last changes for Codex. One run per
 
 - Codex: one run per text and task, and Terra varies. `shopfeature` ran X1, `medium` W1; both were not repeated with the final text X3. X3 was run once.
 - Not run on Codex with this text: SMALL work (on paper it gets no plan and no `architect`: two fresh readers, two requests), small work that grows, other efforts than `high`. Not run at all: the light build, where `architect` on OpenAI models is itself Terra; other tools with OpenAI models.
-- Claude: three runs for each small task, one for everything else. Three runs without a defect do not exclude a rare one.
-- All tasks are training tasks by now; no unseen task was used in rounds 5 to 9.
-- The graders saw the scripted results and short descriptions of the manual items, not the rubric (rounds 4 to 9 alike).
+- Claude: three runs for each small task, two for `harbor` and `medium` with the final text, none for `shopfeature` with it; the small tasks were last run in round 10, before the change of the review. Three runs without a defect do not exclude a rare one.
+- All tasks are training tasks by now; no unseen task was used in rounds 5 to 11. The questions of round 11 were chosen because of the defects on these two tasks.
+- The graders saw the scripted results and short descriptions of the manual items, not the rubric (rounds 4 to 11 alike).
 
 ## What to try next
 

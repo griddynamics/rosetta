@@ -169,3 +169,13 @@ Refs `9-r0..` = runs of round 9, Codex only. Texts: `variants/round-9/`, each ag
 | 89 | The older line "ONLY when a worker stopped ... → ONE new worker": exception for a worker with `Plan:` | 8-r003 | no second worker | 9-r001, 9-r002: one worker. 9-r003: one worker for all code, a fresh agent only for the last open proof | kept, mostly followed |
 | 90 | "A message while it still works is no return: wait on, send nothing" | 8-r003 | no crossing messages | 9-r002, 9-r003: main still sent one while the worker was working; no harm seen | kept, not followed |
 | 91 | `implementer`, step 2: number after number: read its files, change, test, then the next | 8-r003: read everything, built nothing | an edit after few reads | first edit after 3 reads in 9-r002 | kept |
+
+# Round 11
+
+Refs `11-r0..` = runs of round 11, Claude only. Text: `variants/round-11/Y2.patch`; the text in the repository is Y2.
+
+| # | Change | Origin | Expected | Observed | Verdict |
+|---|---|---|---|---|---|
+| 92 | `architect`, `<plan_review>`, step 3, both builds: "Then ask of every decision of the plan, ...: **What will the user see, and is that right? Will this solution work in light of the original intent and best practices?** No → a finding" | user: both questions, only in the review of the plan, not in the worker's proof | a wrong decision is found before it is built | the two decisions that had shipped as majors are named or handled in 4 of 4 reviews (11-r001 `s0ebd42f2:54`, 11-r002 `s4ee1dcc2:136`, 11-r003 `sf5375c66:67`, 11-r004 `sed1cb34d:108`), with the old text named in 2 of 6; no major in 4 runs | kept; effect likely, not proven |
+| 93 | "and of every change that you will ask for ... on your own change → correct it first" (same step) | 10-r002: the defect was the reviewer's own request; the last words from a fresh reader of Y1 | the reviewer's requests do not make a new defect | the request that caused the defect in 10-r002 now has the missing half: "or an existing translation has text" (11-r002). No major came from a request of the reviewer; one minor did (11-r002: of two ways that it offered for changed core files, the worker took the one that leaves no record) | kept (4 runs) |
+| 94 | Category "User interface and experience (what the user sees and can do, feedback, accessibility)" in place of "User feedback and accessibility", in `tech-specs`, `implementer`, `architect`, both builds | user | the same line in plan and review under the new name | a line for it, shortened to "UI: affected", in all four plans; effect on the result not shown | kept |

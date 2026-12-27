@@ -249,3 +249,21 @@ Median (min-max) of the runs with status ok. Runs = ok / all that say something 
 | small | claude | H | 1/1 | 0.394 | 134 | 477 | 22 | 0 |
 | smallfix | claude | H | 1/1 | 0.554 | 157 | 730 | 19 | 0 |
 | smallfix | codex | A | 1/1 | 0.077 | 65 | 357 | 14 | 1 |
+
+# Round 11
+
+Made by `trial.py table`. Claude only. Y2 = `variants/round-11/Y2.patch` on top of the text of round 10: two questions in the review of the plan, one category renamed. The text in the repository.
+
+| run | variant | task | agent | status | cost $ | wall s | uncached in K | cache read K | cache write K | output K | subagents | files | lines + | checks | failed | defects B/M/m | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 11-r001 | Y2 | harbor | claude | ok | 3.061 | 1379 | 0 | 6111 | 384 | 96 | 2 | 20 | 1083 | 20/20 |  | 0/0/4 |  |
+| 11-r002 | Y2 | medium | claude | ok | 4.076 | 2033 | 0 | 10426 | 477 | 86 | 2 | 64 | 979 | 19/20 | M20 | 0/0/1 |  |
+| 11-r003 | Y2 | harbor | claude | ok | 2.891 | 770 | 0 | 4487 | 361 | 91 | 2 | 55 | 1509 | 19/20 | NOTICE | 0/0/3 |  |
+| 11-r004 | Y2 | medium | claude | ok | 3.701 | 1842 | 0 | 8568 | 454 | 84 | 2 | 61 | 886 | 20/20 |  | 0/0/1 |  |
+
+Median (min-max) of the runs with status ok. Runs = ok / all that say something about the setup (incomplete, timeout and unverified count against it; void, crashed and stopped do not).
+
+| task | agent | variant | runs | cost $ | wall s | tokens K | checks passed | defects B+M | 
+|---|---|---|---|---|---|---|---|---|
+| harbor | claude | Y2 | 2/2 | 2.976 (2.891-3.061) | 1074 (770-1379) | 5765 (4939-6591) | 20 (19-20) | 0 (0-0) |
+| medium | claude | Y2 | 2/2 | 3.888 (3.701-4.076) | 1937 (1842-2033) | 10047 (9105-10989) | 20 (19-20) | 0 (0-0) |

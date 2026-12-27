@@ -72,7 +72,7 @@ The complete set:
 - Input, precision, time and locale
 - Security and privacy
 - Performance and capacity
-- User feedback and accessibility
+- User interface and experience (what the user sees and can do, feedback, accessibility)
 - Operability (configuration, rollout, logs)
 - Testability
 

@@ -502,3 +502,38 @@ Plan with more and smaller steps · first edit in the first or second turn of th
 - Graded blind (Opus, one fresh grader each): r001 `shopfeature` 18/20, 1 major, 4 minor. r003 `harbor` 12/20, 5 majors, 5 minor. r002: not built, not scored.
 - Verdict by the acceptance above: `shopfeature` passed (at most 1 major, at least 15); `harbor` passed what was asked, "built at all", with a poor quality. `medium` was not run again. Under the general rule (no major defect) the round is NOT complete.
 - Besides the runs: 2 readers (Sonnet), 2 blind graders (Opus). No Claude run. Documentation outside the records: the pages that said the worker writes the plan are true for both model families now.
+
+# Round 11: two questions in the review of the plan (Claude)
+
+Written before the first run. Mode: Optimization, two small changes agreed with the user, nothing else; no search for new ideas. The five 10x ideas of the skill are left out for that reason.
+
+## What was understood
+Medium work on Claude is cheaper and more complete than before, but 2 of 7 runs of the final texts (7-r001 `harbor`, 10-r002 `medium`; a third, 10-r003 `shopfeature`, counts as minor) had a major defect. Cause, as recorded: a wrong decision in the plan is built and proven as written, nobody checks it against what the user gets.
+
+## The two changes = text Y2 (`variants/round-11/Y2.patch`)
+1. `architect`, `<plan_review>`, new step 3, both builds: "Then ask of every decision of the plan, and of every change that you will ask for: **What will the user see, and is that right? Will this solution work in light of the original intent and best practices?** No → a finding; on your own change → correct it first." Both questions are the user's. First agreed: the first question in the plan review AND in the worker's final proof; the user changed it before any edit: not twice, only in the plan review, with the second question. The proof in `implementer` stays as it was.
+   "every change that you will ask for": 10-r002, where the reviewer itself asked for the change that became the defect (hide the translation row while the source is empty).
+   For OpenAI models the question arrives through `<short_plan>`, step 4 ("REFUTE it once as in `<plan_review>`"). Not run there.
+2. The category "User feedback and accessibility" becomes "User interface and experience (what the user sees and can do, feedback, accessibility)" in `tech-specs`, `implementer` and `architect`, both builds.
+
+## Plan and bill
+At most 4 paid runs, Claude only, main `claude-sonnet-5-6` medium, everything else as shipped: `harbor` twice, `medium` twice, two side by side from different seeds. Settings, seeds, scorers and the packet for the graders as in round 10. Expected: about $14 for the runs ($2.9 and $4.2 each), about 75 minutes, plus one reader (Sonnet) and four blind graders (Opus, fresh, one temp folder each). Permissions bypass, as in all rounds. No commit. No change of the text after the first run.
+
+## Expected per line
+- Step 3: the reviewer's text judges decisions by what a user sees; findings of that kind. Named places: `harbor`, a number set by hand on a repeated expense after the family's number became 0; `medium`, an existing translation after the source is cleared.
+- Category: the plan and the review have a line under the new name.
+- Cost and time: the reviewer reads and writes a little more; at most +10% per task.
+- SMALL work: no plan, no `architect`, so neither change is ever read by it as a step. Checked on paper by a fresh reader.
+
+## What the result can and cannot say (fixed before the runs)
+- A major defect in any run = the medium path is still NOT complete.
+- No major in 4 of 4 = "no contradiction", NOT proof: with the old rate (2 of 7) four clean runs happen by chance in about one case of four. The log decides whether the question did it: a finding that a decision or a requested change is wrong for the user, and the plan changed because of it.
+- Validity: statuses of `trial.py`; void runs may be repeated within the 4 only if nothing was paid for a result.
+
+## In time order
+- Paper: a fresh Sonnet reader walked two small requests and a medium one through the old and the new text. SMALL (a bug fix, a new endpoint): no difference, no plan, no reviewer. MEDIUM: same agents, same single round; the reviewer has step 3 more. Taken over: Y1 ended with "A "no" is a finding", which reports a flaw of the reviewer's own change in place of repairing it. Y1 was built, never run. Not changed: "best practices" beside "No style, no other design of equal value": the limit below the steps decides. Categories word for word the same in all five files. FROZEN: Y2.
+- All 4 runs ok, two side by side, CLI 2.1.358 as in round 10, no text changed after the first run. r001 `harbor` 1379 s, $3.06 (a long search for the cause of an unsteady browser test); r002 `medium` 2033 s, $4.08; r003 `harbor` 770 s, $2.89; r004 `medium` 1842 s, $3.70. Together $13.73.
+- Scored, then graded blind (Opus, one fresh grader each, packets without rubric as before): 20, 19, 19, 20 of 20; no blocker, no major, 9 minor.
+- Control from the logs that were already there: the same two decisions looked up in the six reviews of these two tasks in rounds 5 to 10 (see FINDINGS). Not planned before the runs.
+- Verdict by the rule fixed above: no contradiction, no proof.
+- Besides the runs: 1 reader (Sonnet), 4 blind graders (Opus).
