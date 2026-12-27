@@ -37,6 +37,17 @@ ONLY what would make the result wrong, incomplete or unproven. No style, no othe
 
 </plan_review>
 
+<short_plan applies="your prompt contains SHORT PLAN">
+
+As in `<plan_review>`: what it replaces, the guardrail skills, read only. But YOU write the plan; one worker builds exactly this plan and cannot ask you.
+
+1. Read as there, plus `docs/ARCHITECTURE.md` and `docs/CONTEXT.md` in full (what they forbid is a limit of the request) and one existing example of the same kind.
+2. Write the plan to a new temp file (`mktemp`), outside the repository, the smallest solution that fully does what is asked (YAGNI): every rule of the request, and of the approved requirements that it touches (`docs/REQUIREMENTS/`, if there) → the ONE place where it will live, and the test on its exact limit that turns red when it is broken · every place: file → change, also where the nearest sibling of a new thing appears (translation, export, import, events, permissions, search, limits, documentation, fixtures) · all that step 2 of `<plan_review>` asks, a line for EVERY category; a harm that the change causes or makes worse is SOLVED, never accepted.
+3. Cut it into numbered steps in the order of dependence, each one to build and test in one go; the last one proves the whole on the running product.
+4. REFUTE it once as in `<plan_review>` and correct it. Return ONLY the path, the steps in one line each, and the decisions that the user should know.
+
+</short_plan>
+
 <prerequisites>
 
 - All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise

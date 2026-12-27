@@ -141,3 +141,17 @@ Refs `7-r0..` = runs of round 7. The final text is V1 = round 6 + `variants/roun
 |---|---|---|---|---|---|
 | 77 | 76 put in: step 1 of `implementer` reads `docs/ARCHITECTURE.md` and `docs/CONTEXT.md`, "both in full (what they forbid is a limit of the request)" | 6-r004 | no product rule broken because it was not read | read in full in the first call in 7 of 7; the rule of 6-r004 kept in 3 of 3 | kept |
 | 75 | (round 6) the clearer clause about repairs in `<size_first>` | 6-r003 | SMALL | `smallfix` SMALL in 4 of 4 since then (6-r004, 7-r003, r005, r007), before 2 of 3 | kept, likely helps |
+
+# Round 8
+
+Refs `8-r0..` = runs of round 8, Codex only. Texts: `variants/round-8/`; the text in the repository is W2.
+
+| # | Change | Origin | Expected | Observed | Verdict |
+|---|---|---|---|---|---|
+| 78 | `implementer`, model line, both builds: `gpt-6.1-terra-high` in place of `gpt-6.2-sol-high` (the light build had `gpt-6-luna-xhigh` before round 4) | user: "worker is workhorse model, which is Terra and Sonnet"; "efforts though is FINE" | worker on Codex = Terra | 3 of 3 runs: `gpt-6.1-terra`, `high` | kept, not up for tuning |
+| 79 | `<relay>`: for OpenAI models `architect` first (`SHORT PLAN`), then the worker with `Plan:` | round 3: 0 of 7 with its own plan, 2 of 3 tasks with this one | one `architect`, one worker, both without history | 3 of 3 runs: `architect` first, `fork_turns: "none"` | kept |
+| 80 | `architect`, `<short_plan>`: the plan in numbered steps, categories by reference to `<plan_review>` | D17 of round 3, shorter; steps from idea 1 of round 3 | a plan file with steps | 3 of 3: four or five steps, 1500 to 1900 words, both hidden writers of the same row found in 2 of 2 on `shopfeature` | kept |
+| 81 | `<relay>`: the SAME worker is sent on until the last step is built; ONE new worker only after two returns without an edit | logs of 3-r020 (sent on 5 times) and 3-r021 (2 times) | rounds until all is built | 8-r002: not needed, built in one turn. 8-r003: NOT followed: after the FIRST return without an edit main started a new worker, which fits the older line "ONLY when a worker stopped ... → ONE new worker", and gave up after that one | compliance failed (likely precedence), the idea is untested; repaired only in W3 |
+| 82 | `implementer`, step 2: for OpenAI models `architect` writes the plan; no `Plan:` (small work that grew) → the worker orders one | 0 of 7 | no own plan | no own plan in 3 of 3; the case "small that grew" did not occur | kept, second half not run |
+| 83 | `implementer`, line about LARGE: "your prompt has no `Plan:`" (W2) | 8-r001: the worker counted 40 files in the plan and returned it as LARGE | no return as LARGE | 8-r003: not returned as LARGE (but not built for the old reason) | kept (one run) |
+| 84 | W3 = W2, but the worker gets ONE step at a time and reads only the files of that step; the older line names the exception for a worker with a plan; a new worker after four returns without an edit, not two | 8-r001: two `engineer`s (Terra `medium`) with half of the shop each did build, the worker with all of it did not; 8-r003: see 81; a failed try costs $0.02 to $0.05 | the first edit comes before the worker gives up | not run, no run left | NOT shipped: `variants/round-8/W3-not-run.patch` |

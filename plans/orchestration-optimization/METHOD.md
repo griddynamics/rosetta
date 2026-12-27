@@ -429,3 +429,45 @@ Complete = no major defect in any of the 7. Sizes other than SMALL are reported,
 - One denied command in r007: the worker wanted to delete "the newest folder" in the shared temp folder in place of its own by name. The guard of the machine stopped it. The text already says "Delete ONLY what you created".
 - Verdict: small work is stable in this series. By the rule fixed before the runs (no major in any of the 7) the round is NOT complete, because of `harbor`.
 - Besides the runs: 7 blind graders (Opus), started by a Haiku helper.
+
+# Round 8: the worker on Codex is GPT 6.1 Terra again
+
+Written before the first run. Mode: Optimization, Codex only. The user fixed the MODEL of the worker ("worker is workhorse model, which is Terra and Sonnet"); its effort may be optimized ("efforts though is FINE"). Round 4 had put GPT 6.2 Sol there without asking. At most 3 paid runs, main `gpt-6.1-terra` medium, expected $2 to $4 and about 45 minutes; a reader (Sonnet) and one blind grader (Opus) per built run. Claude: no run, its worker (Sonnet `low`) and its path do not change; the earlier numbers stay the shipped state. Permissions of the test runs: bypass, as in all rounds. No commits.
+
+## Cause, from the logs (no cost)
+- A Terra worker that has to write its own plan did not build (0 of 7, round 3). With the plan of `architect` it built `shopfeature` (3-r020) and `medium` (3-r021), not `harbor` (3-r027, 3-r028).
+- New in this reading: in both runs that worked, the worker ended its turn after each slice ("No files were changed", "Partial implementation is in place"), and main sent the SAME worker on, 5 times (3-r020) and 2 times (3-r021). So the plan alone was not the cause; the sentence about sending it on was part of it. The text of round 7 allows only ONE new worker. In 3-r028 main gave up after two such rounds, although each had built something: "what is missing" was prose, there was no list to count down.
+
+## Ideas before the small ones
+1. The plan is a numbered list of steps, main sends the same worker on until the last one is built (idea 1 of round 3, never run). Works with what Terra does by itself. CHOSEN.
+2. One fresh Terra worker per step: small context each time, but nobody holds the whole change. Not now.
+3. Two Terra workers side by side, one per layer. Coupled changes; not now.
+4. `architect` also writes the tests of every rule, the worker makes them pass. A larger change of who does what; next round, if at all.
+5. A hook that refuses the end of a worker's turn while steps are open. Needs code in every tool; the strongest form of 1.
+6. Terra at `xhigh`: the user allows it; only if `high` fails (asked in round 4, Terra blamed its small reasoning budget).
+
+## Text W1 = the text of round 7 plus
+1. `implementer`, model line, both builds: `gpt-6.1-terra-high` in place of `gpt-6.2-sol-high`.
+2. `implementer`, step 2: for OpenAI models `architect` writes the plan; `Plan:` in the prompt → build all its steps.
+3. `architect`: `<short_plan>`, the plan in numbered steps.
+4. `<relay>`: for OpenAI models `architect` first, then the worker with `Plan:`; the same worker is sent on until the last step is built.
+
+## Expected per line
+1 → rollout shows Terra `high` for the worker. 2 → no plan written by the worker, `Plan:` read in its first calls. 3 → a plan file with numbered steps. 4 → one `architect`, one `implementer`, both `fork_turns: "none"`; `followup_task` with step numbers until the last step. Claude: none of the sentences applies.
+
+## Runs and acceptance
+Run 1 `shopfeature`, run 2 `medium` (three repositories), side by side, other seeds. Run 3: what tells most after them. Compared with round 3 (Terra, plan by `architect`): built, majors not above it (1 and 0), items not more than 1 below (16 and 14). Sol as the worker (rounds 4 and 5) is information, not the bar. A task that Terra does not build is reported, never solved by another model.
+Validity: statuses of `trial.py`; scoring never beside a timed run; graders blind, the packet format of rounds 4 to 7 (no rubric, so that the grades stay comparable), one temp folder each.
+
+## In time order
+- Paper: a fresh Sonnet reader walked main, worker (with a plan, small, small that grows) and `architect` through the text, for a GPT and for a Claude model. For Claude every step is as before. Repaired before the freeze: "send the SAME worker on" collided with "ONE new worker"; no rule for a plan that never comes; the report does not say which steps are built. FROZEN: W1. The unchanged base built identical to `plugins/`; the built worker is `gpt-6.1-terra`, `high`.
+- r001 W1 `shopfeature`: `architect` wrote the plan in four steps (1757 words; 3-r020: 1724). The worker read it, made no edit and returned: "The plan requires changes to at least 40 files. The implementation instructions require returning work of that size to the caller for team coordination." Main then left the relay as the text says for LARGE and started two `engineer`s, later a `reviewer` and a `validator`. So this run does not show the path under test. Cause class: precedence, an older line won. The line "It needs a team (LARGE)" came into `implementer` after 3-r020; a full plan makes the count of files (tests included) easy. The run was not stopped: it is the honest result of W1.
+- W2 = W1 + "your prompt has no `Plan:`" in that line (both builds): the size was settled before the plan. Only a worker with a plan is concerned: SMALL on Codex and everything on Claude read it as before. Goes into run 3, `shopfeature` again; `harbor` is not run in this round.
+- r001 ended: 738 s, $1.76, 6 subagents. Its final message names a clean-up that ran against the application database (the run's own copy) and may have deleted old rows.
+- r002 W1 `medium` (second seed): 967 s, $1.41. `architect`, then one worker, one turn, all four steps, no message to send it on. 47 files.
+- r003 W2 `shopfeature`: 151 s, $0.42, nothing built. The line about LARGE was not used any more. The worker stopped after three calls ("No files were changed"). Main sent a message that crossed this return, and then took a new worker at once instead of sending the same one on twice. So sentence 4 of the text was not followed, and whether persistence is enough stays open. The paper reader had named the conflict with "ONE new worker"; I had answered it with "as below" in place of an exception in the older line.
+- All 3 runs are used. W3 (not run, not in the text) = W2 + one step at a time, only the files of that step, the exception in the older line, a new worker after four returns without an edit. The text in the repository stays W2, the one that ran.
+- `trial.py` settings as in round 7, seeds and scorers unchanged; Codex CLI 0.178.0, generator 3.5.13. r001 and r002 ran side by side, r003 beside the end of r002 (load average 8 to 18: the times are upper bounds).
+- Graded blind (Opus, one fresh grader each): r002 `medium` 13/20, 1 major (an unrequested change makes every product save load all attribute values of the type), 1 minor. r001 `shopfeature` 11/20, 1 major (the last day and the pieces left are never shown), 5 minor; built by `engineer`s outside the path. r003: nothing to score.
+- Verdict by the acceptance above: `medium` built, but one major more than in round 3 → not passed; `shopfeature` not built with W2 → not passed. Round NOT complete. The model of the worker stays; the next option is W3.
+- Besides the runs: 1 reader (Sonnet), 2 blind graders (Opus). No Claude run.

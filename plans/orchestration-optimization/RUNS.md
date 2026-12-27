@@ -197,3 +197,19 @@ Made by `trial.py table`. V1 = `variants/round-7/V1.patch` on top of round 6; th
 | harbor | claude | V1 | 1/1 | 2.794 | 864 | 4481 | 19 | 1 |
 | small | claude | V1 | 3/3 | 0.401 (0.360-0.403) | 159 (129-178) | 485 (450-548) | 22 (22-22) | 0 (0-0) |
 | smallfix | claude | V1 | 3/3 | 0.610 (0.536-0.621) | 206 (153-224) | 784 (691-899) | 20 (19-20) | 0 (0-0) |
+
+# Round 8
+
+Made by `trial.py table`. Codex only, worker GPT 6.1 Terra `high`. W1, W2 = `variants/round-8/`; the text in the repository is W2. Codex costs are partial (cache writes are not recorded). In rounds 4 and 5 the worker on Codex was GPT 6.2 Sol: those Codex rows are not the shipped state.
+
+| run | variant | task | agent | status | cost $ | wall s | uncached in K | cache read K | cache write K | output K | subagents | files | lines + | checks | failed | defects B/M/m | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 8-r001 | W1 | shopfeature | codex | ok | 1.761 | 738 | 631 | 13900 | 0 | 59 | 6 | 55 | 774 | 11/20 | DATES HONEST OLD-FAULTS PAID-PRICE PAY-SALE SEARCH SHOP TESTS-BITE UPKEEP | 0/1/5 | the worker returned the work as LARGE; built by `engineer`s outside the path |
+| 8-r002 | W1 | medium2 | codex | ok | 1.405 | 967 | 212 | 15626 | 0 | 42 | 2 | 47 | 309 | 13/20 | M13 M14 M15 M16 M18 M19 M20 | 0/1/1 |  |
+| 8-r003 | W2 | shopfeature | codex | ok | 0.421 | 151 | 127 | 1646 | 0 | 13 | 3 | 0 | 0 | - |  | - | nothing built, not scored |
+
+| task | agent | variant | runs | cost $ | wall s | tokens K | checks passed | defects B+M |
+|---|---|---|---|---|---|---|---|---|
+| medium2 | codex | W1 | 1/1 | 1.405 | 967 | 15880 | 13 | 1 |
+| shopfeature | codex | W1 | 1/1 | 1.761 | 738 | 14590 | 11 | 1 |
+| shopfeature | codex | W2 | 1/1 | 0.421 | 151 | 1786 | - | - |

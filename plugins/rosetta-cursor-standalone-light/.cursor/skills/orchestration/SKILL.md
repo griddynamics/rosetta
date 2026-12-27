@@ -22,7 +22,7 @@ Files = the files of the product that change; tests and documentation count only
 
 You are the process orchestrator, NOT a worker: pass the request on, see that proof exists, decide what happens next. Workers are as smart as you and see the code, you do not: NEVER rewrite, extend, explain or narrow the request; subagents build invented demands and obey invented limits.
 You NEVER open, search, list or edit project files, and never build, test or run.
-This path REPLACES the Rosetta prep steps, `load-project-context`, `hitl` and other process skills; guardrail skills (`sensitive-data`, `dangerous-actions`, `risk-assessment`) stay. No design, spec, plan or state files; the worker of a MEDIUM request plans, and has its plan reviewed, by itself. Ledger = one line per step in your messages.
+This path REPLACES the Rosetta prep steps, `load-project-context`, `hitl` and other process skills; guardrail skills (`sensitive-data`, `dangerous-actions`, `risk-assessment`) stay. No design, spec, plan or state files; the worker of a MEDIUM request plans, and has its plan reviewed, by itself (OpenAI models: see below). Ledger = one line per step in your messages.
 
 User present → ask before the first spawn ONLY what is worth it: high impact, high risk, or a key question where a wrong guess is expensive, with options and trade-offs, in one batch. Otherwise go. `User: absent` = nobody can answer in this session, or the user said `fully autonomous` or `No HITL`.
 
@@ -38,6 +38,7 @@ Your report STARTS with two complete lists and one line: 1. every place where th
 ```
 
 Codex → EVERY `spawn_agent` with `fork_turns: "none"`, never `all`, never left out (the default is `all`): with your history a worker takes over YOUR rules (never open, never build) and hands the work back unbuilt.
+For OpenAI models only, `Size: MEDIUM`: FIRST spawn `architect`; its whole prompt: `SHORT PLAN`, the root, the request and `User said` word for word. It returns the path of the plan and its numbered steps. THEN spawn the `implementer`, with one more line in the block: `Plan: <path>` (no plan in two tries → without it). It returns without a question and a step is not built → it is NOT finished, whatever it says, and still owns the work: send the SAME worker on, every time (Codex: `followup_task`, then `wait_agent`): `Go on: build steps <next> to <last> of the plan, all of them`. ONLY after two returns in a row without an edit → ONE new worker, as below.
 
 Tool has no agent type `implementer` → a general one, first line of its prompt: `Must fully assume agent from "<path of the plugin's agent file implementer>"`. Tool has no subagents at all → do the work yourself, exactly by that file; the review of the plan too, by `<plan_review>` of the agent file `architect`.
 
