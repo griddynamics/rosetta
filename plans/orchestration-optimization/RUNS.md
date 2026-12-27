@@ -223,3 +223,29 @@ Made by `trial.py table`. Codex only, worker GPT 6.1 Terra `high`. X1 to X3 = `v
 | 9-r001 | X1 | shopfeature | codex | ok | 2.058 | 1231 | 251 | 25762 | 0 | 74 | 2 | 66 | 1438 | 18/20 | PAID-PRICE UPKEEP | 0/1/4 | one step per turn, 11 turns |
 | 9-r002 | X2 | harbor | codex | ok | 0.454 | 201 | 124 | 2136 | 0 | 14 | 2 | 5 | 104 | - |  | - | numbers 1 and 2 in part, then given up; not scored |
 | 9-r003 | X3 | harbor2 | codex | ok | 1.236 | 876 | 238 | 12795 | 0 | 44 | 3 | 20 | 1010 | 12/20 | AWAY DATED FORMDATE MYDAY NOTICE REFUSE REMOVE REPEAT | 0/5/5 | whole list, two turns |
+
+# Check of the final text (round 10)
+
+Made by `trial.py table`. H = the text and plugins as committed; S = the text at `15d31562`; A = no Rosetta. `harbor2` is the second copy of the same seed. `small` was scored a second time with Java 17 (see `FINDINGS.md`). Codex costs are partial (cache writes are not recorded).
+
+| run | variant | task | agent | status | cost $ | wall s | uncached in K | cache read K | cache write K | output K | subagents | files | lines + | checks | failed | defects B/M/m | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10-r001 | S | harbor2 | codex | ok | 0.034 | 14 | 27 | 68 | 0 | 1 | 0 | 0 | 0 | - |  | - |  |
+| 10-r002 | H | medium | claude | ok | 4.166 | 1709 | 0 | 8297 | 657 | 79 | 2 | 70 | 1111 | 20/20 |  | 0/1/0 |  |
+| 10-r003 | H | shopfeature | claude | ok | 3.211 | 1283 | 0 | 5044 | 436 | 87 | 2 | 45 | 1040 | 19/20 | PAID-PRICE | 0/1/1 |  |
+| 10-r004 | H | small | claude | ok | 0.394 | 134 | 0 | 394 | 68 | 15 | 1 | 11 | 187 | 22/22 |  | 0/0/2 |  |
+| 10-r005 | H | harbor | claude | ok | 2.934 | 823 | 0 | 4653 | 358 | 99 | 2 | 57 | 1415 | 20/20 |  | 0/0/1 |  |
+| 10-r006 | H | smallfix | claude | ok | 0.554 | 157 | 0 | 607 | 102 | 21 | 1 | 9 | 182 | 19/20 | S5 | 0/0/0 |  |
+| 10-r007 | A | smallfix | codex | ok | 0.077 | 65 | 44 | 309 | 0 | 4 | 0 | 5 | 90 | 14/20 | M1 M3 S3 S4 S5 S6 | 0/1/1 |  |
+
+Median (min-max) of the runs with status ok. Runs = ok / all that say something about the setup (incomplete, timeout and unverified count against it; void, crashed and stopped do not).
+
+| task | agent | variant | runs | cost $ | wall s | tokens K | checks passed | defects B+M | 
+|---|---|---|---|---|---|---|---|---|
+| harbor | claude | H | 1/1 | 2.934 | 823 | 5110 | 20 | 0 |
+| harbor2 | codex | S | 1/1 | 0.034 | 14 | 96 | - | - |
+| medium | claude | H | 1/1 | 4.166 | 1709 | 9033 | 20 | 1 |
+| shopfeature | claude | H | 1/1 | 3.211 | 1283 | 5567 | 19 | 1 |
+| small | claude | H | 1/1 | 0.394 | 134 | 477 | 22 | 0 |
+| smallfix | claude | H | 1/1 | 0.554 | 157 | 730 | 19 | 0 |
+| smallfix | codex | A | 1/1 | 0.077 | 65 | 357 | 14 | 1 |
