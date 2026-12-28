@@ -34,7 +34,7 @@ For a small change, `/coding-flow` is the shorter way: [one subagent, no approva
 |---|---|---|
 | Before implementation | Discovery, design, tech plan as separate phases | One design pass produces architecture notes, specs, and plan |
 | Small change | One subagent does all of it, no phases and no approval gate | The 8 phases |
-| Medium change | One subagent does all of it from a short plan; an architect subagent reviews the plan (OpenAI models: writes it) before code; no phases and no approval gate | The 8 phases |
+| Medium change | One subagent does all of it from a short plan; an architect subagent reviews the plan before code; no phases and no approval gate | The 8 phases |
 | Approval gates (HITL) | Where the phases run: design, plan, implementation (medium: design and plan are one checkpoint) | One: design, specs, and plan together |
 | Phases | 13 | 8 |
 | After implementation | Code review, tests, test review, final validation | Same |
