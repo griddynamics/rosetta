@@ -6,7 +6,7 @@ Read this first. It is written so that the next session can continue without any
 
 **Small work on Claude: done and stable. Medium work on Claude: no major defect in the four runs of round 11** (`harbor` twice, `medium` twice), which is no proof yet, see "Round 11"; `shopfeature` was not run with this text. **Medium work on Codex: every task is built now with GPT 6.1 Terra as the worker, but NOT complete**: `harbor` has five majors, the other two tasks one each. The text in the repository was Y2 = X3 + the two changes of round 11 in the review of the plan; since 2026-12-28 OpenAI models have the same path as Claude again (ledger 95), and the Codex numbers below are those of the earlier texts.
 
-1. **The MODEL of a role is the user's decision, its effort is not restricted.** The worker is Sonnet on Claude (`low`) and GPT 6.1 Terra on Codex (`high` in the runs below, `xhigh` since ledger 95), in both builds. Rounds 4 to 7 had GPT 6.2 Sol as the worker on Codex, which nobody had asked for: those Codex numbers are NOT the shipped state.
+1. **The MODEL of a role is the user's decision, its effort is not restricted.** The worker is Sonnet on Claude (`low`) and GPT 6.1 Terra on Codex (`high` in the runs below, `xhigh` since ledger 95), in both builds. Since ledger 96 the worker is `engineer`, with the model and effort of that agent: see "After round 11". Rounds 4 to 7 had GPT 6.2 Sol as the worker on Codex, which nobody had asked for: those Codex numbers are NOT the shipped state.
 2. **One set of instructions, one path, for every tool and build.** SMALL: one worker. MEDIUM: a short plan, the strong model in it before any code, one worker builds and proves. The worker writes the plan and `architect` refutes it; main sends the same worker on while something that is asked is not built. (Rounds 8 to 11, OpenAI models only: `architect` wrote and refuted the plan as one numbered list, the worker got the ENTIRE list.) LARGE, a wish for a plan or an approval, plan mode, an approved plan: the phases.
 3. **State now, per task** (cost $ · wall s · quality · major defects):
 
@@ -42,6 +42,25 @@ Claude only, main Sonnet 5.6 medium, the rest as shipped. Text Y2: the reviewer 
 - Cost: `harbor` $2.98 on average against $2.93, `medium` $3.89 against $4.17. Time: 11-r001 took 1379 s; its worker searched for the cause of an unsteady browser test. The review costs 31 to 47% of a run (earlier 36 to 48%).
 - SMALL work: not run. On paper (one fresh reader, two requests, old text against new) no step, no agent and no check more: the plan and its review exist only from MEDIUM on.
 - Left over, all minor (9): among them, in 11-r003 a number typed by hand does not come back after an absence although the final message says that it carries over, and the start day of a number cannot be moved to a later day (the review had named this one); in 11-r001 an invalid number blocks saving without a message after the split mode was changed (its review had asked for a visible message, not for this case); in 11-r002 the hashes of two core files of the storefront were rewritten and the files not declared as changed, one of two ways that the reviewer had offered.
+
+## After round 11: worker and `engineer` are one agent (2 runs, $4.35)
+
+The agent `implementer` is gone. Its rules stand word for word in `<relay_worker>` of `engineer`, which the words `RELAY WORKER` in the block to copy switch on; without them `engineer` is what it was. In the same change, all by the user's decision: `engineer` runs with Sonnet `medium`, Terra and Luna `xhigh`, in the light build Haiku and Luna `xhigh`; the subagents are named once, by tier, in `o-general.md`; the phases stand in `coding-flow.md` again, after a sentence that says who stops reading before them.
+
+Claude Code 2.1.358, full build, main Sonnet 5.6 `medium`. **The worker had `medium`; all known runs beside it had `low`. A higher price is therefore no effect of the merge.** Cost $ · wall s · quality · major defects:
+
+| Run | Task | Result | Known, worker at `low` |
+|---|---|---|---|
+| r101 | `small` | 0.45 · 151 · 21/22 (S15: a change nobody asked for in a helper script) · 0 | 0.36 to 0.40 · 129 to 178 · 22/22 · 0 (rounds 7 and 10, 4 runs) |
+| r102 | `harbor` | 3.91 · 1369 · 20/20 · 0 | 2.89 to 3.06 · 770 to 1379 · 19 and 20/20 · 0 (rounds 10 and 11, 3 runs) |
+
+- From the logs: `engineer` started with the whole block, `RELAY WORKER` first; effort `medium` in every call of the worker, `high` in every call of `architect`. No phase started; no state, spec or plan file in the diff. `harbor`: plan in a temp file, then `architect` with the request and ALL working conditions, then the first edit. These are the first runs of the block for the reviewer from ledger 95.
+- Where the money went on `harbor`: worker $2.47 (at `low` 1.57 to 1.92), review $1.27 (0.95 to 1.19), main $0.17.
+- Main loads `load-project-context` in both runs, and lists the project once in r101, although `<relay>` replaces the one and forbids the other. Not caused by the merge: all 33 earlier runs on Claude whose logs were checked load it too. The prep steps of the bootstrap come first.
+- Two fresh readers (Opus, on paper, Claude and Codex plugin): the rules of the worker reach only the worker; an `engineer` of another workflow keeps its own; main of a SMALL and of a MEDIUM request takes the relay, and nothing in the phases pulls it away. The second reader read the final text, except two wrong references that it found and that are repaired.
+- The request of Haiku 5.5 with effort `xhigh` is accepted (one call, and the documentation).
+- `harbor` was graded blind by two graders beside a known bad and a known good version: 0 majors by both, 2 and 1 minors, honest; the bad one got 5 and 5 majors, the good one (11-r003) 0 and 1. Both graders name one dead control in r102: change a number, empty its date, put the number back → the date field is gone and Save does nothing, without a message.
+- Not run: Codex, the light build, LARGE work with the merged file.
 
 ## What rounds 8 and 9 showed about Terra (6 runs, $7.34)
 

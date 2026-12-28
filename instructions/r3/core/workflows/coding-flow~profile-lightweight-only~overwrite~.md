@@ -1,13 +1,25 @@
 ---
-name: coding-flow-phases
-description: "Light phases of coding-flow for LARGE requests, and for SMALL and MEDIUM ones outside the relay"
-tags: ["coding", "phase"]
-disable-model-invocation: true
-user-invocable: false
-baseSchema: docs/schemas/phase.md
+name: coding-flow
+description: "Light coding workflow: features, fixes, refactors, unit tests, etc.; scales small to large."
+tags: ["workflow"]
+baseSchema: docs/schemas/workflow.md
 ---
 
-<coding_flow_phases>
+<coding_flow>
+
+<path>
+
+1. MUST USE SKILL `orchestration` first; it sizes the request. Already loaded → size again now, as a `coding-flow` request. `size=SMALL|MEDIUM|LARGE` given by the user wins.
+2. SMALL or MEDIUM → its `<relay>` is the whole workflow, except in 4.
+3. LARGE → `<coding_flow_phases>` below.
+4. SMALL or MEDIUM, but `orchestration` sends you to `assets/o-general.md` → 3 as well, with the column of its size.
+5. In the phases, a plan or tech spec that the user approved already IS the result of phases 1 to 3, as far as it goes: NEVER write it again or ask for its approval again.
+
+**`orchestration` sends you to its `<relay>` → STOP READING HERE: everything below, from the prerequisites to the last phase, its state, spec and plan files included, is NOT for you.**
+
+</path>
+
+<coding_flow_phases applies="ONLY when orchestration sent you to assets/o-general.md">
 
 <description_and_purpose>
 
@@ -37,7 +49,7 @@ Executor or named subagent type of each phase by request size: `subagent_type`, 
 
 <subagent_types>
 <subagent_type name="architect" model_tier="Strategist" subagent_required_model="gpt-6.1-terra-high, claude-sonnet-5-6-high, gemini-4-neon-high, gemini-4-hydrogen-high" />
-<subagent_type name="engineer" model_tier="Implementer" subagent_required_model="gpt-6-luna-high, claude-haiku-5-5-high, gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, composer-2.5" />
+<subagent_type name="engineer" model_tier="Implementer" subagent_required_model="gpt-6-luna-xhigh, claude-haiku-5-5-xhigh, gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, composer-2.5" />
 <subagent_type name="reviewer" model_tier="Implementer" subagent_required_model="gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, gpt-6-luna-high, claude-haiku-5-5-high, composer-2.5" />
 <subagent_type name="validator" model_tier="Implementer" subagent_required_model="gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, gpt-6-luna-high, claude-haiku-5-5-high, composer-2.5" />
 </subagent_types>
@@ -191,3 +203,5 @@ MCPs:
 </references>
 
 </coding_flow_phases>
+
+</coding_flow>

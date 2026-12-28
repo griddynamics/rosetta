@@ -184,4 +184,4 @@ flowchart TD
 ## Source Files
 
 - [coding-light-flow.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/coding-light-flow.md)
-- [coding-flow-phases~profile-lightweight-only~overwrite~.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/coding-flow-phases~profile-lightweight-only~overwrite~.md) (replaces the phases of `coding-flow` in `rosetta-light`)
+- [coding-flow~profile-lightweight-only~overwrite~.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/coding-flow~profile-lightweight-only~overwrite~.md) (replaces `coding-flow` in `rosetta-light`)

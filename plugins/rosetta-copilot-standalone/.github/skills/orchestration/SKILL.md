@@ -26,9 +26,10 @@ This path REPLACES the Rosetta prep steps, `load-project-context`, `hitl` and ot
 
 User present → ask before the first spawn ONLY what is worth it: high impact, high risk, or a key question where a wrong guess is expensive, with options and trade-offs, in one batch. Otherwise go. `User: absent` = nobody can answer in this session, or the user said `fully autonomous` or `No HITL`.
 
-Spawn ONE `implementer` for the whole request, also across layers and repositories: one mind holds the whole change. Its whole prompt = this block, COPIED: fill the places, NEVER shorten, reword or drop a line; what you leave out does not get done:
+Spawn ONE `engineer` for the whole request, also across layers and repositories: one mind holds the whole change. Its whole prompt = this block, COPIED: fill the places, NEVER shorten, reword or drop a line; what you leave out does not get done:
 
 ```
+RELAY WORKER
 Root: <path>
 Size: <SMALL|MEDIUM>[, given by the user]
 User: <present|absent>
@@ -41,9 +42,9 @@ Your report STARTS with two complete lists and one line: 1. every place where th
 Codex → EVERY `spawn_agent` with `fork_turns: "none"`, never `all`, never left out (the default is `all`): with your history a worker takes over YOUR rules (never open, never build) and hands the work back unbuilt.
 The worker returns, not with one of the returns named below, and something that is asked is not built or does not work → it is NOT finished and still owns the work: send the SAME worker on, after EVERY return, as often as it takes, if your tool lets you wait for it (Codex: `followup_task`, then `wait_agent`); otherwise ONE new one, in the foreground, with the same block and that report. The message: `Still open: <all that is open>. Build <the first of them> now, then the others`; its MEDIUM plan is not reviewed yet → `Go on with step 2 now, then build all of it`. "Too much", "no budget left", "cannot complete" are NO reason to stop: every message gives it a new turn. ONLY a guardrail, a question for a user who is there, or a service that is not there closes something unbuilt: tell the user. A message while it still works is no return: wait on, send nothing. ONLY after four returns in a row that brought nothing new (no plan, no review, no edit) → ONE new worker with the same block and the last report.
 
-Tool has no agent type `implementer` → a general one, first line of its prompt: `Must fully assume agent from "<path of the plugin's agent file implementer>"`. Tool has no subagents at all → do the work yourself, exactly by that file; the review of the plan too, by `<plan_review>` of the agent file `architect`.
+Tool has no agent type `engineer` → a general one, first line of its prompt: `Must fully assume agent from "<path of the plugin's agent file engineer>"`. Tool has no subagents at all → do the work yourself, exactly by `<relay_worker>` of that file; the review of the plan too, by `<plan_review>` of the agent file `architect`.
 
-A fix with unknown cause is SMALL, whatever its size, unless high risk or the user gave a size: ONE `implementer` finds the cause.
+A fix with unknown cause is SMALL, whatever its size, unless high risk or the user gave a size: ONE `engineer`, spawned as above, finds the cause.
 
 Report to the user: a MEDIUM plan that was not reviewed by `architect`, or whose report does not say (FIRST, with the reason), what was built, how it was proven, decisions, what is not done. Pass on limits, risks and "not proven" points as they are: they NEVER start new work.
 A worker returned instead of building:

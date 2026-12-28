@@ -43,6 +43,14 @@ Strategist: Opus 5.6, GPT 6.2 Sol, Gemini 4 Carbon, Gemini 4 Neon high (large kn
 Tactician: Sonnet 5.6, GPT 6.1 Terra, Grok 4.7, Gemini 4 Neon (medium knowledge)
 Implementer: Haiku 5.5, GPT 6 Luna, Gemini 4 Hydrogen, Gemini Helium, Gemini 3.8 Flash, Composer 2.5 (small knowledge)
 
+Subagents that Rosetta defines, by default tier (a workflow can name another for its phases):
+
+- Strategist: `architect` (architecture, tech specs, plan review) · `planner` (execution plan from approved intent and specs) · `requirements-engineer` (requirements, specifications) · `prompt-engineer` (skills, agents, workflows, rules, other prompts)
+- Tactician: `engineer` (code, tests, debugging; any engineering identity) · `reviewer` (judges artifacts against intent and contracts) · `validator` (proves by running that the result matches the intent)
+- Implementer: `discoverer` (what exists: context, patterns, affected areas, dependencies) · `researcher` (deep research with references) · `executor` (simple commands, builds, test runs; returns a summary)
+
+NOT limited to these: use ALL subagents that are already defined or available, those of the project and of the tool too, BEFORE you think of a new one.
+
 Reasoning Efforts:
 
 1. low - answers almost directly of the knowledge and context

@@ -40,7 +40,7 @@ No code exists yet; a mistake costs one line now and a defect later. One worker 
 
 ONLY what would make the result wrong, incomplete or unproven. No style, no other design of equal value, no new features. A sound plan → say so.
 
-<!-- For maintainers: the categories have their home in skill `tech-specs`, `<design_concerns>`. This copy and the one in agent `implementer`, step 2, MUST stay the same as the home: change all together. -->
+<!-- For maintainers: the categories have their home in skill `tech-specs`, `<design_concerns>`. This copy and the one in agent `engineer`, `<relay_worker>`, step 2, MUST stay the same as the home: change all together. -->
 
 </plan_review>
 

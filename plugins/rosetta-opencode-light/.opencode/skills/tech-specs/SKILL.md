@@ -74,7 +74,7 @@ The complete set:
 - Operability (configuration, rollout, logs)
 - Testability
 
-<!-- For maintainers: this is the home of the categories. The copies in agent `implementer` (step 2) and agent `architect` (`<plan_review>`) MUST stay the same: change all together. -->
+<!-- For maintainers: this is the home of the categories. The copies in agent `engineer` (`<relay_worker>`, step 2) and agent `architect` (`<plan_review>`) MUST stay the same: change all together. -->
 
 </design_concerns>
 

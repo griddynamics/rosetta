@@ -44,7 +44,7 @@ You can override size, the executor of a phase, or the model tier of a subagent 
 
 About 5 files in one area count as small, and so does a bug whose cause is not known yet. Tests and documentation are not counted, unless they are what you ask for. Work with a high impact or a high risk is never small, whatever its size: infrastructure, access rights, payments, data migration, deleting data. A repair that also cleans up the bad data it is about stays small if the old rows can be recovered.
 
-- The agent you talk to does not open the code. It passes your request on word for word to one `implementer` subagent, and that subagent does the whole change.
+- The agent you talk to does not open the code. It passes your request on word for word to one `engineer` subagent, and that subagent does the whole change.
 - You are asked before the start only when something has a high impact, a high risk, or a costly wrong guess. There is no design, spec, plan, or state file, and no approval gate.
 - The subagent reads `docs/ARCHITECTURE.md`, `docs/CONTEXT.md` and the code, makes the change with tests, runs the product to prove it (when stored data changed, also what already worked on that data), tries to refute its own result once, and runs the checks of your repository. There is no separate reviewer.
 - The subagent finds that the work is bigger or riskier than it sounded? It goes on by the rules for [medium changes](#medium-changes): plan and review first, then code. It comes back without a change only when the work needs a team (large) or an answer that only you can give.
@@ -57,8 +57,8 @@ You want to see a plan or approve before code is written? Say so in the request.
 
 About 20 files in up to 3 areas or repositories count as medium, and so does work with a high impact or a high risk that would be small by its size. Such a change goes the same short way as a [small one](#small-changes), with these differences:
 
-- Before it writes code, the `implementer` writes a short plan to a temporary file: every rule of your request and where it will live, every place to change, a fixed list of design concerns (data, concurrency, stale state, failures, compatibility, input and time, security and privacy, performance, user feedback, operability, testability), and the test for each rule.
-- It starts one `architect` subagent on a stronger model. That subagent only reads, and tries to find what goes wrong when the plan is followed to the letter. The `implementer` corrects the plan once, then builds all of it.
+- Before it writes code, the `engineer` writes a short plan to a temporary file: every rule of your request and where it will live, every place to change, a fixed list of design concerns (data, concurrency, stale state, failures, compatibility, input and time, security and privacy, performance, user feedback, operability, testability), and the test for each rule.
+- It starts one `architect` subagent on a stronger model. That subagent only reads, and tries to find what goes wrong when the plan is followed to the letter. The `engineer` corrects the plan once, then builds all of it.
 - Every rule of the plan gets a test on its exact limit.
 - The report also names the design concerns and what became of each finding of the plan review. If `architect` did not review the plan (the subagent could not start one, or the review failed twice), the report says so first.
 
@@ -565,7 +565,6 @@ Where the phases run:
 - [overview.md](https://github.com/griddynamics/rosetta/blob/main/docs/web/docs/overview.md)
 - [review.md](https://github.com/griddynamics/rosetta/blob/main/docs/web/docs/review.md)
 - [developer-guide.md](https://github.com/griddynamics/rosetta/blob/main/docs/web/docs/developer-guide.md)
-- [coding-flow-phases.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/workflows/coding-flow-phases.md)
 - [orchestration/SKILL.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/skills/orchestration/SKILL.md)
-- [implementer.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/agents/implementer.md)
+- [engineer.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/agents/engineer.md)
 - [architect.md](https://github.com/griddynamics/rosetta/blob/main/instructions/r3/core/agents/architect.md)
