@@ -70,6 +70,28 @@ jobs:
         with:
           ref: main
           fetch-depth: 0 # Fetch all history to compare with base branch
+          # No later step needs the credential in .git/config: the base fetch is
+          # unauthenticated, and codex-setup, the agent actions and gh are each given a
+          # token as an input or an environment variable.
+          persist-credentials: false
+
+      # The reap and scrub steps run after the agent with credentials in reach, and the
+      # agent can write the workspace. So they run read-only copies taken here, before
+      # any agent step, in a folder outside what the Codex sandbox can write: the
+      # workspace, /tmp and $TMPDIR. The job stops if that is ever not so.
+      - name: Copy post-agent scripts out of the workspace
+        env:
+          SCRIPTS_DIR: ${{ runner.temp }}/post-agent-scripts
+        run: |
+          case "$SCRIPTS_DIR" in
+            "$GITHUB_WORKSPACE"/* | /tmp/* | "${TMPDIR:-/tmp}"*)
+              echo "::error::$SCRIPTS_DIR is in a folder the agent can write"
+              exit 1
+              ;;
+          esac
+          mkdir "$SCRIPTS_DIR"
+          cp .github/scripts/reap_agent_processes.sh .github/scripts/scrub_trace.py "$SCRIPTS_DIR"
+          chmod -R a-w "$SCRIPTS_DIR"
 
       # A manual run carries no pull_request payload, so the PR is looked up by number.
       # TARGET_BASE_REF goes to the environment for the diff steps below.
@@ -171,7 +193,9 @@ jobs:
       # than left bare, and Glob/Grep are not granted at all (unchanged from
       # before). The explicit /proc and /etc denies are a redundant second layer
       # for the same reason as repo-triage.yml: deny wins regardless of
-      # specificity, so this holds even if the allow scope is ever loosened.
+      # specificity, so this holds even if the allow scope is ever loosened. The git
+      # `--output` deny keeps the read-only git subcommands read-only: that option
+      # writes a file, and the Write/Edit scoping does not cover it.
       - name: Validate prompts
         id: run-validation
         if: steps.changed-files.outputs.count > 0 && env.ROSETTA_AGENT == 'claude'
@@ -206,7 +230,7 @@ jobs:
             --allowedTools
             "Write(/${{ github.workspace }}/.tmp/**),Edit(/${{ github.workspace }}/.tmp/**),Read(/${{ github.workspace }}/.tmp/**),Read(/${{ github.workspace }}/instructions/**),Read(/${{ github.workspace }}/docs/**),Read(/${{ github.workspace }}/agents/**),Read(/${{ github.workspace }}/pr/**),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git branch:*),Bash(git ls-files:*),Bash(git rev-parse:*),Task"
             --disallowedTools
-            "Read(//proc/**),Read(//etc/**)"
+            "Read(//proc/**),Read(//etc/**),Bash(git * --output*)"
             --system-prompt-file
             ./.github/prompts/prompt-comparison.md
 
@@ -285,7 +309,31 @@ jobs:
       # the runner lost at ~62 minutes. See .github/scripts/reap_agent_processes.sh.
       - name: Reap leftover agent processes
         if: always()
-        run: .github/scripts/reap_agent_processes.sh
+        run: bash "${{ runner.temp }}/post-agent-scripts/reap_agent_processes.sh"
+
+      # What the agent could write goes before anything else runs, now that no agent
+      # process is left to restore it. pr/.git in particular: the post step of
+      # `Checkout PR content` runs git there with the job token, git runs programs that
+      # the repository's config names, and that post step does nothing when pr/ is
+      # gone. Report paths are cleared so later steps create new files instead of
+      # writing through a link.
+      - name: Remove agent-writable checkout and reports
+        if: always()
+        run: |
+          chmod u+rwx .
+          for dir in pr "$TMP_DIR"; do
+            if [ -d "$dir" ] && [ ! -L "$dir" ]; then
+              chmod -R u+rwX "$dir"
+            fi
+          done
+          if [ -L "$TMP_DIR" ]; then
+            rm -f "$TMP_DIR"
+            mkdir "$TMP_DIR"
+          fi
+          rm -rf pr "$FULL_REPORT_FILE" "$PR_COMMENT_FILE"
+          if [ -L "$ALL_RESULTS_FILE" ]; then
+            rm -f "$ALL_RESULTS_FILE"
+          fi
 
       # This pipeline was the only one of the five publishing no execution trace, so a
       # run could be audited for its REPORT but never for its BEHAVIOUR -- what the
@@ -293,6 +341,8 @@ jobs:
       # brief. Green steps are not evidence of that. The trace is a full tool
       # transcript published outside Actions log masking, so credentials are redacted
       # before it leaves the runner.
+      # -I keeps the script's folder, PYTHON* variables and user site-packages out of
+      # the import path.
       - name: Scrub credentials from execution trace
         if: always()
         env:
@@ -300,7 +350,7 @@ jobs:
             ${{ secrets.GITHUB_TOKEN }}
             ${{ secrets.BIFROST_API_KEY }}
         run: |
-          python3 .github/scripts/scrub_trace.py \
+          python3 -I "${{ runner.temp }}/post-agent-scripts/scrub_trace.py" \
             /home/runner/work/_temp/claude-execution-output.json \
             "${{ steps.codex.outputs.sessions-dir }}"
 
