@@ -36,4 +36,13 @@ test_ts src/rosettify          build
 test_ts src/rosettify-plugins
 test_ts src/rosettify-prompts
 
+# Trial tool of the optimize-harness skill (stand-in agents, no model calls).
+PYTHON="$REPO_ROOT/venv/bin/python"
+if [ -x "$PYTHON" ]; then
+    echo -e "${BLUE}Running optimize-harness trial tests...${NC}"
+    "$PYTHON" "$REPO_ROOT/.claude/skills/optimize-harness/scripts/test_trial.py"
+else
+    echo -e "${YELLOW}WARNING: venv/bin/python not found. Skipping optimize-harness trial tests.${NC}"
+fi
+
 echo -e "${GREEN}Test validation passed${NC}"

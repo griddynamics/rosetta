@@ -202,7 +202,24 @@ Maintainer decision (2026-12-24): one home for building and improving an AI harn
 
 1. **Check, then remove `coding-agents-hooks-authoring`.** Its reusable points are in the hooks part of `harness` already; the rest is only about how Rosetta builds its own hooks. Before removal, keep for contributors (for example in "Hooks Runtime" of `docs/ARCHITECTURE.md`): adapters read `ide-rows/<ide>.ts`, registration also needs `TARGET_HOOK_MODULES`, and tests in the shipped posture do not notice an unregistered hook. Check who still refers to it (catalogs, counts, docs). `docs/ARCHITECTURE.md` still says to add new hooks to a `HOOK_SOURCES` array; they are discovered automatically.
 2. **Check, migrate, remove the prompt authoring skill** (`coding-agents-prompt-authoring`) together with its workflow (`coding-agents-prompting-flow`). Its editing rules overlap with `.claude/skills/optimize-harness/SKILL.md` ("Editing rules", "Test-Clean"): keep one home.
-3. **Check, migrate, remove `optimize-harness`** as a separate maintainer skill: it becomes part of `harness`, with its own assets (methods, trial tools). It is used in a different situation than the rest of `harness`, so own assets are right; runs must show that they are read.
+3. **Check, migrate, remove `optimize-harness`** as a separate maintainer skill: it becomes part of `harness`, with its own assets (methods); the trial tool moves to `rosettify trial` (see "TODO: rosettify — migrate `trial.py`"). It is used in a different situation than the rest of `harness`, so own assets are right; runs must show that they are read.
+
+## TODO: rosettify — migrate `trial.py` into a separate command `trial`
+
+Maintainer decision (2026-12-29). Problem: too many scripts and things to maintain. Regular users will use the `harness` skill later too.
+
+**What:** move `.claude/skills/optimize-harness/scripts/` (`trial.py`, `triallib/`, `claude-tty`, `test_trial.py`) into `src/rosettify` as the command `rosettify trial`, then delete the scripts, their step in `src/run-tests.sh`, and update the skill text that names `trial.py`.
+
+**Settle in the requirements first** (`docs/REQUIREMENTS/rosettify/`, spec before code):
+
+- **Windows.** NFR-PORT-0001 asks for macOS, Linux and Windows without platform-specific code. The scripts use `fcntl`, `ps`, `/proc`, Unix signals and tmux (`claude-tty` only). Not tried on Linux yet.
+- **Long runs.** `ARCH.md` asks for one result per call and no direct I/O in run delegates. `work --detach` and `wait` run for hours and print a line per finished job.
+- **Network.** NFR-SEC-0001 forbids network calls of rosettify. `trial` starts agent CLIs and `npx`, which use the network: decide whether that is allowed.
+- **MCP.** Decide whether `trial` is CLI only (`mcp` flag of the registry).
+- **Prices.** `transcript` reports tokens only; `trial` computes dollars from prices in its settings. Keep that boundary.
+- **Users.** `variant build` needs the Rosetta instructions repository and the plugin generator. Decide what a regular user tests instead (`variant add` freezes a ready plugin folder).
+
+Related: FR-TRNS-0201 in `FUTURE.md` (median and spread per group of sessions; Draft, not approved) overlaps with `trial.py table`.
 
 ## TODO: docs — remove `docs/schemas/`
 
