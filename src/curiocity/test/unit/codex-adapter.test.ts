@@ -148,6 +148,40 @@ describe('codex buildLaunch', () => {
   });
 });
 
+describe('codex buildLaunch — codexHomeSeed', () => {
+  const seedRoots: string[] = [];
+  afterEach(() => {
+    for (const dir of seedRoots.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('copies the seed dir into the isolated home, before the auth.json symlink', () => {
+    const seed = mkdtempSync(join(tmpdir(), 'codex-seed-'));
+    seedRoots.push(seed);
+    writeFileSync(join(seed, 'config.toml'), 'model = "x"\n');
+    const profile = agentProfileSchema.parse({ ...CODEX_DEFAULT_PROFILE, codexHomeSeed: seed });
+    const frag = adapter.buildLaunch(ctx({ ctrlDir: '/tmp/ctrl-seed', profile }));
+    const commands = frag.commands ?? [];
+    const copyAt = commands.findIndex((cmd) => cmd === `cp -R '${seed}/.' '/tmp/ctrl-seed/codex-home/'`);
+    const authAt = commands.findIndex((cmd) => cmd.includes('auth.json'));
+    expect(copyAt).toBeGreaterThan(commands.findIndex((cmd) => cmd.includes('mkdir -p')));
+    expect(copyAt).toBeLessThan(authAt);
+    // The copy target is the throwaway home, never the user's real ~/.codex (P11).
+    expect(frag.env?.CODEX_HOME).toBe('/tmp/ctrl-seed/codex-home');
+  });
+
+  it('no seed → no copy command', () => {
+    const frag = adapter.buildLaunch(ctx());
+    expect(frag.commands?.some((cmd) => cmd.startsWith('cp -R'))).toBe(false);
+  });
+
+  it('rejects a missing seed dir and a path carrying a single quote', () => {
+    for (const bad of ['/nonexistent/codex-seed', "/tmp/it's-a-seed"]) {
+      const profile = agentProfileSchema.parse({ ...CODEX_DEFAULT_PROFILE, codexHomeSeed: bad });
+      expect(() => adapter.buildLaunch(ctx({ profile }))).toThrow(/codexHomeSeed/);
+    }
+  });
+});
+
 describe('codex buildLaunch — conditional OPENAI_API_KEY/OPENAI_BASE_URL strip (m5-review R1)', () => {
   // `buildLaunch` reads `homedir()` and `process.env` at call time; `os.homedir()`
   // honors `$HOME` on POSIX, so a fake HOME + a temporarily-set ambient var let us

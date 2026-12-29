@@ -92,11 +92,20 @@ const TERMINATE_GRACE_MS = 2000;
 
 type CheckAction = { action: 'answered' | 'terminate' | 'none' };
 
-/** Deterministic "the turn ended by asking" heuristic: the final message ends with a
- *  question mark. Used to stop a completion marker (e.g. Codex `task_complete`) from
- *  swallowing a genuine turn-final question without an LLM call. */
-function endsWithQuestion(msg: string | null): boolean {
-  return msg !== null && msg.trim().endsWith('?');
+/** An explicit request for a typed reply near the end of a message, e.g. an approval
+ *  gate: "Reply `Yes, I approve` to proceed." Such a gate carries no question mark. */
+const REPLY_REQUEST = /\b(?:reply|respond|answer)\b[^\n]{0,40}[`"'\u201c]|\bto (?:approve|proceed|continue|confirm)\b/i;
+const REPLY_REQUEST_TAIL_CHARS = 400;
+
+/** Deterministic "the turn may have ended by asking" heuristic: the final message ends
+ *  with a question mark, or its tail asks for an explicit reply. Used to stop a
+ *  completion marker (e.g. Codex `task_complete`) from swallowing a turn-final question
+ *  or approval gate without an LLM call. A match only sends the message on to the
+ *  fast-model classifier, which still decides question vs done. */
+export function mayAwaitReply(msg: string | null): boolean {
+  if (msg === null) return false;
+  const text = msg.trim();
+  return text.endsWith('?') || REPLY_REQUEST.test(text.slice(-REPLY_REQUEST_TAIL_CHARS));
 }
 
 export class InteractionEngine {
@@ -339,10 +348,11 @@ export class InteractionEngine {
     // question. Codex emits `task_complete` at the END OF EVERY turn, including a turn
     // that ended by ASKING (verified live: it asks free-text when `request_user_input`
     // is unavailable, then task_completes). Treating that as done swallowed the question
-    // and never answered it. A message ending in '?' is a genuine question → fall
-    // through to classification/answer; anything else keeps the cheap deterministic
+    // and never answered it. A message ending in '?' or asking for an explicit reply
+    // (an approval gate: "Reply `...` to proceed.") may be a question → fall through
+    // to classification/answer; anything else keeps the cheap deterministic
     // done-path (preserves the no-LLM done shortcut for real completions).
-    if (this.adapter.detectCompletion?.(events) && !endsWithQuestion(signal.lastAssistantMessage)) {
+    if (this.adapter.detectCompletion?.(events) && !mayAwaitReply(signal.lastAssistantMessage)) {
       this.recordTurn(stopAt, this.now(), false); // row 3 (deterministic)
       return 'terminate';
     }

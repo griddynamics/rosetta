@@ -47,6 +47,11 @@ export const agentProfileSchema = z.object({
    *  `--effort <v>`, codex `-c model_reasoning_effort="<v>"`, mock accepts+records as a
    *  no-op. An adapter with no effort surface warns + omits (never fails the trial). */
   agentEffort: z.string().min(1).optional(),
+  /** codex only: a directory copied into the per-trial isolated `CODEX_HOME` before
+   *  launch (`config.toml`, pre-installed plugins, `agents/`, `hooks.json`). The copy
+   *  lands in the throwaway home, so the user's real `~/.codex` is never touched (P11).
+   *  Other adapters ignore it. */
+  codexHomeSeed: z.string().min(1).optional(),
   strategy: strategySchema,
   readiness: readinessSchema,
   submit: submitSchema,

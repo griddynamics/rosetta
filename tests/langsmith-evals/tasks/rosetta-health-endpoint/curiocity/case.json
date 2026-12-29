@@ -1,0 +1,8 @@
+{
+  "fixture": "test-library/spring-boot-react-mysql-initialized.zip",
+  "evaluators": {
+    "impl": [{"use": "file-exists", "must": ["**/*Health*Controller.java"]}],
+    "e2e": [{"use": "file-exists", "must": ["E2E-REPORT.md"]}],
+    "fix": [{"use": "file-exists", "must": ["E2E-REPORT.md"]}]
+  }
+}

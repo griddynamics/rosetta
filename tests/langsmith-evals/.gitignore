@@ -1,0 +1,6 @@
+# Harbor job output and Curiocity results hold agent transcripts.
+jobs/
+results/
+__pycache__/
+# Workspace id and the eval key.
+.env
