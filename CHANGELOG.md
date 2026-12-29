@@ -59,6 +59,34 @@ R3 advances Rosetta from governed assistance to deterministic, self-guarding exe
 
 *Release scope: **R3** is the live, served release. Other tags are release-agnostic: **Tooling** (plugin generator, rosettify), **Hooks**, **CI**, **Docs**.*
 
+### Week Mon 21.12 – Sun 27.12
+
+Small tasks take less of your money and attention. `rosetta-light` does design work on a cheaper model tier, the AI asks only the questions that matter, and Rosetta help recommends a few skills for a small task instead of a full workflow.
+
+Rosetta stops for your approval, and that protects you only if you notice what is wrong. The new `/tutorial` lets you practice this on your own repository. Plugins v3.1.38 to v3.1.46.
+
+**Highlights**
+
+- `[R3]` `rosetta-light`: design work runs on Sonnet 5.6 or GPT-6.1 Terra instead of Opus or Sol. `coding-light-flow` does the same in both plugins (v3.1.45, #578)
+- `[R3]` `hitl` and `questioning`: the AI asks only the important questions and leaves out the minor ones (v3.1.46)
+- `[R3]` `help-flow` recommends skills for small and medium tasks, and a workflow for large or end-to-end work (v3.1.39)
+- `[R3]` New skill `tutorial`: practice any workflow, skill or rule on a real task, with planted mistakes to find (v3.1.41, Arteom Balanuta, ArteomBalanuta, #524)
+- `[R3]` Opus 5.6 and Sonnet 5.6 on Claude Code, Cursor and Copilot; Gemini 4 Carbon, Neon and Hydrogen in the Gemini lists (v3.1.45, #578)
+- `[R3]` The MCP servers, `rosetta-cli` and R2 are removed. Still on one of them? Switch to the plugin: [Upgrading](INSTALLATION.md#upgrading) (v3.1.44, #577)
+- `[Tooling]` On large tasks the agent gets the whole plan. Before, a plan result above 64 KiB could arrive cut off (rosettify 3.4.1, Arteom Balanuta, ArteomBalanuta, #531)
+- `[Docs]` Core skills, Workflow cheat sheet and Skills guide say when and why to use each entry (Olha Maiesh, omaiesh, #559; Igor Solomatov, isolomatov-gd)
+- Routine: plugins 3.1.37 → 3.1.46, rosettify 3.4.2, rosettify-plugins 3.5.13 (Arteom Balanuta, #532; Arayik Harutyunyan, araharutyunyan-code, #562), rosettify-prompts 0.1.19, curiocity 0.2.17; hook fixes (Abhishek Sharma, abhiishek-sharma, #519; Arteom Balanuta, #543, #565, #567); last MCP server fixes (antje, zooqueen, #537; Arteom Balanuta, #566, #568); `harness` guides updated; issue and PR triage and prompt validation start by hand; last week's entry landed; stats refreshed; web site synced
+
+#### Effort matches the size of the task
+
+- **What you get.** `[R3]` A small task no longer carries the cost of a large one. Before, `rosetta-light` still used a top-tier model for design. Help preferred a full workflow even when one skill was enough. The AI asked the important questions first and could follow with minor ones. Now you pay for a cheaper design model in `rosetta-light`, run only the skills you need, and answer only the questions that can change the result. Large tasks keep the full workflow with its reviews and approvals.
+- **What changed.** The `rosetta-light` architect runs on the Sonnet tier at high effort, and so does the architect in `coding-light-flow`. An Opus-class advisor stays available there for large or high-impact decisions. `hitl` and `questioning` each limit questions to high impact, high risk, high severity, low confidence, or key decisions. `help-flow` chooses by task size instead of always preferring workflows. (Igor Solomatov, isolomatov-gd, #578)
+
+#### Learn to catch mistakes before they reach your code
+
+- **What you get.** `[R3]` An approval given without reading protects nothing. With `/tutorial` (`$tutorial` in Codex) you practice the part of the work that only you can do: a clear request, useful answers, a careful review. You pick a workflow, skill or rule and a real task from your repository. The AI plays it through and hides one mistake in each document it shows you. After each reply it tells you what you caught, what you missed, and what that would have cost. Nothing in your repository changes.
+- **What changed.** The skill builds each lesson from the current text of the workflow, skill or rule, so it covers all of them and stays up to date. It starts only when you call it. A command such as `/coding-flow` typed during practice is reviewed, not run. (Arteom Balanuta, ArteomBalanuta, #524)
+
 ### Week Mon 14.12 – Sun 20.12
 
 Rosetta costs less per task. The AI now optimizes Rosetta's own workflows, skills and agents fully autonomously. It finds where a run wastes cost and time and which instructions agents do not follow, fixes them, and keeps a change only when real runs prove it. `init-workspace-flow` went first: a run costs $6.6-7.7 instead of $14-28, takes 13-16 min instead of 33-50, and writes more accurate docs.
