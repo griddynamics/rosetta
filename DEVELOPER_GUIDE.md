@@ -150,6 +150,17 @@ You can test the hook entrypoint directly:
 venv/bin/python scripts/pre_commit.py
 ```
 
+### Regenerate plugins
+
+From the repository root, run the script for the generator you need (the scripts also work when invoked from another directory):
+
+```bash
+./scripts/regenerate_plugins_with_npx.sh    # latest published generator
+./scripts/regenerate_plugins_with_local.sh  # build and use local generator
+```
+
+Both build hooks and regenerate the published `r3` plugin variants with deterministic hooks disabled, matching pre-commit. Use the local script when changing the plugin generator. Additional arguments are passed to the generator, for example `--output /path/to/generated-plugins`. Regeneration does not run the remaining pre-commit checks.
+
 ---
 
 ## Where to Change What
