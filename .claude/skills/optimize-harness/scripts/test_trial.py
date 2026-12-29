@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -386,6 +387,14 @@ class Queue(Case):
         self.assertIn("PAUSED", self.trial("work", ok=False))
         self.assertEqual(len(os.listdir(self.at("runs"))), 2)
         self.assertIn("no worker is running, 3 jobs wait", self.trial("wait"))
+
+    def test_port_free(self):
+        with socket.socket() as server:
+            server.bind(("127.0.0.1", 0))
+            port = server.getsockname()[1]
+            server.listen()
+            self.assertFalse(base.port_free(port))
+        self.assertTrue(base.port_free(port))
 
     def test_dead_worker_is_reported_and_continued(self):
         self.task("t", "sleep 2")
