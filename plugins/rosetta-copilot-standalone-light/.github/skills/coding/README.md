@@ -10,13 +10,13 @@ Without this skill a model implementing a task would: skip impact analysis on "s
 
 ## When to engage
 
-`Use when implementing features, bug fixes, refactors, or any code changes including DevOps, IaC, and pipelines.` No actor restriction in frontmatter or in `instructions/bootstrap-alwayson.instructions.md`'s engagement lists — any agent (orchestrator or subagent) auto-engages via description match or explicit invocation. Prerequisite stated in the body: "All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed."
+`Use when implementing features, bug fixes, refactors, or any code change — including DevOps, IaC, pipelines.` No actor restriction in frontmatter — any agent (orchestrator or subagent) auto-engages via description match or explicit invocation. Prerequisite stated in the body: "All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed."
 
 ## How it works
 
 `SKILL.md` is a single flat pass: `role` → `when_to_use_skill` → `core_concepts` (principles, project docs to keep current, validation methodology) → `sensitive-data` → `validation_checklist` → `best_practices` → `pitfalls` → `resources` (routes to `codemap`, `debugging`, `planning`, `tech-specs`).
 
-`assets/iac.md` is not a short reference — it is a near-complete second skill body for IaC work, mandatorily pulled in via `MUST APPLY SKILL FILE \`assets/iac.md\`` whenever the change touches Terraform/Pulumi/CloudFormation/ARM/Bicep/Helm/Kustomize. It duplicates the parent's `<role>` and `<when_to_use_skill>` verbatim, then adds its own `<planning>` (intent decomposition, conflict/CIDR/naming checks before any plan), `<coding>` (module/template catalog first, LLM only as fallback, CLI restricted to read-only), `<review>` (static analysis, ≥2 security scanners, secrets scan, cost estimate, policy enforcement), `<documentation>`, `<error-handling>` (per-stage: Planner/Coder/Syntax/Security/Validator/Cloud/Check-step-failure), and `<self-healing-logic>` (retry loop, max 3 attempts, stop on fundamental errors).
+`assets/iac.md` is not a short reference — it is a near-complete second skill body for IaC work, mandatorily pulled in via `MUST APPLY SKILL FILE \`assets/iac.md\`` whenever the change touches Terraform/Pulumi/CloudFormation/ARM/Bicep/Helm/Kustomize. It has its own infrastructure-specific `<role>` and `<when_to_use_skill>`, then adds its own `<planning>` (intent decomposition, conflict/CIDR/naming checks before any plan), `<coding>` (module/template catalog first, LLM only as fallback, CLI restricted to read-only), `<review>` (static analysis, ≥2 security scanners, secrets scan, cost estimate, policy enforcement), `<documentation>`, `<error-handling>` (per-stage: Planner/Coder/Syntax/Security/Validator/Cloud/Check-step-failure), and `<self-healing-logic>` (retry loop, max 3 attempts, stop on fundamental errors).
 
 ## Mental hooks & unexpected rules
 
@@ -38,9 +38,9 @@ Without this skill a model implementing a task would: skip impact analysis on "s
 - Cross-skill references in `<resources>` (`skill \`codemap\``, `skill \`debugging\``, `skill \`planning\``, `skill \`tech-specs\``) use bare skill-name form, not file paths — per `docs/schemas/skill.md`, once a skill name is in context it's referenced directly rather than via `USE SKILL`. All four target skills exist.
 - The phrase `All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed` is a repo-wide canonical line (present verbatim across workflows and skills; agents use it with the suffix ", unless directly requested otherwise"); do not reword it locally.
 - Filename `assets/iac.md` is referenced by exact path from `SKILL.md`; renaming it breaks that reference.
-- `<coding>` as the outer XML tag name in both `SKILL.md` and `assets/iac.md` is the executor-facing skill marker; both files also nest `<role>` and `<when_to_use_skill>` (duplicated, not aliased) — changing one without the other reintroduces drift between the two copies.
+- `<coding>` as the outer XML tag name in both `SKILL.md` and `assets/iac.md` is the executor-facing skill marker; both files also nest `<role>` and `<when_to_use_skill>` (separate texts, not aliased) — changing one without the other reintroduces drift between the two copies.
 
-- The inline `sensitive-data` section is intentional [decided] — coding-specific data-safety directives layered additively on top of the `sensitive-data` guardrail skill (which alwayson engages for all agents); do not dedupe it away.
+- The inline `sensitive-data` section is intentional [decided] — coding-specific data-safety directives layered additively on top of the `sensitive-data` guardrail skill (a guardrail named in alwayson's priorities); do not dedupe it away.
 
 ## Editing guide
 
@@ -50,4 +50,4 @@ Handle with care: `core_concepts`, `validation_checklist`, and anything in `asse
 
 New generic coding guidance belongs in `SKILL.md`. New IaC-specific procedure belongs in `assets/iac.md`, not inline in `SKILL.md` — keep the top-level file provider-agnostic and push tool-specific detail into the asset. Do not create a `references/` folder for this skill unless content stops being "always apply when IaC" and becomes "consult on demand" — `assets/iac.md` is mandatorily pulled, which is why it's an asset rather than a reference.
 
-Referenced by: `agents/engineer.agent.md`, `agents/validator.agent.md` (both `USE SKILL \`coding\``), `skills/testing/SKILL.md` (`skill \`coding\`` for implementation context), `prompts/init-workspace-flow-verification.prompt.md` (`skill \`coding\`` as file-creation reference).
+Referenced by: `agents/engineer.agent.md`, `agents/validator.agent.md` (both `USE SKILL \`coding\``), `skills/testing/SKILL.md` (`skill \`coding\`` for implementation context).

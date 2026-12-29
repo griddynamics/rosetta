@@ -5,6 +5,20 @@ description: "Workflow for all coding: features, fixes, refactors, unit tests, e
 
 <coding_flow>
 
+<path>
+
+1. MUST USE SKILL `orchestration` first; it sizes the request. Already loaded → size again now, as a `coding-flow` request. `size=SMALL|MEDIUM|LARGE` given by the user wins.
+2. SMALL or MEDIUM → its `<relay>` is the whole workflow, except in 4.
+3. LARGE → `<coding_flow_phases>` below.
+4. SMALL or MEDIUM, but `orchestration` sends you to `assets/o-general.md` → 3 as well, with the column of its size.
+5. In the phases, a plan or tech spec that the user approved already IS the result of phases 2 to 6, as far as it goes: NEVER write it again or ask for its approval again.
+
+**`orchestration` sends you to its `<relay>` → STOP READING HERE: everything below, from the prerequisites to the last phase, its state, spec and plan files included, is NOT for you.**
+
+</path>
+
+<coding_flow_phases applies="ONLY when orchestration sent you to assets/o-general.md">
+
 <description_and_purpose>
 
 Problem: Unstructured coding leads to scope drift, missing validation, autonomous runaway, and misaligned deliverables.
@@ -51,7 +65,6 @@ Rules:
 
 Options (`key=value` style; win over routing; record them in `coding-flow-state.md`):
 
-- `size=SMALL|MEDIUM|LARGE` — override sizing.
 - `<phase>=<subagent_type>|{current_agent_or_choice}` — who executes a phase.
 - `<subagent_type>=<model_tier>|<model>` — model tier or model for a subagent type.
 - Options NEVER remove phases or HITL gates.
@@ -232,5 +245,7 @@ MCPs:
 - `Serena` — semantic code retrieval at symbol level
 
 </references>
+
+</coding_flow_phases>
 
 </coding_flow>

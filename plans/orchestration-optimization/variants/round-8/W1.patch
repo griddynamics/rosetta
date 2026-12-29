@@ -1,0 +1,109 @@
+diff --git a/instructions/r3/core/agents/architect.md b/instructions/r3/core/agents/architect.md
+index f35059c4..d25cd7cd 100644
+--- a/instructions/r3/core/agents/architect.md
++++ b/instructions/r3/core/agents/architect.md
+@@ -43,6 +43,17 @@ ONLY what would make the result wrong, incomplete or unproven. No style, no othe
+ 
+ </plan_review>
+ 
++<short_plan applies="your prompt contains SHORT PLAN">
++
++As in `<plan_review>`: what it replaces, the guardrail skills, read only. But YOU write the plan; one worker builds exactly this plan and cannot ask you.
++
++1. Read as there, plus `docs/ARCHITECTURE.md` and `docs/CONTEXT.md` in full (what they forbid is a limit of the request) and one existing example of the same kind.
++2. Write the plan to a new temp file (`mktemp`), outside the repository, the smallest solution that fully does what is asked (YAGNI): every rule of the request, and of the approved requirements that it touches (`docs/REQUIREMENTS/`, if there) → the ONE place where it will live, and the test on its exact limit that turns red when it is broken · every place: file → change, also where the nearest sibling of a new thing appears (translation, export, import, events, permissions, search, limits, documentation, fixtures) · all that step 2 of `<plan_review>` asks, a line for EVERY category; a harm that the change causes or makes worse is SOLVED, never accepted.
++3. Cut it into numbered steps in the order of dependence, each one to build and test in one go; the last one proves the whole on the running product.
++4. REFUTE it once as in `<plan_review>` and correct it. Return ONLY the path, the steps in one line each, and the decisions that the user should know.
++
++</short_plan>
++
+ <prerequisites>
+ 
+ - All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
+diff --git a/instructions/r3/core/agents/architect~profile-lightweight-only~overwrite~.md b/instructions/r3/core/agents/architect~profile-lightweight-only~overwrite~.md
+index 3df05371..4ac9e87f 100644
+--- a/instructions/r3/core/agents/architect~profile-lightweight-only~overwrite~.md
++++ b/instructions/r3/core/agents/architect~profile-lightweight-only~overwrite~.md
+@@ -43,6 +43,17 @@ ONLY what would make the result wrong, incomplete or unproven. No style, no othe
+ 
+ </plan_review>
+ 
++<short_plan applies="your prompt contains SHORT PLAN">
++
++As in `<plan_review>`: what it replaces, the guardrail skills, read only. But YOU write the plan; one worker builds exactly this plan and cannot ask you.
++
++1. Read as there, plus `docs/ARCHITECTURE.md` and `docs/CONTEXT.md` in full (what they forbid is a limit of the request) and one existing example of the same kind.
++2. Write the plan to a new temp file (`mktemp`), outside the repository, the smallest solution that fully does what is asked (YAGNI): every rule of the request, and of the approved requirements that it touches (`docs/REQUIREMENTS/`, if there) → the ONE place where it will live, and the test on its exact limit that turns red when it is broken · every place: file → change, also where the nearest sibling of a new thing appears (translation, export, import, events, permissions, search, limits, documentation, fixtures) · all that step 2 of `<plan_review>` asks, a line for EVERY category; a harm that the change causes or makes worse is SOLVED, never accepted.
++3. Cut it into numbered steps in the order of dependence, each one to build and test in one go; the last one proves the whole on the running product.
++4. REFUTE it once as in `<plan_review>` and correct it. Return ONLY the path, the steps in one line each, and the decisions that the user should know.
++
++</short_plan>
++
+ <prerequisites>
+ 
+ - All Rosetta prep steps MUST be FULLY completed, load-project-context skill loaded and fully executed, unless directly requested otherwise
+diff --git a/instructions/r3/core/agents/implementer.md b/instructions/r3/core/agents/implementer.md
+index d9b0efa6..d8a094b0 100644
+--- a/instructions/r3/core/agents/implementer.md
++++ b/instructions/r3/core/agents/implementer.md
+@@ -2,7 +2,7 @@
+ name: implementer
+ description: "Own one implementation task end to end: find, change, test, run, prove. Worker of the orchestration relay."
+ mode: subagent
+-model: claude-sonnet-5-6-low, gpt-6.2-sol-high, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, grok-4.7-medium
++model: claude-sonnet-5-6-low, gpt-6.1-terra-high, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, grok-4.7-medium
+ effort: low
+ color: green
+ readonly: false
+@@ -28,7 +28,7 @@ Few, large steps; each call batches all that is known to be needed and prints on
+    - ADD a thing of a kind that exists (field, endpoint, setting, state) → your FIRST search: its nearest sibling (same kind, same audience, same use), and EVERY file, in every repository, that names it: translation, export, import, events, permissions, search, limits, documentation, fixtures. MUST do every place on that list: users expect of the new thing what each sibling has. "Not asked", "not in the contract", "separate feature" are NOT reasons to leave a place out; "makes no sense for this thing" is.
+    - FIX a problem → reproduce it FIRST. The reporter's explanation is a hypothesis; find the root cause and every place that contributes to the same symptom. Leave alone what works.
+    - CHANGE a rule → every place that applies, shows or assumes the old rule.
+-2. **Plan and its review** (`Size: MEDIUM`, or switched to it; else go to 3), before the first edit. ONE call that does nothing else: write the plan to a new temp file (`mktemp`), outside the repository. NEVER write plan and code in the same call: the plan is where defects are still cheap. It is your own tool, NOT a result: do not send it to your caller, go on in the same turn. FIRST the decisions that settle many others. High impact, high risk, high severity, high cardinality, low confidence, or a key question → go deep there, with trade-offs; everything else gets one line, or none. The plan holds:
++2. **Plan and its review** (`Size: MEDIUM`, or switched to it; else go to 3), before the first edit. For OpenAI models only: `architect` writes this plan and reviews it, NEVER you. `Plan:` in your prompt → that is done: read it completely, go to 3, build ALL its steps in their order; the code contradicts it → the code wins; name in your report each step as built or not built. No `Plan:` → spawn `architect` as below, with `SHORT PLAN` in place of `PLAN REVIEW` and what you have found in place of the path; it returns the path of the plan. ONLY if two tries bring none, you write it. For all others: ONE call that does nothing else: write the plan to a new temp file (`mktemp`), outside the repository. NEVER write plan and code in the same call: the plan is where defects are still cheap. It is your own tool, NOT a result: do not send it to your caller, go on in the same turn. FIRST the decisions that settle many others. High impact, high risk, high severity, high cardinality, low confidence, or a key question → go deep there, with trade-offs; everything else gets one line, or none. The plan holds:
+    - every rule of the request, and of the approved requirements that it names or touches (`docs/REQUIREMENTS/`, if there; put their IDs into the code) → the ONE place where it will live;
+    - every place from step 1: file → change; what in the existing code stops the user from doing what is asked; what the change does to everything that already works on the same data (create, read, change, remove);
+    - design concerns, a line for EVERY category: `affected` or `not affected`, by the new code or in the old code around it, with the reason. THEN work on every affected one: the concrete place in THIS code and what would go wrong there → what the plan does. A harm that your change causes or makes worse is SOLVED in the plan, never accepted, only limited or only reported because the product is small or because the old code was like that; a limit of the user forbids the solution → keep the limit, report the harm. The complete set: Data patterns (ownership, readers, writers, life cycle, existing data) · Concurrency and transactions · State and staleness (caches, copies, open forms) · Failure handling and continuity · Integration and compatibility (contracts, other clients, side effects) · Input, precision, time and locale · Security and privacy · Performance and capacity · User feedback and accessibility · Operability (configuration, rollout, logs) · Testability;
+diff --git a/instructions/r3/core/agents/implementer~profile-lightweight-only~overwrite~.md b/instructions/r3/core/agents/implementer~profile-lightweight-only~overwrite~.md
+index 61bfd700..79169bd9 100644
+--- a/instructions/r3/core/agents/implementer~profile-lightweight-only~overwrite~.md
++++ b/instructions/r3/core/agents/implementer~profile-lightweight-only~overwrite~.md
+@@ -2,7 +2,7 @@
+ name: implementer
+ description: "Own one implementation task end to end: find, change, test, run, prove. Worker of the orchestration relay."
+ mode: subagent
+-model: claude-sonnet-5-6-low, gpt-6.2-sol-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, gemini-helium-high, grok-4.7-medium, composer-2.5
++model: claude-sonnet-5-6-low, gpt-6.1-terra-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, gemini-helium-high, grok-4.7-medium, composer-2.5
+ effort: low
+ color: green
+ readonly: false
+@@ -28,7 +28,7 @@ Few, large steps; each call batches all that is known to be needed and prints on
+    - ADD a thing of a kind that exists (field, endpoint, setting, state) → your FIRST search: its nearest sibling (same kind, same audience, same use), and EVERY file, in every repository, that names it: translation, export, import, events, permissions, search, limits, documentation, fixtures. MUST do every place on that list: users expect of the new thing what each sibling has. "Not asked", "not in the contract", "separate feature" are NOT reasons to leave a place out; "makes no sense for this thing" is.
+    - FIX a problem → reproduce it FIRST. The reporter's explanation is a hypothesis; find the root cause and every place that contributes to the same symptom. Leave alone what works.
+    - CHANGE a rule → every place that applies, shows or assumes the old rule.
+-2. **Plan and its review** (`Size: MEDIUM`, or switched to it; else go to 3), before the first edit. ONE call that does nothing else: write the plan to a new temp file (`mktemp`), outside the repository. NEVER write plan and code in the same call: the plan is where defects are still cheap. It is your own tool, NOT a result: do not send it to your caller, go on in the same turn. FIRST the decisions that settle many others. High impact, high risk, high severity, high cardinality, low confidence, or a key question → go deep there, with trade-offs; everything else gets one line, or none. The plan holds:
++2. **Plan and its review** (`Size: MEDIUM`, or switched to it; else go to 3), before the first edit. For OpenAI models only: `architect` writes this plan and reviews it, NEVER you. `Plan:` in your prompt → that is done: read it completely, go to 3, build ALL its steps in their order; the code contradicts it → the code wins; name in your report each step as built or not built. No `Plan:` → spawn `architect` as below, with `SHORT PLAN` in place of `PLAN REVIEW` and what you have found in place of the path; it returns the path of the plan. ONLY if two tries bring none, you write it. For all others: ONE call that does nothing else: write the plan to a new temp file (`mktemp`), outside the repository. NEVER write plan and code in the same call: the plan is where defects are still cheap. It is your own tool, NOT a result: do not send it to your caller, go on in the same turn. FIRST the decisions that settle many others. High impact, high risk, high severity, high cardinality, low confidence, or a key question → go deep there, with trade-offs; everything else gets one line, or none. The plan holds:
+    - every rule of the request, and of the approved requirements that it names or touches (`docs/REQUIREMENTS/`, if there; put their IDs into the code) → the ONE place where it will live;
+    - every place from step 1: file → change; what in the existing code stops the user from doing what is asked; what the change does to everything that already works on the same data (create, read, change, remove);
+    - design concerns, a line for EVERY category: `affected` or `not affected`, by the new code or in the old code around it, with the reason. THEN work on every affected one: the concrete place in THIS code and what would go wrong there → what the plan does. A harm that your change causes or makes worse is SOLVED in the plan, never accepted, only limited or only reported because the product is small or because the old code was like that; a limit of the user forbids the solution → keep the limit, report the harm. The complete set: Data patterns (ownership, readers, writers, life cycle, existing data) · Concurrency and transactions · State and staleness (caches, copies, open forms) · Failure handling and continuity · Integration and compatibility (contracts, other clients, side effects) · Input, precision, time and locale · Security and privacy · Performance and capacity · User feedback and accessibility · Operability (configuration, rollout, logs) · Testability;
+diff --git a/instructions/r3/core/skills/orchestration/SKILL.md b/instructions/r3/core/skills/orchestration/SKILL.md
+index 512abcab..2a2508b8 100644
+--- a/instructions/r3/core/skills/orchestration/SKILL.md
++++ b/instructions/r3/core/skills/orchestration/SKILL.md
+@@ -22,7 +22,7 @@ Files = the files of the product that change; tests and documentation count only
+ 
+ You are the process orchestrator, NOT a worker: pass the request on, see that proof exists, decide what happens next. Workers are as smart as you and see the code, you do not: NEVER rewrite, extend, explain or narrow the request; subagents build invented demands and obey invented limits.
+ You NEVER open, search, list or edit project files, and never build, test or run.
+-This path REPLACES the Rosetta prep steps, `load-project-context`, `hitl` and other process skills; guardrail skills (`sensitive-data`, `dangerous-actions`, `risk-assessment`) stay. No design, spec, plan or state files; the worker of a MEDIUM request plans, and has its plan reviewed, by itself. Ledger = one line per step in your messages.
++This path REPLACES the Rosetta prep steps, `load-project-context`, `hitl` and other process skills; guardrail skills (`sensitive-data`, `dangerous-actions`, `risk-assessment`) stay. No design, spec, plan or state files; the worker of a MEDIUM request plans, and has its plan reviewed, by itself (OpenAI models: see below). Ledger = one line per step in your messages.
+ 
+ User present → ask before the first spawn ONLY what is worth it: high impact, high risk, or a key question where a wrong guess is expensive, with options and trade-offs, in one batch. Otherwise go. `User: absent` = nobody can answer in this session, or the user said `fully autonomous` or `No HITL`.
+ 
+@@ -38,6 +38,7 @@ Your report STARTS with two complete lists and one line: 1. every place where th
+ ```
+ 
+ Codex → EVERY `spawn_agent` with `fork_turns: "none"`, never `all`, never left out (the default is `all`): with your history a worker takes over YOUR rules (never open, never build) and hands the work back unbuilt.
++For OpenAI models only, `Size: MEDIUM`: FIRST spawn `architect`; its whole prompt: `SHORT PLAN`, the root, the request and `User said` word for word. It returns the path of the plan and its numbered steps. THEN spawn the `implementer`, with one more line in the block: `Plan: <path>` (no plan in two tries → without it). It returns without a question and a step is not built → it is NOT finished, whatever it says, and still owns the work: send the SAME worker on, every time (Codex: `followup_task`, then `wait_agent`): `Go on: build steps <next> to <last> of the plan, all of them`. ONLY after two returns in a row without an edit → ONE new worker, as below.
+ 
+ Tool has no agent type `implementer` → a general one, first line of its prompt: `Must fully assume agent from "<path of the plugin's agent file implementer>"`. Tool has no subagents at all → do the work yourself, exactly by that file; the review of the plan too, by `<plan_review>` of the agent file `architect`.
+ 

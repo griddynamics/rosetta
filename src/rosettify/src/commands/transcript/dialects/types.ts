@@ -2,6 +2,7 @@
  * Dialect contract (DRAFT; proven on real data by the Claude and Codex dialects, then frozen).
  * One processor per agent store; all agent knowledge is either in a dialect or in its table.
  */
+import type { ContextText } from "./context-text.js";
 import type { DescriptorKind } from "../output-types.js";
 import type {
   AgentName, Artifact, DialectId, Params, PhysKey, Role, SessionFile, SessionFiles, ToolKind, Warnings,
@@ -132,6 +133,8 @@ export interface EntryFacts {
   };
   tokens?: {
     key: string; model?: string; input?: number; cache_read?: number; cache_write?: number;
+    /** Part of `cache_write` kept for an hour (Claude `cache_creation.ephemeral_1h_input_tokens`), which providers price apart. */
+    cache_write_1h?: number;
     output?: number; reasoning?: number; context?: number;
     /** The caller's own last request when the call made several (Claude `usage.iterations` of type `message`): the classes above sum all of them, context and cache reuse follow this one (FR-TRNS-0076, 0089). */
     request?: { input?: number; cache_read?: number; cache_write?: number };
@@ -163,7 +166,7 @@ export interface EntryFacts {
   assistantText?: { words: number; chars: number; lines: number; kind: DescriptorKind };
   durations?: Partial<Record<"thinking_ms" | "ttft_ms" | "turn_ms" | "api_total_ms" | "request_total_ms", number>>;
   artifacts?: Artifact[];
-  hook?: { event: string; name?: string; ok?: boolean; duration_ms?: number; key?: string; phase?: "start" | "end" };
+  hook?: { event: string; name?: string; /** Command the hook ran, when recorded. */ command?: string; ok?: boolean; duration_ms?: number; key?: string; phase?: "start" | "end" };
   skill?: { name?: string; state: "loaded" | "available"; names?: string[] };
   rule?: { path: string };
   /** `window`: the context window number the format gives the compaction (Codex `compacted.window_number`). */
@@ -189,6 +192,8 @@ export interface Dialect {
   facts(e: RawEntry, st: ThreadState): EntryFacts[];
   endThread(st: ThreadState): EntryFacts[];
   endSession?(st: SessionState): SessionFacts;
+  /** Text the record brings into the model's context (FR-TRNS-0130); absent = the format is not covered. */
+  contextTexts?(record: unknown, facts: readonly EntryFacts[]): ContextText[];
   /**
    * Reads the output an entry's result points to when the agent stored it outside the transcript (FR-TRNS-0022).
    * `{read:false}` = a pointer outside the session's own folder: reported, never read. Throws when unreadable.

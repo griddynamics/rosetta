@@ -54,6 +54,13 @@ describe("every subcommand on every agent and store (FR-TRNS-0001.AC1, FR-TRNS-0
       expect(Object.keys(ex.json ?? {}), s.label).toEqual(expect.arrayContaining(["session", "stats", "threads", "turns", "warnings"]));
       expect((ex.json?.["session"] as { agent: string }).agent).toBe(s.agent);
 
+      const st = cli(["stats", s.agent, s.path]);
+      expect(st.status, `${s.label} stats`).toBe(0);
+      expect(Object.keys(st.json ?? {}), s.label).toEqual(expect.arrayContaining(["session", "totals", "threads", "records", "next"]));
+      const text = cli(["stats", s.agent, s.path, "--format", "text", "--sections", "records"]);
+      expect(text.status, `${s.label} stats text`).toBe(0);
+      expect(text.stdout, s.label).toMatch(/^## records \(/);
+
       const dg = cli(["dig", s.agent, s.path, "main"]);
       expect(dg.status, `${s.label} dig`).toBe(0);
       expect((dg.json?.["entries"] as unknown[]).length, `${s.label} dig entries`).toBeGreaterThan(0);

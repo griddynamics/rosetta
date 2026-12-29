@@ -49,6 +49,7 @@ export function groupFact(g: Group): EntryFacts {
   const read = num(u["cache_read_input_tokens"]);
   const write = num(u["cache_creation_input_tokens"]);
   const output = num(u["output_tokens"]);
+  const hour = isRec(u["cache_creation"]) ? num(u["cache_creation"]["ephemeral_1h_input_tokens"]) : undefined;
   const it = iterationsOf(u);
   const r = it.request;
   const context = (r ? r.input : input) ?? 0;
@@ -57,7 +58,7 @@ export function groupFact(g: Group): EntryFacts {
     role: "model_call", pos: g.pos,
     tokens: {
       key: g.id, ...(g.model !== undefined ? { model: g.model } : {}), ...(input !== undefined ? { input } : {}),
-      ...(read !== undefined ? { cache_read: read } : {}), ...(write !== undefined ? { cache_write: write } : {}),
+      ...(read !== undefined ? { cache_read: read } : {}), ...(write !== undefined ? { cache_write: write } : {}), ...(hour !== undefined ? { cache_write_1h: hour } : {}),
       ...(output !== undefined ? { output } : {}), context: ctx,
       ...(r ? { request: r } : {}), ...(it.advisor ? { advisor: it.advisor } : {}),
     },

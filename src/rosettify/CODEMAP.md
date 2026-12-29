@@ -38,13 +38,14 @@ Help command
 - index.ts — helpToolDef + runHelp + HelpInput
 
 ## src/rosettify/src/commands/transcript/
-Transcript command (extract, dig, lookup)
+Transcript command (stats, extract, dig, lookup)
 - index.ts — transcriptToolDef + run delegate; params.ts, schemas.ts, probe-schemas.ts — inputs and output schemas; errors.ts, types.ts, output-types.ts
-- extract.ts, dig.ts, lookup.ts, probes.ts — subcommands; help-content.ts — recipe, flags, notes
-- dialects/ — one module per agent (claude, codex, copilot-cli, copilot-vscode, cursor) and shared facts/state/content helpers; types.ts, index.ts
+- stats.ts, sessions.ts (stats over several sessions), lookup-what.ts (`lookup --what`), extract.ts, dig.ts, lookup.ts, probes.ts — subcommands; help-content.ts — recipe, flags, notes
+- dialects/ — one module per agent (claude, codex, copilot-cli, copilot-vscode, cursor) and shared facts/state/content helpers; context-text.ts (text each record brings into the context); types.ts, index.ts
 - tables/ — data tables per agent (claude, codex, copilot, cursor), path-classes, files, shell
 - session/ — path resolution, file and JSONL reading, SQLite (read-only), sidecars
 - engine/ — run, analyzer, overview, threads, turns, stats, aggregates, area parsing and filters, search, render, budget; engine/diag/ — diagnostics (cache, context jumps, event refs, repetition, signatures, output chars)
+- engine/census/ — `stats`: census (tools, hooks, skills, waits, files), inventory (record types, fields, name lists), context-use (growth, replay per source, rewrites), text (text form), events (things listed by `lookup --what`), name-test, repeats (duplicated text), tables, fit (rows per budget)
 - heuristics/ — shell and artifact heuristics
 
 ## src/rosettify/src/frontends/ (2 files)

@@ -78,3 +78,42 @@ Requirements TBD. Starting points from user input for future batches.
   <status>Draft</status>
   <notes>Full requirements in future batch. Initially only plan and help commands handled via hooks.</notes>
 </req>
+
+## FR-TRNS-0201 Groups of sessions (Placeholder)
+
+<req id="FR-TRNS-0201" type="FR" level="System">
+  <title>Compare groups of sessions</title>
+  <statement>For sessions the caller puts into groups, stats SHALL give per group and value the median, spread and number of runs, and lookup SHALL give the pass rate per probe over several sessions.</statement>
+  <rationale>Asked for by an agent that analysed about 38 sessions. `stats --also` (FR-TRNS-0140) gives one row per session; the caller computes over them.</rationale>
+  <source>Inferred</source>
+  <ticketId>CTORNDGAIN-1333</ticketId>
+  <priority>Could</priority>
+  <status>Draft</status>
+  <notes>Not approved by the user. Full requirements in a future batch.</notes>
+</req>
+
+## FR-TRNS-0203 Rework of written lines (Placeholder)
+
+<req id="FR-TRNS-0203" type="FR" level="System">
+  <title>Rework of written lines</title>
+  <statement>stats SHALL tell which lines were written in one round and changed again in a later one, and whether a check ran after the last edit.</statement>
+  <rationale>Asked for by the same agent and by a review of public session-review guides. `lookup --what file:<name>` lists who touched a file today (FR-TRNS-0139).</rationale>
+  <source>Inferred</source>
+  <ticketId>CTORNDGAIN-1333</ticketId>
+  <priority>Could</priority>
+  <status>Draft</status>
+  <notes>Not approved by the user. Full requirements in a future batch.</notes>
+</req>
+
+## FR-TRNS-0204 Antigravity and Gemini CLI sessions (Placeholder)
+
+<req id="FR-TRNS-0204" type="FR" level="System">
+  <title>Antigravity and Gemini CLI sessions</title>
+  <statement>transcript SHALL read Antigravity `transcript_full.jsonl` files, and Gemini CLI chat files once a sample with model messages exists.</statement>
+  <rationale>User names both products (2026-12-24). Known shapes: assets/transcript-formats.md, Product coverage. FR-TRNS-0002 limits the command to four agents (User).</rationale>
+  <source>Inferred</source>
+  <ticketId>CTORNDGAIN-1333</ticketId>
+  <priority>Could</priority>
+  <status>Draft</status>
+  <notes>Not approved by the user. Full requirements in a future batch.</notes>
+</req>

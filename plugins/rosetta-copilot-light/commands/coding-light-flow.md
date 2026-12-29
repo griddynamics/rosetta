@@ -1,6 +1,6 @@
 ---
 name: coding-light-flow
-description: "Light coding workflow: features, fixes, refactors, unit tests, etc.; scales small to large."
+description: "Coding with ONE design approval before code, for users who want that gate: features, fixes, refactors, unit tests, etc."
 tags: ["workflow"]
 baseSchema: docs/schemas/workflow.md
 ---

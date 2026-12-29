@@ -35,7 +35,7 @@ Actors: the user (drives SpecFlow), this skill (router/connector), SpecFlow MCP 
 
 ## Invariants — do not change
 
-- Frontmatter `name: specflow-use` must equal the folder name; registered at `docs/definitions/skills.md:43`.
+- Frontmatter `name: specflow-use` must equal the folder name; registered at `docs/definitions/skills.md:44`.
 - `description` stays a single dense trigger sentence — it is what routing reads.
 - `disable-model-invocation: true` and `user-invocable: true` must both hold; flipping either changes who is allowed to trigger this skill.
 - The three nameless `APPLY SKILL FILE` / `READ SKILL FILE` pointers in SKILL.md, plus the cross-reference inside `specflow-schema.md` to `specflow-vocabulary.md`, must track the actual `references/` filenames.

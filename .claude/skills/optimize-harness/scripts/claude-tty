@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""claude, but in a real terminal: takes the arguments of a headless run, starts the interactive CLI in tmux, types the prompt,
+waits until main and all subagents are quiet and idle, prints the init line of the preflight and a result line."""
+import glob, json, os, re, subprocess, sys, time
+a = sys.argv[1:]
+if "--session-id" not in a:
+    r = subprocess.run(["claude"] + a, stdin=sys.stdin, capture_output=True, text=True)  # preflight; keeps its init line for the end
+    open(os.path.join(os.environ["TMPDIR"], "init.jsonl"), "w").write(r.stdout); print(r.stdout); sys.exit(r.returncode)
+sid = a[a.index("--session-id") + 1]
+prompt = sys.stdin.read()
+args = [x for x in a if x not in ("-p", "--verbose")]
+i = args.index("--output-format"); del args[i:i + 2]
+args += ["--settings", '{"skipDangerousModePermissionPrompt":true}']  # what the person has set; the run does not read their settings
+sock = "i" + sid[:8]
+def tm(*c): return subprocess.run(["tmux", "-L", sock, *c], capture_output=True, text=True).stdout
+def screen(): return tm("capture-pane", "-p", "-t", "s")
+def paste(t):
+    p = os.path.join(os.environ["TMPDIR"], "typed.txt"); open(p, "w").write(t.rstrip("\n"))
+    tm("load-buffer", p); tm("paste-buffer", "-p", "-t", "s"); time.sleep(2); tm("send-keys", "-t", "s", "Enter")
+tm("-f", "/dev/null", "new-session", "-d", "-s", "s", "-x", "180", "-y", "50", "claude", *args)
+log = open(os.path.join(os.environ["TMPDIR"], "screen.log"), "a")
+for _ in range(60):
+    time.sleep(1); s = screen()
+    if "Yes, I trust this folder" in s:
+        log.write(s)
+        if not re.search("❯ .*Yes, I trust", s): tm("send-keys", "-t", "s", "Down"); time.sleep(.5)
+        tm("send-keys", "-t", "s", "Enter"); time.sleep(2); continue
+    if "bypass permissions on" in s: break
+else: print("no prompt:\n" + s, file=sys.stderr)
+time.sleep(2); paste(prompt)
+store = os.path.expanduser("~/.claude/projects/*/" + sid)
+def files(): return glob.glob(store + ".jsonl") + glob.glob(store + "/subagents/*.jsonl")
+answers = [p for p in os.environ.get("ANSWERS", "").split("|") if p]
+quiet = int(os.environ.get("QUIET_S", "150")); t0 = time.time()
+while time.time() - t0 < 6900:
+    time.sleep(5)
+    f = files(); s = screen()
+    if not f:
+        if time.time() - t0 > int(os.environ.get("NOFILE_S", "120")): break
+        continue
+    idle = time.time() - max(map(os.path.getmtime, f))
+    pane = tm("display-message", "-p", "-t", "s", "#{pane_pid}").strip()
+    busy = "esc to interrupt" in s[-1500:] or (re.search(r"Waiting for \d+ background", s) and "enter to select" not in s) or subprocess.run(["pgrep", "-P", pane or "0"], capture_output=True).stdout.strip()
+    if idle > (quiet if not busy else 900):
+        log.write("\n=== idle\n" + s); log.flush()
+        if answers: paste(answers.pop(0)); time.sleep(20); continue
+        break
+log.write("\n=== end\n" + screen()); log.close()
+last = ""
+if not files(): print("no session file", file=sys.stderr); tm("kill-server"); sys.exit(3)
+for l in open([x for x in files() if "/subagents/" not in x][0]):
+    e = json.loads(l)
+    if e.get("type") == "assistant":
+        for c in e["message"]["content"]:
+            if c.get("type") == "text": last = c["text"]
+tm("kill-server")
+init = next((l for l in open(os.path.join(os.environ["TMPDIR"], "init.jsonl")) if '"init"' in l), "")
+print(init.strip()); print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": last}))

@@ -51,8 +51,8 @@ Classify once, state the chosen mode, then run it end to end.
 <orchestration>
 
 - USE SKILL `orchestration` for every dispatch. USE SKILL `hitl` for every gate. USE SKILL `questioning` to shape Q&A.
-- Bounded stories, one context. Run the whole mode here by default. Disjoint areas in parallel.
-- Story too big for one context -> INVOKE SUBAGENT `engineer` per pass, dispatch `business-analysis` / `technical-analysis`. A focused concern uses `technical-analysis` scoped to that one concern.
+- Bounded stories, one context. Disjoint areas in parallel.
+- Analysis runs: subagents recommended, not required — decide by the task at hand. To delegate: INVOKE SUBAGENT `engineer` per pass, dispatch `business-analysis` / `technical-analysis`. A focused concern uses `technical-analysis` scoped to that one concern.
 - Write-back is never dispatched — it holds the approval gate.
 - Parallel dispatches must not share a write target.
 
@@ -80,7 +80,7 @@ Classify once, state the chosen mode, then run it end to end.
 <validation_checklist>
 
 - Chosen mode was stated before any dispatch, and matches the trigger table
-- Deep analysis happened in subagents; the router emitted no analysis of its own
+- Where analysis ran, subagents or this context, was decided by the task at hand
 - Every finding in the report carries a citation; every uncited observation sits under unknowns
 - Both verdicts present, independently justified, each naming what would flip it, each derived from its findings' severity classes
 - Every tracker write was individually approved by the user in this context, never by a delegate

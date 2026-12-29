@@ -30,7 +30,7 @@ describe("TRANSCRIPT_PARAMS layers", () => {
     expect(s.required).toBeUndefined();
     expect(s.properties["agent"]!.enum).toBeUndefined();
     expect(s.properties["level"]!.enum).toBeUndefined();
-    expect(s.properties["subcommand"]!.enum).toEqual(["extract", "dig", "lookup"]);
+    expect(s.properties["subcommand"]!.enum).toEqual(["stats", "extract", "dig", "lookup"]);
   });
   it("layer 2: descriptions exist for every row", () => {
     for (const f of FIELDS) expect(PARAM_DESCRIPTIONS[f as TranscriptField].length).toBeGreaterThan(0);
@@ -55,7 +55,7 @@ describe("TRANSCRIPT_PARAMS layers", () => {
     const byName = Object.fromEntries(transcriptHelpContent.inputs.map((i) => [i.name, i.default]));
     expect(byName["large_words"]).toBe("100");
     expect(byName["large_chars"]).toBe("1000");
-    expect(byName["budget_bytes"]).toBe("extract 25000, dig 28000");
+    expect(byName["budget_bytes"]).toBe("stats 20000, extract 25000, dig 28000");
     expect(byName["level"]).toBe('"truncated"');
     expect(byName["include_sqlite"]).toBe("false");
     expect(byName["agent"]).toBe("required");
@@ -67,7 +67,7 @@ describe("registration and schemas", () => {
     const tools = getMcpTools().filter((t) => t.name === "transcript");
     expect(tools).toHaveLength(1);
     const props = (tools[0]!.inputSchema as { properties: Record<string, { enum: string[] }> }).properties;
-    expect(props["subcommand"]!.enum).toEqual(["extract", "dig", "lookup"]);
+    expect(props["subcommand"]!.enum).toEqual(["stats", "extract", "dig", "lookup"]);
     expect(getCliTools().some((t) => t.name === "transcript")).toBe(true);
   });
   it("every named output type has a dict entry and every $ref resolves", () => {
@@ -98,18 +98,20 @@ describe("registration and schemas", () => {
     ]);
     // the schemas moved to the help topic `schemas` (FR-HELP-0002): the default help carries none
     expect((transcriptToolDef.helpContent as { schemas?: unknown }).schemas).toBeUndefined();
-    // three topics together hold the whole dict, none shared, each under the output ceiling
+    // four topics together hold the whole dict, none shared, each under the output ceiling
     const a = transcriptToolDef.helpTopics?.["schemas"]?.["schemas"] as Record<string, unknown>;
     const b = transcriptToolDef.helpTopics?.["schemas-dig-lookup"]?.["schemas"] as Record<string, unknown>;
     const c = transcriptToolDef.helpTopics?.["schemas-diagnostics"]?.["schemas"] as Record<string, unknown>;
-    expect({ ...a, ...b, ...c }).toEqual(transcriptSchemasDict);
-    expect(Object.keys(a).length + Object.keys(b).length + Object.keys(c).length).toBe(Object.keys(transcriptSchemasDict).length);
+    expect({ ...a, ...b, ...c, ...transcriptToolDef.helpTopics?.["schemas-stats"]?.["schemas"] as object }).toEqual(transcriptSchemasDict);
+    const d = transcriptToolDef.helpTopics?.["schemas-stats"]?.["schemas"] as Record<string, unknown>;
+    expect(Object.keys(d)).toEqual(["TranscriptStatsInput", "StatsResult", "StatsTableShown", "StatsText"]);
+    expect(Object.keys(a).length + Object.keys(b).length + Object.keys(c).length + Object.keys(d).length).toBe(Object.keys(transcriptSchemasDict).length);
     for (const t of [a, b, c]) expect(JSON.stringify(t).length).toBeLessThan(28_000);
   });
   it("help carries a first-call recipe and a path_classes example that the command accepts", () => {
     const h = transcriptHelpContent;
-    expect(h.first_call[0]).toContain("extract <agent> <path> --sections stats,facets,warnings");
-    expect(h.first_call[1]).toContain("--sections stats,facets --area main");
+    expect(h.first_call[0]).toContain("transcript stats <agent> <path>");
+    expect(h.first_call[1]).toContain("transcript extract <agent> <path> --sections turns");
     expect(h.first_call.join(" ")).toMatch(/--sections threads[\s\S]*lookup[\s\S]*dig/);
     const list = PATH_CLASSES_TOPIC.path_classes_example.mcp.path_classes;
     expect(parsePathClasses(list)).toEqual({ ok: true, list: expect.arrayContaining([expect.objectContaining({ class: "skill", instruction: true })]) });

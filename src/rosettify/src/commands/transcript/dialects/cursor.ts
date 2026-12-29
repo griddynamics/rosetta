@@ -14,6 +14,7 @@ import type { SqliteValues } from "../output-types.js";
 import type { Params, SessionFile, SessionFiles, ThreadInfo, Warnings } from "../types.js";
 import { isRec, stampOf, str, userText } from "./cursor-content.js";
 import { assistantFacts, privOf, turnEndedFacts, userFacts } from "./cursor-facts.js";
+import { cursorContext } from "./context-text.js";
 import type { Dialect, EntryFacts } from "./types.js";
 
 type PathMod = Pick<typeof path, "dirname" | "basename" | "join">;
@@ -111,5 +112,6 @@ export const cursorDialect: Dialect = {
   discover,
   read: (f: SessionFile, w: Warnings) => readJsonl(f, w),
   facts: factsOf,
+  contextTexts: cursorContext,
   endThread: () => [],
 };

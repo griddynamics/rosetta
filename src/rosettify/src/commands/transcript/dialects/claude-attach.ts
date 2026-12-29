@@ -12,7 +12,7 @@ function hookFact(c: Ctx, a: Rec, disc: Array<[string, string]>): EntryFacts {
   return newFact("attachment", disc, {
     role: "hook",
     hook: {
-      event, ...(name !== undefined ? { name } : {}), ...(ok !== undefined ? { ok } : {}),
+      event, ...(name !== undefined ? { name } : {}), ...(str(a["command"]) !== undefined ? { command: str(a["command"]) as string } : {}), ...(ok !== undefined ? { ok } : {}),
       ...(typeof a["durationMs"] === "number" ? { duration_ms: a["durationMs"] } : {}),
     },
   });

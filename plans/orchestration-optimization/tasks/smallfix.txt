@@ -1,0 +1,7 @@
+Hi, the star ratings in our tutorials app are wrong. "Dockerizing Spring Boot Applications" says "Based on 7 ratings", but I asked around and only five of us rated it.
+I noticed it when I changed my mind: I gave 5 stars at the office, and later at home I opened the same page and made it 2. The count went up by one instead of staying the same. The Featured page shows the same wrong numbers.
+My own stars are also empty every time I open a tutorial again, on both computers, as if I had never rated it. Tom sees his. That must be the same problem.
+I am fairly sure that changing a rating always adds a second one instead of replacing the first. I also think the average on the Featured page is calculated wrongly, it should probably be rounded. Please look there first.
+The app runs on a small machine in our office with its own database, which you cannot reach from here. I put last Friday's export of it into support/office-db-2026-12-18.sql so that you can see the real data. When you are ready I copy the new version over the old one and restart it.
+Done means: everywhere the app shows ratings, each reader counts once per tutorial with their latest stars, and all of us see our own stars again when we open a tutorial.
+Maria

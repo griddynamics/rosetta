@@ -41,6 +41,11 @@ directly. Run only the phases that turn an approved plan into code. The
 planning half already ran and its output is the `## 🤖 Rosetta Plan` section of the
 issue description; the user approved it by moving the card to "Scheduled".
 
+Use the phases of `coding-flow` for every size, also where it tells SMALL and MEDIUM
+to stop reading before them: never the `<relay>` of `orchestration`, which passes a SMALL or
+MEDIUM issue to one worker who does not follow the approved plan and has no code
+reviewer.
+
 - SKIP phases 1 (discovery), 2 (design), 4 (tech_plan) and 5 (review_plan). Do not
   re-plan, re-design, or re-specify. Treat that section as the approved output of
   those phases and implement what it says.

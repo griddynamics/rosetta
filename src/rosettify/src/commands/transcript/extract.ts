@@ -2,13 +2,15 @@
  * extract delegate: session overview (FR-TRNS-0056, 0060-0065, 0071, 0072, 0074). Opens the session, runs the
  * engine over it, then lets the budget build the sections asked for (uncut part first, cut steps restored while it fits).
  */
-import type { ExtractResult } from "./output-types.js";
+import type { ExtractResult, FileRead } from "./output-types.js";
 import type { RunEnvelope } from "../../registry/types.js";
 import { ok } from "../../shared/envelope.js";
-import type { Metric, SwitchName } from "./dialects/types.js";
+import type { Dialect, Metric, SwitchName } from "./dialects/types.js";
 import { checkAliases, parseArea } from "./engine/area.js";
 import { fitToBudget } from "./engine/budget.js";
 import { OUTPUT_CEILING } from "./engine/page.js";
+import type { AnalyzerState } from "./engine/analysis-types.js";
+import type { Census } from "./engine/census/census.js";
 import { DIAG_METRICS } from "./engine/diag/index.js";
 import { OverviewBuilder, effectiveTable } from "./engine/overview.js";
 import { runEngine } from "./engine/run.js";
@@ -32,7 +34,15 @@ const SWITCH_ONLY_METRICS: readonly Metric[] = ["session_name", "summary", "clie
   "spawn_depth", "finished", "request_shape", "persisted_output",
 ];
 
-export async function cmdExtract(p: Params): Promise<RunEnvelope<ExtractResult>> {
+export interface Overview {
+  builder: OverviewBuilder;
+  warnings: WarningSink;
+  state: AnalyzerState;
+  files: FileRead[];
+}
+
+/** One analyzed session, ready to be shaped: the common part of extract and stats. `census` builds the collector once the dialect is known. */
+export async function openOverview(p: Params, census?: (d: Dialect) => Census): Promise<Overview | RunEnvelope<never>> {
   const s = await openSession(p);
   if (s instanceof TranscriptError) return s.toEnvelope();
   const { resolved, discovered } = s;
@@ -45,7 +55,7 @@ export async function cmdExtract(p: Params): Promise<RunEnvelope<ExtractResult>>
   const warnings = new WarningSink();
   for (const w of discovered.warnings) warnings.add({ ...w, key: w.message });
   const out = await runEngine({
-    dialect: resolved.dialect, session: discovered, params: p, warnings, ...(area ? { area } : {}),
+    dialect: resolved.dialect, session: discovered, params: p, warnings, ...(area ? { area } : {}), ...(census ? { census: census(resolved.dialect) } : {}),
   });
   const aliases = out.state.threads.map((t) => t.alias);
   if (area) {
@@ -77,6 +87,13 @@ export async function cmdExtract(p: Params): Promise<RunEnvelope<ExtractResult>>
     ...(discovered.sqlite ? { sqlite: discovered.sqlite } : {}), ...(discovered.workspace ? { workspace: discovered.workspace } : {}),
     ...(discovered.header ? { header: discovered.header } : {}), ...(area ? { area } : {}),
   });
+  return { builder, warnings, state: out.state, files: out.files };
+}
+
+export async function cmdExtract(p: Params): Promise<RunEnvelope<ExtractResult>> {
+  const o = await openOverview(p);
+  if (!("builder" in o)) return o;
+  const { builder, warnings } = o;
   // the budget builds the uncut part and restores cut steps while the result fits (FR-TRNS-0065, 0071)
   // no output is over the ceiling: a larger budget_bytes is lowered to it (FR-TRNS-0100)
   if (p.budget_bytes > OUTPUT_CEILING) warnings.add({ code: "budget_clamped", message: `budget_bytes ${p.budget_bytes} lowered to the output ceiling ${OUTPUT_CEILING}`, key: "budget_clamped" });

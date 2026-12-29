@@ -56,7 +56,7 @@ architect.md discoverer.md engineer.md executor.md planner.md
 prompt-engineer.md requirements-engineer.md researcher.md reviewer.md validator.md
 (each has a `~profile-lightweight-only~overwrite~.md` twin, hence 20 files)
 
-#### instructions/r3/core/workflows/ — 69 files (70 with the light twin), 17 entry-point flows
+#### instructions/r3/core/workflows/ — 68 files (69 with the light twin), 17 entry-point flows
 
 adhoc-flow.md api-aqa-flow.md aqa-flow.md arrange-workspace-flow.md code-analysis-flow.md
 coding-agents-prompting-flow.md coding-flow.md coding-light-flow.md external-lib-flow.md

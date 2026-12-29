@@ -17,7 +17,7 @@ describe("runTranscript checks", () => {
   it("an unknown subcommand is a usage error naming the valid ones", async () => {
     const r = await run({ subcommand: "summary" });
     expect(r).toMatchObject({ ok: false, include_help: true });
-    expect(r.error).toBe("unknown_command: summary | valid: extract, dig, lookup");
+    expect(r.error).toBe("unknown_command: summary | valid: stats, extract, dig, lookup");
   });
   it("FR-TRNS-0001.AC3: through dispatch (MCP path), summary is a usage error with help attached", async () => {
     const r = await dispatch(transcriptToolDef, { subcommand: "summary" });
@@ -143,7 +143,7 @@ describe("FR-TRNS-0038.AC2: authored strings carry no internal ids", () => {
     expect(r.help).toMatchObject({ name: "transcript" });
   });
   it("FR-TRNS-0092: a malformed area item is invalid_area for any subcommand; a valid area passes the check", async () => {
-    for (const sub of ["extract", "dig", "lookup"]) {
+    for (const sub of ["stats", "extract", "dig", "lookup"]) {
       const r = await run({ subcommand: sub, agent: "claude", path: "/missing", query: "q", area: ["main:1", "nope"] });
       expect(r.error, sub).toMatch(/^invalid_area: nope \|/);
     }

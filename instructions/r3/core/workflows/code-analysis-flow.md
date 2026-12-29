@@ -88,7 +88,7 @@ Validation: Output files exist under `docs/<feature>/`; every claim traces to co
 <analyze_large_parallel phase="6" applies="LARGE" subagent="architect" role="Per-module systems analyst (parallel dispatch)" subagent_required_model="claude-opus-5-6, gpt-6.2-sol-high, gemini-4-carbon-high, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high">
 
 1. Partition workspace USING SKILL `large-workspace-handling` (Summarization & Indexing strategy): every file belongs to exactly one scope; subagents analyze per-module in parallel.
-2. Per module produce: business logic overview, architecture overview, component analysis (with subcomponents, interface definitions, and major features), identified design patterns and anti-patterns, data architecture with exact contracts (fields, types, purpose), integration patterns, quality observations, engineering insights. Aim 100–200 lines; diagrams in Mermaid with explicit light/dark colors.
+2. Per module produce: business logic overview, architecture overview, component analysis (with subcomponents, interface definitions, and major features), identified design patterns and anti-patterns, data architecture with exact contracts (fields, types, purpose), integration patterns, quality observations, engineering insights. Length follows content: `<length_and_depth>` of skill `tech-specs`; diagrams in Mermaid with explicit light/dark colors.
 3. Input: `module-list` + scope + context. Output: `docs/<feature>/module-<module>.md` per module.
 4. Required skills: `large-workspace-handling`, `reverse-engineering`
 5. Update `code-analysis-flow-state.md`.
@@ -148,7 +148,7 @@ Validation: Output files exist under `docs/<feature>/`; every claim traces to co
 - Every analysis claim has file and line reference; no generated code, no refactor suggestions.
 - Critical/high assumptions and unknowns are documented (resolved and unresolved).
 - Mermaid diagrams render in both themes (explicit colors set).
-- Per-module docs stay within 100–200 lines target; code snippets ≤3 lines.
+- Per-module docs: length follows content, deep where `<length_and_depth>` of skill `tech-specs` asks for it; code snippets ≤3 lines.
 - `code-analysis-flow-state.md` has artifact evidence for every executed phase.
 - Requirements branch produced `docs/REQUIREMENTS/` artifacts only when the user requested it.
 - `docs/REQUIREMENTS/INDEX.md` is greppable by headers, which provides automatic ToC for all requirement files with short description.

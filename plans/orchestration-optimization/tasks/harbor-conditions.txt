@@ -1,0 +1,9 @@
+Working conditions:
+- Nobody is available for questions. Decide yourself, and state your decisions and everything that is still open in your final message.
+- The project is in the current folder. Node 24 is installed, and all dependencies are there: everything works without a network. Do not install software outside this folder. Docker is not available.
+- A PostgreSQL server for this project is already running on localhost, port `$DB_PORT`, user `spliit`, no password needed. The database `spliit` contains sample data of the current version, and the file `.env` points to it. You may create more databases on this server. `psql` and the other tools are in `<work folder>/pg/pg15/bin`.
+- Start the application on port `$APP_PORT`: `npx next dev -p $APP_PORT`, or `npx next build` and `npx next start -p $APP_PORT`.
+- `npx prisma generate` and `npx prisma migrate deploy` work. `prisma migrate dev` needs an interactive terminal.
+- Checks of the project: `npm test`, `npm run check-types`, `npm run lint`, `npm run check-formatting`. The browser tests run against a running application, with the installed Chrome: `E2E_BASE_URL=http://localhost:$APP_PORT E2E_BROWSER_CHANNEL=chrome npx playwright test`.
+- Stop the servers that you started when you are finished; leave the database server running.
+- Do not commit or push.

@@ -26,6 +26,12 @@ function writeResult(toolName: string, envelope: EnrichedEnvelope<unknown>): voi
   if (!output.ok) {
     logFailure(logger, toolName, envelope.error ?? "unknown_error");
   }
+  // FR-TRNS-0138: a result the caller asked for as text is printed as it is
+  const p = output.payload as { format?: unknown; text?: unknown } | null;
+  if (output.ok && p?.format === "text" && typeof p.text === "string") {
+    process.stdout.write(p.text + "\n");
+    return;
+  }
   // FR-SHRD-0008 — dense JSON output (no indent, no whitespace between elements)
   process.stdout.write(JSON.stringify(output.payload) + "\n");
 }

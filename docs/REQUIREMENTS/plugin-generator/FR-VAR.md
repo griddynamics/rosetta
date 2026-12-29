@@ -45,7 +45,7 @@ The generator assembles the bootstrap context values uniformly for every target 
   (docs/hooks/copilot.md). (5) A Codex default-forked child receives the bootstrap twice: once inherited
   through history and once from the subagent-start hook. A Claude Code `fork` subagent inherits the parent
   context and may likewise hold two copies (untested); Rosetta orchestration forbids spawning it
-  (`instructions/r3/core/skills/orchestration/SKILL.md`, routing rule 7). Both duplicates were accepted by
+  (`instructions/r3/core/skills/orchestration/assets/o-general.md`, routing rule 7). Both duplicates were accepted by
   the user on 2026-12-07.</notes>
 </req>
 

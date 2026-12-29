@@ -1,0 +1,8 @@
+We want to run sales in our perfume shop.
+
+An admin can put a perfume on sale in the "add perfume" and "edit perfume" forms: a sale price in whole dollars, which must be lower than the regular price, the last day of the sale and, if wanted, how many pieces are sold at the sale price. The sale runs up to and including the last day, or until these pieces are sold. After that the regular price applies again by itself, nobody has to switch it off. A customer who orders more pieces than are left in the sale pays the sale price for those that are left and the regular price for the rest. An admin can also end a sale early by emptying the fields.
+Customers should see that a perfume is on sale, what it costs now, what it cost before, until when the sale runs and how many pieces are left if there is a limit.
+One thing is very important to us: nobody may pay a different amount than the checkout page showed. If a price changed in the meantime, or somebody else was faster, do not take the order, tell the customer why and show the new total, so that they can decide again.
+In the API every perfume gets three new fields next to `price`, which stays the regular price: `salePrice` (whole number), `saleEndDate` (like `2027-03-31`) and `salePieces` (the pieces that are left at the sale price, null means no limit). All are null for a perfume without a sale. Our mobile app team builds against these names; the app sends `totalPrice` with the order, exactly as the web shop does today.
+
+Done means: an admin can start and end a sale in the browser, customers see and pay the right price everywhere in the shop, and the backend and frontend tests cover the new rules and pass.

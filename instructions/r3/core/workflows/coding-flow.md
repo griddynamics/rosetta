@@ -7,6 +7,20 @@ baseSchema: docs/schemas/workflow.md
 
 <coding_flow>
 
+<path>
+
+1. MUST USE SKILL `orchestration` first; it sizes the request. Already loaded → size again now, as a `coding-flow` request. `size=SMALL|MEDIUM|LARGE` given by the user wins.
+2. SMALL or MEDIUM → its `<relay>` is the whole workflow, except in 4.
+3. LARGE → `<coding_flow_phases>` below.
+4. SMALL or MEDIUM, but `orchestration` sends you to `assets/o-general.md` → 3 as well, with the column of its size.
+5. In the phases, a plan or tech spec that the user approved already IS the result of phases 2 to 6, as far as it goes: NEVER write it again or ask for its approval again.
+
+**`orchestration` sends you to its `<relay>` → STOP READING HERE: everything below, from the prerequisites to the last phase, its state, spec and plan files included, is NOT for you.**
+
+</path>
+
+<coding_flow_phases applies="ONLY when orchestration sent you to assets/o-general.md">
+
 <description_and_purpose>
 
 Problem: Unstructured coding leads to scope drift, missing validation, autonomous runaway, and misaligned deliverables.
@@ -40,7 +54,7 @@ Executor or named subagent type of each phase by request size: `subagent_type`, 
 <subagent_types>
 <subagent_type name="discoverer" model_tier="Implementer" subagent_required_model="claude-haiku-5-5-high, gpt-6-luna-high, gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, composer-2.5" />
 <subagent_type name="architect" model_tier="Strategist" subagent_required_model="claude-opus-5-6-high, gpt-6.2-sol-high, gemini-4-carbon-high, gemini-4-neon-high" />
-<subagent_type name="engineer" model_tier="Tactician" subagent_required_model="claude-sonnet-5-6-medium, gpt-6.1-terra-medium, gpt-6-luna-xhigh, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, grok-4.7-medium" />
+<subagent_type name="engineer" model_tier="Tactician" subagent_required_model="claude-sonnet-5-6-medium, gpt-6.1-terra-xhigh, gpt-6-luna-xhigh, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, grok-4.7-medium" />
 <subagent_type name="reviewer" model_tier="Tactician" subagent_required_model="gpt-6.1-terra-medium, gpt-6-luna-xhigh, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, claude-sonnet-5-6-medium, grok-4.7-medium" />
 <subagent_type name="validator" model_tier="Tactician" subagent_required_model="gpt-6.1-terra-medium, gpt-6-luna-xhigh, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, claude-sonnet-5-6-medium, grok-4.7-medium" />
 </subagent_types>
@@ -53,7 +67,6 @@ Rules:
 
 Options (`key=value` style; win over routing; record them in `coding-flow-state.md`):
 
-- `size=SMALL|MEDIUM|LARGE` — override sizing.
 - `<phase>=<subagent_type>|{current_agent_or_choice}` — who executes a phase.
 - `<subagent_type>=<model_tier>|<model>` — model tier or model for a subagent type.
 - Options NEVER remove phases or HITL gates.
@@ -234,5 +247,7 @@ MCPs:
 - `Serena` — semantic code retrieval at symbol level
 
 </references>
+
+</coding_flow_phases>
 
 </coding_flow>

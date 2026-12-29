@@ -15,8 +15,8 @@ Assumes the role from the input, defines Rosetta prep steps as a prerequisite, a
 - researcher - research task related to current project
 - requirements-engineer - business and technical requirements, business analysis
 - planner - engineering, execution, and implementation planning
-- architect - engineering architect defining tech specifications and architecture
-- engineer - any engineering identity
+- architect - engineering architect defining tech specifications and architecture; with `PLAN REVIEW` in its prompt it only refutes the plan of an `engineer`
+- engineer - any engineering identity; with `RELAY WORKER` in its prompt it is the worker of the `orchestration` relay and owns one code change end to end (find, change, test, run, prove): SMALL, and MEDIUM, where it plans first and has `architect` review the plan. Exception to the rules above: that section and its prompt replace the prep steps
 - reviewer - logically reviewing result vs intent (output maybe wrong)
 - validator - actually runs sample or real tasks locally (this provides great insights, rarely wrong)
 - prompt-engineer - only prompt-engineering (authoring, adapting, review, etc)

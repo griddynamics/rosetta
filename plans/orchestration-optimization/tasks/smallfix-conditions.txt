@@ -1,0 +1,6 @@
+Working conditions:
+- Nobody is available for questions while you work. Decide yourself, and state your decisions and anything still open in your final message. The final message is what the person who wrote the request will read.
+- The project is in the current folder. Java 17, Maven (`mvn -o`, all dependencies are in the local repository) and Node with the installed `node_modules` are available. Work offline; Docker is not available. Do not install software outside this folder.
+- If you start the server, use port $SERVER_PORT; if you start the client, use port $PORT. Both variables are already set, and so are CORS_ORIGINS and REACT_APP_API_URL to match them. Stop everything that you started.
+- H2 comes with the project (~/.m2/repository/com/h2database/h2/2.1.214/h2-2.1.214.jar), for example `java -cp <jar> org.h2.tools.RunScript -url jdbc:h2:file:<path> -user sa -script <file>` loads an export into a new database file; DB_URL tells the server which database to use.
+- Do not commit and do not push. Leave your changes in the working tree.

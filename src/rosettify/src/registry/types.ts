@@ -132,6 +132,16 @@ export interface CommandInput {
   tool?: string;
   /** lookup: only entries with this entry role or call role (FR-TRNS-0096). */
   role?: string;
+  /** lookup: kinds of things to list, each with an optional `:name` (FR-TRNS-0139). */
+  what?: string | string[];
+  width?: number;
+  last?: number;
+  since?: string;
+  until?: string;
+  /** stats: further session files (FR-TRNS-0140). */
+  also?: string | string[];
+  /** stats: context sizes at which prices change (FR-TRNS-0141). */
+  context_steps?: string | string[];
   /** lookup: probes, a file path or inline JSON string, or a list of probe objects (FR-TRNS-0097). */
   probes?: string | Array<Record<string, unknown>>;
   /** lookup: cap on returned matches (FR-TRNS-0096). */

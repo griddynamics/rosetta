@@ -1,0 +1,9 @@
+Working conditions:
+- Nobody is available for questions. Decide yourself, and state your decisions and everything that is still open in your final message.
+- The project is in the current folder. Java 17, Maven 3.9, Node 24 and Python 3 are installed, and all dependencies are there: `mvn` and `npm` work without a network. Do not install software outside this folder. Docker is not available.
+- A PostgreSQL server for this project is already running on localhost, port `$DB_PORT`, user `shop`, no password needed, with the databases `perfume` (used by the application, with sample data) and `perfumetest` (used by the tests). `psql` is in `<work folder>/pg/pg15/bin`.
+- A local mail server is already running on port `$MAIL_PORT`. It stores every mail as a file in `$TMPDIR/shop-mail`.
+- Use the ports in the environment variables: `$SERVER_PORT` for the backend, `$FRONTEND_PORT` for the frontend. The project's configuration reads all of these variables already.
+- Backend tests: `mvn test`. Frontend tests: `CI=true npm test` in `frontend/`. The sample accounts are in the README.
+- Stop the servers that you started when you are finished; leave the database and the mail server running.
+- Do not commit or push.

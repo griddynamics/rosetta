@@ -25,6 +25,8 @@ interface Occ {
 }
 
 interface State {
+  /** An entry lay in the probe's own area. */
+  reached?: true;
   probe: TranscriptProbe;
   re: RegExp;
   matcher?: AreaMatcher;
@@ -113,6 +115,7 @@ export class ProbeSink {
       const p = s.probe;
       // every probe's own area sees every entry, so range state stays right
       if (s.matcher && s.matcher.firstMatch(alias, e.pos, e.phys) < 0) continue;
+      s.reached = true;
       if (echo && p.kind !== info.type) continue;
       if (!acceptsEntry(info, p)) continue;
       let ref = `${alias}:${e.pos}`;
@@ -161,6 +164,7 @@ export class ProbeSink {
     const probes = this.states.map((s) => {
       const row = this.row(s);
       summary[row.verdict] += 1;
+      if (row.not_exercised) summary.not_exercised = (summary.not_exercised ?? 0) + 1;
       return row;
     });
     return { probes, summary };
@@ -193,6 +197,11 @@ export class ProbeSink {
     } else if (order) {
       verdict = order.verdict;
       reason = order.reason;
+    }
+    // "must not occur" says nothing about an area the session never reached (FR-TRNS-0136): the verdict stays, the row says so
+    if (verdict === "pass" && p.area !== undefined && s.reached !== true) {
+      row.not_exercised = true;
+      reason = "nothing was checked: the session has no entry in the probe's area";
     }
     row.verdict = verdict;
     if (reason !== undefined) row.reason = reason;

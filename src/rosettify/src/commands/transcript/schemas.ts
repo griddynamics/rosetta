@@ -3,6 +3,7 @@
  * schemas, and the flat dict of named output shapes. `$ref` is a string key into the dict
  * (same convention as the specs command). Descriptions come from help-content.ts.
  */
+import { REQUEST_TABLES, STATS_TABLES } from "./engine/census/tables.js";
 import { TRANSCRIPT_PARAMS, TRANSCRIPT_SUBCOMMANDS, type ParamRow, type TranscriptField } from "./params.js";
 import { PARAM_DESCRIPTIONS } from "./help-content.js";
 import { OUTPUT_TYPE_NAMES } from "./output-types.js";
@@ -13,6 +14,7 @@ type Schema = Record<string, unknown>;
 function propertyFor(row: ParamRow): Schema {
   const description = PARAM_DESCRIPTIONS[row.field as TranscriptField];
   switch (row.type) {
+    case "path-list":
     case "string-list":
       return { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }], description };
     case "json-list":
@@ -51,14 +53,15 @@ export const transcriptInputSchema: Schema = {
   properties: Object.fromEntries(ROWS.map((r) => [r.field, propertyFor(r)])),
 };
 
-const REQUIRED = { extract: ["agent", "path"], dig: ["agent", "path", "area"], lookup: ["agent", "path"] };
+const REQUIRED = { stats: ["agent", "path"], extract: ["agent", "path"], dig: ["agent", "path", "area"], lookup: ["agent", "path"] };
 
 /**
  * Help-dict form of a property: no description (the help `inputs` list carries it once) and the repeated list shapes
- * by `$ref` to one shared entry each, so the three subcommand inputs do not repeat them (FR-HELP-0002 de-duplication).
+ * by `$ref` to one shared entry each, so the four subcommand inputs do not repeat them (FR-HELP-0002 de-duplication).
  */
 function helpProperty(row: ParamRow): Schema {
   switch (row.type) {
+    case "path-list":
     case "string-list": return { $ref: "TranscriptStringList" };
     case "json-list": return { $ref: "TranscriptPathClasses" };
     case "probe-list": return { $ref: "TranscriptProbeList" };
@@ -78,7 +81,7 @@ function subInput(sub: (typeof TRANSCRIPT_SUBCOMMANDS)[number]): Schema {
   };
 }
 
-/** Shared parameter shapes of the three input types. */
+/** Shared parameter shapes of the four input types. */
 const paramShapes: Record<string, Schema> = {
   TranscriptStringList: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
   TranscriptPathClass: { type: "object", properties: { pattern: { type: "string" }, class: { type: "string" }, instruction: { type: "boolean" } }, required: ["pattern", "class"] },
@@ -119,6 +122,16 @@ const aggregateItems = {
 };
 
 const outputShapes: Record<(typeof OUTPUT_TYPE_NAMES)[number], Schema> = {
+  StatsResult: obj(
+    {
+      how_to_read: str, session: { type: "object" }, totals: { type: "object" }, time: { type: "object" },
+      folder: str, sessions: ref("StatsTableShown"),
+      ...Object.fromEntries([...STATS_TABLES, ...REQUEST_TABLES].map((n) => [n, ref("StatsTableShown")])), empty: arr(str), next: arr(str), warnings: arr(ref("Warning")),
+    },
+    ["warnings"],
+  ),
+  StatsTableShown: obj({ total: num, cols: arr(str), rows: arr(arr({})), more: str }, ["total", "cols", "rows"]),
+  StatsText: obj({ format: str, text: str }, ["format", "text"]),
   ExtractResult: obj(
     {
       session: ref("TranscriptSession"),
@@ -309,6 +322,7 @@ const outputShapes: Record<(typeof OUTPUT_TYPE_NAMES)[number], Schema> = {
     ["ref", "type", "record"],
   ),
   Omission: obj({ type: str, path: str, count: num }, ["type", "path", "count"]),
+  LookupListResult: obj({ total: num, by: rec(num), sums: rec(num), by_thread: arr({ type: "object" }), cols: arr(str), rows: arr(arr({})), next_offset: num, warnings: arr(ref("Warning")) }, ["total", "by", "sums", "cols", "rows", "warnings"]),
   LookupResult: obj(
     {
       total: num, matches: arr(ref("LookupMatch")), more_refs: arr(str), unshown: num, next_offset: num, missing: arr(str), probes: arr(ref("ProbeRow")), probe_summary: ref("ProbeSummary"), probe_total: num, probes_next_offset: num,
@@ -331,6 +345,7 @@ const outputShapes: Record<(typeof OUTPUT_TYPE_NAMES)[number], Schema> = {
 
 /** Flat dict keyed by exported type name: per-subcommand inputs plus every named output shape. */
 export const transcriptSchemasDict: Record<string, unknown> = {
+  TranscriptStatsInput: subInput("stats"),
   TranscriptExtractInput: subInput("extract"),
   TranscriptDigInput: subInput("dig"),
   TranscriptLookupInput: subInput("lookup"),

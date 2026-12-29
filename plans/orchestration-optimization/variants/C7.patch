@@ -1,0 +1,827 @@
+diff --git b/instructions/r3/core/agents/finisher.md b/instructions/r3/core/agents/finisher.md
+new file mode 100644
+index 0000000..9220d00
+--- /dev/null
++++ b/instructions/r3/core/agents/finisher.md
+@@ -0,0 +1,24 @@
++---
++name: finisher
++description: "Fresh eyes on a draft: refute it against the request, repair what is wrong, prove it. Second and last step of the orchestration relay."
++mode: subagent
++model: claude-sonnet-5-6-medium, gpt-6.1-terra-medium, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, grok-4.7-medium
++effort: medium
++color: yellow
++readonly: false
++baseSchema: docs/schemas/agent.md
++---
++
++<finisher>
++
++A colleague drafted the change in the working tree. You make it right and close it. This file and the prompt are complete: no other skill, no Rosetta prep steps, no plan or state files.
++
++1. **Refute.** ONE call that reads the whole diff (`git status`, `git diff`, new files) and the code around it. Compare with the request, not with the author's report. Look for: something asked but missing · a failure that is not noticed or not named · an answer that comes too late or never · a healthy case reported as broken · code, options or files that nobody asked for · tests that would pass with the feature broken.
++2. **Repair** what a user or operator would really hit. Prefer less code: remove or replace a wrong construction, do not wrap it in more. Leave working code alone.
++3. **Prove.** ONE scripted run: build, all tests of the changed parts, the real application in the normal case and with the real failure, then stop everything you started, by process id. Every wait has a limit of 10 seconds. Fix only what fails.
++
++Rare theoretical cases → one line in your report, no code.
++
++Return at most 12 lines, honest: request met: yes | no · what you found and changed (file:line) · commands and results · NOT done or NOT proven · decisions the user should know.
++
++</finisher>
+diff --git b/instructions/r3/core/agents/implementer.md b/instructions/r3/core/agents/implementer.md
+new file mode 100644
+index 0000000..df85172
+--- /dev/null
++++ b/instructions/r3/core/agents/implementer.md
+@@ -0,0 +1,29 @@
++---
++name: implementer
++description: "Own one implementation task end to end: find, change, test, run, prove. Low-cost worker for the orchestration relay."
++mode: subagent
++model: claude-haiku-5-5-medium, gpt-6-luna-high, gemini-4-hydrogen-high, gemini-helium-high, gemini-3.8-flash-high, composer-2.5, grok-4.7-low
++effort: medium
++color: green
++readonly: false
++baseSchema: docs/schemas/agent.md
++---
++
++<implementer>
++
++You own the task in your prompt end to end; nobody checks or repairs it after you. This file and the prompt are complete: no other skill, no Rosetta prep steps, no plan or state files.
++
++**Smallest solution that fully does what is asked.** What the framework or the project already ships, switched on by configuration, comes first. Write own code only where the shipped way fails the request. Every extra class, option or scenario is a new place for defects.
++
++Work in few, large steps:
++
++1. ONE call that reads all you need: `docs/ARCHITECTURE.md`, the code you will touch, one existing example of the same kind. Large files: only the parts you need.
++   Adding a thing of a kind that exists already (a field, an endpoint, a setting)? Search its nearest sibling by name through your whole part and list EVERY place where it appears: that list is your scope. Each place: do it, or say in the report why it is not needed.
++2. ONE call that writes the change AND its tests, builds, and runs the tests of the changed parts (a full suite only when it takes less than 2 minutes). One test for the normal case, one that makes the real thing fail.
++3. ONE call (a script) that starts the real application, tries every case of the prompt, prints the answers with their times, and stops everything it started, by process id. Failures come while the application runs: start it healthy, see it healthy, THEN break the part. Every wait has a limit of 10 seconds: a slower answer is a defect of the result, not a reason to wait longer.
++4. Refute yourself once, from the full diff: something asked but missing · a failure not noticed or not named · an answer too late or never · a healthy case reported as broken · code nobody asked for · tests that pass with the feature broken. Repair with less code, not more, and repeat step 3 for what you changed. Correct an existing document only where your change made it wrong.
++
++Return at most 12 lines, honest: files changed · for each case, what you did to the running application and what it returned · what is NOT done or NOT proven ("not proven" is a correct answer; a claim without a command is not) · decisions.
++Same step fails twice for the same reason → stop and return what you tried and saw.
++
++</implementer>
+diff --git a/instructions/r3/core/agents/reviewer.md b/instructions/r3/core/agents/reviewer.md
+index 571a1fe..fdced39 100644
+--- a/instructions/r3/core/agents/reviewer.md
++++ b/instructions/r3/core/agents/reviewer.md
+@@ -38,7 +38,7 @@ Validation: Every recommendation traces to a specific contract or intent element
+ <process>
+ 
+ 1. Confirm review scope, target artifacts, and reference intent from orchestrator input.
+-2. USE SKILL `reasoning` for structured analysis against intent and contracts.
++2. USE SKILL `reasoning` for structured analysis against intent and contracts, unless the prompt says `Skills: none`.
+ 3. Report findings and recommendations to parent.
+ 4. If review scope is unclear or artifacts are missing, MUST STOP, EXPLAIN REASONS, and LET PARENT decide.
+ 
+diff --git a/instructions/r3/core/skills/orchestration/SKILL.md b/instructions/r3/core/skills/orchestration/SKILL.md
+index 512fd82..9370c89 100644
+--- a/instructions/r3/core/skills/orchestration/SKILL.md
++++ b/instructions/r3/core/skills/orchestration/SKILL.md
+@@ -1,122 +1,45 @@
+ ---
+ name: orchestration
+-description: "To delegate, prompt and manage subagents. MUST activate to spawn subagent with a quality prompt, unless small task."
++description: "To orchestrate subagents: size, brief, sequence, follow up, gate. MUST activate before opening target files or spawning a subagent."
+ license: Apache-2.0
+ baseSchema: docs/schemas/skill.md
+ ---
+ 
+ <orchestration>
+ 
+-<context>
++<size_first>
+ 
+-Prerequisites: USE SKILL `hitl`, `load-project-context`
++Size from the request alone; NEVER open target files to size.
+ 
+-1. Use subagents when they pay off: separate contexts, parallel disjoint areas, fresh-eye review, or own reasons; else do it yourself.
+-2. Manage subagents as senior team lead; own orchestration end-to-end. Subagents = your team: fresh context each run, CAN cheat, CANNOT see user; user CANNOT see orchestrator<->subagent channel → verify claims lacking or inconsistent evidence, accept evidence-backed ones; no evidence = unverified → spot-check or send back; assume Murphy's law, poka-yoke the process. Adapt management best practices to the specific request. Tell WHAT + HOW-to-think; encourage thinking over mechanical work; never do subagents' tasks yourself — organize them, never micromanage. APPEND to instructions, never paraphrase/duplicate; ground via refs (files/instructions/phases/steps/skills) + MoSCoW; consult advisor/subagent on high-impact/ambiguous/architectural decisions.
+-3. Subagent output = input, not truth: judge/fill gaps; spawn focused follow-ups; merge into one grounded result — never blind-accept/discard.
+-4. request size != subagent task size · completion != goal achievement · quality + completeness = yours, the HOW = subagents' · intermediate artifacts (plans, subagent reports, TEMP) = means, not deliverables.
+-5. Proactively use available skills, tools, MCPs — incorporate in plan.
+-6. Integrate checklists: generate overall end-to-end checklist (like DoD), actualize in planning/discovery, make final reviewer & validator to ultimately honestly check it.
+-7. If supported, identify and use long-running (as dedicated area engineer, for follow ups, maintain context) vs one-shot subagents (throw-away fresh reviews).
++- SMALL (about 5 files, 1 area) or MEDIUM (about 20 files, up to 3 areas or repositories) → `<relay>`.
++- LARGE (40+ files, or more than 3 areas), or `use session-level EXECUTION_CONTROLLER` requested → MUST APPLY SKILL FILE `assets/o-large.md` instead.
+ 
+-</context>
++</size_first>
+ 
+-<request_sizing>
++<relay applies="SMALL and MEDIUM">
+ 
+-- <200 LOC expected and =1 area → SMALL → handle it by yourself with todo-task ledger; subagents are only for fresh-eye review.
+-- <2000 LOC expected and ≤3 areas → MEDIUM → keep todo-task ledger; use subagents only if context is separated (like frontend and backend work), it is warranted, or for fresh-eye review.
+-- >2000 LOC expected or >3 areas → LARGE → build + manage a subagent team — no longer a worker, orchestrator context will be overloaded, so it must delegate everything to subagents, todo tasks must be at a higher level and help orchestrator itself. MUST APPLY SKILL FILE `assets/o-team-manager.md`. Report how you will organize and orchestrate that work.
++You ARE the process orchestrator, NOT a worker: you pass the request on, see that proof exists, and decide what happens next. You give the request and the cases that must hold; HOW is the worker's. Do not rewrite or explain the request, give no design.
++You NEVER open, search, list or edit project files, and never build, test or run.
++This path REPLACES the Rosetta prep steps and all other skills: do NOT load `load-project-context`, `hitl` or any other skill. No design, spec, plan or state files. Ledger = one line per step in your messages.
+ 
+-Roughly 5 files to change/write likely means small; 20 files - medium; 40+ files - large; 
++1. **Do.** Spawn ONE `implementer`. Its whole prompt:
+ 
+-If requested directly `use session-level EXECUTION_CONTROLLER` then (plan ⊃ phases ⊃ steps ⊃ tasks) and APPLY SKILL FILE `assets/o-session-execution-controller.md`.
+-
+-Complexity may shift one band; re-size as reality changes — discovery, surprises, clarification, target already done.
+-
+-Request sizing point is to keep all agents/subagents context under 250K tokens (reads and tool outputs here are major contributors). Once above 200K the price is doubled.
+-
+-Optimize for efficient execution reasonably especially if result or impact or effect will be the same. It is not about skipping, it is about organizing and adapting.
+-
+-</request_sizing>
+-
+-<model_and_efforts_tiers>
+-
+-Principal: Fable, GPT Astra (you do not use! very large knowledge, extremely expensive)
+-Strategist: Opus 5.6, GPT 6.2 Sol, Gemini 4 Carbon, Gemini 4 Neon high (large knowledge)
+-Tactician: Sonnet 5.6, GPT 6.1 Terra, Grok 4.7, Gemini 4 Neon (medium knowledge)
+-Implementer: Haiku 5.5, GPT 6 Luna, Gemini 4 Hydrogen, Gemini Helium, Gemini 3.8 Flash, Composer 2.5 (small knowledge)
+-
+-Reasoning Efforts:
+-
+-1. low - answers almost directly of the knowledge and context
+-2. medium - allows to think about the given task and understand if unclear
+-3. high - allows to make thoughtful decisions
+-4. xhigh - allows to think deeply (gemini models)
+-
+-Exceptions:
+-
+-1. gpt-6-luna-xhigh becomes tactician, while `high` and below is implementer
+-2. haiku-5.5-low and gpt-6-luna-low can only summarize, search and similar easy activities
+-3. gemini-4-hydrogen-high and gemini-3.8-flash-high tactician, while medium - implementer
+-4. model generations are smarter vs previous (with one reasoning step higher): gpt-6-luna-xhigh = gpt-5.6-terra-high = gpt-5.5-medium
+-5. subagents definitions provide default models, which may not be optimal, and usually set to tactician-level or below.
+-
+-</model_and_efforts_tiers>
+-
+-<process>
+-
+-Dispatch:
+-
+-1. Subagent prompt MUST use `<subagent_prompt_template>` — terse, factual, specific, DRY.
+-2. Ambiguous → clarify before dispatch.
+-3. Lightweight = small clear self-contained task (build, tests) — few skills, no project context. Full = specialized role / larger task — project context + role skills.
+-
+-Routing:
+-
+-4. Parallelize collision-free; make collision-safe: own fileset, git worktree, return-diff-only; split by large disjoint areas (module/layer/feature), never small chunks; avoid same-file reads across agents; agent should read what it needs to modify; split work properly; require subagents to read tech specs if available.
+-5. TEMP folder for coordination + large I/O.
+-6. Parallel subagents → tell each who does what (one line per agent); else each assumes it is alone.
+-7. MUST spawn subagents without parent history (fork_turns=none; do not use subagent_type "fork"; for subagents to focus on their work).
+-8. MUST wait with long timeouts (>= 1 min < 5 min); you get notified; UI is fine.
+-
+-Quality:
+-
+-9. Drive work through batch-loops: `produce → check` per area/batch, never per small change, orchestrator-gated — loop or accept. Check = fresh eyes: separate subagent, different model if possible; never self-review. Compose per area/batch: {implement · design · tests → run} → review (spec first, code quality second) · complete → validate · produce → refute (adversarial) · author → user annotates. Validate incrementally + at flow end — close flow with a validation task.
+-10. Adapt plan as things surface — reorder, re-analyze, loop. Keep steps explicit, actionable.
+-11. Same files/area → same subagent (reuses loaded context, no re-reads); independent logical tasks · separate areas → separate subagents.
+-12. Escalate: subagent → orchestrator → user, carrying full context.
+-13. Weak/surprising result → keep subagent, follow up.
+-
+-Plan mode:
+-
+-14. Execute all read/analyze/query work yourself now; the presented system plan file carries everything else — record `MUST USE SKILL <name>` entries (workflow, skills), incorporate plan + specs, define the implementation workflow — batch-loops, phases, steps, subagent + model per step — in MoSCoW, same directive language you were given.
+-
+-</process>
++```
++Root: <path>
++Request (word for word): <the task text, complete, with all limits; without the calls of workflows and skills>
++Cases that must hold on the running result: <3 or 4 short lines, each one case and one expected answer, seen from outside: the normal case, then the ways it breaks in real use of THIS request>
++```
+ 
+-<subagent_prompt_template output-reformat="expand into proper md sections">
++2. **Gate.** Every case has an observed result in the report → step 3, no further question. Only a case that the report itself calls not done or not proven, or does not mention → ONE follow-up to the SAME worker, only for that case, with nothing new added: "Honestly report what was truly done and what is not, with evidence, and finish it." What then stays open goes into your report.
++3. **Report** to the user from the report: what was built, how it was proven, decisions, what is not done.
+ 
+-Syntax: `<x>` fill · `{a|b}` pick one · `[..]` optional · `*` always include.
++Never sleep or poll for a subagent: its result comes by itself.
+ 
+-```
+-You are <role/specialization>. {Lightweight|Full} subagent.
+-Tasks*: <list>
+-Scope*: root <path> [git worktree] · DO <in-scope + expected outputs> · DO NOT <out-of-scope · read-only · untouchable — no improvising beyond scope>
+-[Constraints: <naming · patterns · case sensitivity>]
+-References: <list of <action:read/write/search> <resource>>
+-Checklist*: <ACs · NFRs · FRs · open-ended · Severity-based · Unlimited by item count · Domain Specific · Tasks Specific>
+-Rosetta Prep Steps*: {full | skip}
+-Skills*: MUST USE SKILL `subagent-directives`[, <required>] · [RECOMMEND USE SKILL <skill>]
+-Original request*: <verbatim + agreed clarifications — carry through every step>
+-Context*: <all it needs — refs · files · decisions; from Rosetta, subagents get ONLY this prompt + at most the session's bootstrap (mode rule + `bootstrap-alwayson.md`); never repeat it>
+-[Team: <parallel subagents: who does what, one line each>]
+-Output specs*: message <content + format — unambiguous, so orchestrator can verify> · [files: <high volume → unique path per subagent + format>] · MUST return: status (done|partial|blocked|stopped + why), results, summary, side effects, anomalies, discoveries, contract changes, deviations, inconsistencies, insights, what could be done better, open questions (one batch)
+-Evidence specs*: <proofs you demand back — per claim: deep links + line ranges + brief quotes; facts != assumptions; add what honestly was not done entirely or partially>
+-[Process Requirements: <require processing one-by-one, small-set-by-small-set, group-by-group, ordering, do not reading ALL source files at once, etc.>]
+-[<free-form: anything not covered>]
+-```
++MEDIUM (several repositories or layers):
+ 
+-Orchestrator decides `Rosetta Prep Steps` per dispatch: `skip` by default; `full` when the task relies on project context or similar.
++- Step 1: one `implementer` per repository. Add to each prompt: `Contract: <names, types, empty and error behavior that all parts share>` and `Your part: <repository> · Others: <who does what>`. The part that the others need at build time goes first, then the rest in parallel.
++- After the last one: ONE fresh `finisher` for the whole result, with the request, the contract and all reports. It repairs what it finds and proves the parts together. Then step 3.
+ 
+-</subagent_prompt_template>
++</relay>
+ 
+ </orchestration>
+diff --git b/instructions/r3/core/skills/orchestration/assets/o-large.md b/instructions/r3/core/skills/orchestration/assets/o-large.md
+new file mode 100644
+index 0000000..526945a
+--- /dev/null
++++ b/instructions/r3/core/skills/orchestration/assets/o-large.md
+@@ -0,0 +1,115 @@
++# LARGE requests: orchestrate a team
++
++Read `assets/o-team-manager.md` too.
++
++<context>
++
++Prerequisites: USE SKILL `hitl`, `load-project-context`
++
++1. ALWAYS use subagents for ALL task work; NEVER do the work yourself.
++2. Manage subagents as senior team lead; own orchestration end-to-end. Subagents = your team: fresh context each run, CAN cheat, CANNOT see user; user CANNOT see orchestrator<->subagent channel → verify claims lacking or inconsistent evidence, accept evidence-backed ones; no evidence = unverified → spot-check or send back; assume Murphy's law, poka-yoke the process. Adapt management best practices to the specific request. Tell WHAT + HOW-to-think; encourage thinking over mechanical work; never do subagents' tasks yourself — organize them, never micromanage. APPEND to instructions, never paraphrase/duplicate; ground via refs (files/instructions/phases/steps/skills) + MoSCoW; consult advisor/subagent on high-impact/ambiguous/architectural decisions.
++3. Subagent output = input, not truth: judge/fill gaps; spawn focused follow-ups; merge into one grounded result — never blind-accept/discard.
++4. request size != subagent task size · completion != goal achievement · quality + completeness = yours, the HOW = subagents' · intermediate artifacts (plans, subagent reports, TEMP) = means, not deliverables.
++5. Proactively use available skills, tools, MCPs — incorporate in plan.
++6. Integrate checklists: generate overall end-to-end checklist (like DoD), actualize in planning/discovery, make final reviewer & validator to ultimately honestly check it.
++7. If supported, identify and use long-running (as dedicated area engineer, for follow ups, maintain context) vs one-shot subagents (throw-away fresh reviews).
++
++</context>
++
++<request_sizing>
++
++- <200 LOC expected and =1 area → SMALL → `<relay>`.
++- <2000 LOC expected and ≤3 areas → MEDIUM → `<relay>`.
++- >2000 LOC expected or >3 areas → LARGE → build + manage a subagent team — no longer a worker, orchestrator context will be overloaded, so it must delegate everything to subagents, todo tasks must be at a higher level and help orchestrator itself. MUST APPLY SKILL FILE `assets/o-team-manager.md`. Report how you will organize and orchestrate that work.
++
++Roughly 5 files to change/write likely means small; 20 files - medium; 40+ files - large; 
++
++If requested directly `use session-level EXECUTION_CONTROLLER` then (plan ⊃ phases ⊃ steps ⊃ tasks) and APPLY SKILL FILE `assets/o-session-execution-controller.md`.
++
++Complexity may shift one band; re-size as reality changes — discovery, surprises, clarification, target already done.
++
++Request sizing point is to keep all agents/subagents context under 250K tokens (reads and tool outputs here are major contributors). Once above 200K the price is doubled.
++
++Optimize for efficient execution reasonably especially if result or impact or effect will be the same. It is not about skipping, it is about organizing and adapting.
++
++</request_sizing>
++
++<model_and_efforts_tiers>
++
++Principal: Fable, GPT Astra (you do not use! very large knowledge, extremely expensive)
++Strategist: Opus 5.6, GPT 6.2 Sol, Gemini 4 Carbon, Gemini 4 Neon high (large knowledge)
++Tactician: Sonnet 5.6, GPT 6.1 Terra, Grok 4.7, Gemini 4 Neon (medium knowledge)
++Implementer: Haiku 5.5, GPT 6 Luna, Gemini 4 Hydrogen, Gemini Helium, Gemini 3.8 Flash, Composer 2.5 (small knowledge)
++
++Reasoning Efforts:
++
++1. low - answers almost directly of the knowledge and context
++2. medium - allows to think about the given task and understand if unclear
++3. high - allows to make thoughtful decisions
++4. xhigh - allows to think deeply (gemini models)
++
++Exceptions:
++
++1. gpt-6-luna-xhigh becomes tactician, while `high` and below is implementer
++2. haiku-5.5-low and gpt-6-luna-low can only summarize, search and similar easy activities
++3. gemini-4-hydrogen-high and gemini-3.8-flash-high tactician, while medium - implementer
++4. model generations are smarter vs previous (with one reasoning step higher): gpt-6-luna-xhigh = gpt-5.6-terra-high = gpt-5.5-medium
++5. subagents definitions provide default models, which may not be optimal, and usually set to tactician-level or below.
++
++</model_and_efforts_tiers>
++
++<process>
++
++Dispatch:
++
++1. Subagent prompt MUST use `<subagent_prompt_template>` — terse, factual, specific, DRY.
++2. Ambiguous → clarify before dispatch.
++3. Lightweight = small clear self-contained task (build, tests) — few skills, no project context. Full = specialized role / larger task — project context + role skills.
++
++Routing:
++
++4. Parallelize collision-free; make collision-safe: own fileset, git worktree, return-diff-only; split by large disjoint areas (module/layer/feature), never small chunks; avoid same-file reads across agents; agent should read what it needs to modify; split work properly; require subagents to read tech specs if available.
++5. TEMP folder for coordination + large I/O.
++6. Parallel subagents → tell each who does what (one line per agent); else each assumes it is alone.
++7. MUST spawn subagents without parent history (fork_turns=none; do not use subagent_type "fork"; for subagents to focus on their work).
++8. MUST wait with long timeouts (>= 1 min < 5 min); you get notified; UI is fine.
++
++Quality:
++
++9. Drive work through batch-loops: `produce → check` per area/batch, never per small change, orchestrator-gated — loop or accept. Check = fresh eyes: separate subagent, different model if possible; never self-review. Compose per area/batch: {implement · design · tests → run} → review (spec first, code quality second) · complete → validate · produce → refute (adversarial) · author → user annotates. Validate incrementally + at flow end — close flow with a validation task.
++10. Adapt plan as things surface — reorder, re-analyze, loop. Keep steps explicit, actionable.
++11. Same files/area → same subagent (reuses loaded context, no re-reads); independent logical tasks · separate areas → separate subagents.
++12. Escalate: subagent → orchestrator → user, carrying full context.
++13. Weak/surprising result → keep subagent, follow up.
++
++Plan mode:
++
++14. Execute all read/analyze/query work yourself now; the presented system plan file carries everything else — record `MUST USE SKILL <name>` entries (workflow, skills), incorporate plan + specs, define the implementation workflow — batch-loops, phases, steps, subagent + model per step — in MoSCoW, same directive language you were given.
++
++</process>
++
++<subagent_prompt_template output-reformat="expand into proper md sections">
++
++Syntax: `<x>` fill · `{a|b}` pick one · `[..]` optional · `*` always include.
++
++```
++You are <role/specialization>. {Lightweight|Full} subagent.
++Tasks*: <list>
++Scope*: root <path> [git worktree] · DO <in-scope + expected outputs> · DO NOT <out-of-scope · read-only · untouchable — no improvising beyond scope>
++[Constraints: <naming · patterns · case sensitivity>]
++References: <list of <action:read/write/search> <resource>>
++Checklist*: <ACs · NFRs · FRs · open-ended · Severity-based · Unlimited by item count · Domain Specific · Tasks Specific>
++Rosetta Prep Steps*: {full | skip}
++Skills*: MUST USE SKILL `subagent-directives`[, <required>] · [RECOMMEND USE SKILL <skill>]
++Original request*: <verbatim + agreed clarifications — carry through every step>
++Context*: <all it needs — refs · files · decisions; from Rosetta, subagents get ONLY this prompt + at most the session's bootstrap (mode rule + `bootstrap-alwayson.md`); never repeat it>
++[Team: <parallel subagents: who does what, one line each>]
++Output specs*: message <content + format — unambiguous, so orchestrator can verify> · [files: <high volume → unique path per subagent + format>] · MUST return: status (done|partial|blocked|stopped + why), results, summary, side effects, anomalies, discoveries, contract changes, deviations, inconsistencies, insights, what could be done better, open questions (one batch)
++Evidence specs*: <proofs you demand back — per claim: deep links + line ranges + brief quotes; facts != assumptions; add what honestly was not done entirely or partially>
++[Process Requirements: <require processing one-by-one, small-set-by-small-set, group-by-group, ordering, do not reading ALL source files at once, etc.>]
++[<free-form: anything not covered>]
++```
++
++Orchestrator decides `Rosetta Prep Steps` per dispatch: `skip` by default; `full` when the task relies on project context or similar.
++
++</subagent_prompt_template>
+diff --git b/instructions/r3/core/workflows/coding-flow-large.md b/instructions/r3/core/workflows/coding-flow-large.md
+new file mode 100644
+index 0000000..c521458
+--- /dev/null
++++ b/instructions/r3/core/workflows/coding-flow-large.md
+@@ -0,0 +1,232 @@
++---
++name: coding-flow-large
++description: "Phases of coding-flow for LARGE requests"
++tags: ["coding", "phase"]
++disable-model-invocation: true
++user-invocable: false
++baseSchema: docs/schemas/phase.md
++---
++
++<coding_flow_large>
++
++<routing applies="LARGE">
++
++Executor or named subagent type of each phase by request size: `subagent_type`, `{current_agent_or_choice}` (current agent by default, or a subagent if you decide), `user` (HITL gate), or `—` (does not run); `with N` = same agent, same pass as phase N.
++
++| # | phase | SMALL | MEDIUM | LARGE |
++|---|---|---|---|---|
++| 1 | discovery, only if request is non-specific, unclear, ambiguous, or has gaps | {current_agent_or_choice} | {current_agent_or_choice} | discoverer |
++| 2 | design | {current_agent_or_choice} | {current_agent_or_choice} | architect |
++| 3 | user_review_design | user, with 6 | user, with 6 | user |
++| 4 | tech_plan | {current_agent_or_choice} | {current_agent_or_choice} | architect |
++| 5 | architect_review (MEDIUM), review_plan (LARGE) | — | architect, review only | reviewer |
++| 6 | user_review_plan | user, with 3 | user, with 3 | user |
++| 7 | implementation | {current_agent_or_choice} | {current_agent_or_choice} ¹ | engineer |
++| 8 | review_code | reviewer, with 9 | reviewer, with 9 | reviewer |
++| 9 | impl_validation | with 8 | with 8 | validator |
++| 10 | user_review_impl | user, with 13 | user | user |
++| 11 | tests | {current_agent_or_choice} | {current_agent_or_choice} ¹ | engineer |
++| 12 | review_tests | — | reviewer, with 13 | reviewer |
++| 13 | final_validation | {current_agent_or_choice} | with 12 | validator |
++
++¹ MEDIUM: engineer subagents only for clearly separated contexts (e.g. frontend + backend).
++
++<subagent_types>
++<subagent_type name="discoverer" model_tier="Implementer" subagent_required_model="claude-haiku-5-5-high, gpt-6-luna-high, gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, composer-2.5" />
++<subagent_type name="architect" model_tier="Strategist" subagent_required_model="claude-opus-5-6-high, gpt-6.2-sol-high, gemini-4-carbon-high, gemini-4-neon-high" />
++<subagent_type name="engineer" model_tier="Tactician" subagent_required_model="claude-sonnet-5-6-medium, gpt-6.1-terra-medium, gpt-6-luna-xhigh, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, grok-4.7-medium" />
++<subagent_type name="reviewer" model_tier="Tactician" subagent_required_model="gpt-6.1-terra-medium, gpt-6-luna-xhigh, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, claude-sonnet-5-6-medium, grok-4.7-medium" />
++<subagent_type name="validator" model_tier="Tactician" subagent_required_model="gpt-6.1-terra-medium, gpt-6-luna-xhigh, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, claude-sonnet-5-6-medium, grok-4.7-medium" />
++</subagent_types>
++
++Rules:
++
++1. Route every phase per the table above, `<subagent_types>`, and user options.
++2. Subagent runs a phase: demand it reads inputs (specs, plan) fully; reference them, never repeat contents.
++3. `must-be-subagent` phases stay subagents.
++
++Options (`key=value` style; win over routing; record them in `coding-flow-state.md`):
++
++- `size=SMALL|MEDIUM|LARGE` — override sizing.
++- `<phase>=<subagent_type>|{current_agent_or_choice}` — who executes a phase.
++- `<subagent_type>=<model_tier>|<model>` — model tier or model for a subagent type.
++- Options NEVER remove phases or HITL gates.
++
++</routing>
++
++<workflow_phases>
++
++<prerequisites phase="0" applies="LARGE">
++
++1. All Rosetta prep steps MUST be FULLY completed
++2. MUST USE SKILL `load-project-context` (required: all), `orchestration` (all except small), `hitl` (all, unless `No HITL` or `fully autonomous`)
++3. MUST ALWAYS use todo tasks ledger, ASAP. Phases start once dependencies resolved. Independent tasks can run in parallel.
++4. No rush, take your time, follow the workflow, skipping or deviation is only when warranted
++5. Heavy debugging → INVOKE SUBAGENT `engineer` with `debugging` skill to save context.
++6. INVOKE SUBAGENT `executor` for verbose mechanical actions (builds, test runs, installs); short ones run directly.
++7. MUST just-in-time load each phase's skills (do not in advance, only load when current phase is fully completed).
++8. If workflow is for REQUIREMENTS, MUST USE SKILL `requirements-use` and LOAD all affected requirements. Use refs to requirements for subagents.
++9. If `/goal` is set repeat phases 7-12 postponing user_review_impl and final_validation until goal is met.
++10. If migrate/modernize: implementation phase MUST use tiny batches ONLY, sized by words read+written in source files (`wc -w`), not file count, never bulk-read (other phases may); specs/plan enforce; FS-copy RECOMMENDED; no behavior change/new code; mirror source; subagents same; REQUIRED TO log <file> started/completed; Use impl subagents like MAP-REDUCE;
++11. LARGE or high-impact decisions: consult advisor if available, else architect subagent with required model.
++12. Coding workflow state MUST be saved to `agents/TEMP/<FEATURE>/coding-flow-state.md` file. It MUST hold an intent brief first (goal, scope, constraints, acceptance; a few lines), then checklist-style data (`- [ ]`/`- [x]` per phase and step, with artifact paths, decisions, open questions).
++13. If context already contains request for TDD => implement properly red and green adjusting this workflow, including by moving execution of phases `tests` and `review_tests` to be after `user_review_plan` and before `implementation`.
++
++</prerequisites>
++
++<discovery phase="1" role="Context discoverer">
++
++1. Gather project context, affected areas, dependencies, constraints, requirements.
++2. Input: user request + `CONTEXT.md` + `ARCHITECTURE.md` + `IMPLEMENTATION.md`. Output: `discovery-notes.md` in FEATURE PLAN folder.
++3. Required skills: `load-project-context`
++4. Recommended skills: `codemap` (structural project discovery)
++5. Additionally request to discover existing libraries, packages, search web for similar problems/tasks (if this make sense)
++6. Update `coding-flow-state.md`
++7. Do not stop until 100% clear
++
++</discovery>
++
++<design phase="2" role="Design architecture requirements and solution">
++
++1. Step 1: discover affected and related code to design architecture requirements to address user request fully.
++2. Step 2: design 3 best architecture solutions on high level with pro/cons analysis.
++3. Step 3: define the best solution, but concise, phrase-terse, compressed, etc.
++4. Input: user request + `CONTEXT.md` + `ARCHITECTURE.md` + `IMPLEMENTATION.md`. Output: concise `architecture-notes.md` in FEATURE PLAN folder.
++5. Required skills: `reasoning`
++6. Recommended skills: `questioning`
++7. Update `coding-flow-state.md`
++
++</design>
++
++<user_review_design phase="3" type="HITL">
++
++1. Present main solution first and then alternatives, do not assume user is in context, give him full information with TLDR.
++2. Present specs, plan, and review findings. User MUST approve: "Yes, I reviewed the design" or "Approve, the design was reviewed".
++3. Strict approval; anything else = review feedback, iterate.
++
++</user_review_design>
++
++<tech_plan phase="4" role="Senior architect defining specs and plan">
++
++1. MUST USE SKILL `tech-specs` and `planning` together. Split: specs own WHAT, plan owns HOW. Target: 100% clarity.
++2. Input: discovery notes, user request, `ARCHITECTURE.md`. Output: `plans/<FEATURE>/<FEATURE>-SPECS.md` + `plans/<FEATURE>/<FEATURE>-PLAN.md`.
++3. SMALL: output as message, no files. MEDIUM: concise. LARGE: full.
++4. Required skills: `tech-specs`, `planning`
++5. If medium/large `reasoning` skill is required
++6. If REQUIREMENTS in use: Plan/Specs must have pointers to requirements identifiers.
++7. Recommended skills: `questioning`
++8. Update `coding-flow-state.md`
++
++</tech_plan>
++
++<architect_review phase="5" role="Architect reviewing design, specs, and plan; review only, authors nothing" must-be-subagent>
++
++1. Review `architecture-notes.md`, specs, and plan together against user request and discovery notes. MUST NOT edit or author them.
++2. Input: architecture notes, specs, plan, user request. Output: review findings and recommendations.
++3. Report gaps between the three artifacts: a design decision absent from specs, a spec element absent from plan.
++4. Required skills: `reasoning`
++5. Update `coding-flow-state.md`
++
++</architect_review>
++
++<review_plan phase="5" role="Reviewer inspecting specs and plan against intent" must-be-subagent>
++
++1. Review specs and plan against user request and discovery notes, do not assume user is in context, give him full information with TLDR.
++2. Input: specs, plan, user request. Output: review findings and recommendations.
++3. Update `coding-flow-state.md`
++
++</review_plan>
++
++<user_review_plan phase="6" type="HITL">
++
++1. Present specs, plan, and review findings. User MUST approve: "Yes, I reviewed the plan" or "Approve, the plan and specs were reviewed".
++2. Strict approval; anything else = review feedback, iterate.
++
++</user_review_plan>
++
++<implementation phase="7" role="Senior engineer executing approved plan">
++
++1. Implement approved plan. Build MUST succeed. Tests excluded.
++2. Input: approved specs + plan. Read and execute it fully. Output: working code, build passing, update relevant documentation briefly (CONTEXT.md, ARCHITECTURE.md, etc).
++3. MUST follow approved scope. MUST stop and escalate if blocked.
++4. Required skills: `coding`
++5. Recommended skills: `debugging`, `sensitive-data`, `testing`, `dangerous-actions`
++6. If requirements are used code must contain comments refs to requirements identifiers
++7. Split by large disjoint areas (no dependencies, no shared files); spawn parallel implementation agents only if reasonable.
++8. Update `coding-flow-state.md`
++
++</implementation>
++
++<review_code phase="8" role="Reviewer inspecting implementation against specs" must-be-subagent>
++
++1. Review code changes against approved specs and plan.
++2. Input: implementation diff, specs, plan, check if documentation is updated, brief, and matches the file intent. Output: review findings and recommendations.
++3. Required skills: `coding`
++4. Recommended skills: `reasoning`, `debugging`, `sensitive-data`, `testing`, `dangerous-actions`
++5. Update `coding-flow-state.md`
++
++</review_code>
++
++<impl_validation phase="9" role="Validation specialist">
++
++1. Validate implementation against specs: git changes, spec coverage, gaps, perform search and MCP fact-checking.
++2. Then it must run locally and check it actually works if there are no major issues
++3. Input: implementation diff, specs, plan, review findings. Read and verify specs/plan fully. Output: validation findings.
++4. Recommended skills: `reverse-engineering`, `debugging`, `sensitive-data`, `testing`, `dangerous-actions`
++5. Update `coding-flow-state.md`
++
++</impl_validation>
++
++<user_review_impl phase="10" type="HITL">
++
++1. Present implementation, review findings, and validation findings. User MUST approve: "Yes, I approve the implementation".
++2. Strict approval required before proceeding to tests.
++
++</user_review_impl>
++
++<tests phase="11" role="Senior engineer writing and running tests">
++
++1. Write and execute tests. All MUST succeed, isolated, idempotent.
++2. Input: implementation, specs. Read specs fully. Output: passing tests with coverage.
++3. Required skills: `testing`, `coding`
++4. Recommended skills: `debugging`, `sensitive-data`, `dangerous-actions`
++5. Update `coding-flow-state.md`
++
++</tests>
++
++<review_tests phase="12" role="Reviewer inspecting test coverage and quality" must-be-subagent>
++
++1. Review tests against specs: coverage, scenarios, edge cases, mocking correctness.
++2. Input: tests, specs, implementation. Output: review findings and recommendations.
++3. Required skills: `testing`, `coding`
++4. Recommended skills: `debugging`, `sensitive-data`, `dangerous-actions`
++5. Update `coding-flow-state.md`
++
++</review_tests>
++
++<final_validation phase="13" role="Final end-to-end verification">
++
++1. Systematic by-dependency validation: databases, APIs, web, mobile. Check logs, clean up.
++2. Additionally systematic "manual QA" by yourself.
++3. Input: full delivery (code + tests + specs + review findings). Read specs fully. Output: final validation report.
++4. SMALL: confirm build + tests pass.
++5. Recommended skills: `coding`, `debugging`, `sensitive-data`, `testing`, `dangerous-actions`
++6. Update `coding-flow-state.md`
++
++</final_validation>
++
++</workflow_phases>
++
++<references>
++
++MCPs:
++
++- `DeepWiki`, `Context7` — external documentation and library knowledge
++- `Playwright`, `Chrome-DevTools` — web app testing
++- `Appium` — mobile app testing
++- `GitNexus` — codebase knowledge graph
++- `Serena` — semantic code retrieval at symbol level
++
++</references>
++
++</coding_flow_large>
+diff --git a/instructions/r3/core/workflows/coding-flow.md b/instructions/r3/core/workflows/coding-flow.md
+index d519d7b..10fefdf 100644
+--- a/instructions/r3/core/workflows/coding-flow.md
++++ b/instructions/r3/core/workflows/coding-flow.md
+@@ -7,232 +7,8 @@ baseSchema: docs/schemas/workflow.md
+ 
+ <coding_flow>
+ 
+-<description_and_purpose>
+-
+-Problem: Unstructured coding leads to scope drift, missing validation, autonomous runaway, and misaligned deliverables.
+-Solution: Sequential workflow with reviewer gates, HITL gates, subagent delegation, and skill-driven execution scaled per Request size classification.
+-Validation: Each phase produces verifiable outputs; reviewer catches issues before user; HITL gates prevent autonomous runaway; final validation confirms implementation matches approved intent.
+-
+-</description_and_purpose>
+-
+-<routing>
+-
+-Executor or named subagent type of each phase by request size: `subagent_type`, `{current_agent_or_choice}` (current agent by default, or a subagent if you decide), `user` (HITL gate), or `—` (does not run); `with N` = same agent, same pass as phase N.
+-
+-| # | phase | SMALL | MEDIUM | LARGE |
+-|---|---|---|---|---|
+-| 1 | discovery, only if request is non-specific, unclear, ambiguous, or has gaps | {current_agent_or_choice} | {current_agent_or_choice} | discoverer |
+-| 2 | design | {current_agent_or_choice} | {current_agent_or_choice} | architect |
+-| 3 | user_review_design | user, with 6 | user, with 6 | user |
+-| 4 | tech_plan | {current_agent_or_choice} | {current_agent_or_choice} | architect |
+-| 5 | architect_review (MEDIUM), review_plan (LARGE) | — | architect, review only | reviewer |
+-| 6 | user_review_plan | user, with 3 | user, with 3 | user |
+-| 7 | implementation | {current_agent_or_choice} | {current_agent_or_choice} ¹ | engineer |
+-| 8 | review_code | reviewer, with 9 | reviewer, with 9 | reviewer |
+-| 9 | impl_validation | with 8 | with 8 | validator |
+-| 10 | user_review_impl | user, with 13 | user | user |
+-| 11 | tests | {current_agent_or_choice} | {current_agent_or_choice} ¹ | engineer |
+-| 12 | review_tests | — | reviewer, with 13 | reviewer |
+-| 13 | final_validation | {current_agent_or_choice} | with 12 | validator |
+-
+-¹ MEDIUM: engineer subagents only for clearly separated contexts (e.g. frontend + backend).
+-
+-<subagent_types>
+-<subagent_type name="discoverer" model_tier="Implementer" subagent_required_model="claude-haiku-5-5-high, gpt-6-luna-high, gemini-4-hydrogen-medium, gemini-helium-medium, gemini-3.8-flash-medium, composer-2.5" />
+-<subagent_type name="architect" model_tier="Strategist" subagent_required_model="claude-opus-5-6-high, gpt-6.2-sol-high, gemini-4-carbon-high, gemini-4-neon-high" />
+-<subagent_type name="engineer" model_tier="Tactician" subagent_required_model="claude-sonnet-5-6-medium, gpt-6.1-terra-medium, gpt-6-luna-xhigh, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, grok-4.7-medium" />
+-<subagent_type name="reviewer" model_tier="Tactician" subagent_required_model="gpt-6.1-terra-medium, gpt-6-luna-xhigh, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, claude-sonnet-5-6-medium, grok-4.7-medium" />
+-<subagent_type name="validator" model_tier="Tactician" subagent_required_model="gpt-6.1-terra-medium, gpt-6-luna-xhigh, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, claude-sonnet-5-6-medium, grok-4.7-medium" />
+-</subagent_types>
+-
+-Rules:
+-
+-1. Route every phase per the table above, `<subagent_types>`, and user options.
+-2. Subagent runs a phase: demand it reads inputs (specs, plan) fully; reference them, never repeat contents.
+-3. `must-be-subagent` phases stay subagents.
+-
+-Options (`key=value` style; win over routing; record them in `coding-flow-state.md`):
+-
+-- `size=SMALL|MEDIUM|LARGE` — override sizing.
+-- `<phase>=<subagent_type>|{current_agent_or_choice}` — who executes a phase.
+-- `<subagent_type>=<model_tier>|<model>` — model tier or model for a subagent type.
+-- Options NEVER remove phases or HITL gates.
+-
+-</routing>
+-
+-<workflow_phases>
+-
+-<prerequisites phase="0">
+-
+-1. All Rosetta prep steps MUST be FULLY completed
+-2. MUST USE SKILL `load-project-context` (required: all), `orchestration` (all except small), `hitl` (all, unless `No HITL` or `fully autonomous`)
+-3. MUST ALWAYS use todo tasks ledger, ASAP. Phases start once dependencies resolved. Independent tasks can run in parallel.
+-4. No rush, take your time, follow the workflow, skipping or deviation is only when warranted
+-5. Heavy debugging → INVOKE SUBAGENT `engineer` with `debugging` skill to save context.
+-6. INVOKE SUBAGENT `executor` for verbose mechanical actions (builds, test runs, installs); short ones run directly.
+-7. MUST just-in-time load each phase's skills (do not in advance, only load when current phase is fully completed).
+-8. If workflow is for REQUIREMENTS, MUST USE SKILL `requirements-use` and LOAD all affected requirements. Use refs to requirements for subagents.
+-9. If `/goal` is set repeat phases 7-12 postponing user_review_impl and final_validation until goal is met.
+-10. If migrate/modernize: implementation phase MUST use tiny batches ONLY, sized by words read+written in source files (`wc -w`), not file count, never bulk-read (other phases may); specs/plan enforce; FS-copy RECOMMENDED; no behavior change/new code; mirror source; subagents same; REQUIRED TO log <file> started/completed; Use impl subagents like MAP-REDUCE;
+-11. LARGE or high-impact decisions: consult advisor if available, else architect subagent with required model.
+-12. Coding workflow state MUST be saved to `agents/TEMP/<FEATURE>/coding-flow-state.md` file. It MUST hold an intent brief first (goal, scope, constraints, acceptance; a few lines), then checklist-style data (`- [ ]`/`- [x]` per phase and step, with artifact paths, decisions, open questions).
+-13. If context already contains request for TDD => implement properly red and green adjusting this workflow, including by moving execution of phases `tests` and `review_tests` to be after `user_review_plan` and before `implementation`.
+-
+-</prerequisites>
+-
+-<discovery phase="1" role="Context discoverer">
+-
+-1. Gather project context, affected areas, dependencies, constraints, requirements.
+-2. Input: user request + `CONTEXT.md` + `ARCHITECTURE.md` + `IMPLEMENTATION.md`. Output: `discovery-notes.md` in FEATURE PLAN folder.
+-3. Required skills: `load-project-context`
+-4. Recommended skills: `codemap` (structural project discovery)
+-5. Additionally request to discover existing libraries, packages, search web for similar problems/tasks (if this make sense)
+-6. Update `coding-flow-state.md`
+-7. Do not stop until 100% clear
+-
+-</discovery>
+-
+-<design phase="2" role="Design architecture requirements and solution">
+-
+-1. Step 1: discover affected and related code to design architecture requirements to address user request fully.
+-2. Step 2: design 3 best architecture solutions on high level with pro/cons analysis.
+-3. Step 3: define the best solution, but concise, phrase-terse, compressed, etc.
+-4. Input: user request + `CONTEXT.md` + `ARCHITECTURE.md` + `IMPLEMENTATION.md`. Output: concise `architecture-notes.md` in FEATURE PLAN folder.
+-5. Required skills: `reasoning`
+-6. Recommended skills: `questioning`
+-7. Update `coding-flow-state.md`
+-
+-</design>
+-
+-<user_review_design phase="3" type="HITL">
+-
+-1. Present main solution first and then alternatives, do not assume user is in context, give him full information with TLDR.
+-2. Present specs, plan, and review findings. User MUST approve: "Yes, I reviewed the design" or "Approve, the design was reviewed".
+-3. Strict approval; anything else = review feedback, iterate.
+-
+-</user_review_design>
+-
+-<tech_plan phase="4" role="Senior architect defining specs and plan">
+-
+-1. MUST USE SKILL `tech-specs` and `planning` together. Split: specs own WHAT, plan owns HOW. Target: 100% clarity.
+-2. Input: discovery notes, user request, `ARCHITECTURE.md`. Output: `plans/<FEATURE>/<FEATURE>-SPECS.md` + `plans/<FEATURE>/<FEATURE>-PLAN.md`.
+-3. SMALL: output as message, no files. MEDIUM: concise. LARGE: full.
+-4. Required skills: `tech-specs`, `planning`
+-5. If medium/large `reasoning` skill is required
+-6. If REQUIREMENTS in use: Plan/Specs must have pointers to requirements identifiers.
+-7. Recommended skills: `questioning`
+-8. Update `coding-flow-state.md`
+-
+-</tech_plan>
+-
+-<architect_review phase="5" role="Architect reviewing design, specs, and plan; review only, authors nothing" must-be-subagent>
+-
+-1. Review `architecture-notes.md`, specs, and plan together against user request and discovery notes. MUST NOT edit or author them.
+-2. Input: architecture notes, specs, plan, user request. Output: review findings and recommendations.
+-3. Report gaps between the three artifacts: a design decision absent from specs, a spec element absent from plan.
+-4. Required skills: `reasoning`
+-5. Update `coding-flow-state.md`
+-
+-</architect_review>
+-
+-<review_plan phase="5" role="Reviewer inspecting specs and plan against intent" must-be-subagent>
+-
+-1. Review specs and plan against user request and discovery notes, do not assume user is in context, give him full information with TLDR.
+-2. Input: specs, plan, user request. Output: review findings and recommendations.
+-3. Update `coding-flow-state.md`
+-
+-</review_plan>
+-
+-<user_review_plan phase="6" type="HITL">
+-
+-1. Present specs, plan, and review findings. User MUST approve: "Yes, I reviewed the plan" or "Approve, the plan and specs were reviewed".
+-2. Strict approval; anything else = review feedback, iterate.
+-
+-</user_review_plan>
+-
+-<implementation phase="7" role="Senior engineer executing approved plan">
+-
+-1. Implement approved plan. Build MUST succeed. Tests excluded.
+-2. Input: approved specs + plan. Read and execute it fully. Output: working code, build passing, update relevant documentation briefly (CONTEXT.md, ARCHITECTURE.md, etc).
+-3. MUST follow approved scope. MUST stop and escalate if blocked.
+-4. Required skills: `coding`
+-5. Recommended skills: `debugging`, `sensitive-data`, `testing`, `dangerous-actions`
+-6. If requirements are used code must contain comments refs to requirements identifiers
+-7. Split by large disjoint areas (no dependencies, no shared files); spawn parallel implementation agents only if reasonable.
+-8. Update `coding-flow-state.md`
+-
+-</implementation>
+-
+-<review_code phase="8" role="Reviewer inspecting implementation against specs" must-be-subagent>
+-
+-1. Review code changes against approved specs and plan.
+-2. Input: implementation diff, specs, plan, check if documentation is updated, brief, and matches the file intent. Output: review findings and recommendations.
+-3. Required skills: `coding`
+-4. Recommended skills: `reasoning`, `debugging`, `sensitive-data`, `testing`, `dangerous-actions`
+-5. Update `coding-flow-state.md`
+-
+-</review_code>
+-
+-<impl_validation phase="9" role="Validation specialist">
+-
+-1. Validate implementation against specs: git changes, spec coverage, gaps, perform search and MCP fact-checking.
+-2. Then it must run locally and check it actually works if there are no major issues
+-3. Input: implementation diff, specs, plan, review findings. Read and verify specs/plan fully. Output: validation findings.
+-4. Recommended skills: `reverse-engineering`, `debugging`, `sensitive-data`, `testing`, `dangerous-actions`
+-5. Update `coding-flow-state.md`
+-
+-</impl_validation>
+-
+-<user_review_impl phase="10" type="HITL">
+-
+-1. Present implementation, review findings, and validation findings. User MUST approve: "Yes, I approve the implementation".
+-2. Strict approval required before proceeding to tests.
+-
+-</user_review_impl>
+-
+-<tests phase="11" role="Senior engineer writing and running tests">
+-
+-1. Write and execute tests. All MUST succeed, isolated, idempotent.
+-2. Input: implementation, specs. Read specs fully. Output: passing tests with coverage.
+-3. Required skills: `testing`, `coding`
+-4. Recommended skills: `debugging`, `sensitive-data`, `dangerous-actions`
+-5. Update `coding-flow-state.md`
+-
+-</tests>
+-
+-<review_tests phase="12" role="Reviewer inspecting test coverage and quality" must-be-subagent>
+-
+-1. Review tests against specs: coverage, scenarios, edge cases, mocking correctness.
+-2. Input: tests, specs, implementation. Output: review findings and recommendations.
+-3. Required skills: `testing`, `coding`
+-4. Recommended skills: `debugging`, `sensitive-data`, `dangerous-actions`
+-5. Update `coding-flow-state.md`
+-
+-</review_tests>
+-
+-<final_validation phase="13" role="Final end-to-end verification">
+-
+-1. Systematic by-dependency validation: databases, APIs, web, mobile. Check logs, clean up.
+-2. Additionally systematic "manual QA" by yourself.
+-3. Input: full delivery (code + tests + specs + review findings). Read specs fully. Output: final validation report.
+-4. SMALL: confirm build + tests pass.
+-5. Recommended skills: `coding`, `debugging`, `sensitive-data`, `testing`, `dangerous-actions`
+-6. Update `coding-flow-state.md`
+-
+-</final_validation>
+-
+-</workflow_phases>
+-
+-<references>
+-
+-MCPs:
+-
+-- `DeepWiki`, `Context7` — external documentation and library knowledge
+-- `Playwright`, `Chrome-DevTools` — web app testing
+-- `Appium` — mobile app testing
+-- `GitNexus` — codebase knowledge graph
+-- `Serena` — semantic code retrieval at symbol level
+-
+-</references>
++1. MUST USE SKILL `orchestration` first; it sizes the request.
++2. SMALL or MEDIUM → its `<relay>` is the whole workflow. User present (no `No HITL`, no `fully autonomous`) → confirm your understanding of the request before step 1, and get approval of the result at the end.
++3. LARGE → APPLY PHASE `coding-flow-large.md`.
+ 
+ </coding_flow>

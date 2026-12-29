@@ -10,7 +10,7 @@ import { countedShellOp, shellSourceOf } from "../heuristics/shell.js";
 import { failureOf } from "./failed-op.js";
 
 /** A skill name without its plugin namespace (`rosetta:hitl` = `hitl`): a Skill call and a read of the skill's file name one skill (FR-TRNS-0121). */
-const bareSkill = (name: string): string => name.slice(name.lastIndexOf(":") + 1);
+export const bareSkill = (name: string): string => name.slice(name.lastIndexOf(":") + 1);
 
 export interface Counted { count: number; refs: Ref[] }
 export interface FileItem extends Counted { path: string; op: string; methods: string[]; readChars?: number; shared?: true }

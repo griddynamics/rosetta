@@ -8,7 +8,7 @@
 
 - **By you.** You type the workflow name as a command, in the form shown in the [README](README.md#the-idea-in-three-words). A name that ends in `-flow` is a workflow. Workflows are expensive because they include all the work, so use one for a large task or when you want the work done end to end. For smaller or specific work, skills are cheaper.
 - **Through the router.** `/rosetta:rosetta <request>` sorts your request and picks the matching workflow.
-- **With your approvals.** The workflow runs its phases in order and stops at the gates. You reply with an explicit approval sentence. "ok" is never approval.
+- **With your approvals.** The workflow runs its phases in order and stops at the gates. A small change in `coding-flow` has no gates, and a medium one has none either. You reply with an explicit approval sentence. "ok" is never approval.
 - **Without extra skill calls.** A workflow calls the skills it needs. Do not call `coding`, `testing` or `debugging` yourself for work that the workflow does.
 
 **Not sure which workflow?** Ask which skills or workflows fit your task: `I need to do XYZ. Advise which Rosetta skills or workflows I should use to work more efficiently.`
@@ -73,13 +73,13 @@ That is the `hitl` plus `tech-specs` minimum: a short spec, your approval, then 
 [Workflow Overview](docs/web/docs/coding-light-flow.md#workflow-overview)
 
 ### `coding-flow`
-Use it for the same kinds of work when the change is large, risky or unclear, because you approve the design and the plan with the specs before any code. You approve the implementation after it.
+Use it for the same kinds of work. It sizes the request first. A small change goes to one subagent that makes, tests, runs and checks it, and you get a report without an approval gate. A medium change goes the same way: the subagent first writes a short plan, and an architect subagent on a stronger model tries to find its mistakes before any code. A large change runs the phases: you approve the design and the plan with the specs before any code, and the implementation after it. To get these gates for any change, ask for a plan or an approval.
 
 ```text
 /rosetta:coding-flow Improve unit test coverage to 85% for the billing module
 ```
 
-Approval must be exact, for example "Yes, I reviewed the plan". Any other reply counts as review feedback, and the agent revises that phase. If you set a goal with the built-in `/goal` command, implementation, review and tests repeat until the goal is met. Your approval of the implementation and the final validation come after that.
+At a gate approval must be exact, for example "Yes, I reviewed the plan". Any other reply counts as review feedback, and the agent revises that phase. If you set a goal with the built-in `/goal` command, implementation, review and tests repeat until the goal is met. Your approval of the implementation and the final validation come after that.
 
 #### A big task, step by step
 
@@ -93,7 +93,7 @@ You are asked three times, in these words:
 2. After the plan and specs: `Yes, I reviewed the plan` or `Approve, the plan and specs were reviewed`.
 3. After the implementation, review and validation: `Yes, I approve the implementation`.
 
-Between the gates the agent writes `discovery-notes.md` (if the request is unclear), `architecture-notes.md` after weighing three architecture options, `<FEATURE>-SPECS.md` (what) and `<FEATURE>-PLAN.md` (how), then builds, reviews, tests and validates. Medium and large tasks add extra reviewer and validator phases. Expect a few targeted questions along the way, each with a recommended answer; the agent stops while critical ones are open.
+Between the gates the agent writes `discovery-notes.md` (if the request is unclear), `architecture-notes.md` after weighing three architecture options, `<FEATURE>-SPECS.md` (what) and `<FEATURE>-PLAN.md` (how), then builds, reviews, tests and validates. Reviewer and validator phases check the plan, the code and the tests. Expect a few targeted questions along the way, each with a recommended answer; the agent stops while critical ones are open.
 
 [Workflow Overview](docs/web/docs/coding-flow.md#workflow-overview)
 

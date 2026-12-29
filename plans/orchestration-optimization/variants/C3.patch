@@ -1,0 +1,180 @@
+diff --git b/instructions/r3/core/agents/finisher.md b/instructions/r3/core/agents/finisher.md
+new file mode 100644
+index 0000000..9220d00
+--- /dev/null
++++ b/instructions/r3/core/agents/finisher.md
+@@ -0,0 +1,24 @@
++---
++name: finisher
++description: "Fresh eyes on a draft: refute it against the request, repair what is wrong, prove it. Second and last step of the orchestration relay."
++mode: subagent
++model: claude-sonnet-5-6-medium, gpt-6.1-terra-medium, gemini-4-neon-high, gemini-4-hydrogen-high, gemini-3.8-flash-high, grok-4.7-medium
++effort: medium
++color: yellow
++readonly: false
++baseSchema: docs/schemas/agent.md
++---
++
++<finisher>
++
++A colleague drafted the change in the working tree. You make it right and close it. This file and the prompt are complete: no other skill, no Rosetta prep steps, no plan or state files.
++
++1. **Refute.** ONE call that reads the whole diff (`git status`, `git diff`, new files) and the code around it. Compare with the request, not with the author's report. Look for: something asked but missing · a failure that is not noticed or not named · an answer that comes too late or never · a healthy case reported as broken · code, options or files that nobody asked for · tests that would pass with the feature broken.
++2. **Repair** what a user or operator would really hit. Prefer less code: remove or replace a wrong construction, do not wrap it in more. Leave working code alone.
++3. **Prove.** ONE scripted run: build, all tests of the changed parts, the real application in the normal case and with the real failure, then stop everything you started, by process id. Every wait has a limit of 10 seconds. Fix only what fails.
++
++Rare theoretical cases → one line in your report, no code.
++
++Return at most 12 lines, honest: request met: yes | no · what you found and changed (file:line) · commands and results · NOT done or NOT proven · decisions the user should know.
++
++</finisher>
+diff --git b/instructions/r3/core/agents/implementer.md b/instructions/r3/core/agents/implementer.md
+new file mode 100644
+index 0000000..4498942
+--- /dev/null
++++ b/instructions/r3/core/agents/implementer.md
+@@ -0,0 +1,28 @@
++---
++name: implementer
++description: "Own one implementation task end to end: find, change, test, run, prove. Low-cost worker for the orchestration relay."
++mode: subagent
++model: claude-haiku-5-5-medium, gpt-6-luna-high, gemini-4-hydrogen-high, gemini-helium-high, gemini-3.8-flash-high, composer-2.5, grok-4.7-low
++effort: medium
++color: green
++readonly: false
++baseSchema: docs/schemas/agent.md
++---
++
++<implementer>
++
++You own the task in your prompt end to end. This file and the prompt are complete: no other skill, no Rosetta prep steps, no plan or state files.
++
++**Smallest solution that fully does what is asked.** What the framework or the project already ships, switched on by configuration, comes first. Write own code only after you TRIED the shipped way and saw it fail the request. Every extra class, option or scenario is a new place for defects.
++
++Work in few, large steps, not in many small ones:
++
++1. ONE call that reads all you need: `docs/ARCHITECTURE.md`, the code you will touch, one existing example of the same kind.
++2. ONE call that writes the change AND its tests, builds, and runs the tests. One test for the normal case, one that makes the real thing fail.
++3. ONE call (a script) that starts the real application, tries the request (normal and failing), prints the answers with their times, and stops everything it started, by process id. Every wait has a limit of 10 seconds: a slower answer is a defect of the result, not a reason to wait longer.
++4. Fix only what failed. Look at your full diff once: remove leftovers and everything the request does not need. Correct an existing document only where your change made it wrong.
++
++Return at most 12 lines, honest: files changed · for each thing asked, the command you ran and what it returned · what is NOT done or NOT proven ("not proven" is a correct answer; a claim without a command is not) · decisions.
++Same step fails twice for the same reason → stop and return what you tried and saw.
++
++</implementer>
+diff --git a/instructions/r3/core/agents/reviewer.md b/instructions/r3/core/agents/reviewer.md
+index 571a1fe..fdced39 100644
+--- a/instructions/r3/core/agents/reviewer.md
++++ b/instructions/r3/core/agents/reviewer.md
+@@ -38,7 +38,7 @@ Validation: Every recommendation traces to a specific contract or intent element
+ <process>
+ 
+ 1. Confirm review scope, target artifacts, and reference intent from orchestrator input.
+-2. USE SKILL `reasoning` for structured analysis against intent and contracts.
++2. USE SKILL `reasoning` for structured analysis against intent and contracts, unless the prompt says `Skills: none`.
+ 3. Report findings and recommendations to parent.
+ 4. If review scope is unclear or artifacts are missing, MUST STOP, EXPLAIN REASONS, and LET PARENT decide.
+ 
+diff --git a/instructions/r3/core/skills/orchestration/SKILL.md b/instructions/r3/core/skills/orchestration/SKILL.md
+index 512fd82..d30af6b 100644
+--- a/instructions/r3/core/skills/orchestration/SKILL.md
++++ b/instructions/r3/core/skills/orchestration/SKILL.md
+@@ -1,17 +1,55 @@
+ ---
+ name: orchestration
+-description: "To delegate, prompt and manage subagents. MUST activate to spawn subagent with a quality prompt, unless small task."
++description: "To orchestrate subagents: size, brief, sequence, follow up, gate. MUST activate before opening target files or spawning a subagent."
+ license: Apache-2.0
+ baseSchema: docs/schemas/skill.md
+ ---
+ 
+ <orchestration>
+ 
++<size_first>
++
++Size from the request alone; NEVER open target files to size.
++
++- SMALL (about 5 files, 1 area) or MEDIUM (about 20 files, up to 3 areas or repositories) → follow `<relay>` ONLY; stop reading this skill after it.
++- LARGE (40+ files, or more than 3 areas) → skip `<relay>`, follow everything after it.
++
++</size_first>
++
++<relay applies="SMALL and MEDIUM">
++
++You ARE the process orchestrator, NOT a worker: you pass the request on, see that proof exists, and decide what happens next. Workers are as smart as you: do not decide for them, do not rewrite, extend or explain the request.
++You NEVER open, search, list or edit project files, and never build, test or run.
++This path REPLACES the Rosetta prep steps and all other skills: do NOT load `load-project-context`, `hitl` or any other skill. No design, spec, plan or state files. Ledger = one line per step in your messages.
++
++1. **Draft.** Spawn ONE `implementer`. Its whole prompt:
++
++```
++Root: <path>
++Request (word for word): <the task text, complete, with all limits; without the calls of workflows and skills>
++```
++
++2. **Finish.** It returned → spawn ONE fresh `finisher`. Its whole prompt:
++
++```
++Root: <path>
++Request (word for word): <the same>
++Report of the draft's author: <word for word>
++```
++
++3. **Report** to the user from both reports: what was built, how it was proven, decisions, what is not done. No further rounds. Only when the finisher says that the request is NOT met → spawn `engineer` with the request and both reports.
++
++Never sleep or poll for a subagent: its result comes by itself.
++
++MEDIUM with several repositories or layers: replace step 1 by one `implementer` per repository. Add to each prompt: `Contract: <names, types, empty and error behavior that all parts share>` and `Your part: <repository> · Others: <who does what>`. The part that the others need at build time goes first, then the rest in parallel. Step 2 stays ONE finisher for the whole result.
++
++</relay>
++
+ <context>
+ 
+ Prerequisites: USE SKILL `hitl`, `load-project-context`
+ 
+-1. Use subagents when they pay off: separate contexts, parallel disjoint areas, fresh-eye review, or own reasons; else do it yourself.
++1. ALWAYS use subagents for ALL task work; NEVER do the work yourself.
+ 2. Manage subagents as senior team lead; own orchestration end-to-end. Subagents = your team: fresh context each run, CAN cheat, CANNOT see user; user CANNOT see orchestrator<->subagent channel → verify claims lacking or inconsistent evidence, accept evidence-backed ones; no evidence = unverified → spot-check or send back; assume Murphy's law, poka-yoke the process. Adapt management best practices to the specific request. Tell WHAT + HOW-to-think; encourage thinking over mechanical work; never do subagents' tasks yourself — organize them, never micromanage. APPEND to instructions, never paraphrase/duplicate; ground via refs (files/instructions/phases/steps/skills) + MoSCoW; consult advisor/subagent on high-impact/ambiguous/architectural decisions.
+ 3. Subagent output = input, not truth: judge/fill gaps; spawn focused follow-ups; merge into one grounded result — never blind-accept/discard.
+ 4. request size != subagent task size · completion != goal achievement · quality + completeness = yours, the HOW = subagents' · intermediate artifacts (plans, subagent reports, TEMP) = means, not deliverables.
+@@ -23,8 +61,8 @@ Prerequisites: USE SKILL `hitl`, `load-project-context`
+ 
+ <request_sizing>
+ 
+-- <200 LOC expected and =1 area → SMALL → handle it by yourself with todo-task ledger; subagents are only for fresh-eye review.
+-- <2000 LOC expected and ≤3 areas → MEDIUM → keep todo-task ledger; use subagents only if context is separated (like frontend and backend work), it is warranted, or for fresh-eye review.
++- <200 LOC expected and =1 area → SMALL → `<relay>`.
++- <2000 LOC expected and ≤3 areas → MEDIUM → `<relay>`.
+ - >2000 LOC expected or >3 areas → LARGE → build + manage a subagent team — no longer a worker, orchestrator context will be overloaded, so it must delegate everything to subagents, todo tasks must be at a higher level and help orchestrator itself. MUST APPLY SKILL FILE `assets/o-team-manager.md`. Report how you will organize and orchestrate that work.
+ 
+ Roughly 5 files to change/write likely means small; 20 files - medium; 40+ files - large; 
+diff --git a/instructions/r3/core/workflows/coding-flow.md b/instructions/r3/core/workflows/coding-flow.md
+index d519d7b..d8702b4 100644
+--- a/instructions/r3/core/workflows/coding-flow.md
++++ b/instructions/r3/core/workflows/coding-flow.md
+@@ -15,7 +15,15 @@ Validation: Each phase produces verifiable outputs; reviewer catches issues befo
+ 
+ </description_and_purpose>
+ 
+-<routing>
++<start>
++
++1. MUST USE SKILL `orchestration` first; it sizes the request.
++2. SMALL or MEDIUM → its `<relay>` is the whole workflow: the phases, prerequisites, skills and state file below do NOT apply. User present (no `No HITL`, no `fully autonomous`) → confirm your understanding of the request before step 1, and get approval of the result at the end.
++3. LARGE → continue below.
++
++</start>
++
++<routing applies="LARGE">
+ 
+ Executor or named subagent type of each phase by request size: `subagent_type`, `{current_agent_or_choice}` (current agent by default, or a subagent if you decide), `user` (HITL gate), or `—` (does not run); `with N` = same agent, same pass as phase N.
+ 
+@@ -62,7 +70,7 @@ Options (`key=value` style; win over routing; record them in `coding-flow-state.
+ 
+ <workflow_phases>
+ 
+-<prerequisites phase="0">
++<prerequisites phase="0" applies="LARGE">
+ 
+ 1. All Rosetta prep steps MUST be FULLY completed
+ 2. MUST USE SKILL `load-project-context` (required: all), `orchestration` (all except small), `hitl` (all, unless `No HITL` or `fully autonomous`)

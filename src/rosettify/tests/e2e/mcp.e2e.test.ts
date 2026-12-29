@@ -807,10 +807,10 @@ describe("MCP — transcript tool (FR-TRNS-0001, 0003, 0097, 0099)", () => {
     return { status: r.status, json: JSON.parse(r.stdout) as Record<string, unknown> };
   }
 
-  it("tools/list holds transcript with the three subcommands and every input", async () => {
+  it("tools/list holds transcript with the four subcommands and every input", async () => {
     const tools = (await client.send("tools/list", {})).result as { tools: { name: string; inputSchema: { properties: Record<string, { enum?: string[] }> } }[] };
     const t = tools.tools.find((x) => x.name === "transcript")!;
-    expect(t.inputSchema.properties["subcommand"]!.enum).toEqual(["extract", "dig", "lookup"]);
+    expect(t.inputSchema.properties["subcommand"]!.enum).toEqual(["stats", "extract", "dig", "lookup"]);
     for (const f of ["agent", "path", "area", "query", "level", "probes", "tool", "role", "regex", "budget_bytes", "include_sqlite"]) {
       expect(t.inputSchema.properties, f).toHaveProperty(f);
     }
