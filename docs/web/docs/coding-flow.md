@@ -94,7 +94,7 @@ The phases below run instead, in every tool, when you ask for a plan or an appro
 
 ## How Rosetta Shapes This Workflow
 
-Rosetta changes the user experience before any code is touched. The coding agent must load Rosetta bootstrap rules, then read project context files, then load the coding workflow. That means the session starts with context loading, classification, and planning instead of immediate edits.
+Rosetta changes the user experience before any code is touched. The coding agent loads Rosetta bootstrap rules, then sizes the request. For a small or medium change, the `implementer` subagent reads the project context files. Where the phases run, the session starts with context loading and planning instead of immediate edits.
 
 Where the phases run, Rosetta also forces explicit approvals and role separation. There, reviews always run in separate subagents, so the agent that writes the code does not also approve it. On large tasks, design, implementation, and validation also run in separate specialized subagents. Questions are supposed to appear early when requirements, scope, or constraints are unclear.
 
