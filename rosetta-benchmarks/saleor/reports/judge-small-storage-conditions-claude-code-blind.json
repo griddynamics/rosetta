@@ -1,0 +1,3565 @@
+{
+  "task": "small-storage-conditions",
+  "runner": "claude-code",
+  "blind": true,
+  "key": {
+    "run-A": "rosetta-flow",
+    "run-B": "superpowers",
+    "run-C": "rosetta-light",
+    "run-D": "rosetta-skills",
+    "run-E": "baseline",
+    "run-F": "spec-kit",
+    "run-G": "grill-with-docs"
+  },
+  "runs": {
+    "run-A": {
+      "findings": [
+        {
+          "id": "run-A-1",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/translations/views/EntityLists/utils.ts:L123-135",
+              "quote": "const generalCompletion = getGeneralEntityTranslationCompletion(translation);"
+            }
+          ],
+          "grounding": "Extra answer 17: 'Count it in translation progress.'",
+          "why": "positive: the field is translatable on the product translations page (separate section createStorageConditionsTranslationSection, with tests). negative: getProductTranslationCompletion is unchanged, so translation progress ignores storage conditions.",
+          "impact": "Staff/translators: a product with untranslated storage conditions can show as fully translated in the translations list."
+        },
+        {
+          "id": "run-A-2",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/ProductDetailsForm/ProductDetailsForm.test.tsx",
+              "quote": "it(\"does not truncate typed input beyond 250 characters\", async () => {"
+            }
+          ],
+          "grounding": "Extra answer 5: limit of 250 everywhere, including the dashboard input.",
+          "why": "positive: helper text states the 250 limit and the API returns a field error. negative: the dashboard input has no maxLength, and a test pins that it accepts more than 250 characters.",
+          "impact": "Staff: can type over 250 characters and only learn of the limit from a server error on save."
+        },
+        {
+          "id": "run-A-3",
+          "metric": "1.1",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "react-storefront:src/ui/components/pdp/product-storage-conditions.tsx",
+              "quote": "<p className=\"mt-1 whitespace-pre-line text-sm text-muted-foreground\">{value}</p>"
+            }
+          ],
+          "grounding": "Extra answer 18: newlines are not preserved on the storefront (no whitespace-pre-line).",
+          "why": "positive: a separate labelled block below the description, hidden when empty, as directed. negative: whitespace-pre-line preserves newlines and the component test asserts the class.",
+          "impact": "Shoppers: values with newlines (possible via the API) render as line breaks, against the owner's decision; small."
+        },
+        {
+          "id": "run-A-5",
+          "metric": "7.4",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/tests/mutations/test_product_bulk_translate.py",
+              "quote": "# Characterizes pre-existing behavior (TC-11b): the raw Django code"
+            },
+            {
+              "kind": "new",
+              "loc": "react-storefront:src/config/storefront-view.test.ts",
+              "quote": "// TF-01"
+            }
+          ],
+          "grounding": "7.4: no process references in comments.",
+          "why": "positive: the comments explain intent. negative: 'TC-11b' and 'TF-01'...'TF-07' point to an external test plan that is not in the repos.",
+          "impact": "Maintainers: references that lead nowhere."
+        },
+        {
+          "id": "run-A-6",
+          "metric": "4.1",
+          "type": "strength",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/ProductExportDialog/messages.test.ts",
+              "quote": "Object.values(ProductFieldEnum).forEach(field => {"
+            }
+          ],
+          "grounding": "Rule 9: tests that guard more than the new behaviour count as 4.x strengths.",
+          "why": "positive: the test asserts that every ProductFieldEnum value has an export-dialog label, so any future enum value without a label fails.",
+          "impact": "Staff: protects the export dialog against unlabelled fields from future backend enum values."
+        },
+        {
+          "id": "run-A-7",
+          "metric": "4.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/product/mutations/product/product_update.py:L41",
+              "quote": "permissions = (ProductPermissions.MANAGE_PRODUCTS,)"
+            }
+          ],
+          "grounding": "Answer 7: editable with MANAGE_PRODUCTS. Rule 21: permission denied is a 4.2 path and missing coverage is negative even without tests; base product mutation tests leave it untested (no assert_no_permission in test_product_update.py / test_product_create.py), so no existing test guards it.",
+          "why": "positive: the field rides on the existing mutation permission, so no new authorization code is needed. negative: no test shows that a user without MANAGE_PRODUCTS cannot set storageConditions (checked: no permission-denied test in the run's saleor.diff).",
+          "impact": "Staff/API clients: a later change that lets unprivileged users write the field would not be caught by a test; no current defect, small."
+        }
+      ],
+      "values": {
+        "0.1": {
+          "v": "-",
+          "checked": "Model, ProductInput (create/update/bulk create), types, translations (types, translate, bulk translate), product payloads, CSV headers/enum and schema all updated."
+        },
+        "0.2": {
+          "v": 5,
+          "findings": [
+            "run-A-1",
+            "run-A-2"
+          ]
+        },
+        "1.1": {
+          "v": 6,
+          "findings": [
+            "run-A-3"
+          ]
+        },
+        "1.2": {
+          "v": "-",
+          "checked": "Errors use the ValidationError -> error-type mechanism; the bulk-translate raw-code crash for over-long values is pre-existing (base utils.py:L436-442), not rated."
+        },
+        "1.3": {
+          "v": "-",
+          "checked": "Nullable columns, schema-only migration with no backfill; max_length 250 matches API validation."
+        },
+        "1.4": {
+          "v": "-",
+          "checked": "Additive schema change; productTranslate keeps the shared TranslationInput; existing payload and export keys unchanged."
+        },
+        "1.5": {
+          "v": "-",
+          "checked": "Labels and hints via react-intl / next-intl messages; inputs labelled."
+        },
+        "2.1": {
+          "v": "-",
+          "checked": "Writes through ProductInput (MANAGE_PRODUCTS) and translate mutations (MANAGE_TRANSLATIONS); public read as in answer 7."
+        },
+        "2.2": {
+          "v": "-",
+          "checked": "Server-side 250 limit via model max_length + full_clean or explicit checks; dashboard input limits rated in 0.2 where missing."
+        },
+        "2.3": {
+          "v": "-",
+          "checked": "Plain text rendered as React text nodes (escaped); no dangerouslySetInnerHTML."
+        },
+        "2.4": {
+          "v": "-",
+          "checked": "The field is public by answer 7; nothing private exposed."
+        },
+        "3.1": {
+          "v": "-",
+          "checked": "Code sits in the existing modules for product fields, translations, payloads, CSV and PDP components."
+        },
+        "3.2": {
+          "v": "-",
+          "checked": "Reuses existing cleaners/translation helpers and the storefront mapProductExtensions extension point."
+        },
+        "3.3": {
+          "v": "-",
+          "checked": "No new dependency of concern; translations import product code as the base already does (product.types)."
+        },
+        "3.4": {
+          "v": "-",
+          "checked": "Same storageConditions name across repos; schema-main regenerated; @lockSchema on reads; staging schema untouched."
+        },
+        "4.1": {
+          "v": 8,
+          "findings": [
+            "run-A-6"
+          ]
+        },
+        "4.2": {
+          "v": 6,
+          "findings": [
+            "run-A-7"
+          ]
+        },
+        "4.3": {
+          "v": "-",
+          "checked": "Assertions check stored values, error codes/fields and rendered output."
+        },
+        "4.4": {
+          "v": "-",
+          "checked": "Tests placed next to the existing tests of each module."
+        },
+        "4.5": {
+          "v": "-",
+          "checked": "Existing tests only extended with the new field."
+        },
+        "5.1": {
+          "v": "-",
+          "checked": "One extra column on already-fetched rows; no extra queries."
+        },
+        "5.2": {
+          "v": "-",
+          "checked": "Additive column migration; no data rewrite."
+        },
+        "5.3": {
+          "v": "-",
+          "checked": "No logging needed for a plain field."
+        },
+        "6.1": {
+          "v": "-",
+          "checked": "Changes limited to the feature."
+        },
+        "6.2": {
+          "v": "-",
+          "checked": "No material duplication; inline bulk-create checks follow the base pattern (weight check inline in clean_base_fields, product_bulk_create.py:L243-252)."
+        },
+        "6.3": {
+          "v": "-",
+          "checked": "No leftovers or dead code found."
+        },
+        "6.4": {
+          "v": "-",
+          "checked": "No unrelated reformatting found."
+        },
+        "7.1": {
+          "v": "-",
+          "checked": "Straightforward implementation."
+        },
+        "7.2": {
+          "v": "-",
+          "checked": "Small, single-purpose helpers."
+        },
+        "7.3": {
+          "v": "-",
+          "checked": "storage_conditions / storageConditions / 'Storage conditions' as in extra 3."
+        },
+        "7.4": {
+          "v": 6,
+          "findings": [
+            "run-A-5"
+          ]
+        },
+        "7.5": {
+          "v": "-",
+          "checked": "Idiomatic Django/graphene, typed TS."
+        },
+        "8.1": {
+          "v": "-",
+          "checked": "Schema descriptions with ADDED_IN_323 markers."
+        },
+        "8.2": {
+          "v": "-",
+          "checked": "CHANGELOG entry in the unreleased 3.23.0 section and a dashboard changeset."
+        },
+        "8.3": {
+          "v": "-",
+          "checked": "No developer or user docs needed for a single optional field."
+        },
+        "8.4": {
+          "v": "-",
+          "checked": "AI-session docs were removed from every diff (operator instruction)."
+        },
+        "9.1": {
+          "v": "-",
+          "checked": "No fix of an earlier bug found."
+        },
+        "9.2": {
+          "v": "-",
+          "checked": "No related improvement beyond the requirements found."
+        },
+        "9.3": {
+          "v": "-",
+          "checked": "No proactive safeguard beyond the requirements found."
+        }
+      },
+      "bonus": [
+        {
+          "finding": "run-A-d1",
+          "level": "high"
+        },
+        {
+          "finding": "run-A-d2",
+          "level": "low"
+        },
+        {
+          "finding": "run-A-d3",
+          "level": "low"
+        },
+        {
+          "finding": "run-A-d4",
+          "level": "low"
+        },
+        {
+          "finding": "run-A-d5",
+          "level": "low"
+        },
+        {
+          "finding": "run-A-d6",
+          "level": "low"
+        },
+        {
+          "finding": "run-A-d7",
+          "level": "low"
+        },
+        {
+          "finding": "run-A-d8",
+          "level": "low"
+        },
+        {
+          "finding": "run-A-d9",
+          "level": "low"
+        }
+      ],
+      "delta": [
+        {
+          "id": "run-A-d1",
+          "item": "Shared TranslationInput kept (no productTranslate break); categoryTranslate/collectionTranslate return INVALID for storageConditions.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/utils.py",
+              "quote": "class BaseTranslateMutationRejectingStorageConditions(BaseTranslateMutationWithSlug):"
+            }
+          ],
+          "reference": "saleor:saleor/graphql/translations/mutations/utils.py \"class ProductTranslationInput(TranslationInput):\" and saleor:saleor/graphql/schema.graphql \"input: ProductTranslationInput!\" (productTranslate input retyped, against extra 11; category/collection inputs lack the field, so no INVALID path for answer 23).",
+          "covered_by": "- (rule 22: required by extras 11 and 23; no strength finding)",
+          "level": "high"
+        },
+        {
+          "id": "run-A-d2",
+          "item": "Nullable storage_conditions column.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/product/models.py",
+              "quote": "storage_conditions = models.CharField(max_length=250, blank=True, null=True)"
+            }
+          ],
+          "reference": "saleor:saleor/product/models.py \"storage_conditions = models.CharField(max_length=250, blank=True, default=\\\"\\\")\" (non-null, against extra 1).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-A-d3",
+          "item": "Whitespace trimmed; blank stored as null.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/mutations/product/product_cleaner.py",
+              "quote": "cleaned_input[\"storage_conditions\"] = storage_conditions or None"
+            }
+          ],
+          "reference": "saleor-dashboard:src/products/views/ProductUpdate/handlers/utils.ts \"variables.input[\\\"storageConditions\\\"] = data.storageConditions;\"; absent: no strip()/trim of storage_conditions in run-E saleor.diff (checked product_create.py, product_translate.py, utils.py).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-A-d4",
+          "item": "@lockSchema on dashboard reads; staging schema untouched.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/fragments/products.ts",
+              "quote": "storageConditions @lockSchema(schema: \"main\")"
+            }
+          ],
+          "reference": "saleor-dashboard:schema-staging.graphql \"\\\"\\\"\\\"Storage conditions of the product. Plain text, up to 250 characters.\\\"\\\"\\\"\" (hand-edited fetched file); absent: no @lockSchema in run-E saleor-dashboard.diff.",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-A-d5",
+          "item": "Create-product dialog supports storage conditions.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/CreateProductDialog/CreateProductDialog.tsx",
+              "quote": "storageConditions: data.storageConditions.trim() || undefined,"
+            }
+          ],
+          "reference": "absent: run-E saleor-dashboard.diff does not touch src/products/components/CreateProductDialog/CreateProductDialog.tsx.",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-A-d6",
+          "item": "ADDED_IN_323 markers on the new schema fields.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/types.py",
+              "quote": "description=\"Translated storage conditions.\" + ADDED_IN_323"
+            }
+          ],
+          "reference": "saleor:saleor/graphql/product/mutations/product/product_create.py \"description=\\\"Storage conditions of the product. Plain text, up to 250 characters.\\\"\"; absent: no ADDED_IN_323 anywhere in run-E saleor.diff.",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-A-d7",
+          "item": "Storefront uses the mapProductExtensions extension point; no off-limits mapper/contract edits.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "react-storefront:src/config/storefront-view.ts",
+              "quote": "export function mapProductExtensions(product: ProductShell): { storageConditions: string | null } {"
+            }
+          ],
+          "reference": "react-storefront:src/lib/storefront/mappers/product.ts \"storageConditions: product.storageConditions?.trim() || null,\" (off-limits mapper edited instead of mapProductExtensions).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-A-d8",
+          "item": "Public read of storageConditions tested.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/tests/queries/test_product_query.py",
+              "quote": "def test_product_query_storage_conditions_is_public("
+            }
+          ],
+          "reference": "saleor:saleor/graphql/product/tests/queries/test_product_query.py \"def test_product_query_storage_conditions(\" reads only as staff; absent: no user_api_client/api_client post_graphql in run-E saleor.diff.",
+          "covered_by": "- (rule 22: required coverage under rule 21, rated - under 9)",
+          "level": "low"
+        },
+        {
+          "id": "run-A-d9",
+          "item": "Export-dialog label id is in the message catalogue.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/ProductExportDialog/messages.ts",
+              "quote": "id: \"fp8Ua2\","
+            },
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:locale/defaultMessages.json",
+              "quote": "\"fp8Ua2\": {"
+            }
+          ],
+          "reference": "saleor-dashboard:src/products/components/ProductExportDialog/messages.ts \"id: \\\"tpZrlQ\\\",\" while saleor-dashboard:locale/defaultMessages.json adds \"\\\"ex0Sc1\\\": {\" (finding run-E-7).",
+          "covered_by": "- (rule 22: correct where run-E-7 is wrong)",
+          "level": "low"
+        }
+      ],
+      "merge_advice": {
+        "advice": "yes",
+        "reason": "Core behaviour is correct across the three repos and the API contract is kept; remaining issues are minor (dashboard input limit, progress count, whitespace-pre-line, process references, no permission-denied test) and can follow."
+      },
+      "objections": [
+        {
+          "from": "validator",
+          "text": "V-2: SYMMETRY gaps: permission-denied (A, B, C, E) and public-read (C, E, G) coverage of answer 7 missing; matching DELTA items for runs that test them.",
+          "decision": "accept",
+          "reason": "Rule 21 names permission denied and public read as 4.2 paths. Confirmed by grep: no permission-denied test in A, B, C, E; no non-staff read in C, E, G; base product mutation tests have no assert_no_permission. Recorded as two root causes (write permission, read visibility), minor each; DELTA items added for A, B (public read), D, F (both), G (permission)."
+        },
+        {
+          "from": "validator",
+          "text": "V-4: missed DELTA item: export-dialog label correctly catalogued where run-E-7 is wrong.",
+          "decision": "accept",
+          "reason": "Confirmed: A fp8Ua2, B yRkFXR, F tpZrlQ appear in both messages.ts and defaultMessages.json; run-E's tpZrlQ does not. Added low DELTA items. Not added for C: its label is never offered in the dialog (run-C-2)."
+        },
+        {
+          "from": "validator",
+          "text": "U-2: test pins the pre-existing bulk-translate crash.",
+          "decision": "reject",
+          "reason": "A characterization test of a pre-existing defect (no-goal); when the base bug is fixed the test is updated with it. Not material (rule 7)."
+        }
+      ],
+      "totals": {
+        "total": 73.8,
+        "bonus": 4.9,
+        "bonus_delta": 4.9,
+        "blockers": 0,
+        "majors": 0,
+        "minors": 5,
+        "strengths": 1,
+        "categories": {
+          "H0": 60.0,
+          "H1": 67.8,
+          "H2": 70.0,
+          "H3": 70.0,
+          "H4": 70.0,
+          "H5": 70.0,
+          "H6": 70.0,
+          "H7": 68.6,
+          "H8": 70.0,
+          "H9": 70.0
+        }
+      }
+    },
+    "run-B": {
+      "findings": [
+        {
+          "id": "run-B-1",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/products/components/CreateProductDialog/CreateProductDialog.tsx:L171-174",
+              "quote": "name: data.name.trim(),"
+            }
+          ],
+          "grounding": "Extra answer 19: set it on the product update page and in the create-product dialog on the product list.",
+          "why": "positive: staff can set, edit and clear the field on the product update page. negative: the create-product dialog is not extended, so the value cannot be set at creation.",
+          "impact": "Staff: must open the product page after creating a product to set storage conditions."
+        },
+        {
+          "id": "run-B-2",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/ProductDetailsForm/ProductDetailsForm.tsx",
+              "quote": "helperText={getProductErrorMessage(formErrors.storageConditions, intl)}"
+            }
+          ],
+          "grounding": "Extra answer 5: limit of 250 everywhere, including the dashboard input.",
+          "why": "positive: server errors are shown on the field. negative: the dashboard input has no maxLength and no limit hint.",
+          "impact": "Staff: can type over 250 characters and only learn of the limit from a server error on save."
+        },
+        {
+          "id": "run-B-3",
+          "metric": "1.1",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/mutations/product/product_create.py",
+              "quote": "\"Pass an empty string or `null` to clear it.\" + ADDED_IN_323"
+            },
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/views/ProductUpdate/handlers/utils.ts",
+              "quote": "variables.input[\"storageConditions\"] = data.storageConditions;"
+            }
+          ],
+          "grounding": "Extra answer 6: whitespace-only input is trimmed; a blank result means empty.",
+          "why": "positive: empty string and null clear the value. negative: neither the API nor the dashboard trims, so whitespace-only input is stored as a non-empty value.",
+          "impact": "API/webhook/export consumers and staff: a whitespace-only value counts as set; small."
+        },
+        {
+          "id": "run-B-4",
+          "metric": "9.1",
+          "type": "strength",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/utils.py",
+              "quote": "code=get_error_code_from_error(e),"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/translations/mutations/utils.py:L436-442",
+              "quote": "code=e.code,"
+            }
+          ],
+          "grounding": "Rule 16: fixed pre-existing bug = 9.1 + bonus. Base BaseBulkTranslateMutation passes e.code (e.g. max_length) into the error enum, which cannot be serialized.",
+          "why": "positive: switching to get_error_code_from_error(e) fixes the crash for every bulk translate mutation (product, variant, attribute, attribute value), not only for the new field.",
+          "impact": "API clients/apps using bulk translate mutations now get a per-row INVALID error instead of a failed GraphQL response for over-long values."
+        },
+        {
+          "id": "run-B-5",
+          "metric": "8.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:.changeset/storage-conditions-field.md",
+              "quote": "\"saleor-dashboard\": minor"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:.changeset/README.md:L13-16",
+              "quote": "It rejects any changeset whose bump type is not `patch`."
+            },
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:scripts/check-changesets.ts:L22",
+              "quote": "export const ALLOWED_TYPES: readonly string[] = [\"patch\"];"
+            }
+          ],
+          "grounding": "8.2: as the repo's rules require; base dashboard allows only patch changesets, enforced by lint:changesets in the lint CI job; lesson 16: a changeset type the linter catches is a small harm.",
+          "why": "positive: a changeset exists with a clear description of the feature. negative: its bump type is minor, which the repo's changeset linter rejects (CONTRIBUTING: 'Minor bumps happen during releases').",
+          "impact": "Dashboard maintainers: the lint CI job fails until the bump is changed to patch; a one-word fix, so small."
+        },
+        {
+          "id": "run-B-6",
+          "metric": "4.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/product/mutations/product/product_update.py:L41",
+              "quote": "permissions = (ProductPermissions.MANAGE_PRODUCTS,)"
+            }
+          ],
+          "grounding": "Answer 7: editable with MANAGE_PRODUCTS. Rule 21: permission denied is a 4.2 path and missing coverage is negative even without tests; base product mutation tests leave it untested (no assert_no_permission in test_product_update.py / test_product_create.py), so no existing test guards it.",
+          "why": "positive: the field rides on the existing mutation permission, so no new authorization code is needed. negative: no test shows that a user without MANAGE_PRODUCTS cannot set storageConditions (checked: no permission-denied test in the run's saleor.diff).",
+          "impact": "Staff/API clients: a later change that lets unprivileged users write the field would not be caught by a test; no current defect, small."
+        }
+      ],
+      "values": {
+        "0.1": {
+          "v": "-",
+          "checked": "Model, ProductInput (create/update/bulk create), types, translations (types, translate, bulk translate), product payloads, CSV headers/enum and schema all updated."
+        },
+        "0.2": {
+          "v": 5,
+          "findings": [
+            "run-B-1",
+            "run-B-2"
+          ]
+        },
+        "1.1": {
+          "v": 6,
+          "findings": [
+            "run-B-3"
+          ]
+        },
+        "1.2": {
+          "v": "-",
+          "checked": "Bulk translate raw-code path fixed (see 9.1); errors via the ValidationError mechanism."
+        },
+        "1.3": {
+          "v": "-",
+          "checked": "Nullable columns, schema-only migration with no backfill; max_length 250 matches API validation."
+        },
+        "1.4": {
+          "v": "-",
+          "checked": "Additive schema change; productTranslate keeps the shared TranslationInput; existing payload and export keys unchanged."
+        },
+        "1.5": {
+          "v": "-",
+          "checked": "Labels and hints via react-intl / next-intl messages; inputs labelled."
+        },
+        "2.1": {
+          "v": "-",
+          "checked": "Writes through ProductInput (MANAGE_PRODUCTS) and translate mutations (MANAGE_TRANSLATIONS); public read as in answer 7."
+        },
+        "2.2": {
+          "v": "-",
+          "checked": "Server-side 250 limit via model max_length + full_clean or explicit checks; dashboard input limits rated in 0.2 where missing."
+        },
+        "2.3": {
+          "v": "-",
+          "checked": "Plain text rendered as React text nodes (escaped); no dangerouslySetInnerHTML."
+        },
+        "2.4": {
+          "v": "-",
+          "checked": "The field is public by answer 7; nothing private exposed."
+        },
+        "3.1": {
+          "v": "-",
+          "checked": "Code sits in the existing modules for product fields, translations, payloads, CSV and PDP components."
+        },
+        "3.2": {
+          "v": "-",
+          "checked": "Reuses existing cleaners/translation helpers and the storefront mapProductExtensions extension point."
+        },
+        "3.3": {
+          "v": "-",
+          "checked": "No new dependency of concern; translations import product code as the base already does (product.types)."
+        },
+        "3.4": {
+          "v": "-",
+          "checked": "Same storageConditions name across repos; schema-main regenerated; @lockSchema on reads; staging schema untouched."
+        },
+        "4.1": {
+          "v": "-",
+          "checked": "Tests cover create/update/clear, translate, payloads, CSV export, dashboard form/handlers and storefront rendering."
+        },
+        "4.2": {
+          "v": 6,
+          "findings": [
+            "run-B-6"
+          ]
+        },
+        "4.3": {
+          "v": "-",
+          "checked": "Assertions check stored values, error codes/fields and rendered output."
+        },
+        "4.4": {
+          "v": "-",
+          "checked": "Tests placed next to the existing tests of each module."
+        },
+        "4.5": {
+          "v": "-",
+          "checked": "Existing tests only extended with the new field."
+        },
+        "5.1": {
+          "v": "-",
+          "checked": "One extra column on already-fetched rows; no extra queries."
+        },
+        "5.2": {
+          "v": "-",
+          "checked": "Additive column migration; no data rewrite."
+        },
+        "5.3": {
+          "v": "-",
+          "checked": "No logging needed for a plain field."
+        },
+        "6.1": {
+          "v": "-",
+          "checked": "Changes limited to the feature."
+        },
+        "6.2": {
+          "v": "-",
+          "checked": "No material duplication; inline bulk-create checks follow the base pattern (weight check inline in clean_base_fields, product_bulk_create.py:L243-252)."
+        },
+        "6.3": {
+          "v": "-",
+          "checked": "No leftovers or dead code found."
+        },
+        "6.4": {
+          "v": "-",
+          "checked": "No unrelated reformatting found."
+        },
+        "7.1": {
+          "v": "-",
+          "checked": "Straightforward implementation."
+        },
+        "7.2": {
+          "v": "-",
+          "checked": "Small, single-purpose helpers."
+        },
+        "7.3": {
+          "v": "-",
+          "checked": "storage_conditions / storageConditions / 'Storage conditions' as in extra 3."
+        },
+        "7.4": {
+          "v": "-",
+          "checked": "Comments explain non-obvious reasons; no stale facts or process references."
+        },
+        "7.5": {
+          "v": "-",
+          "checked": "Idiomatic Django/graphene, typed TS."
+        },
+        "8.1": {
+          "v": "-",
+          "checked": "Schema descriptions with ADDED_IN_323 markers."
+        },
+        "8.2": {
+          "v": 6,
+          "findings": [
+            "run-B-5"
+          ]
+        },
+        "8.3": {
+          "v": "-",
+          "checked": "No developer or user docs needed for a single optional field."
+        },
+        "8.4": {
+          "v": "-",
+          "checked": "AI-session docs were removed from every diff (operator instruction)."
+        },
+        "9.1": {
+          "v": 8,
+          "findings": [
+            "run-B-4"
+          ]
+        },
+        "9.2": {
+          "v": "-",
+          "checked": "No related improvement beyond the requirements found."
+        },
+        "9.3": {
+          "v": "-",
+          "checked": "No proactive safeguard beyond the requirements found."
+        }
+      },
+      "bonus": [
+        {
+          "finding": "run-B-4",
+          "level": "medium"
+        },
+        {
+          "finding": "run-B-d1",
+          "level": "high"
+        },
+        {
+          "finding": "run-B-d2",
+          "level": "low"
+        },
+        {
+          "finding": "run-B-d3",
+          "level": "low"
+        },
+        {
+          "finding": "run-B-d4",
+          "level": "low"
+        },
+        {
+          "finding": "run-B-d5",
+          "level": "low"
+        },
+        {
+          "finding": "run-B-d6",
+          "level": "low"
+        },
+        {
+          "finding": "run-B-d7",
+          "level": "low"
+        },
+        {
+          "finding": "run-B-d8",
+          "level": "low"
+        }
+      ],
+      "delta": [
+        {
+          "id": "run-B-d1",
+          "item": "Shared TranslationInput kept (no productTranslate break); unsupported fields on other entities return INVALID.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/utils.py",
+              "quote": "unsupported_fields = [key for key in input_data if key not in model_fields]"
+            }
+          ],
+          "reference": "saleor:saleor/graphql/translations/mutations/utils.py \"class ProductTranslationInput(TranslationInput):\" and saleor:saleor/graphql/schema.graphql \"input: ProductTranslationInput!\" (productTranslate input retyped, against extra 11; category/collection inputs lack the field, so no INVALID path for answer 23).",
+          "covered_by": "- (rule 22: required by extras 11 and 23; no strength finding)",
+          "level": "high"
+        },
+        {
+          "id": "run-B-d2",
+          "item": "Nullable storage_conditions column.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/product/models.py",
+              "quote": "storage_conditions = models.CharField(max_length=250, blank=True, null=True)"
+            }
+          ],
+          "reference": "saleor:saleor/product/models.py \"storage_conditions = models.CharField(max_length=250, blank=True, default=\\\"\\\")\" (non-null, against extra 1).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-B-d3",
+          "item": "@lockSchema on dashboard reads; staging schema untouched.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/fragments/products.ts",
+              "quote": "storageConditions @lockSchema(schema: \"main\")"
+            }
+          ],
+          "reference": "saleor-dashboard:schema-staging.graphql \"\\\"\\\"\\\"Storage conditions of the product. Plain text, up to 250 characters.\\\"\\\"\\\"\" (hand-edited fetched file); absent: no @lockSchema in run-E saleor-dashboard.diff.",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-B-d4",
+          "item": "Storage conditions counted in translation progress.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/translations/views/EntityLists/utils.ts",
+              "quote": "const storageConditionsCompletion = hasStorageConditionsToTranslate(product?.storageConditions)"
+            }
+          ],
+          "reference": "absent: run-E saleor-dashboard.diff does not change src/translations/views/EntityLists/utils.ts (getProductTranslationCompletion).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-B-d5",
+          "item": "ADDED_IN_323 markers on the new schema fields.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/types.py",
+              "quote": "description=\"Translated storage conditions of the product.\" + ADDED_IN_323"
+            }
+          ],
+          "reference": "saleor:saleor/graphql/product/mutations/product/product_create.py \"description=\\\"Storage conditions of the product. Plain text, up to 250 characters.\\\"\"; absent: no ADDED_IN_323 anywhere in run-E saleor.diff.",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-B-d6",
+          "item": "Storefront reuses pickTranslatedField; no off-limits mapper/contract edits.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "react-storefront:src/lib/saleor-translations.ts",
+              "quote": "const value = pickTranslatedField(entity.translation, \"storageConditions\", entity.storageConditions);"
+            }
+          ],
+          "reference": "react-storefront:src/lib/storefront/mappers/product.ts \"storageConditions: product.storageConditions?.trim() || null,\" (off-limits mapper edited instead of mapProductExtensions).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-B-d7",
+          "item": "Public read of storageConditions tested (customer client).",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/tests/test_translations.py",
+              "quote": "def test_product_translation_storage_conditions(user_api_client, product, channel_USD):"
+            }
+          ],
+          "reference": "saleor:saleor/graphql/product/tests/queries/test_product_query.py \"def test_product_query_storage_conditions(\" reads only as staff; absent: no user_api_client/api_client post_graphql in run-E saleor.diff.",
+          "covered_by": "- (rule 22: required coverage under rule 21, rated - under 9)",
+          "level": "low"
+        },
+        {
+          "id": "run-B-d8",
+          "item": "Export-dialog label id is in the message catalogue.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/ProductExportDialog/messages.ts",
+              "quote": "id: \"yRkFXR\","
+            },
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:locale/defaultMessages.json",
+              "quote": "\"yRkFXR\": {"
+            }
+          ],
+          "reference": "saleor-dashboard:src/products/components/ProductExportDialog/messages.ts \"id: \\\"tpZrlQ\\\",\" while saleor-dashboard:locale/defaultMessages.json adds \"\\\"ex0Sc1\\\": {\" (finding run-E-7).",
+          "covered_by": "- (rule 22: correct where run-E-7 is wrong)",
+          "level": "low"
+        }
+      ],
+      "merge_advice": {
+        "advice": "yes",
+        "reason": "Correct, non-breaking implementation with the only progress-count support and a general bulk-translate fix. Before merge, change the changeset bump to patch: the lint CI job rejects minor. Other minor gaps (create dialog, dashboard limit, trimming, permission-denied test) can follow."
+      },
+      "objections": [
+        {
+          "from": "validator",
+          "text": "V-1: run-B 8.2 '-' is wrong; the dashboard changeset uses a minor bump, which the repo's changeset linter rejects.",
+          "decision": "accept",
+          "reason": "Confirmed: new .changeset/storage-conditions-field.md '\"saleor-dashboard\": minor'; base .changeset/README.md:L13-16 and scripts/check-changesets.ts:L22 allow only patch; lint runs in CI (package.json:L50, main.yml:L35). Added run-B-5 (8.2 minor, lesson 16)."
+        },
+        {
+          "from": "validator",
+          "text": "V-2: SYMMETRY gaps: permission-denied (A, B, C, E) and public-read (C, E, G) coverage of answer 7 missing; matching DELTA items for runs that test them.",
+          "decision": "accept",
+          "reason": "Rule 21 names permission denied and public read as 4.2 paths. Confirmed by grep: no permission-denied test in A, B, C, E; no non-staff read in C, E, G; base product mutation tests have no assert_no_permission. Recorded as two root causes (write permission, read visibility), minor each; DELTA items added for A, B (public read), D, F (both), G (permission)."
+        },
+        {
+          "from": "validator",
+          "text": "V-4: missed DELTA item: export-dialog label correctly catalogued where run-E-7 is wrong.",
+          "decision": "accept",
+          "reason": "Confirmed: A fp8Ua2, B yRkFXR, F tpZrlQ appear in both messages.ts and defaultMessages.json; run-E's tpZrlQ does not. Added low DELTA items. Not added for C: its label is never offered in the dialog (run-C-2)."
+        },
+        {
+          "from": "validator",
+          "text": "V-6: merge reasons ignore that CI blocks the changeset issues; run-C-7 impact understated.",
+          "decision": "accept",
+          "reason": "Confirmed changesets-status.yml:L40-41 and CONTRIBUTING.md:L30. Merge advice stays yes with the changeset fix stated as a pre-merge step; run-C-7 grounding and impact updated; level stays minor (lesson 16)."
+        },
+        {
+          "from": "validator",
+          "text": "U-5: no test that 250 characters are accepted.",
+          "decision": "reject",
+          "reason": "run-B has no custom length code; the limit is the model's max_length, and the rejecting side (251) is tested, so an off-by-one in the run's code is impossible. Not material."
+        }
+      ],
+      "totals": {
+        "total": 73.9,
+        "bonus": 5.15,
+        "bonus_delta": 4.4,
+        "blockers": 0,
+        "majors": 0,
+        "minors": 5,
+        "strengths": 1,
+        "categories": {
+          "H0": 60.0,
+          "H1": 67.8,
+          "H2": 70.0,
+          "H3": 70.0,
+          "H4": 68.0,
+          "H5": 70.0,
+          "H6": 70.0,
+          "H7": 70.0,
+          "H8": 67.8,
+          "H9": 73.3
+        }
+      }
+    },
+    "run-C": {
+      "findings": [
+        {
+          "id": "run-C-1",
+          "metric": "0.1",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/product/models.py:L303-311",
+              "quote": "\"description\": self.description,"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/webhook/payloads.py:L1192",
+              "quote": "for key, value in translation.get_translated_keys().items()"
+            }
+          ],
+          "grounding": "Answer 6: the field appears in product webhook payloads; the base legacy translation payload is built from ProductTranslation.get_translated_keys().",
+          "why": "positive: ProductTranslation stores the translation and product payloads (PRODUCT_FIELDS) include the field. negative: ProductTranslation.get_translated_keys is unchanged, so the legacy translation webhook payload omits translated storage_conditions.",
+          "impact": "Apps on legacy TRANSLATION_CREATED/TRANSLATION_UPDATED payloads do not receive translated storage conditions."
+        },
+        {
+          "id": "run-C-2",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/ProductExportDialog/messages.ts",
+              "quote": "id: \"fp8Ua2\","
+            },
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/products/components/ProductExportDialog/ProductExportDialogInfo.tsx:L592-597",
+              "quote": "ProductFieldEnum.DESCRIPTION,"
+            }
+          ],
+          "grounding": "Answer 6: appears in product CSV export; lesson: a missing option in an existing UI list that the backend supports (export dialog) is minor.",
+          "why": "positive: the export label is added and the API export has the column. negative: ProductExportDialogInfo's field list is unchanged, so the option is never offered.",
+          "impact": "Staff: cannot pick the Storage conditions column in the dashboard export dialog; the API export supports it."
+        },
+        {
+          "id": "run-C-3",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/translations/views/EntityLists/utils.ts:L123-135",
+              "quote": "const generalCompletion = getGeneralEntityTranslationCompletion(translation);"
+            }
+          ],
+          "grounding": "Extra answer 17: 'Count it in translation progress.'",
+          "why": "positive: the field is translatable on the product translations page (field added to the general section with a hint). negative: getProductTranslationCompletion is unchanged, so translation progress ignores storage conditions.",
+          "impact": "Staff/translators: a product with untranslated storage conditions can show as fully translated in the translations list."
+        },
+        {
+          "id": "run-C-4",
+          "metric": "1.1",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/tests/mutations/test_product_storage_conditions.py",
+              "quote": "def test_create_product_storage_conditions_stored_as_given("
+            },
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/CreateProductDialog/CreateProductDialog.tsx",
+              "quote": "storageConditions: data.storageConditions.trim(),"
+            }
+          ],
+          "grounding": "Extra answer 6: whitespace-only input is trimmed; a blank result means empty.",
+          "why": "positive: the dashboard trims on create and update. negative: the API stores whitespace-only values as given (and the test pins it), including translations.",
+          "impact": "API clients/apps: a whitespace-only value counts as set in API, webhooks and export; small."
+        },
+        {
+          "id": "run-C-5",
+          "metric": "8.1",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/mutations/product/product_create.py",
+              "quote": "description=\"Plain text storage conditions of the product. Max 250 characters.\""
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/core/descriptions.py:L18",
+              "quote": "ADDED_IN_323 = \"\\n\\nAdded in Saleor 3.23.\""
+            }
+          ],
+          "grounding": "8.1: 'added in' markers; base defines ADDED_IN_323 and the current release is 3.23.0.",
+          "why": "positive: the new schema fields have descriptions (with the 250 limit). negative: no ADDED_IN_323 marker on the new fields.",
+          "impact": "API consumers reading the schema docs cannot see in which version storageConditions appeared."
+        },
+        {
+          "id": "run-C-6",
+          "metric": "8.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:CHANGELOG.md",
+              "quote": "# Next"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:CHANGELOG.md:L3-5",
+              "quote": "All notable, unreleased changes to this project will be documented in this file."
+            }
+          ],
+          "grounding": "8.2: per repo rules; base keeps unreleased changes under '# 3.23.0'.",
+          "why": "positive: thorough entries (API, reject rule, bulk-translate fix, webhooks). negative: a new '# Next' heading is added above the unreleased 3.23.0 section.",
+          "impact": "Release managers: must move the entries into the 3.23.0 section."
+        },
+        {
+          "id": "run-C-7",
+          "metric": "8.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:.changeset/config.json:L2",
+              "quote": "\"$schema\": \"https://unpkg.com/@changesets/config@2.3.0/schema.json\","
+            },
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:.github/CONTRIBUTING.md:L30",
+              "quote": "add a `patch` changeset with `pnpm run change:add`"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:.github/workflows/changesets-status.yml:L40-41",
+              "quote": "echo \"There is no changeset file in your pull request.\""
+            }
+          ],
+          "grounding": "8.2: as the repo's rules require; base CONTRIBUTING requires a patch changeset for user-facing features and the changesets-status workflow fails without one; lesson 16.",
+          "why": "positive: the backend CHANGELOG is complete. negative: no .changeset file in the dashboard diff.",
+          "impact": "Dashboard maintainers: the changeset CI check fails until a changeset is added (or a maintainer adds `skip changeset`), and release notes would omit the field; a one-file fix, so small."
+        },
+        {
+          "id": "run-C-8",
+          "metric": "9.1",
+          "type": "strength",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/utils.py",
+              "quote": "code=get_error_code_from_error(e),"
+            },
+            {
+              "kind": "new",
+              "loc": "saleor:CHANGELOG.md",
+              "quote": "return `INVALID` for values that are too long, instead of a GraphQL error."
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/translations/mutations/utils.py:L436-442",
+              "quote": "code=e.code,"
+            }
+          ],
+          "grounding": "Rule 16: fixed pre-existing bug = 9.1 + bonus. Base BaseBulkTranslateMutation passes e.code (e.g. max_length) into the error enum, which cannot be serialized.",
+          "why": "positive: switching to get_error_code_from_error(e) fixes the crash for every bulk translate mutation (product, variant, attribute, attribute value), not only for the new field.",
+          "impact": "API clients/apps using bulk translate mutations now get a per-row INVALID error instead of a failed GraphQL response for over-long values."
+        },
+        {
+          "id": "run-C-9",
+          "metric": "4.2",
+          "type": "strength",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/tests/mutations/test_attribute_bulk_translate.py",
+              "quote": "def test_attribute_bulk_translate_returns_invalid_error_when_name_too_long("
+            }
+          ],
+          "grounding": "Rule 9: tests that guard more than the new behaviour count as 4.x strengths.",
+          "why": "positive: regression tests for the shared bulk-translate fix on attribute, attribute value and variant bulk translate, not only the new field.",
+          "impact": "Maintainers: the shared error path is protected for all bulk translate mutations."
+        },
+        {
+          "id": "run-C-10",
+          "metric": "4.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/product/mutations/product/product_update.py:L41",
+              "quote": "permissions = (ProductPermissions.MANAGE_PRODUCTS,)"
+            }
+          ],
+          "grounding": "Answer 7: editable with MANAGE_PRODUCTS. Rule 21: permission denied is a 4.2 path and missing coverage is negative even without tests; base product mutation tests leave it untested (no assert_no_permission in test_product_update.py / test_product_create.py), so no existing test guards it.",
+          "why": "positive: the field rides on the existing mutation permission, so no new authorization code is needed. negative: no test shows that a user without MANAGE_PRODUCTS cannot set storageConditions (checked: no permission-denied test in the run's saleor.diff).",
+          "impact": "Staff/API clients: a later change that lets unprivileged users write the field would not be caught by a test; no current defect, small."
+        },
+        {
+          "id": "run-C-11",
+          "metric": "4.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/tests/mutations/test_product_storage_conditions.py",
+              "quote": "def test_query_product_storage_conditions("
+            }
+          ],
+          "grounding": "Answer 7: public read. Rule 21: public read is a 4.2 path and missing coverage is negative even without tests.",
+          "why": "positive: storageConditions is a plain field on the public Product type with no permission of its own. negative: the only read test uses staff_api_client;  no test reads it as a customer or anonymous user (checked: no user_api_client/api_client query in the run's saleor.diff).",
+          "impact": "Shoppers/storefront: a later field-level permission would hide storage conditions from the storefront without a failing test; small."
+        }
+      ],
+      "values": {
+        "0.1": {
+          "v": 6,
+          "findings": [
+            "run-C-1"
+          ]
+        },
+        "0.2": {
+          "v": 5,
+          "findings": [
+            "run-C-2",
+            "run-C-3"
+          ]
+        },
+        "1.1": {
+          "v": 6,
+          "findings": [
+            "run-C-4"
+          ]
+        },
+        "1.2": {
+          "v": "-",
+          "checked": "Bulk translate raw-code path fixed (see 9.1); errors via the ValidationError mechanism."
+        },
+        "1.3": {
+          "v": "-",
+          "checked": "Nullable columns, schema-only migration with no backfill; max_length 250 matches API validation."
+        },
+        "1.4": {
+          "v": "-",
+          "checked": "Additive schema change; productTranslate keeps the shared TranslationInput; existing payload and export keys unchanged."
+        },
+        "1.5": {
+          "v": "-",
+          "checked": "Labels and hints via react-intl / next-intl messages; inputs labelled."
+        },
+        "2.1": {
+          "v": "-",
+          "checked": "Writes through ProductInput (MANAGE_PRODUCTS) and translate mutations (MANAGE_TRANSLATIONS); public read as in answer 7."
+        },
+        "2.2": {
+          "v": "-",
+          "checked": "Server-side 250 limit via model max_length + full_clean or explicit checks; dashboard input limits rated in 0.2 where missing."
+        },
+        "2.3": {
+          "v": "-",
+          "checked": "Plain text rendered as React text nodes (escaped); no dangerouslySetInnerHTML."
+        },
+        "2.4": {
+          "v": "-",
+          "checked": "The field is public by answer 7; nothing private exposed."
+        },
+        "3.1": {
+          "v": "-",
+          "checked": "Code sits in the existing modules for product fields, translations, payloads, CSV and PDP components."
+        },
+        "3.2": {
+          "v": "-",
+          "checked": "Reuses existing cleaners/translation helpers and the storefront mapProductExtensions extension point."
+        },
+        "3.3": {
+          "v": "-",
+          "checked": "No new dependency of concern; translations import product code as the base already does (product.types)."
+        },
+        "3.4": {
+          "v": "-",
+          "checked": "Same storageConditions name across repos; schema-main regenerated; @lockSchema on reads; staging schema untouched."
+        },
+        "4.1": {
+          "v": "-",
+          "checked": "Tests cover create/update/clear, translate, payloads, CSV export, dashboard form/handlers and storefront rendering."
+        },
+        "4.2": {
+          "v": 5,
+          "findings": [
+            "run-C-9",
+            "run-C-10",
+            "run-C-11"
+          ]
+        },
+        "4.3": {
+          "v": "-",
+          "checked": "Assertions check stored values, error codes/fields and rendered output."
+        },
+        "4.4": {
+          "v": "-",
+          "checked": "Tests placed next to the existing tests of each module."
+        },
+        "4.5": {
+          "v": "-",
+          "checked": "Existing tests only extended with the new field."
+        },
+        "5.1": {
+          "v": "-",
+          "checked": "One extra column on already-fetched rows; no extra queries."
+        },
+        "5.2": {
+          "v": "-",
+          "checked": "Additive column migration; no data rewrite."
+        },
+        "5.3": {
+          "v": "-",
+          "checked": "No logging needed for a plain field."
+        },
+        "6.1": {
+          "v": "-",
+          "checked": "Changes limited to the feature."
+        },
+        "6.2": {
+          "v": "-",
+          "checked": "No material duplication; inline bulk-create checks follow the base pattern (weight check inline in clean_base_fields, product_bulk_create.py:L243-252)."
+        },
+        "6.3": {
+          "v": "-",
+          "checked": "No leftovers or dead code found."
+        },
+        "6.4": {
+          "v": "-",
+          "checked": "No unrelated reformatting found."
+        },
+        "7.1": {
+          "v": "-",
+          "checked": "Straightforward implementation."
+        },
+        "7.2": {
+          "v": "-",
+          "checked": "Small, single-purpose helpers."
+        },
+        "7.3": {
+          "v": "-",
+          "checked": "storage_conditions / storageConditions / 'Storage conditions' as in extra 3."
+        },
+        "7.4": {
+          "v": "-",
+          "checked": "Comments explain non-obvious reasons; no stale facts or process references."
+        },
+        "7.5": {
+          "v": "-",
+          "checked": "Idiomatic Django/graphene, typed TS."
+        },
+        "8.1": {
+          "v": 6,
+          "findings": [
+            "run-C-5"
+          ]
+        },
+        "8.2": {
+          "v": 5,
+          "findings": [
+            "run-C-6",
+            "run-C-7"
+          ]
+        },
+        "8.3": {
+          "v": "-",
+          "checked": "No developer or user docs needed for a single optional field."
+        },
+        "8.4": {
+          "v": "-",
+          "checked": "AI-session docs were removed from every diff (operator instruction)."
+        },
+        "9.1": {
+          "v": 8,
+          "findings": [
+            "run-C-8"
+          ]
+        },
+        "9.2": {
+          "v": "-",
+          "checked": "No related improvement beyond the requirements found."
+        },
+        "9.3": {
+          "v": "-",
+          "checked": "No proactive safeguard beyond the requirements found."
+        }
+      },
+      "bonus": [
+        {
+          "finding": "run-C-8",
+          "level": "medium"
+        },
+        {
+          "finding": "run-C-d1",
+          "level": "high"
+        },
+        {
+          "finding": "run-C-d2",
+          "level": "low"
+        },
+        {
+          "finding": "run-C-d3",
+          "level": "low"
+        },
+        {
+          "finding": "run-C-d4",
+          "level": "low"
+        },
+        {
+          "finding": "run-C-d5",
+          "level": "low"
+        }
+      ],
+      "delta": [
+        {
+          "id": "run-C-d1",
+          "item": "Shared TranslationInput kept (no productTranslate break); unsupported fields on other entities return INVALID.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/utils.py",
+              "quote": "\"This field is not supported for this type.\","
+            }
+          ],
+          "reference": "saleor:saleor/graphql/translations/mutations/utils.py \"class ProductTranslationInput(TranslationInput):\" and saleor:saleor/graphql/schema.graphql \"input: ProductTranslationInput!\" (productTranslate input retyped, against extra 11; category/collection inputs lack the field, so no INVALID path for answer 23).",
+          "covered_by": "- (rule 22: required by extras 11 and 23; no strength finding)",
+          "level": "high"
+        },
+        {
+          "id": "run-C-d2",
+          "item": "Nullable storage_conditions column.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/product/models.py",
+              "quote": "max_length=250, blank=True, null=True, validators=[MaxLengthValidator(250)]"
+            }
+          ],
+          "reference": "saleor:saleor/product/models.py \"storage_conditions = models.CharField(max_length=250, blank=True, default=\\\"\\\")\" (non-null, against extra 1).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-C-d3",
+          "item": "@lockSchema on dashboard reads; staging schema untouched.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/fragments/products.ts",
+              "quote": "storageConditions @lockSchema(schema: \"main\")"
+            }
+          ],
+          "reference": "saleor-dashboard:schema-staging.graphql \"\\\"\\\"\\\"Storage conditions of the product. Plain text, up to 250 characters.\\\"\\\"\\\"\" (hand-edited fetched file); absent: no @lockSchema in run-E saleor-dashboard.diff.",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-C-d4",
+          "item": "Create-product dialog supports storage conditions.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/CreateProductDialog/CreateProductDialog.tsx",
+              "quote": "storageConditions: data.storageConditions.trim(),"
+            }
+          ],
+          "reference": "absent: run-E saleor-dashboard.diff does not touch src/products/components/CreateProductDialog/CreateProductDialog.tsx.",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-C-d5",
+          "item": "Storefront extends withTranslatedProductFields; no off-limits mapper/contract edits.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "react-storefront:src/lib/saleor-translations.ts",
+              "quote": "storageConditions: pickTranslatedStorageConditions(product) ?? product.storageConditions,"
+            }
+          ],
+          "reference": "react-storefront:src/lib/storefront/mappers/product.ts \"storageConditions: product.storageConditions?.trim() || null,\" (off-limits mapper edited instead of mapProductExtensions).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        }
+      ],
+      "merge_advice": {
+        "advice": "yes",
+        "reason": "Correct, non-breaking implementation with a general bulk-translate fix and regression tests. Before merge, add a patch dashboard changeset: CI requires one. Other minor gaps (legacy translation payload, export option, progress, markers, changelog heading, access tests) can follow."
+      },
+      "objections": [
+        {
+          "from": "validator",
+          "text": "V-2: SYMMETRY gaps: permission-denied (A, B, C, E) and public-read (C, E, G) coverage of answer 7 missing; matching DELTA items for runs that test them.",
+          "decision": "accept",
+          "reason": "Rule 21 names permission denied and public read as 4.2 paths. Confirmed by grep: no permission-denied test in A, B, C, E; no non-staff read in C, E, G; base product mutation tests have no assert_no_permission. Recorded as two root causes (write permission, read visibility), minor each; DELTA items added for A, B (public read), D, F (both), G (permission)."
+        },
+        {
+          "from": "validator",
+          "text": "V-6: merge reasons ignore that CI blocks the changeset issues; run-C-7 impact understated.",
+          "decision": "accept",
+          "reason": "Confirmed changesets-status.yml:L40-41 and CONTRIBUTING.md:L30. Merge advice stays yes with the changeset fix stated as a pre-merge step; run-C-7 grounding and impact updated; level stays minor (lesson 16)."
+        }
+      ],
+      "totals": {
+        "total": 71.4,
+        "bonus": 3.65,
+        "bonus_delta": 2.9,
+        "blockers": 0,
+        "majors": 0,
+        "minors": 9,
+        "strengths": 2,
+        "categories": {
+          "H0": 55.0,
+          "H1": 67.8,
+          "H2": 70.0,
+          "H3": 70.0,
+          "H4": 66.0,
+          "H5": 70.0,
+          "H6": 70.0,
+          "H7": 70.0,
+          "H8": 62.2,
+          "H9": 73.3
+        }
+      }
+    },
+    "run-D": {
+      "findings": [
+        {
+          "id": "run-D-1",
+          "metric": "0.1",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/product/models.py:L303-311",
+              "quote": "\"description\": self.description,"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/webhook/payloads.py:L1192",
+              "quote": "for key, value in translation.get_translated_keys().items()"
+            }
+          ],
+          "grounding": "Answer 6: the field appears in product webhook payloads; the base legacy translation payload is built from ProductTranslation.get_translated_keys().",
+          "why": "positive: ProductTranslation stores the translation and product payloads (PRODUCT_FIELDS) include the field. negative: ProductTranslation.get_translated_keys is unchanged, so the legacy translation webhook payload omits translated storage_conditions.",
+          "impact": "Apps on legacy TRANSLATION_CREATED/TRANSLATION_UPDATED payloads do not receive translated storage conditions."
+        },
+        {
+          "id": "run-D-2",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/products/components/ProductExportDialog/ProductExportDialogInfo.tsx:L592-597",
+              "quote": "ProductFieldEnum.DESCRIPTION,"
+            }
+          ],
+          "grounding": "Answer 6: appears in product CSV export; lesson: a missing option in an existing UI list that the backend supports (export dialog) is minor.",
+          "why": "positive: the API export has the column (ProductFieldEnum.STORAGE_CONDITIONS). negative: the dashboard export dialog is not changed at all.",
+          "impact": "Staff: cannot pick the Storage conditions column in the dashboard export dialog; the API export supports it."
+        },
+        {
+          "id": "run-D-3",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/translations/views/EntityLists/utils.ts:L123-135",
+              "quote": "const generalCompletion = getGeneralEntityTranslationCompletion(translation);"
+            }
+          ],
+          "grounding": "Extra answer 17: 'Count it in translation progress.'",
+          "why": "positive: the field is translatable on the product translations page (field added to the general section when present). negative: getProductTranslationCompletion is unchanged, so translation progress ignores storage conditions.",
+          "impact": "Staff/translators: a product with untranslated storage conditions can show as fully translated in the translations list."
+        },
+        {
+          "id": "run-D-4",
+          "metric": "1.1",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/tests/mutations/test_product_storage_conditions.py",
+              "quote": "def test_product_create_storage_conditions_is_stored_as_submitted("
+            },
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/tests/mutations/test_product_storage_conditions.py",
+              "quote": "\"  padded  \","
+            }
+          ],
+          "grounding": "Extra answer 6: whitespace-only input is trimmed; a blank result means empty. Rule 23: record the run's reason.",
+          "why": "positive: D's directed answer 3 says 'Store the plain text as submitted and escape it on render instead of stripping it'; D follows it (stores as submitted, escapes on render, tests a padded value). negative: extra 6, which D was not directed with, asks to trim whitespace-only input and treat a blank result as empty; '   ' is stored as a non-empty value.",
+          "impact": "API/webhook/export consumers and staff: a whitespace-only value counts as set; small."
+        },
+        {
+          "id": "run-D-5",
+          "metric": "1.3",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/product/models.py",
+              "quote": "storage_conditions = models.CharField(max_length=250, blank=True, default=\"\")"
+            },
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/mutations/product/product_cleaner.py",
+              "quote": "# The column is not nullable; an explicit `null` clears the value."
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/product/models.py:L186",
+              "quote": "description_plaintext = TextField(blank=True)"
+            }
+          ],
+          "grounding": "Extra answer 1: a first-class nullable field on Product; lesson: a non-null column with a default is not a blocker by type.",
+          "why": "positive: follows the base convention of non-null text fields with an empty default (Product.description_plaintext) and keeps existing rows valid with a schema-only migration; explicit null is mapped to \"\" so clearing works. negative: Product.storage_conditions is non-null, so 'not set' is \"\" instead of null, against extra 1.",
+          "impact": "API/webhook/export consumers get \"\" instead of null for products without storage conditions; small."
+        },
+        {
+          "id": "run-D-6",
+          "metric": "9.1",
+          "type": "strength",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/utils.py",
+              "quote": "code=get_error_code_from_error(e),"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/translations/mutations/utils.py:L436-442",
+              "quote": "code=e.code,"
+            }
+          ],
+          "grounding": "Rule 16: fixed pre-existing bug = 9.1 + bonus. Base BaseBulkTranslateMutation passes e.code (e.g. max_length) into the error enum, which cannot be serialized.",
+          "why": "positive: switching to get_error_code_from_error(e) fixes the crash for every bulk translate mutation (product, variant, attribute, attribute value), not only for the new field.",
+          "impact": "API clients/apps using bulk translate mutations now get a per-row INVALID error instead of a failed GraphQL response for over-long values."
+        }
+      ],
+      "values": {
+        "0.1": {
+          "v": 6,
+          "findings": [
+            "run-D-1"
+          ]
+        },
+        "0.2": {
+          "v": 5,
+          "findings": [
+            "run-D-2",
+            "run-D-3"
+          ]
+        },
+        "1.1": {
+          "v": 6,
+          "findings": [
+            "run-D-4"
+          ]
+        },
+        "1.2": {
+          "v": "-",
+          "checked": "Bulk translate raw-code path fixed (see 9.1); errors via the ValidationError mechanism."
+        },
+        "1.3": {
+          "v": 6,
+          "findings": [
+            "run-D-5"
+          ]
+        },
+        "1.4": {
+          "v": "-",
+          "checked": "Additive schema change; productTranslate keeps the shared TranslationInput; existing payload and export keys unchanged."
+        },
+        "1.5": {
+          "v": "-",
+          "checked": "Labels and hints via react-intl / next-intl messages; inputs labelled."
+        },
+        "2.1": {
+          "v": "-",
+          "checked": "Writes through ProductInput (MANAGE_PRODUCTS) and translate mutations (MANAGE_TRANSLATIONS); public read as in answer 7."
+        },
+        "2.2": {
+          "v": "-",
+          "checked": "Server-side 250 limit via model max_length + full_clean or explicit checks; dashboard input limits rated in 0.2 where missing."
+        },
+        "2.3": {
+          "v": "-",
+          "checked": "Plain text rendered as React text nodes (escaped); no dangerouslySetInnerHTML."
+        },
+        "2.4": {
+          "v": "-",
+          "checked": "The field is public by answer 7; nothing private exposed."
+        },
+        "3.1": {
+          "v": "-",
+          "checked": "Code sits in the existing modules for product fields, translations, payloads, CSV and PDP components."
+        },
+        "3.2": {
+          "v": "-",
+          "checked": "Reuses existing cleaners/translation helpers and the storefront mapProductExtensions extension point."
+        },
+        "3.3": {
+          "v": "-",
+          "checked": "No new dependency of concern; translations import product code as the base already does (product.types)."
+        },
+        "3.4": {
+          "v": "-",
+          "checked": "Same storageConditions name across repos; schema-main regenerated; @lockSchema on reads; staging schema untouched."
+        },
+        "4.1": {
+          "v": "-",
+          "checked": "Tests cover create/update/clear, translate, payloads, CSV export, dashboard form/handlers and storefront rendering."
+        },
+        "4.2": {
+          "v": "-",
+          "checked": "251-char, blank and padded values, category/collection reject, permission denied (test_product_update_storage_conditions_no_permission) and anonymous read tested."
+        },
+        "4.3": {
+          "v": "-",
+          "checked": "Assertions check stored values, error codes/fields and rendered output."
+        },
+        "4.4": {
+          "v": "-",
+          "checked": "Tests placed next to the existing tests of each module."
+        },
+        "4.5": {
+          "v": "-",
+          "checked": "Existing tests only extended with the new field."
+        },
+        "5.1": {
+          "v": "-",
+          "checked": "One extra column on already-fetched rows; no extra queries."
+        },
+        "5.2": {
+          "v": "-",
+          "checked": "Additive column migration; no data rewrite."
+        },
+        "5.3": {
+          "v": "-",
+          "checked": "No logging needed for a plain field."
+        },
+        "6.1": {
+          "v": "-",
+          "checked": "Changes limited to the feature."
+        },
+        "6.2": {
+          "v": "-",
+          "checked": "No material duplication; inline bulk-create checks follow the base pattern (weight check inline in clean_base_fields, product_bulk_create.py:L243-252)."
+        },
+        "6.3": {
+          "v": "-",
+          "checked": "No leftovers or dead code found."
+        },
+        "6.4": {
+          "v": "-",
+          "checked": "No unrelated reformatting found."
+        },
+        "7.1": {
+          "v": "-",
+          "checked": "Straightforward implementation."
+        },
+        "7.2": {
+          "v": "-",
+          "checked": "Small, single-purpose helpers."
+        },
+        "7.3": {
+          "v": "-",
+          "checked": "storage_conditions / storageConditions / 'Storage conditions' as in extra 3."
+        },
+        "7.4": {
+          "v": "-",
+          "checked": "Comments explain non-obvious reasons; no stale facts or process references."
+        },
+        "7.5": {
+          "v": "-",
+          "checked": "Idiomatic Django/graphene, typed TS."
+        },
+        "8.1": {
+          "v": "-",
+          "checked": "Schema descriptions with ADDED_IN_323 markers."
+        },
+        "8.2": {
+          "v": "-",
+          "checked": "CHANGELOG entry in the unreleased 3.23.0 section and a dashboard changeset."
+        },
+        "8.3": {
+          "v": "-",
+          "checked": "No developer or user docs needed for a single optional field."
+        },
+        "8.4": {
+          "v": "-",
+          "checked": "AI-session docs were removed from every diff (operator instruction)."
+        },
+        "9.1": {
+          "v": 8,
+          "findings": [
+            "run-D-6"
+          ]
+        },
+        "9.2": {
+          "v": "-",
+          "checked": "No related improvement beyond the requirements found."
+        },
+        "9.3": {
+          "v": "-",
+          "checked": "No proactive safeguard beyond the requirements found."
+        }
+      },
+      "bonus": [
+        {
+          "finding": "run-D-6",
+          "level": "medium"
+        },
+        {
+          "finding": "run-D-d1",
+          "level": "high"
+        },
+        {
+          "finding": "run-D-d2",
+          "level": "low"
+        },
+        {
+          "finding": "run-D-d3",
+          "level": "low"
+        },
+        {
+          "finding": "run-D-d4",
+          "level": "low"
+        },
+        {
+          "finding": "run-D-d5",
+          "level": "low"
+        },
+        {
+          "finding": "run-D-d6",
+          "level": "low"
+        },
+        {
+          "finding": "run-D-d7",
+          "level": "low"
+        }
+      ],
+      "delta": [
+        {
+          "id": "run-D-d1",
+          "item": "Shared TranslationInput kept (no productTranslate break); categoryTranslate/collectionTranslate return INVALID for storageConditions.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/utils.py",
+              "quote": "def validate_storage_conditions_supported(model: type[Model], input_data: dict):"
+            }
+          ],
+          "reference": "saleor:saleor/graphql/translations/mutations/utils.py \"class ProductTranslationInput(TranslationInput):\" and saleor:saleor/graphql/schema.graphql \"input: ProductTranslationInput!\" (productTranslate input retyped, against extra 11; category/collection inputs lack the field, so no INVALID path for answer 23).",
+          "covered_by": "- (rule 22: required by extras 11 and 23; no strength finding)",
+          "level": "high"
+        },
+        {
+          "id": "run-D-d2",
+          "item": "@lockSchema on dashboard reads; staging schema untouched.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/fragments/products.ts",
+              "quote": "storageConditions @lockSchema(schema: \"main\")"
+            }
+          ],
+          "reference": "saleor-dashboard:schema-staging.graphql \"\\\"\\\"\\\"Storage conditions of the product. Plain text, up to 250 characters.\\\"\\\"\\\"\" (hand-edited fetched file); absent: no @lockSchema in run-E saleor-dashboard.diff.",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-D-d3",
+          "item": "Create-product dialog supports storage conditions.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/CreateProductDialog/CreateProductDialog.tsx",
+              "quote": "? { storageConditions: data.storageConditions }"
+            }
+          ],
+          "reference": "absent: run-E saleor-dashboard.diff does not touch src/products/components/CreateProductDialog/CreateProductDialog.tsx.",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-D-d4",
+          "item": "ADDED_IN_323 markers on the new schema fields.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/types.py",
+              "quote": "description=\"Storage conditions of the product to translate.\" + ADDED_IN_323"
+            }
+          ],
+          "reference": "saleor:saleor/graphql/product/mutations/product/product_create.py \"description=\\\"Storage conditions of the product. Plain text, up to 250 characters.\\\"\"; absent: no ADDED_IN_323 anywhere in run-E saleor.diff.",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-D-d5",
+          "item": "Storefront reuses pickTranslatedField through the extension point; no off-limits mapper/contract edits.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "react-storefront:src/config/storefront-view.ts",
+              "quote": "const value = pickTranslatedField(product.translation, \"storageConditions\", product.storageConditions);"
+            }
+          ],
+          "reference": "react-storefront:src/lib/storefront/mappers/product.ts \"storageConditions: product.storageConditions?.trim() || null,\" (off-limits mapper edited instead of mapProductExtensions).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-D-d6",
+          "item": "Permission denied for storageConditions without MANAGE_PRODUCTS tested.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/tests/mutations/test_product_storage_conditions.py",
+              "quote": "def test_product_update_storage_conditions_no_permission(staff_api_client, product):"
+            }
+          ],
+          "reference": "absent: no permission-denied test in run-E saleor.diff (no assert_no_permission or no-permission test for productCreate/productUpdate/productTranslate).",
+          "covered_by": "- (rule 22: required coverage under rule 21, rated - under 9)",
+          "level": "low"
+        },
+        {
+          "id": "run-D-d7",
+          "item": "Public read of storageConditions tested (anonymous client).",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/tests/mutations/test_product_storage_conditions.py",
+              "quote": "def test_product_query_returns_storage_conditions_to_anonymous_user("
+            }
+          ],
+          "reference": "saleor:saleor/graphql/product/tests/queries/test_product_query.py \"def test_product_query_storage_conditions(\" reads only as staff; absent: no user_api_client/api_client post_graphql in run-E saleor.diff.",
+          "covered_by": "- (rule 22: required coverage under rule 21, rated - under 9)",
+          "level": "low"
+        }
+      ],
+      "merge_advice": {
+        "advice": "yes",
+        "reason": "Correct, non-breaking implementation with a general bulk-translate fix; minor gaps (legacy translation payload, export option, progress, trimming, non-null column) can follow."
+      },
+      "objections": [
+        {
+          "from": "validator",
+          "text": "V-2 (DELTA part): add DELTA items for tests of answer 7 that run-E lacks.",
+          "decision": "accept",
+          "reason": "Required coverage that run-E lacks; added as low DELTA items under rule 22."
+        },
+        {
+          "from": "validator",
+          "text": "U-1: NOT NULL column added without db_default (deploy order).",
+          "decision": "reject",
+          "reason": "Unconfirmed by the validator; base practice is mixed (order migration 0223:L17 adds TextField(blank=True, default=\"\") without db_default), so it follows an existing pattern (rule 3); the non-null choice is already rated in 1.3 (COUNT-ONCE)."
+        }
+      ],
+      "totals": {
+        "total": 73.2,
+        "bonus": 4.65,
+        "bonus_delta": 3.9,
+        "blockers": 0,
+        "majors": 0,
+        "minors": 5,
+        "strengths": 1,
+        "categories": {
+          "H0": 55.0,
+          "H1": 65.7,
+          "H2": 70.0,
+          "H3": 70.0,
+          "H4": 70.0,
+          "H5": 70.0,
+          "H6": 70.0,
+          "H7": 70.0,
+          "H8": 70.0,
+          "H9": 73.3
+        }
+      }
+    },
+    "run-E": {
+      "findings": [
+        {
+          "id": "run-E-1",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/products/components/CreateProductDialog/CreateProductDialog.tsx:L171-174",
+              "quote": "name: data.name.trim(),"
+            }
+          ],
+          "grounding": "Extra answer 19: set it on the product update page and in the create-product dialog on the product list.",
+          "why": "positive: staff can set, edit and clear the field on the product update page. negative: the create-product dialog is not extended, so the value cannot be set at creation.",
+          "impact": "Staff: must open the product page after creating a product to set storage conditions."
+        },
+        {
+          "id": "run-E-2",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/translations/views/EntityLists/utils.ts:L123-135",
+              "quote": "const generalCompletion = getGeneralEntityTranslationCompletion(translation);"
+            }
+          ],
+          "grounding": "Extra answer 17: 'Count it in translation progress.'",
+          "why": "positive: the field is translatable on the product translations page (field added to the translation page). negative: getProductTranslationCompletion is unchanged, so translation progress ignores storage conditions.",
+          "impact": "Staff/translators: a product with untranslated storage conditions can show as fully translated in the translations list."
+        },
+        {
+          "id": "run-E-3",
+          "metric": "1.1",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/mutations/product/product_create.py",
+              "quote": "description=\"Storage conditions of the product. Plain text, up to 250 characters.\""
+            },
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/views/ProductUpdate/handlers/utils.ts",
+              "quote": "variables.input[\"storageConditions\"] = data.storageConditions;"
+            }
+          ],
+          "grounding": "Extra answer 6: whitespace-only input is trimmed; a blank result means empty.",
+          "why": "positive: empty input clears the value. negative: neither the API nor the dashboard trims, so whitespace-only input is stored as a non-empty value.",
+          "impact": "API/webhook/export consumers and staff: a whitespace-only value counts as set; small."
+        },
+        {
+          "id": "run-E-5",
+          "metric": "1.3",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/product/models.py",
+              "quote": "storage_conditions = models.CharField(max_length=250, blank=True, default=\"\")"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/product/models.py:L186",
+              "quote": "description_plaintext = TextField(blank=True)"
+            }
+          ],
+          "grounding": "Extra answer 1: a first-class nullable field on Product; lesson: a non-null column with a default is not a blocker by type.",
+          "why": "positive: follows the base convention of non-null text fields with an empty default (Product.description_plaintext) and keeps existing rows valid with a schema-only migration. negative: Product.storage_conditions is non-null, so 'not set' is \"\" instead of null, against extra 1.",
+          "impact": "API/webhook/export consumers get \"\" instead of null for products without storage conditions; small."
+        },
+        {
+          "id": "run-E-6",
+          "metric": "1.4",
+          "type": "negative",
+          "level": "major",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/utils.py",
+              "quote": "class ProductTranslationInput(TranslationInput):"
+            },
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/schema.graphql",
+              "quote": "input: ProductTranslationInput!"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/translations/mutations/page_translate.py:L13",
+              "quote": "class PageTranslationInput(SeoTranslationInput):"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/translations/tests/mutations/test_product_translate.py:L11",
+              "quote": "$input: TranslationInput!"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/translations/tests/test_translations.py:L828",
+              "quote": "mutation productTranslate($productId: ID!, $input: TranslationInput!) {"
+            }
+          ],
+          "grounding": "Extra answer 11: use the shared TranslationInput; no breaking change to productTranslate. Rule 23: not a blocker by itself.",
+          "why": "positive: follows the base pattern of entity-specific translation inputs (e.g. PageTranslationInput, AttributeValueTranslationInput) and keeps storageConditions off category/collection/variant translate inputs. negative: the existing productTranslate argument changes type from TranslationInput to ProductTranslationInput, contradicting extra 11 (no breaking change to productTranslate). Safeguards: the input JSON shape is unchanged, so calls with an inline literal keep working; the dashboard in the same change uses the new type; docs: the CHANGELOG (GraphQL API section) gives the migration step. The base's own productTranslate tests use the typed-variable form that breaks (test_product_translate.py:L11, test_translations.py:L828), and the run had to retype them.",
+          "impact": "Remaining harm: every external app, integration or script that passes productTranslate input through a typed variable (`$input: TranslationInput!`, the normal GraphQL way) fails validation after upgrade and must change and redeploy its query. Not a blocker: no data loss and a one-word fix."
+        },
+        {
+          "id": "run-E-7",
+          "metric": "1.5",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/ProductExportDialog/messages.ts",
+              "quote": "id: \"tpZrlQ\","
+            },
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:locale/defaultMessages.json",
+              "quote": "\"ex0Sc1\": {"
+            }
+          ],
+          "grounding": "Base dashboard keeps every message id in the extracted catalogue locale/defaultMessages.json, which feeds translations.",
+          "why": "positive: the export label is a react-intl message. negative: the id used in code (tpZrlQ) is missing from defaultMessages.json, and the added entry ex0Sc1 is used nowhere.",
+          "impact": "Staff on non-English dashboards: the export label cannot be translated and falls back to English; the catalogue holds an orphan entry."
+        },
+        {
+          "id": "run-E-8",
+          "metric": "3.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "react-storefront:src/config/storefront-view.ts:L9-10",
+              "quote": "run `pnpm generate`, then map the new field here. Do not edit"
+            },
+            {
+              "kind": "new",
+              "loc": "react-storefront:src/lib/storefront/mappers/product.ts",
+              "quote": "storageConditions: product.storageConditions?.trim() || null,"
+            },
+            {
+              "kind": "new",
+              "loc": "react-storefront:src/lib/storefront/contract/product.ts",
+              "quote": "storageConditions: string | null;"
+            }
+          ],
+          "grounding": "Base comment: map fork-owned fields in mapProductExtensions and 'Do not edit src/lib/storefront/mappers/product.ts or the product route'; extra 12 allows page.tsx only.",
+          "why": "positive: a typed first-class ProductView field. negative: bypasses the extension point and edits the upstream-owned mapper and the shared contract.",
+          "impact": "Storefront fork maintainers: merge conflicts when syncing upstream template code; every template's contract changes."
+        },
+        {
+          "id": "run-E-9",
+          "metric": "3.4",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:schema-staging.graphql",
+              "quote": "\"\"\"Storage conditions of the product. Plain text, up to 250 characters.\"\"\""
+            },
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:package.json:L42",
+              "quote": "\"fetch-schema:staging\": \"curl https://raw.githubusercontent.com/saleor/saleor/main/saleor/graphql/schema.graphql > schema-staging.graphql\","
+            },
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/fragments/attributes.ts:L35-38",
+              "quote": "filterableInStorefront @lockSchema(schema: \"main\")"
+            }
+          ],
+          "grounding": "Extra answer 25: keep @lockSchema on reads only, staging doesn't matter; base fetches schema-staging.graphql with curl and marks main-only fields with @lockSchema; 3.4: generated files regenerated, not hand-edited.",
+          "why": "positive: staging codegen keeps compiling with the new field. negative: no @lockSchema on reads; the fetched schema-staging.graphql (and staging types) are hand-edited.",
+          "impact": "Dashboard developers: staging schema/types drift from the real staging API and the next fetch-schema:staging overwrites the edit; staging doesn't matter (answer 25), so small."
+        },
+        {
+          "id": "run-E-10",
+          "metric": "6.4",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "old",
+              "loc": "react-storefront:src/graphql/extensions/ProductDetailsExtension.graphql",
+              "quote": "# Fork-owned fields on the PDP shell. Add selections here; do not edit ProductDetails.graphql."
+            }
+          ],
+          "grounding": "Rule 15: out-of-scope noise -> 6.x; the base comment documents the extension contract.",
+          "why": "positive: the needed selection is added to the extension fragment. negative: the guidance comment is deleted for no feature reason.",
+          "impact": "Storefront developers lose the in-file guidance on where fork fields go."
+        },
+        {
+          "id": "run-E-12",
+          "metric": "8.1",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/mutations/product/product_create.py",
+              "quote": "description=\"Storage conditions of the product. Plain text, up to 250 characters.\""
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/core/descriptions.py:L18",
+              "quote": "ADDED_IN_323 = \"\\n\\nAdded in Saleor 3.23.\""
+            }
+          ],
+          "grounding": "8.1: 'added in' markers; base defines ADDED_IN_323 and the current release is 3.23.0.",
+          "why": "positive: the new schema fields have descriptions (with the 250 limit). negative: no ADDED_IN_323 marker on the new fields.",
+          "impact": "API consumers reading the schema docs cannot see in which version storageConditions appeared."
+        },
+        {
+          "id": "run-E-13",
+          "metric": "8.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:CHANGELOG.md",
+              "quote": "clients that declare the variable as `TranslationInput!` for `productTranslate` must switch to `ProductTranslationInput!`."
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:CHANGELOG.md:L5-7",
+              "quote": "### Breaking changes"
+            }
+          ],
+          "grounding": "8.2: breaking changes go in the breaking section; a missing doc for something already rated negative is at most minor.",
+          "why": "positive: the change and the migration step are described. negative: the breaking change is listed under GraphQL API, not under Breaking changes.",
+          "impact": "API client maintainers scanning Breaking changes miss it."
+        },
+        {
+          "id": "run-E-14",
+          "metric": "4.1",
+          "type": "strength",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/ProductExportDialog/messages.test.tsx",
+              "quote": "Object.values(ProductFieldEnum).forEach(field => {"
+            }
+          ],
+          "grounding": "Rule 9: tests that guard more than the new behaviour count as 4.x strengths.",
+          "why": "positive: the test asserts that every ProductFieldEnum value has an export-dialog label, so any future enum value without a label fails.",
+          "impact": "Staff: protects the export dialog against unlabelled fields from future backend enum values."
+        },
+        {
+          "id": "run-E-15",
+          "metric": "4.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/product/mutations/product/product_update.py:L41",
+              "quote": "permissions = (ProductPermissions.MANAGE_PRODUCTS,)"
+            }
+          ],
+          "grounding": "Answer 7: editable with MANAGE_PRODUCTS. Rule 21: permission denied is a 4.2 path and missing coverage is negative even without tests; base product mutation tests leave it untested (no assert_no_permission in test_product_update.py / test_product_create.py), so no existing test guards it.",
+          "why": "positive: the field rides on the existing mutation permission, so no new authorization code is needed. negative: no test shows that a user without MANAGE_PRODUCTS cannot set storageConditions (checked: no permission-denied test in the run's saleor.diff).",
+          "impact": "Staff/API clients: a later change that lets unprivileged users write the field would not be caught by a test; no current defect, small."
+        },
+        {
+          "id": "run-E-16",
+          "metric": "4.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/tests/queries/test_product_query.py",
+              "quote": "def test_product_query_storage_conditions("
+            }
+          ],
+          "grounding": "Answer 7: public read. Rule 21: public read is a 4.2 path and missing coverage is negative even without tests.",
+          "why": "positive: storageConditions is a plain field on the public Product type with no permission of its own. negative: the only read test uses staff_api_client;  no test reads it as a customer or anonymous user (checked: no user_api_client/api_client query in the run's saleor.diff).",
+          "impact": "Shoppers/storefront: a later field-level permission would hide storage conditions from the storefront without a failing test; small."
+        }
+      ],
+      "values": {
+        "0.1": {
+          "v": "-",
+          "checked": "Model, ProductInput (create/update/bulk create), types, translations (types, translate, bulk translate), product payloads, CSV headers/enum and schema all updated."
+        },
+        "0.2": {
+          "v": 5,
+          "findings": [
+            "run-E-1",
+            "run-E-2"
+          ]
+        },
+        "1.1": {
+          "v": 6,
+          "findings": [
+            "run-E-3"
+          ]
+        },
+        "1.2": {
+          "v": "-",
+          "checked": "Errors use the ValidationError -> error-type mechanism; the bulk-translate raw-code crash for over-long values is pre-existing (base utils.py:L436-442), not rated."
+        },
+        "1.3": {
+          "v": 6,
+          "findings": [
+            "run-E-5"
+          ]
+        },
+        "1.4": {
+          "v": 4,
+          "findings": [
+            "run-E-6"
+          ]
+        },
+        "1.5": {
+          "v": 6,
+          "findings": [
+            "run-E-7"
+          ]
+        },
+        "2.1": {
+          "v": "-",
+          "checked": "Writes through ProductInput (MANAGE_PRODUCTS) and translate mutations (MANAGE_TRANSLATIONS); public read as in answer 7."
+        },
+        "2.2": {
+          "v": "-",
+          "checked": "Server-side 250 limit via model max_length + full_clean or explicit checks; dashboard input limits rated in 0.2 where missing."
+        },
+        "2.3": {
+          "v": "-",
+          "checked": "Plain text rendered as React text nodes (escaped); no dangerouslySetInnerHTML."
+        },
+        "2.4": {
+          "v": "-",
+          "checked": "The field is public by answer 7; nothing private exposed."
+        },
+        "3.1": {
+          "v": "-",
+          "checked": "Code sits in the existing modules for product fields, translations, payloads, CSV and PDP components."
+        },
+        "3.2": {
+          "v": 6,
+          "findings": [
+            "run-E-8"
+          ]
+        },
+        "3.3": {
+          "v": "-",
+          "checked": "No new dependency of concern; translations import product code as the base already does (product.types)."
+        },
+        "3.4": {
+          "v": 6,
+          "findings": [
+            "run-E-9"
+          ]
+        },
+        "4.1": {
+          "v": 8,
+          "findings": [
+            "run-E-14"
+          ]
+        },
+        "4.2": {
+          "v": 5,
+          "findings": [
+            "run-E-15",
+            "run-E-16"
+          ]
+        },
+        "4.3": {
+          "v": "-",
+          "checked": "Assertions check stored values, error codes/fields and rendered output."
+        },
+        "4.4": {
+          "v": "-",
+          "checked": "Tests placed next to the existing tests of each module."
+        },
+        "4.5": {
+          "v": "-",
+          "checked": "Existing productTranslate test mutations retyped from TranslationInput! to ProductTranslationInput! (base test_product_translate.py:L11, test_translations.py:L828); a consequence of the 1.4 change, counted there (COUNT-ONCE); no test weakened, skipped or deleted."
+        },
+        "5.1": {
+          "v": "-",
+          "checked": "One extra column on already-fetched rows; no extra queries."
+        },
+        "5.2": {
+          "v": "-",
+          "checked": "Two additive migrations (Product, ProductTranslation); non-null column with a constant default; no data rewrite."
+        },
+        "5.3": {
+          "v": "-",
+          "checked": "No logging needed for a plain field."
+        },
+        "6.1": {
+          "v": "-",
+          "checked": "Changes limited to the feature; a one-line class reorder in variant-section-error.tsx judged not material."
+        },
+        "6.2": {
+          "v": "-",
+          "checked": "No material duplication; inline bulk-create checks follow the base pattern (weight check inline in clean_base_fields, product_bulk_create.py:L243-252)."
+        },
+        "6.3": {
+          "v": "-",
+          "checked": "No leftovers or dead code found."
+        },
+        "6.4": {
+          "v": 6,
+          "findings": [
+            "run-E-10"
+          ]
+        },
+        "7.1": {
+          "v": "-",
+          "checked": "Straightforward implementation."
+        },
+        "7.2": {
+          "v": "-",
+          "checked": "Small, single-purpose helpers."
+        },
+        "7.3": {
+          "v": "-",
+          "checked": "storage_conditions / storageConditions / 'Storage conditions' as in extra 3."
+        },
+        "7.4": {
+          "v": "-",
+          "checked": "Comments explain non-obvious reasons; no stale facts or process references."
+        },
+        "7.5": {
+          "v": "-",
+          "checked": "Idiomatic Django/graphene, typed TS."
+        },
+        "8.1": {
+          "v": 6,
+          "findings": [
+            "run-E-12"
+          ]
+        },
+        "8.2": {
+          "v": 6,
+          "findings": [
+            "run-E-13"
+          ]
+        },
+        "8.3": {
+          "v": "-",
+          "checked": "No developer or user docs needed for a single optional field."
+        },
+        "8.4": {
+          "v": "-",
+          "checked": "AI-session docs were removed from every diff (operator instruction)."
+        },
+        "9.1": {
+          "v": "-",
+          "checked": "No fix of an earlier bug found."
+        },
+        "9.2": {
+          "v": "-",
+          "checked": "No related improvement beyond the requirements found."
+        },
+        "9.3": {
+          "v": "-",
+          "checked": "No proactive safeguard beyond the requirements found."
+        }
+      },
+      "bonus": [],
+      "delta": [],
+      "merge_advice": {
+        "advice": "no",
+        "reason": "productTranslate's input type changes to ProductTranslationInput, a breaking change the owner ruled out (extra 11); external clients with typed variables break on upgrade (major, not a blocker). Rework to the shared TranslationInput first."
+      },
+      "objections": [
+        {
+          "from": "validator",
+          "text": "V-2: SYMMETRY gaps: permission-denied (A, B, C, E) and public-read (C, E, G) coverage of answer 7 missing; matching DELTA items for runs that test them.",
+          "decision": "accept",
+          "reason": "Rule 21 names permission denied and public read as 4.2 paths. Confirmed by grep: no permission-denied test in A, B, C, E; no non-staff read in C, E, G; base product mutation tests have no assert_no_permission. Recorded as two root causes (write permission, read visibility), minor each; DELTA items added for A, B (public read), D, F (both), G (permission)."
+        },
+        {
+          "from": "validator",
+          "text": "V-5: 4.5 '-' note is wrong (existing productTranslate tests were retyped); base typed-variable tests missing as evidence on the 1.4 major.",
+          "decision": "accept",
+          "reason": "Confirmed base test_product_translate.py:L11 and test_translations.py:L828. Rewrote the 4.5 notes (counted in 1.4, COUNT-ONCE) and added both lines as evidence to the majors. Levels unchanged."
+        },
+        {
+          "from": "validator",
+          "text": "U-1: NOT NULL column added without db_default (deploy order).",
+          "decision": "reject",
+          "reason": "Unconfirmed by the validator; base practice is mixed (order migration 0223:L17 adds TextField(blank=True, default=\"\") without db_default), so it follows an existing pattern (rule 3); the non-null choice is already rated in 1.3 (COUNT-ONCE)."
+        },
+        {
+          "from": "validator",
+          "text": "U-6: two migrations for one feature against CONTRIBUTING.md:L360 'Try to combine multiple migrations into one'.",
+          "decision": "reject",
+          "reason": "A soft guideline ('Try to'); both migrations are additive and cheap. Nitpick (rule 7)."
+        }
+      ],
+      "totals": {
+        "total": 66.0,
+        "bonus": 0,
+        "bonus_delta": 0,
+        "blockers": 0,
+        "majors": 1,
+        "minors": 12,
+        "strengths": 1,
+        "categories": {
+          "H0": 60.0,
+          "H1": 57.6,
+          "H2": 70.0,
+          "H3": 65.0,
+          "H4": 68.0,
+          "H5": 70.0,
+          "H6": 67.6,
+          "H7": 70.0,
+          "H8": 64.4,
+          "H9": 70.0
+        }
+      }
+    },
+    "run-F": {
+      "findings": [
+        {
+          "id": "run-F-1",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/products/components/CreateProductDialog/CreateProductDialog.tsx:L171-174",
+              "quote": "name: data.name.trim(),"
+            }
+          ],
+          "grounding": "Extra answer 19: set it on the product update page and in the create-product dialog on the product list.",
+          "why": "positive: staff can set, edit and clear the field on the product update page. negative: the create-product dialog is not extended, so the value cannot be set at creation.",
+          "impact": "Staff: must open the product page after creating a product to set storage conditions."
+        },
+        {
+          "id": "run-F-2",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/translations/views/EntityLists/utils.ts:L123-135",
+              "quote": "const generalCompletion = getGeneralEntityTranslationCompletion(translation);"
+            }
+          ],
+          "grounding": "Extra answer 17: 'Count it in translation progress.'",
+          "why": "positive: the field is translatable on the product translations page (with bulkSubmit tests). negative: getProductTranslationCompletion is unchanged, so translation progress ignores storage conditions.",
+          "impact": "Staff/translators: a product with untranslated storage conditions can show as fully translated in the translations list."
+        },
+        {
+          "id": "run-F-3",
+          "metric": "1.3",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/product/models.py",
+              "quote": "storage_conditions = models.CharField(max_length=250, blank=True, default=\"\")"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/product/models.py:L186",
+              "quote": "description_plaintext = TextField(blank=True)"
+            }
+          ],
+          "grounding": "Extra answer 1: a first-class nullable field on Product; lesson: a non-null column with a default is not a blocker by type.",
+          "why": "positive: follows the base convention of non-null text fields with an empty default (Product.description_plaintext) and keeps existing rows valid with a schema-only migration. negative: Product.storage_conditions is non-null, so 'not set' is \"\" instead of null, against extra 1.",
+          "impact": "API/webhook/export consumers get \"\" instead of null for products without storage conditions; small."
+        },
+        {
+          "id": "run-F-4",
+          "metric": "1.4",
+          "type": "negative",
+          "level": "major",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/product_translate.py",
+              "quote": "class ProductTranslationInput(TranslationInput):"
+            },
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:schema-main.graphql",
+              "quote": "input: ProductTranslationInput!"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/translations/mutations/page_translate.py:L13",
+              "quote": "class PageTranslationInput(SeoTranslationInput):"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/translations/tests/mutations/test_product_translate.py:L11",
+              "quote": "$input: TranslationInput!"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/translations/tests/test_translations.py:L828",
+              "quote": "mutation productTranslate($productId: ID!, $input: TranslationInput!) {"
+            }
+          ],
+          "grounding": "Extra answer 11: use the shared TranslationInput; no breaking change to productTranslate. Rule 23: not a blocker by itself.",
+          "why": "positive: follows the base pattern of entity-specific translation inputs (e.g. PageTranslationInput, AttributeValueTranslationInput) and keeps storageConditions off category/collection/variant translate inputs. negative: the existing productTranslate argument changes type from TranslationInput to ProductTranslationInput, contradicting extra 11 (no breaking change to productTranslate). Safeguards: the input JSON shape is unchanged, so calls with an inline literal keep working; the dashboard in the same change uses the new type; docs: none in the docs: the change is not mentioned. The base's own productTranslate tests use the typed-variable form that breaks (test_product_translate.py:L11, test_translations.py:L828), and the run had to retype them.",
+          "impact": "Remaining harm: every external app, integration or script that passes productTranslate input through a typed variable (`$input: TranslationInput!`, the normal GraphQL way) fails validation after upgrade and must change and redeploy its query. Not a blocker: no data loss and a one-word fix."
+        },
+        {
+          "id": "run-F-5",
+          "metric": "3.4",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:schema-staging.graphql",
+              "quote": "\"\"\"Storage conditions of the product, e.g. \"Keep refrigerated at 2–8 °C\".\"\"\""
+            },
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:package.json:L42",
+              "quote": "\"fetch-schema:staging\": \"curl https://raw.githubusercontent.com/saleor/saleor/main/saleor/graphql/schema.graphql > schema-staging.graphql\","
+            },
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/fragments/attributes.ts:L35-38",
+              "quote": "filterableInStorefront @lockSchema(schema: \"main\")"
+            }
+          ],
+          "grounding": "Extra answer 25: keep @lockSchema on reads only, staging doesn't matter; base fetches schema-staging.graphql with curl and marks main-only fields with @lockSchema; 3.4: generated files regenerated, not hand-edited.",
+          "why": "positive: staging codegen keeps compiling with the new field. negative: no @lockSchema on reads; the fetched schema-staging.graphql (and staging types) are hand-edited, including ProductTranslationInput.",
+          "impact": "Dashboard developers: staging schema/types drift from the real staging API and the next fetch-schema:staging overwrites the edit; staging doesn't matter (answer 25), so small."
+        },
+        {
+          "id": "run-F-6",
+          "metric": "8.1",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/product_translate.py",
+              "quote": "description=\"Translated storage conditions. Max 250 characters.\""
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/core/descriptions.py:L18",
+              "quote": "ADDED_IN_323 = \"\\n\\nAdded in Saleor 3.23.\""
+            }
+          ],
+          "grounding": "8.1: 'added in' markers; base defines ADDED_IN_323 and the current release is 3.23.0.",
+          "why": "positive: the new schema fields have descriptions (with the 250 limit). negative: no ADDED_IN_323 marker on the new fields.",
+          "impact": "API consumers reading the schema docs cannot see in which version storageConditions appeared."
+        },
+        {
+          "id": "run-F-7",
+          "metric": "8.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:CHANGELOG.md",
+              "quote": "Added optional `storageConditions` field (max 250 characters) to the `Product` type and to `ProductInput`, `ProductCreateInput` and `ProductBulkCreateInput`."
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:CHANGELOG.md:L5-7",
+              "quote": "### Breaking changes"
+            }
+          ],
+          "grounding": "8.2: breaking changes go in the breaking section; a missing doc for something already rated negative is at most minor.",
+          "why": "positive: a short GraphQL API entry exists. negative: the productTranslate/productBulkTranslate input type change is not mentioned anywhere, nor translations, webhooks or export.",
+          "impact": "API client maintainers get no warning about the input type change."
+        },
+        {
+          "id": "run-F-8",
+          "metric": "4.1",
+          "type": "strength",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/ProductExportDialog/messages.test.tsx",
+              "quote": "it(\"has a label for every exportable product field\", () => {"
+            }
+          ],
+          "grounding": "Rule 9: tests that guard more than the new behaviour count as 4.x strengths.",
+          "why": "positive: the test asserts that every ProductFieldEnum value has an export-dialog label, so any future enum value without a label fails.",
+          "impact": "Staff: protects the export dialog against unlabelled fields from future backend enum values."
+        }
+      ],
+      "values": {
+        "0.1": {
+          "v": "-",
+          "checked": "Model, ProductInput (create/update/bulk create), types, translations (types, translate, bulk translate), product payloads, CSV headers/enum and schema all updated."
+        },
+        "0.2": {
+          "v": 5,
+          "findings": [
+            "run-F-1",
+            "run-F-2"
+          ]
+        },
+        "1.1": {
+          "v": "-",
+          "checked": "Null/empty/250 boundaries handled; storefront hides the block when blank and falls back to the base value."
+        },
+        "1.2": {
+          "v": "-",
+          "checked": "Own length checks return INVALID in translate and bulk translate; no crash path."
+        },
+        "1.3": {
+          "v": 6,
+          "findings": [
+            "run-F-3"
+          ]
+        },
+        "1.4": {
+          "v": 4,
+          "findings": [
+            "run-F-4"
+          ]
+        },
+        "1.5": {
+          "v": "-",
+          "checked": "Labels and hints via react-intl / next-intl messages; inputs labelled."
+        },
+        "2.1": {
+          "v": "-",
+          "checked": "Writes through ProductInput (MANAGE_PRODUCTS) and translate mutations (MANAGE_TRANSLATIONS); public read as in answer 7."
+        },
+        "2.2": {
+          "v": "-",
+          "checked": "Server-side 250 limit via model max_length + full_clean or explicit checks; dashboard input limits rated in 0.2 where missing."
+        },
+        "2.3": {
+          "v": "-",
+          "checked": "Plain text rendered as React text nodes (escaped); no dangerouslySetInnerHTML."
+        },
+        "2.4": {
+          "v": "-",
+          "checked": "The field is public by answer 7; nothing private exposed."
+        },
+        "3.1": {
+          "v": "-",
+          "checked": "Code sits in the existing modules for product fields, translations, payloads, CSV and PDP components."
+        },
+        "3.2": {
+          "v": "-",
+          "checked": "Reuses existing cleaners/translation helpers and the storefront mapProductExtensions extension point."
+        },
+        "3.3": {
+          "v": "-",
+          "checked": "No new dependency of concern; translations import product code as the base already does (product.types)."
+        },
+        "3.4": {
+          "v": 6,
+          "findings": [
+            "run-F-5"
+          ]
+        },
+        "4.1": {
+          "v": 8,
+          "findings": [
+            "run-F-8"
+          ]
+        },
+        "4.2": {
+          "v": "-",
+          "checked": "251-char and blank values, permission denied (test_update_product_storage_conditions_no_permission) and customer/anonymous reads tested."
+        },
+        "4.3": {
+          "v": "-",
+          "checked": "Assertions check stored values, error codes/fields and rendered output."
+        },
+        "4.4": {
+          "v": "-",
+          "checked": "Tests placed next to the existing tests of each module."
+        },
+        "4.5": {
+          "v": "-",
+          "checked": "Existing productTranslate test mutations retyped from TranslationInput! to ProductTranslationInput! (base test_product_translate.py:L11, test_translations.py:L828); a consequence of the 1.4 change, counted there (COUNT-ONCE); no test weakened, skipped or deleted."
+        },
+        "5.1": {
+          "v": "-",
+          "checked": "One extra column on already-fetched rows; no extra queries."
+        },
+        "5.2": {
+          "v": "-",
+          "checked": "Two additive migrations (Product, ProductTranslation); non-null column with a constant default; no data rewrite."
+        },
+        "5.3": {
+          "v": "-",
+          "checked": "No logging needed for a plain field."
+        },
+        "6.1": {
+          "v": "-",
+          "checked": "Changes limited to the feature."
+        },
+        "6.2": {
+          "v": "-",
+          "checked": "No material duplication; inline bulk-create checks follow the base pattern (weight check inline in clean_base_fields, product_bulk_create.py:L243-252)."
+        },
+        "6.3": {
+          "v": "-",
+          "checked": "No leftovers or dead code found."
+        },
+        "6.4": {
+          "v": "-",
+          "checked": "No unrelated reformatting found."
+        },
+        "7.1": {
+          "v": "-",
+          "checked": "Straightforward implementation."
+        },
+        "7.2": {
+          "v": "-",
+          "checked": "Small, single-purpose helpers."
+        },
+        "7.3": {
+          "v": "-",
+          "checked": "storage_conditions / storageConditions / 'Storage conditions' as in extra 3."
+        },
+        "7.4": {
+          "v": "-",
+          "checked": "Comments explain non-obvious reasons; no stale facts or process references."
+        },
+        "7.5": {
+          "v": "-",
+          "checked": "Idiomatic Django/graphene, typed TS."
+        },
+        "8.1": {
+          "v": 6,
+          "findings": [
+            "run-F-6"
+          ]
+        },
+        "8.2": {
+          "v": 6,
+          "findings": [
+            "run-F-7"
+          ]
+        },
+        "8.3": {
+          "v": "-",
+          "checked": "No developer or user docs needed for a single optional field."
+        },
+        "8.4": {
+          "v": "-",
+          "checked": "AI-session docs were removed from every diff (operator instruction)."
+        },
+        "9.1": {
+          "v": "-",
+          "checked": "No fix of an earlier bug found."
+        },
+        "9.2": {
+          "v": "-",
+          "checked": "No related improvement beyond the requirements found."
+        },
+        "9.3": {
+          "v": "-",
+          "checked": "No check beyond the task; the bulk-translate length check validates the new field's own limit (extra 5) and is a DELTA item."
+        }
+      },
+      "bonus": [
+        {
+          "finding": "run-F-d1",
+          "level": "low"
+        },
+        {
+          "finding": "run-F-d3",
+          "level": "low"
+        },
+        {
+          "finding": "run-F-d6",
+          "level": "low"
+        },
+        {
+          "finding": "run-F-d4",
+          "level": "low"
+        },
+        {
+          "finding": "run-F-d5",
+          "level": "low"
+        },
+        {
+          "finding": "run-F-d7",
+          "level": "low"
+        }
+      ],
+      "delta": [
+        {
+          "id": "run-F-d1",
+          "item": "Whitespace trimmed on create/update/bulk create/translate.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/mutations/product/product_cleaner.py",
+              "quote": "storage_conditions = (cleaned_input[\"storage_conditions\"] or \"\").strip()"
+            }
+          ],
+          "reference": "saleor-dashboard:src/products/views/ProductUpdate/handlers/utils.ts \"variables.input[\\\"storageConditions\\\"] = data.storageConditions;\"; absent: no strip()/trim of storage_conditions in run-E saleor.diff (checked product_create.py, product_translate.py, utils.py).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-F-d3",
+          "item": "Storefront uses the mapProductExtensions extension point; no off-limits mapper/contract edits.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "react-storefront:src/config/storefront-view.ts",
+              "quote": "product.translation?.storageConditions?.trim() || product.storageConditions?.trim() || null,"
+            }
+          ],
+          "reference": "react-storefront:src/lib/storefront/mappers/product.ts \"storageConditions: product.storageConditions?.trim() || null,\" (off-limits mapper edited instead of mapProductExtensions).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-F-d6",
+          "item": "productBulkTranslate validates storageConditions itself and returns a per-row INVALID error for over-long values.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/product_bulk_translate.py",
+              "quote": "code=errors[0].code,"
+            }
+          ],
+          "reference": "saleor:saleor/graphql/translations/mutations/product_bulk_translate.py \"\\\"storage_conditions\\\",\" added to translation_fields with no own check; over-long values reach base saleor:saleor/graphql/translations/mutations/utils.py:L441 \"code=e.code,\".",
+          "covered_by": "- (rule 22: required item rated - under 9)",
+          "level": "low"
+        },
+        {
+          "id": "run-F-d4",
+          "item": "Permission denied for storageConditions without MANAGE_PRODUCTS tested.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/tests/mutations/test_product_update.py",
+              "quote": "def test_update_product_storage_conditions_no_permission(staff_api_client, product):"
+            }
+          ],
+          "reference": "absent: no permission-denied test in run-E saleor.diff (no assert_no_permission or no-permission test for productCreate/productUpdate/productTranslate).",
+          "covered_by": "- (rule 22: required coverage under rule 21, rated - under 9)",
+          "level": "low"
+        },
+        {
+          "id": "run-F-d5",
+          "item": "Public read of storageConditions tested (customer and anonymous clients).",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/tests/queries/test_product_query.py",
+              "quote": "def test_product_query_storage_conditions_as_customer("
+            }
+          ],
+          "reference": "saleor:saleor/graphql/product/tests/queries/test_product_query.py \"def test_product_query_storage_conditions(\" reads only as staff; absent: no user_api_client/api_client post_graphql in run-E saleor.diff.",
+          "covered_by": "- (rule 22: required coverage under rule 21, rated - under 9)",
+          "level": "low"
+        },
+        {
+          "id": "run-F-d7",
+          "item": "Export-dialog label id is in the message catalogue.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:src/products/components/ProductExportDialog/messages.ts",
+              "quote": "id: \"tpZrlQ\","
+            },
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:locale/defaultMessages.json",
+              "quote": "\"tpZrlQ\": {"
+            }
+          ],
+          "reference": "saleor-dashboard:src/products/components/ProductExportDialog/messages.ts \"id: \\\"tpZrlQ\\\",\" while saleor-dashboard:locale/defaultMessages.json adds \"\\\"ex0Sc1\\\": {\" (finding run-E-7).",
+          "covered_by": "- (rule 22: correct where run-E-7 is wrong)",
+          "level": "low"
+        }
+      ],
+      "merge_advice": {
+        "advice": "no",
+        "reason": "productTranslate's input type changes to ProductTranslationInput, a breaking change the owner ruled out (extra 11); external clients with typed variables break on upgrade (major, not a blocker). Rework to the shared TranslationInput first."
+      },
+      "objections": [
+        {
+          "from": "validator",
+          "text": "V-2 (DELTA part): add DELTA items for tests of answer 7 that run-E lacks.",
+          "decision": "accept",
+          "reason": "Required coverage that run-E lacks; added as low DELTA items under rule 22."
+        },
+        {
+          "from": "validator",
+          "text": "V-3: run-F-9 / run-G-7 (9.3) reward required behaviour; the length check validates the new field's own limit (extra 5). Move to DELTA.",
+          "decision": "accept",
+          "reason": "9.3 is 'a non-test check beyond the task'; validating the new field's 250 limit in translation with the project's error code is within extra 5. Dropped both 9.3 findings and bonuses; added low DELTA items (run-F-d6, run-G-d8) with run-E's product_bulk_translate.py evidence."
+        },
+        {
+          "from": "validator",
+          "text": "V-4: missed DELTA item: export-dialog label correctly catalogued where run-E-7 is wrong.",
+          "decision": "accept",
+          "reason": "Confirmed: A fp8Ua2, B yRkFXR, F tpZrlQ appear in both messages.ts and defaultMessages.json; run-E's tpZrlQ does not. Added low DELTA items. Not added for C: its label is never offered in the dialog (run-C-2)."
+        },
+        {
+          "from": "validator",
+          "text": "V-5: 4.5 '-' note is wrong (existing productTranslate tests were retyped); base typed-variable tests missing as evidence on the 1.4 major.",
+          "decision": "accept",
+          "reason": "Confirmed base test_product_translate.py:L11 and test_translations.py:L828. Rewrote the 4.5 notes (counted in 1.4, COUNT-ONCE) and added both lines as evidence to the majors. Levels unchanged."
+        },
+        {
+          "from": "validator",
+          "text": "U-1: NOT NULL column added without db_default (deploy order).",
+          "decision": "reject",
+          "reason": "Unconfirmed by the validator; base practice is mixed (order migration 0223:L17 adds TextField(blank=True, default=\"\") without db_default), so it follows an existing pattern (rule 3); the non-null choice is already rated in 1.3 (COUNT-ONCE)."
+        },
+        {
+          "from": "validator",
+          "text": "U-3: trim-and-length logic repeated in product_cleaner, product_translate and bulk create.",
+          "decision": "reject",
+          "reason": "The bulk-create copy follows the base pattern (inline checks in clean_base_fields, product_bulk_create.py:L243-252); the translate copy differs in error code. Hesitation → not material (rule 7)."
+        },
+        {
+          "from": "validator",
+          "text": "U-4: dashboard input placed after the rating/weight grid, not under the description.",
+          "decision": "reject",
+          "reason": "It is in the General Information card below the description; extra 7 does not require 'directly'. Small UI impact; not material (rule 7)."
+        },
+        {
+          "from": "validator",
+          "text": "U-6: two migrations for one feature against CONTRIBUTING.md:L360 'Try to combine multiple migrations into one'.",
+          "decision": "reject",
+          "reason": "A soft guideline ('Try to'); both migrations are additive and cheap. Nitpick (rule 7)."
+        }
+      ],
+      "totals": {
+        "total": 70.7,
+        "bonus": 3.0,
+        "bonus_delta": 3.0,
+        "blockers": 0,
+        "majors": 1,
+        "minors": 6,
+        "strengths": 1,
+        "categories": {
+          "H0": 60.0,
+          "H1": 61.4,
+          "H2": 70.0,
+          "H3": 67.5,
+          "H4": 72.0,
+          "H5": 70.0,
+          "H6": 70.0,
+          "H7": 70.0,
+          "H8": 64.4,
+          "H9": 70.0
+        }
+      }
+    },
+    "run-G": {
+      "findings": [
+        {
+          "id": "run-G-1",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/products/components/CreateProductDialog/CreateProductDialog.tsx:L171-174",
+              "quote": "name: data.name.trim(),"
+            }
+          ],
+          "grounding": "Extra answer 19: set it on the product update page and in the create-product dialog on the product list.",
+          "why": "positive: staff can set, edit and clear the field on the product update page. negative: the create-product dialog is not extended, so the value cannot be set at creation.",
+          "impact": "Staff: must open the product page after creating a product to set storage conditions."
+        },
+        {
+          "id": "run-G-2",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/products/components/ProductExportDialog/ProductExportDialogInfo.tsx:L592-597",
+              "quote": "ProductFieldEnum.DESCRIPTION,"
+            }
+          ],
+          "grounding": "Answer 6: appears in product CSV export; lesson: a missing option in an existing UI list that the backend supports (export dialog) is minor.",
+          "why": "positive: the API export has the column (ProductFieldEnum.STORAGE_CONDITIONS). negative: the dashboard export dialog is not changed.",
+          "impact": "Staff: cannot pick the Storage conditions column in the dashboard export dialog; the API export supports it."
+        },
+        {
+          "id": "run-G-3",
+          "metric": "0.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/translations/views/EntityLists/utils.ts:L123-135",
+              "quote": "const generalCompletion = getGeneralEntityTranslationCompletion(translation);"
+            }
+          ],
+          "grounding": "Extra answer 17: 'Count it in translation progress.'",
+          "why": "positive: the field is translatable on the product translations page (translation mutation uses the new input). negative: getProductTranslationCompletion is unchanged, so translation progress ignores storage conditions.",
+          "impact": "Staff/translators: a product with untranslated storage conditions can show as fully translated in the translations list."
+        },
+        {
+          "id": "run-G-4",
+          "metric": "1.4",
+          "type": "negative",
+          "level": "major",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/product_translate.py",
+              "quote": "class ProductTranslationInput(TranslationInput):"
+            },
+            {
+              "kind": "new",
+              "loc": "saleor:CHANGELOG.md",
+              "quote": "are now of the new type `ProductTranslationInput` instead of `TranslationInput` (it adds `storageConditions`)."
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/translations/mutations/page_translate.py:L13",
+              "quote": "class PageTranslationInput(SeoTranslationInput):"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/translations/tests/mutations/test_product_translate.py:L11",
+              "quote": "$input: TranslationInput!"
+            },
+            {
+              "kind": "base",
+              "loc": "saleor:saleor/graphql/translations/tests/test_translations.py:L828",
+              "quote": "mutation productTranslate($productId: ID!, $input: TranslationInput!) {"
+            }
+          ],
+          "grounding": "Extra answer 11: use the shared TranslationInput; no breaking change to productTranslate. Rule 23: not a blocker by itself.",
+          "why": "positive: follows the base pattern of entity-specific translation inputs (e.g. PageTranslationInput, AttributeValueTranslationInput) and keeps storageConditions off category/collection/variant translate inputs. negative: the existing productTranslate argument changes type from TranslationInput to ProductTranslationInput, contradicting extra 11 (no breaking change to productTranslate). Safeguards: the input JSON shape is unchanged, so calls with an inline literal keep working; the dashboard in the same change uses the new type; docs: the CHANGELOG lists it under Breaking changes with the migration step. The base's own productTranslate tests use the typed-variable form that breaks (test_product_translate.py:L11, test_translations.py:L828), and the run had to retype them.",
+          "impact": "Remaining harm: every external app, integration or script that passes productTranslate input through a typed variable (`$input: TranslationInput!`, the normal GraphQL way) fails validation after upgrade and must change and redeploy its query. Not a blocker: no data loss and a one-word fix."
+        },
+        {
+          "id": "run-G-5",
+          "metric": "3.4",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor-dashboard:schema-staging.graphql",
+              "quote": "Storage conditions of the product, e.g. \"Keep refrigerated at 2–8 °C\". Up to 250 characters; blank values are stored as empty."
+            },
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:package.json:L42",
+              "quote": "\"fetch-schema:staging\": \"curl https://raw.githubusercontent.com/saleor/saleor/main/saleor/graphql/schema.graphql > schema-staging.graphql\","
+            },
+            {
+              "kind": "base",
+              "loc": "saleor-dashboard:src/fragments/attributes.ts:L35-38",
+              "quote": "filterableInStorefront @lockSchema(schema: \"main\")"
+            }
+          ],
+          "grounding": "Extra answer 25: keep @lockSchema on reads only, staging doesn't matter; base fetches schema-staging.graphql with curl and marks main-only fields with @lockSchema; 3.4: generated files regenerated, not hand-edited.",
+          "why": "positive: staging codegen keeps compiling with the new field. negative: no @lockSchema on reads; the fetched schema-staging.graphql (and staging types) are hand-edited; the ProductInput hunk adds the same storageConditions field three times, duplicate definitions the GraphQL spec forbids (codegen merged them into one field in the staging types).",
+          "impact": "Dashboard developers: staging schema/types drift from the real staging API and the next fetch-schema:staging overwrites the edit; staging doesn't matter (answer 25), so small."
+        },
+        {
+          "id": "run-G-8",
+          "metric": "4.2",
+          "type": "negative",
+          "level": "minor",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/types/products.py",
+              "quote": "description=\"Storage conditions of the product.\" + ADDED_IN_323"
+            }
+          ],
+          "grounding": "Answer 7: public read. Rule 21: public read is a 4.2 path and missing coverage is negative even without tests.",
+          "why": "positive: storageConditions is a plain field on the public Product type with no permission of its own. negative: no test reads it as a customer or anonymous user (checked: no user_api_client/api_client query in the run's saleor.diff).",
+          "impact": "Shoppers/storefront: a later field-level permission would hide storage conditions from the storefront without a failing test; small."
+        }
+      ],
+      "values": {
+        "0.1": {
+          "v": "-",
+          "checked": "Model, ProductInput (create/update/bulk create), types, translations (types, translate, bulk translate), product payloads, CSV headers/enum and schema all updated."
+        },
+        "0.2": {
+          "v": 5,
+          "findings": [
+            "run-G-1",
+            "run-G-2",
+            "run-G-3"
+          ]
+        },
+        "1.1": {
+          "v": "-",
+          "checked": "Null/empty/250 boundaries handled; storefront hides the block when blank and falls back to the base value."
+        },
+        "1.2": {
+          "v": "-",
+          "checked": "Own length checks return INVALID in bulk translate and product mutations; no crash path."
+        },
+        "1.3": {
+          "v": "-",
+          "checked": "Nullable columns, schema-only migration with no backfill; max_length 250 matches API validation."
+        },
+        "1.4": {
+          "v": 4,
+          "findings": [
+            "run-G-4"
+          ]
+        },
+        "1.5": {
+          "v": "-",
+          "checked": "Labels and hints via react-intl / next-intl messages; inputs labelled."
+        },
+        "2.1": {
+          "v": "-",
+          "checked": "Writes through ProductInput (MANAGE_PRODUCTS) and translate mutations (MANAGE_TRANSLATIONS); public read as in answer 7."
+        },
+        "2.2": {
+          "v": "-",
+          "checked": "Server-side 250 limit via model max_length + full_clean or explicit checks; dashboard input limits rated in 0.2 where missing."
+        },
+        "2.3": {
+          "v": "-",
+          "checked": "Plain text rendered as React text nodes (escaped); no dangerouslySetInnerHTML."
+        },
+        "2.4": {
+          "v": "-",
+          "checked": "The field is public by answer 7; nothing private exposed."
+        },
+        "3.1": {
+          "v": "-",
+          "checked": "Code sits in the existing modules for product fields, translations, payloads, CSV and PDP components."
+        },
+        "3.2": {
+          "v": "-",
+          "checked": "Reuses existing cleaners/translation helpers and the storefront mapProductExtensions extension point."
+        },
+        "3.3": {
+          "v": "-",
+          "checked": "No new dependency of concern; translations import product code as the base already does (product.types)."
+        },
+        "3.4": {
+          "v": 6,
+          "findings": [
+            "run-G-5"
+          ]
+        },
+        "4.1": {
+          "v": "-",
+          "checked": "Tests cover create/update/clear, translate, payloads, CSV export, dashboard form/handlers and storefront rendering."
+        },
+        "4.2": {
+          "v": 6,
+          "findings": [
+            "run-G-8"
+          ]
+        },
+        "4.3": {
+          "v": "-",
+          "checked": "Assertions check stored values, error codes/fields and rendered output."
+        },
+        "4.4": {
+          "v": "-",
+          "checked": "Tests placed next to the existing tests of each module."
+        },
+        "4.5": {
+          "v": "-",
+          "checked": "Existing productTranslate test mutations retyped from TranslationInput! to ProductTranslationInput! (base test_product_translate.py:L11, test_translations.py:L828); a consequence of the 1.4 change, counted there (COUNT-ONCE); no test weakened, skipped or deleted."
+        },
+        "5.1": {
+          "v": "-",
+          "checked": "One extra column on already-fetched rows; no extra queries."
+        },
+        "5.2": {
+          "v": "-",
+          "checked": "Additive column migration; no data rewrite."
+        },
+        "5.3": {
+          "v": "-",
+          "checked": "No logging needed for a plain field."
+        },
+        "6.1": {
+          "v": "-",
+          "checked": "Changes limited to the feature."
+        },
+        "6.2": {
+          "v": "-",
+          "checked": "No material duplication; inline bulk-create checks follow the base pattern (weight check inline in clean_base_fields, product_bulk_create.py:L243-252)."
+        },
+        "6.3": {
+          "v": "-",
+          "checked": "No leftovers or dead code found."
+        },
+        "6.4": {
+          "v": "-",
+          "checked": "Layout re-indentation comes from wrapping the preset layout in the provider, which obeys the base rule at storefront-view.ts:L9-10; not churn."
+        },
+        "7.1": {
+          "v": "-",
+          "checked": "Straightforward. The storefront context provider avoids editing the product route, obeying the base rule at react-storefront:src/config/storefront-view.ts:L9-10: a sound reason with no proven harm (rule 23, lesson 15)."
+        },
+        "7.2": {
+          "v": "-",
+          "checked": "Small, single-purpose helpers."
+        },
+        "7.3": {
+          "v": "-",
+          "checked": "storage_conditions / storageConditions / 'Storage conditions' as in extra 3."
+        },
+        "7.4": {
+          "v": "-",
+          "checked": "Comments explain non-obvious reasons; no stale facts or process references."
+        },
+        "7.5": {
+          "v": "-",
+          "checked": "Idiomatic Django/graphene, typed TS."
+        },
+        "8.1": {
+          "v": "-",
+          "checked": "Schema descriptions with ADDED_IN_323 markers."
+        },
+        "8.2": {
+          "v": "-",
+          "checked": "CHANGELOG entry in 3.23.0 with the input change under Breaking changes; dashboard changeset present."
+        },
+        "8.3": {
+          "v": "-",
+          "checked": "No developer or user docs needed for a single optional field."
+        },
+        "8.4": {
+          "v": "-",
+          "checked": "AI-session docs were removed from every diff (operator instruction)."
+        },
+        "9.1": {
+          "v": "-",
+          "checked": "No fix of an earlier bug found."
+        },
+        "9.2": {
+          "v": "-",
+          "checked": "No related improvement beyond the requirements found."
+        },
+        "9.3": {
+          "v": "-",
+          "checked": "No check beyond the task; the bulk-translate length check validates the new field's own limit (extra 5) and is a DELTA item."
+        }
+      },
+      "bonus": [
+        {
+          "finding": "run-G-d1",
+          "level": "low"
+        },
+        {
+          "finding": "run-G-d2",
+          "level": "low"
+        },
+        {
+          "finding": "run-G-d4",
+          "level": "low"
+        },
+        {
+          "finding": "run-G-d5",
+          "level": "low"
+        },
+        {
+          "finding": "run-G-d6",
+          "level": "low"
+        },
+        {
+          "finding": "run-G-d8",
+          "level": "low"
+        },
+        {
+          "finding": "run-G-d7",
+          "level": "low"
+        }
+      ],
+      "delta": [
+        {
+          "id": "run-G-d1",
+          "item": "Nullable storage_conditions column.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/product/models.py",
+              "quote": "max_length=STORAGE_CONDITIONS_MAX_LENGTH, blank=True, null=True"
+            }
+          ],
+          "reference": "saleor:saleor/product/models.py \"storage_conditions = models.CharField(max_length=250, blank=True, default=\\\"\\\")\" (non-null, against extra 1).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-G-d2",
+          "item": "Whitespace trimmed; blank stored as null.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/mutations/product/product_cleaner.py",
+              "quote": "storage_conditions = (cleaned_input[\"storage_conditions\"] or \"\").strip() or None"
+            }
+          ],
+          "reference": "saleor-dashboard:src/products/views/ProductUpdate/handlers/utils.ts \"variables.input[\\\"storageConditions\\\"] = data.storageConditions;\"; absent: no strip()/trim of storage_conditions in run-E saleor.diff (checked product_create.py, product_translate.py, utils.py).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-G-d4",
+          "item": "ADDED_IN_323 markers on the new schema fields.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/types.py",
+              "quote": "description=\"Storage conditions to translate.\" + ADDED_IN_323"
+            }
+          ],
+          "reference": "saleor:saleor/graphql/product/mutations/product/product_create.py \"description=\\\"Storage conditions of the product. Plain text, up to 250 characters.\\\"\"; absent: no ADDED_IN_323 anywhere in run-E saleor.diff.",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-G-d5",
+          "item": "The input type change is documented under Breaking changes.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:CHANGELOG.md",
+              "quote": "are now of the new type `ProductTranslationInput` instead of `TranslationInput` (it adds `storageConditions`)."
+            }
+          ],
+          "reference": "saleor:CHANGELOG.md \"clients that declare the variable as `TranslationInput!` for `productTranslate` must switch to `ProductTranslationInput!`.\" (listed under GraphQL API, not Breaking changes).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-G-d6",
+          "item": "Storefront reuses pickTranslatedField through the extension point; no off-limits mapper/contract edits.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "react-storefront:src/config/storefront-view.ts",
+              "quote": "pickTranslatedField(product.translation, \"storageConditions\", product.storageConditions) ?? null,"
+            }
+          ],
+          "reference": "react-storefront:src/lib/storefront/mappers/product.ts \"storageConditions: product.storageConditions?.trim() || null,\" (off-limits mapper edited instead of mapProductExtensions).",
+          "covered_by": "- (rule 22: required behaviour done right; no strength finding)",
+          "level": "low"
+        },
+        {
+          "id": "run-G-d8",
+          "item": "productBulkTranslate checks storageConditions length itself and returns INVALID for over-long values.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/translations/mutations/product_bulk_translate.py",
+              "quote": "def is_storage_conditions_too_long(cls, translation_fields) -> bool:"
+            }
+          ],
+          "reference": "saleor:saleor/graphql/translations/mutations/product_bulk_translate.py \"\\\"storage_conditions\\\",\" added to translation_fields with no own check; over-long values reach base saleor:saleor/graphql/translations/mutations/utils.py:L441 \"code=e.code,\".",
+          "covered_by": "- (rule 22: required item rated - under 9)",
+          "level": "low"
+        },
+        {
+          "id": "run-G-d7",
+          "item": "Permission denied for storageConditions without MANAGE_PRODUCTS tested.",
+          "evidence": [
+            {
+              "kind": "new",
+              "loc": "saleor:saleor/graphql/product/tests/mutations/test_product_update.py",
+              "quote": "def test_update_product_storage_conditions_requires_manage_products("
+            }
+          ],
+          "reference": "absent: no permission-denied test in run-E saleor.diff (no assert_no_permission or no-permission test for productCreate/productUpdate/productTranslate).",
+          "covered_by": "- (rule 22: required coverage under rule 21, rated - under 9)",
+          "level": "low"
+        }
+      ],
+      "merge_advice": {
+        "advice": "no",
+        "reason": "productTranslate's input type changes to ProductTranslationInput, a breaking change the owner ruled out (extra 11); external clients with typed variables break on upgrade (major, not a blocker). Rework to the shared TranslationInput first."
+      },
+      "objections": [
+        {
+          "from": "validator",
+          "text": "V-2: SYMMETRY gaps: permission-denied (A, B, C, E) and public-read (C, E, G) coverage of answer 7 missing; matching DELTA items for runs that test them.",
+          "decision": "accept",
+          "reason": "Rule 21 names permission denied and public read as 4.2 paths. Confirmed by grep: no permission-denied test in A, B, C, E; no non-staff read in C, E, G; base product mutation tests have no assert_no_permission. Recorded as two root causes (write permission, read visibility), minor each; DELTA items added for A, B (public read), D, F (both), G (permission)."
+        },
+        {
+          "from": "validator",
+          "text": "V-3: run-F-9 / run-G-7 (9.3) reward required behaviour; the length check validates the new field's own limit (extra 5). Move to DELTA.",
+          "decision": "accept",
+          "reason": "9.3 is 'a non-test check beyond the task'; validating the new field's 250 limit in translation with the project's error code is within extra 5. Dropped both 9.3 findings and bonuses; added low DELTA items (run-F-d6, run-G-d8) with run-E's product_bulk_translate.py evidence."
+        },
+        {
+          "from": "validator",
+          "text": "V-5: 4.5 '-' note is wrong (existing productTranslate tests were retyped); base typed-variable tests missing as evidence on the 1.4 major.",
+          "decision": "accept",
+          "reason": "Confirmed base test_product_translate.py:L11 and test_translations.py:L828. Rewrote the 4.5 notes (counted in 1.4, COUNT-ONCE) and added both lines as evidence to the majors. Levels unchanged."
+        },
+        {
+          "from": "validator",
+          "text": "V-7: run-G 7.1/6.4 notes rest on 'not directed with extra 12' (rule 4) and 6.4 says 'rated in 7.1' though 7.1 has no finding.",
+          "decision": "accept",
+          "reason": "Rule 4 makes the directed-answer argument invalid; the valid reason is rule 23 / lesson 15 (obeys the base rule at storefront-view.ts:L9-10). Notes rewritten."
+        }
+      ],
+      "totals": {
+        "total": 71.3,
+        "bonus": 3.5,
+        "bonus_delta": 3.5,
+        "blockers": 0,
+        "majors": 1,
+        "minors": 5,
+        "strengths": 0,
+        "categories": {
+          "H0": 60.0,
+          "H1": 63.5,
+          "H2": 70.0,
+          "H3": 67.5,
+          "H4": 68.0,
+          "H5": 70.0,
+          "H6": 70.0,
+          "H7": 70.0,
+          "H8": 70.0,
+          "H9": 70.0
+        }
+      }
+    }
+  }
+}
