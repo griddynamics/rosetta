@@ -33,57 +33,59 @@ The rules are in [BENCHMARKS.md](../BENCHMARKS.md). Every run, with all measures
 
 **Measures.** *Diff score*: a judge model rates the final code with [SCORE-DIFFS.md](../SCORE-DIFFS.md), plus a bonus. *Time*: agent time to the end of the last follow-up, without waits for the operator. *Usage*: Claude Code reports USD, Copilot CLI reports AI credits. Compare only inside one cell.
 
-The tables do not show follow-ups, hidden-requirement coverage, "Done when" checks, operator score or merge-ready. These are in [reports/summary.md](reports/summary.md).
+*Blockers / Majors / Minors*: defects the judge found, by severity. *Follow-ups*: messages the operator had to send after the first "done"; some were worded with AI help ([C12](../BENCHMARKS.md#c12)).
+
+The tables do not show hidden-requirement coverage, "Done when" checks, operator score or merge-ready. These are in [reports/summary.md](reports/summary.md).
 
 ## Results
 
 ### Small task · Claude Code (Claude Sonnet 5.5) · n = 1
 
-| Method | Run | Diff score (blind) | Blockers / Majors / Minors | Diff score (first judge, not blind) | Time, min | Usage | Data notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Baseline | `S-CC-01` | 66 | 0 / 1 / 12 | 66.2 | 50 | $3.31 | [C5](../BENCHMARKS.md#c5) |
-| Grill-with-docs | `S-CC-02` | 71.3 | 0 / 1 / 5 | 71.6 | 38 | $4.89 | [C5](../BENCHMARKS.md#c5) |
-| Superpowers | `S-CC-03` | 73.9 | 0 / 0 / 5 | 73.5 | 41 | $8.08 | [C5](../BENCHMARKS.md#c5), [C12](../BENCHMARKS.md#c12) |
-| Spec Kit | `S-CC-04` | 70.7 | 0 / 1 / 6 | 70.7 | 144 | $12.65 | [C5](../BENCHMARKS.md#c5), [C11](../BENCHMARKS.md#c11) |
-| Rosetta (`/coding-flow`) | `S-CC-06` | 73.8 | 0 / 0 / 5 | 74.6 | 71 | $20.13 | [C4](../BENCHMARKS.md#c4) |
-| Rosetta Skills | `S-CC-08` | 73.2 | 0 / 0 / 5 | 73.6 | 56 | $5.64 | [C5](../BENCHMARKS.md#c5), [C12](../BENCHMARKS.md#c12) |
-| Rosetta Light | `S-CC-07` | 71.4 | 0 / 0 / 9 | 73.4 | 92 | $5.48 | [C5](../BENCHMARKS.md#c5) |
+| Method | Run | Diff score (blind) | Blockers / Majors / Minors | Diff score (first judge, not blind) | Follow-ups | Time, min | Usage | Data notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | `S-CC-01` | 66 | 0 / 1 / 12 | 66.2 | 3 | 50 | $3.31 | [C5](../BENCHMARKS.md#c5) |
+| Grill-with-docs | `S-CC-02` | 71.3 | 0 / 1 / 5 | 71.6 | 1 | 38 | $4.89 | [C5](../BENCHMARKS.md#c5) |
+| Superpowers | `S-CC-03` | 73.9 | 0 / 0 / 5 | 73.5 | 1 | 41 | $8.08 | [C5](../BENCHMARKS.md#c5), [C12](../BENCHMARKS.md#c12) |
+| Spec Kit | `S-CC-04` | 70.7 | 0 / 1 / 6 | 70.7 | 3 | 144 | $12.65 | [C5](../BENCHMARKS.md#c5), [C11](../BENCHMARKS.md#c11) |
+| Rosetta (`/coding-flow`) | `S-CC-06` | 73.8 | 0 / 0 / 5 | 74.6 | 0 | 71 | $20.13 | [C4](../BENCHMARKS.md#c4) |
+| Rosetta Skills | `S-CC-08` | 73.2 | 0 / 0 / 5 | 73.6 | 2 | 56 | $5.64 | [C5](../BENCHMARKS.md#c5), [C12](../BENCHMARKS.md#c12) |
+| Rosetta Light | `S-CC-07` | 71.4 | 0 / 0 / 9 | 73.4 | 0 | 92 | $5.48 | [C5](../BENCHMARKS.md#c5) |
 
 ### Small task · Copilot CLI (GPT-5.6 Terra) · n = 1
 
-| Method | Run | Diff score (blind) | Blockers / Majors / Minors | Diff score (first judge, not blind) | Time, min | Usage | Data notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Baseline | `S-CP-01` | 65.9 | 0 / 1 / 14 | 66 | 27 | 389 credits | – |
-| Grill-with-docs | `S-CP-02` | 68.9 | 1 / 3 / 8 | 66.7 | 17 | 452 credits | [C12](../BENCHMARKS.md#c12) |
-| Superpowers | `S-CP-03` | 69.4 | 0 / 1 / 14 | 67 | 154 | 1976 credits | [C3](../BENCHMARKS.md#c3) |
-| Spec Kit | `S-CP-04` | 70.4 | 0 / 2 / 15 | 69 | 39 | 870 credits | – |
-| Rosetta (`/coding-flow`) | `S-CP-06` | 75.9 | 0 / 0 / 6 | 74.8 | 76 | 1172 credits | – |
-| Rosetta Skills | `S-CP-08` | 68.5 | 0 / 2 / 14 | 67.2 | 13 | 635 credits | – |
-| Rosetta Light | `S-CP-07` | 69.3 | 0 / 2 / 11 | 66.4 | 61 | 617 credits | – |
+| Method | Run | Diff score (blind) | Blockers / Majors / Minors | Diff score (first judge, not blind) | Follow-ups | Time, min | Usage | Data notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | `S-CP-01` | 65.9 | 0 / 1 / 14 | 66 | 5 | 27 | 389 credits | – |
+| Grill-with-docs | `S-CP-02` | 68.9 | 1 / 3 / 8 | 66.7 | 2 | 17 | 452 credits | [C12](../BENCHMARKS.md#c12) |
+| Superpowers | `S-CP-03` | 69.4 | 0 / 1 / 14 | 67 | 2 | 154 | 1976 credits | [C3](../BENCHMARKS.md#c3) |
+| Spec Kit | `S-CP-04` | 70.4 | 0 / 2 / 15 | 69 | 5 | 39 | 870 credits | – |
+| Rosetta (`/coding-flow`) | `S-CP-06` | 75.9 | 0 / 0 / 6 | 74.8 | 2 | 76 | 1172 credits | – |
+| Rosetta Skills | `S-CP-08` | 68.5 | 0 / 2 / 14 | 67.2 | 3 | 13 | 635 credits | – |
+| Rosetta Light | `S-CP-07` | 69.3 | 0 / 2 / 11 | 66.4 | 2 | 61 | 617 credits | – |
 
 ### Large task · Claude Code (Claude Sonnet 5.5) · n = 1
 
-| Method | Run | Diff score (not blind) | Blockers / Majors / Minors | Time, min | Usage | Data notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Baseline | `L-CC-01` | 64.6 | 0 / 3 / 14 | 68 | $7.84 | – |
-| Grill-with-docs | `L-CC-02` | 71.2 | 0 / 3 / 10 | 55 | $10.17 | [C11](../BENCHMARKS.md#c11), [C12](../BENCHMARKS.md#c12) |
-| Superpowers | `L-CC-03` | 67.9 | 0 / 2 / 14 | 202 | $35.11 | [C2](../BENCHMARKS.md#c2), [C12](../BENCHMARKS.md#c12) |
-| Spec Kit | `L-CC-04` | 67.8 | 1 / 3 / 11 | 83 | $11.04 | [C12](../BENCHMARKS.md#c12) |
-| Rosetta (`/coding-flow`) | `L-CC-06` | 76.6 | 0 / 0 / 8 | 273 | $54.97 | [C3a](../BENCHMARKS.md#c3a) |
-| Rosetta Skills | `L-CC-08` | 75 | 0 / 0 / 11 | 173 | $24.73 | – |
-| Rosetta Light | `L-CC-07` | 78.4 | 0 / 1 / 8 | 309 | $57.65 | [C3a](../BENCHMARKS.md#c3a) |
+| Method | Run | Diff score (not blind) | Blockers / Majors / Minors | Follow-ups | Time, min | Usage | Data notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | `L-CC-01` | 64.6 | 0 / 3 / 14 | 5 | 68 | $7.84 | – |
+| Grill-with-docs | `L-CC-02` | 71.2 | 0 / 3 / 10 | 2 | 55 | $10.17 | [C11](../BENCHMARKS.md#c11), [C12](../BENCHMARKS.md#c12) |
+| Superpowers | `L-CC-03` | 67.9 | 0 / 2 / 14 | 1 | 202 | $35.11 | [C2](../BENCHMARKS.md#c2), [C12](../BENCHMARKS.md#c12) |
+| Spec Kit | `L-CC-04` | 67.8 | 1 / 3 / 11 | 5 | 83 | $11.04 | [C12](../BENCHMARKS.md#c12) |
+| Rosetta (`/coding-flow`) | `L-CC-06` | 76.6 | 0 / 0 / 8 | 2 | 273 | $54.97 | [C3a](../BENCHMARKS.md#c3a) |
+| Rosetta Skills | `L-CC-08` | 75 | 0 / 0 / 11 | 2 | 173 | $24.73 | – |
+| Rosetta Light | `L-CC-07` | 78.4 | 0 / 1 / 8 | 2 | 309 | $57.65 | [C3a](../BENCHMARKS.md#c3a) |
 
 ### Large task · Copilot CLI (GPT-5.6 Terra) · n = 1
 
-| Method | Run | Diff score (not blind) | Blockers / Majors / Minors | Time, min | Usage | Data notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Baseline | `L-CP-01` | 64 | 0 / 3 / 17 | 37 | 1747 credits | – |
-| Grill-with-docs | `L-CP-02` | 65.5 | 1 / 5 / 18 | 43 | 849 credits | [C12](../BENCHMARKS.md#c12) |
-| Superpowers | `L-CP-03` | 72.7 | 0 / 3 / 14 | 160 | 1888 credits | [C12](../BENCHMARKS.md#c12) |
-| Spec Kit | `L-CP-04` | 67.6 | 1 / 1 / 18 | 57 | 1024 credits | – |
-| Rosetta (`/coding-flow`) | `L-CP-06` | 69.3 | 1 / 5 / 14 | 86 | 1901 credits | [C3](../BENCHMARKS.md#c3), [C12](../BENCHMARKS.md#c12) |
-| Rosetta Skills | `L-CP-08` | 78.5 | 0 / 1 / 8 | 73 | 1644 credits | [C3](../BENCHMARKS.md#c3), [C6](../BENCHMARKS.md#c6) |
-| Rosetta Light | `L-CP-07` | 76.8 | 0 / 0 / 12 | 260 | 2215 credits | [C12](../BENCHMARKS.md#c12) |
+| Method | Run | Diff score (not blind) | Blockers / Majors / Minors | Follow-ups | Time, min | Usage | Data notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | `L-CP-01` | 64 | 0 / 3 / 17 | 10 | 37 | 1747 credits | – |
+| Grill-with-docs | `L-CP-02` | 65.5 | 1 / 5 / 18 | 5 | 43 | 849 credits | [C12](../BENCHMARKS.md#c12) |
+| Superpowers | `L-CP-03` | 72.7 | 0 / 3 / 14 | 2 | 160 | 1888 credits | [C12](../BENCHMARKS.md#c12) |
+| Spec Kit | `L-CP-04` | 67.6 | 1 / 1 / 18 | 4 | 57 | 1024 credits | – |
+| Rosetta (`/coding-flow`) | `L-CP-06` | 69.3 | 1 / 5 / 14 | 10 | 86 | 1901 credits | [C3](../BENCHMARKS.md#c3), [C12](../BENCHMARKS.md#c12) |
+| Rosetta Skills | `L-CP-08` | 78.5 | 0 / 1 / 8 | 1 | 73 | 1644 credits | [C3](../BENCHMARKS.md#c3), [C6](../BENCHMARKS.md#c6) |
+| Rosetta Light | `L-CP-07` | 76.8 | 0 / 0 / 12 | 3 | 260 | 2215 credits | [C12](../BENCHMARKS.md#c12) |
 
 AWS AI-DLC: `S-CP-05` did not qualify (its review gate looped before any code). `S-CC-05`, `L-CC-05` and `L-CP-05` have no run report ([C7](../BENCHMARKS.md#c7), [C8](../BENCHMARKS.md#c8)). `L-CC-05` was stopped after more than 6 hours and about $160 of usage without a first "done". For `S-CC-05`, the interim snapshot of 2 November recorded that the operator stopped it during Construction, with a partial diff. A later operator account, not published, says it was still in Inception.
 
